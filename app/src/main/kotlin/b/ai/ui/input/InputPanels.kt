@@ -92,7 +92,6 @@ import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.app.PromptTags
 import b.ai.net.api.llm.LlmClient
 import b.ai.core.model.chat.Effort
-import b.ai.core.model.chat.Thinking
 import b.ai.core.data.profile.Profiles
 import b.ai.core.plugin.skill.Providers
 import b.ai.core.plugin.skill.SkillPacks
@@ -347,8 +346,9 @@ internal fun CfgPanel(onClose: () -> Unit) {
     SheetShell {
         SheetHead(stringResource(R.string.ip_cfg), onClose)
         //思考开关：放最上面，紧跟着强度滑块
-        //只有「规则命中」或「内置白名单命中」的模型才显示这一组，非思考模型不再凭空多出思考开关与档位
-        val canThink = Thinking.supported(Cfg.providerId, Cfg.model)
+        //不再按模型名单门控：所有模型都显示这三档（low / medium / high），
+        //发不发只由「模型能力 → 推理 / 思考参数」决定；特殊中转站要别的档位，去模型配置里自填档位
+        val canThink = Cfg.modelReasoning || Cfg.think
         if (canThink) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -517,6 +517,8 @@ internal fun ModelPanel(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                             //切走前先把当前表单值写回旧配置，改了一半的输入不丢
                             Profiles.capture()
                             Profiles.select(p.id)
+                            //写回当前会话：换后端只影响这个对话
+                            b.ai.agent.run.Agent.bindProfile(p.id)
                             //一律进二级卡片：没勾模型时那里有「去设置里选模型」的入口，不再直接关掉面板
                             sub = p.id
                         }
@@ -624,6 +626,7 @@ internal fun ModelPanel(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                             .liquidBg(RoundedCornerShape(10.dp), tint = if (sel) AccentBlueSoft else SurfaceMuted)
                             .tap {
                                 Profiles.select(one.id)
+                                b.ai.agent.run.Agent.bindProfile(one.id)
                                 Cfg.model = m
                                 Profiles.capture()
                                 onClose()
