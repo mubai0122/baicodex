@@ -32,4 +32,4 @@ This app is released under AGPL-3.0 and hosted on GitHub. You may study, modify 
 These terms are updated together with app releases; material changes are announced in the app and require you to confirm again. If you do not accept a change, stop using the app and uninstall it. You may end this agreement at any time by uninstalling the app.
 
 11. Contact
-Feedback, suggestions and security reports: GitHub Issues (repository mubai0122/baicodex) or QQ group 1105803672.
+Feedback, suggestions and security reports: GitHub Issues (repository mubai0122/baicodex) or QQ group 533083707.

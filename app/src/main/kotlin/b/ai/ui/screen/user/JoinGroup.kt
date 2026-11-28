@@ -64,11 +64,9 @@ import b.ai.ui.theme.TextSecondary
 
 /** QQ 群号与分享链接：分享链接优先直接交给 QQ，避免先起一次浏览器再跳走 */
 object JoinGroup {
-    const val QUN = "1105803672"
+    const val QUN = "533083707"
 
-    const val SHARE = "https://qun.qq.com/universal-share/share?ac=1&authKey=HwLsT%2FZytsEIxPeTazvBA27cYI4vDHGhY%2BIVPoG9%2B4lx%2FUrTGnslN%2BixG5spNNBp" +
-        "&busi_data=eyJncm91cENvZGUiOiIxMTA1ODAzNjcyIiwidG9rZW4iOiJKcVlNWENpV2tvRGx0aDRaYm1IRkJPRmFPUjdtdWpOLzBLWkQ2RnFxa0J5bVZxWTJiM0Z0RjFTQzFidExaQTRxIiwidWluIjoiMzc2MzkwMzA5OCJ9" +
-        "&data=Z_fT5q1hFTOddgI4UBkXY2WNDHtl703cDkG3dmtFH3_mdZ3m22UVJlhojMxDiOYYr6dpoEq8IM7FzYJVcdggTg&svctype=4&tempid=h5_group_info"
+    const val SHARE = "https://qun.qq.com/universal-share/share?ac=1&authKey=QgKIa5pwhHm133yodkl4ft3N7tqCtdCXHyAlgnWyxOtJX93oRNFUEDaVMMvrTge5&busi_data=eyJncm91cENvZGUiOiI1MzMwODM3MDciLCJ0b2tlbiI6IkhKNWZEMEQ0RHZrQkRpZUQ1MlBoRWJuaG5MMC80WjZySmdhTDRNMGJvQzlTZnozelAyU3I1SklKMUpsYW41TjIiLCJ1aW4iOiIyNzkxNTI1NTU3In0%3D&data=fN4L-dzbE6jraV4eys89hcUGEzuQzo--DOShtUZMn3ccTz1WmCoJljshclHlnGk5W-ATTA7ia9Hxe9f9IgfkcQ&svctype=4&tempid=h5_group_info"
 
     private const val QQ_PKG = "com.tencent.mobileqq"
 
