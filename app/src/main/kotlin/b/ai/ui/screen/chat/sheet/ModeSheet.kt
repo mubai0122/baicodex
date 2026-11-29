@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
+import b.ai.agent.run.Agent
 import b.ai.core.cfg.app.AgentMode
 import b.ai.core.cfg.app.Cfg
 import b.ai.ui.theme.AccentBlue
@@ -71,7 +72,8 @@ internal fun ModeCard(onClose: () -> Unit) {
                         .liquidBg(RoundedCornerShape(12.dp)
                         , tint = if (on) b.ai.ui.theme.AccentBlueSoft else SurfaceMuted)
                         .tap {
-                            Cfg.agentMode = m
+                            //写会话行 + 本通道快照：只影响这个会话，不再全局串模式
+                            Agent.setAgentMode(m)
                             onClose()
                         }
                         .padding(horizontal = 11.dp, vertical = 9.dp),
