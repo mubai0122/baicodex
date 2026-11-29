@@ -242,6 +242,7 @@ import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.LocalUserFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -271,6 +272,8 @@ internal fun InputBar(
     modeLabel: String,
     onOpenMode: () -> Unit,
     onChange: (String) -> Unit,
+    //大段粘贴转存成文件后的回调（长文本挂成附件）；语音听写与普通输入不会走到这里
+    onFile: (String) -> Unit = {},
     images: List<String>,
     files: List<String>,
     onOpenConfig: () -> Unit,
@@ -317,8 +320,14 @@ internal fun InputBar(
     //悬浮模式：只把输入框本体拎出来浮着，外层不铺任何背景，留着 BgGray 底
     //实体键盘：用 TextFieldValue 自己持光标，回车发送、Shift+回车换行，左右键自己挪（部分外接键盘/输入法不转给文本框）
     var field by remember { mutableStateOf(TextFieldValue(input)) }
-    LaunchedEffect(input) {
-        if (field.text != input) field = TextFieldValue(input, TextRange(input.length))
+    //外部改文本（发送后清空 / 草稿恢复 / @插入 / 长按语音识别插入）才同步进输入框。
+    //输入法正在组合时绝不改写文本或光标：讯飞语音听写会一直 setComposingText 累积，
+    //抢一次就让输入法认为上下文变了，这次识别作废 —— 用户看到的就是「说到一半被截断」。
+    //用 snapshotFlow 取最新值，避免「旧字符串 vs 新输入框」对不上时把文本回退到上一版。
+    LaunchedEffect(Unit) {
+        snapshotFlow { latestInput }.collect { v ->
+            if (field.text != v && field.composition == null) field = TextFieldValue(v, TextRange(v.length))
+        }
     }
     fun caretTo(i: Int) {
         val at = i.coerceIn(0, field.text.length)
@@ -539,13 +548,20 @@ internal fun InputBar(
                         BasicTextField(
                             value = field,
                             onValueChange = { v ->
+                                val base = field.text
+                                //输入法正在组合（含语音听写）就原样收下，任何改写都会打断它
+                                val composing = v.composition != null
                                 //@技能整段删除：退格落在 token 里就整块抹掉，不留半截
-                                val t = if (v.text.length < field.text.length) {
-                                    atomicMentionDelete(field.text, v.text)
-                                } else v.text
-                                field = if (t == v.text) v
-                                else v.copy(text = t, selection = TextRange(t.length))
-                                if (t != input) onChange(t)
+                                val t = when {
+                                    composing -> v.text
+                                    v.text.length < base.length -> atomicMentionDelete(base, v.text)
+                                    else -> v.text
+                                }
+                                //粘贴转存（长文挂附件）只在非组合输入时做：语音听写的累积文本不能被当成粘贴吞掉
+                                val out = if (composing) t else pasteGuard(base, t) { p -> onFile(p) }
+                                field = if (out == v.text) v
+                                else v.copy(text = out, selection = TextRange(out.length), composition = null)
+                                if (out != input) onChange(out)
                             },
                             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, color = TextPrimary),
                             maxLines = 5,

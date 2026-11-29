@@ -23,6 +23,7 @@ composeMp = "1.12.2"
 materialIconsCore = "1.7.8"
 backdrop = "2.0.0"
 stringfog = "v2.3.0"
+jlatexmath = "0.2.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -49,3 +50,4 @@ shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuk
 shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
 kyant-backdrop = { group = "io.github.kyant0", name = "backdrop", version.ref = "backdrop" }
 pangu-stringfog = { group = "com.github.Pangu-Immortal.StringFogPro", name = "stringfog", version.ref = "stringfog" }
+jlatexmath-android = { group = "ru.noties", name = "jlatexmath-android", version.ref = "jlatexmath" }
