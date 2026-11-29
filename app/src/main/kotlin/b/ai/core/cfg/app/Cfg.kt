@@ -1074,6 +1074,14 @@ object Cfg {
         get() = mem("md_code", 12).value
         set(v) { mem("md_code", 12).value = v.coerceIn(9, 16); put("md_code", v.coerceIn(9, 16)) }
 
+    /**
+     * 数学公式渲染引擎：0=关闭（原样显示源码） 1=KaTeX（WebView，还原度最高） 2=JLaTeXMath（原生位图，快且省内存）
+     * 只影响块级公式的渲染方式；行内公式恒用 JLaTeXMath（KaTeX 无法嵌入文本流）
+     */
+    var mdMath: Int
+        get() = mem("md_math", 1).value
+        set(v) { mem("md_math", 1).value = v.coerceIn(0, 2); put("md_math", v.coerceIn(0, 2)) }
+
     var islandOn: Boolean
         get() = mem("island_on", true).value
         set(v) { mem("island_on", true).value = v; put("island_on", v) }

@@ -2835,4 +2835,12 @@
     <string name="vb_s_http">通信エラー（HTTP %1$d）</string>
     <string name="vb_s_failhttp">リクエスト失敗（HTTP %1$d）</string>
     <string name="vb_s_net">通信エラー：%1$s</string>
+    <string name="md_math_title">数式レンダリングエンジン</string>
+    <string name="md_math_desc">インラインの $…$ と \\(…\\)、ブロックの $$…$$ と \\[…\\] を認識し、LaTeX を数式として組版します</string>
+    <string name="md_math_katex">KaTeX</string>
+    <string name="md_math_katex_sub">推奨：WebView 描画。再現度が最も高く、対応コマンドも最多</string>
+    <string name="md_math_jlatex">JLaTeXMath</string>
+    <string name="md_math_jlatex_sub">ネイティブのビットマップ描画：高速で省メモリ。一部の珍しいコマンドは非対応</string>
+    <string name="md_math_off">オフ</string>
+    <string name="md_math_off_sub">数式として解釈せず、LaTeX のソースをそのまま表示</string>
 </resources>
