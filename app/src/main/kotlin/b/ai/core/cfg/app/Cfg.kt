@@ -982,6 +982,14 @@ object Cfg {
         get() = mem("paste_limit", 3000).value
         set(v) { mem("paste_limit", 3000).value = v; put("paste_limit", v) }
 
+    /**
+     * 附件复制上限（MB）：选进来的文件小于它就整份复制进私有目录；
+     * 超过就直接持久引用原文件（content://），不再复制——1GB 的 APK 也就不会占双份空间、也不用等几分钟。
+     */
+    var attachCopyMax: Int
+        get() = mem("attach_copy_max", 16).value
+        set(v) { mem("attach_copy_max", 16).value = v; put("attach_copy_max", v) }
+
     var glassCard: Boolean
         get() = mem("glass_card", false).value
         set(v) { mem("glass_card", false).value = v; put("glass_card", v) }
