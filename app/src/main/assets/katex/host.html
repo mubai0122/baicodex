@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- 本文件作用：KaTeX 公式宿主页。透明背景，按公式宽度自适应，渲染完把高度回传给原生侧 -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="stylesheet" href="katex.min.css">
+<style>
+  /* 贴边无留白：留白交给原生 Compose 的 padding，避免和页面背景打架 */
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  #root { display: inline-block; }
+  /* 公式本身禁选中，防止长按选中变成一块灰 */
+  .katex { -webkit-user-select: none; user-select: none; }
+</style>
+<script src="katex.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  //渲染一段块级公式：tex 为 LaTeX 源码，color 为 #RRGGBB，sizePx 为字号像素
+  //渲染完成后把内容高度回传 Java 侧（null 表示没有桥，纯浏览器调试用）
+  //测量并把高度回传原生（BaiMath.onHeight）
+  function measure() {
+    var root = document.getElementById('root');
+    var h = Math.ceil(root.getBoundingClientRect().height);   //带小数会让原生侧每次测量抖动
+    if (window.BaiMath && window.BaiMath.onHeight) window.BaiMath.onHeight(h);
+  } //measure
+  function render(tex, color, sizePx) {
+    var root = document.getElementById('root');
+    try {
+      katex.render(tex, root, {
+        displayMode: true,      //块级公式：居中、上下标不会被压扁
+        throwOnError: false,    //个别不支持的命令不该整块变红字
+        errorColor: color,
+        strict: false,
+        trust: false
+      });
+    } catch (e) {
+      root.textContent = tex;   //兜底：渲染崩了就直接显示源码，至少不空
+    }
+    root.style.color = color;
+    root.style.fontSize = sizePx + 'px';
+    measure();
+    //字体（woff2）异步加载完高度会变：等 fonts.ready 再报一次，避免原生侧按回退字体高度裁掉公式
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  } //render
+</script>
+</body>
+</html>

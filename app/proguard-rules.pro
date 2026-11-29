@@ -76,3 +76,12 @@
     public void println(...);
     public void print(...);
 }
+# ---------------------------------------------------------------------------
+# JLaTeXMath（公式渲染）：内部用反射解析 tex 命令并装载字体，整包保留最稳
+# ---------------------------------------------------------------------------
+-keep class org.scilab.forge.jlatexmath.** { *; }
+-keep class ru.noties.jlatexmath.** { *; }
+# WebView 的 JS 桥：方法名被 JS 按字符串调用，混淆后桥就断了
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}

@@ -270,7 +270,7 @@ internal val SettingsTabs = listOf(
 ) //设置分类：模型 / 对话 / 外观 / 扩展 / 统计 / 关于（权限已并入对话，语音并入模型；索引按标签匹配）
 
 /** Markdown 排版预览用的样例：标题、正文、行内样式、列表、引用、代码块各一段，改参数立刻能看出差别 */
-internal const val MD_PREVIEW = "## 小标题\n\n正文示例：这里有 `行内代码`、**加粗**和 *斜体*。\n\n- 一级列表项\n  - 二级列表项\n- 另一项\n\n> 引用的一行话\n\n```kotlin\nval hello = \"world\"\n```"
+internal const val MD_PREVIEW = "## 小标题\n\n正文示例：这里有 `行内代码`、**加粗**和 *斜体*，行内公式如 \$a^2+b^2=c^2\$ 也是一行里的成员。\n\n- 一级列表项\n  - 二级列表项\n- 另一项\n\n> 引用的一行话\n\n$$\n\\int_0^1 x^2\\,dx=\\frac{1}{3}\n$$\n\n```kotlin\nval hello = \"world\"\n```"
 
 /** 色系主题名字，索引与 theme 的 ThemeTint 一一对应 */
 internal val TINT_NAMES = listOf(

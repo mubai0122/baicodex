@@ -2807,4 +2807,12 @@
     <string name="vb_s_http">网络异常（HTTP %1$d）</string>
     <string name="vb_s_failhttp">请求失败（HTTP %1$d）</string>
     <string name="vb_s_net">网络异常：%1$s</string>
+    <string name="md_math_title">数学公式渲染引擎</string>
+    <string name="md_math_desc">识别 $…$ 与 \\(…\\) 行内公式、$$…$$ 与 \\[…\\] 块级公式，把 LaTeX 排成看得懂的公式</string>
+    <string name="md_math_katex">KaTeX</string>
+    <string name="md_math_katex_sub">推荐：WebView 渲染，还原度最高，支持的命令最全</string>
+    <string name="md_math_jlatex">JLaTeXMath</string>
+    <string name="md_math_jlatex_sub">原生位图渲染：快、省内存，个别冷门命令不支持</string>
+    <string name="md_math_off">关闭</string>
+    <string name="md_math_off_sub">不解析公式，原样显示 LaTeX 源码</string>
 </resources>
