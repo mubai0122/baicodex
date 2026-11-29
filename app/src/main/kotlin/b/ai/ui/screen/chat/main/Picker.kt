@@ -242,6 +242,7 @@ import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.LocalUserFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -289,6 +290,8 @@ internal fun pasteGuard(old: String, v: String, onFile: (String) -> Unit): Strin
 internal fun FullInputDialog(
     value: String,
     onChange: (String) -> Unit,
+    //大段粘贴转存成文件后的回调；与 InputBar 那套一致
+    onFile: (String) -> Unit = {},
     images: List<String>,
     files: List<String>,
     onRemoveImage: (String) -> Unit,
@@ -325,9 +328,25 @@ internal fun FullInputDialog(
                     .border(1.dp, BorderGray, RoundedCornerShape(16.dp))
                     .padding(12.dp)
             ) {
+                //输入框自己持 TextFieldValue：外部只在「不在输入法组合中」时才把文本灌进来，
+                //否则讯飞语音听写这种持续 setComposingText 的输入会被中途打断（表现为说到一半截断）
+                var tf by remember { mutableStateOf(TextFieldValue(value)) }
+                val ext by rememberUpdatedState(value)
+                LaunchedEffect(Unit) {
+                    snapshotFlow { ext }.collect { v ->
+                        if (tf.text != v && tf.composition == null) tf = TextFieldValue(v, TextRange(v.length))
+                    }
+                }
                 BasicTextField(
-                    value = value,
-                    onValueChange = onChange,
+                    value = tf,
+                    onValueChange = { v ->
+                        val composing = v.composition != null
+                        //组合中不做任何文本改写；真正的粘贴（组合为空）才走转存
+                        val out = if (composing) v.text else pasteGuard(tf.text, v.text) { p -> onFile(p) }
+                        tf = if (out == v.text) v
+                        else v.copy(text = out, selection = TextRange(out.length), composition = null)
+                        if (out != value) onChange(out)
+                    },
                     textStyle = androidx.compose.ui.text.TextStyle(
                         fontSize = 14.sp,
                         color = TextPrimary,
@@ -406,4 +425,3 @@ internal fun StreamingMsg(text: String, reason: String) {
 
 /**一屏铺多少轮：进会话只组合这么多，往上滑或点胶囊再放一批 */
 internal const val ROUND_PAGE = 12
-
