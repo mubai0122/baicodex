@@ -36,13 +36,16 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -69,6 +72,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import b.ai.core.data.log.Logs
 import b.ai.core.dsh.DshCore
 import b.ai.ui.theme.AccentBlue
+import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
@@ -108,12 +112,18 @@ fun DshPage(
     var loading by remember { mutableStateOf(false) } //启动流程中：防重入 + 显示进度
     var err by remember { mutableStateOf("") } //页面级错误：白屏时先看这里
     var pct by remember { mutableIntStateOf(0) } //WebView 加载进度
+    //页面是否真的画出过内容：没画出来之前绝不把裸 WebView 露给用户（黑屏/白屏就是这么来的）
+    var loaded by remember { mutableStateOf(false) }
+    //主文档级失败（连接被拒/超时）：这类失败后 WebView 会画出自己的白错误页，必须一直用占位层盖住
+    var mainErr by remember { mutableStateOf(false) }
     var logOpen by remember { mutableStateOf(false) }
     var logTick by remember { mutableIntStateOf(0) } //点「刷新」自增，触发日志重读
 
     //WebView 只创建一次；回调里的每一环都进日志仓，白屏时可回溯到底哪一步断了
     val webView = remember {
         val w = WebView(ctx)
+        //WebView 自己默认是白底、未绘制时硬件层还会给一帧黑：设成透明，露出的是我们自己的页面底色
+        w.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         w.settings.javaScriptEnabled = true
         w.settings.domStorageEnabled = true
         w.settings.databaseEnabled = true
@@ -122,11 +132,15 @@ fun DshPage(
         w.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 pct = 0
+                loaded = false
+                mainErr = false
                 Logs.i(TAG_WEB, "onPageStarted $url")
             } //开始加载
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 Logs.i(TAG_WEB, "onPageFinished $url")
+                //主文档失败过的这次不能算「已加载」，否则 WebView 的白错误页就露出来了
+                loaded = !mainErr
                 //先记录高度链，再注入撑满样式，日志里能直接看到修复前后对比
                 applyLayoutFix(view)
                 //SPA 首帧后还要 fetch + 渲染，探针分三次打：立刻 / 2s / 5s，白屏能看出是没渲染还是渲染了但没内容
@@ -143,7 +157,11 @@ fun DshPage(
                 val msg = "${request?.url} code=${error?.errorCode} ${error?.description}"
                 Logs.e(TAG_WEB, "onReceivedError $msg")
                 //只对主文档报错弹给用户，子资源失败不打扰
-                if (request?.isForMainFrame == true) err = ctx.getString(R.string.dh_page_load_failed, msg)
+                if (request?.isForMainFrame == true) {
+                    mainErr = true
+                    loaded = false
+                    err = ctx.getString(R.string.dh_page_load_failed, msg)
+                }
             } //加载错误
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -240,9 +258,10 @@ fun DshPage(
         }
     }
 
-    //全屏时吃系统栏内边距（状态栏 / 导航条 / 刘海），否则标题栏会被状态栏盖住
-    val root = if (fullScreen) Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
-    else Modifier.fillMaxSize()
+    //全屏时吃系统栏内边距（状态栏 / 导航条 / 刘海），否则标题栏会被状态栏盖住；
+    //自带底色：全屏页底下没有别的内容，底色缺了就会透出窗口黑，正是「进去先全黑」的来源
+    val root = if (fullScreen) Modifier.fillMaxSize().background(BgGray).windowInsetsPadding(WindowInsets.safeDrawing)
+    else Modifier.fillMaxSize().background(BgGray)
 
     //状态行显示文本：state 内部只作状态键（中文哨兵值），这里映射成当前语言文案
     val stateText = when {
@@ -353,11 +372,58 @@ fun DshPage(
 
         //WebView：全屏模式吃掉剩余高度，内嵌模式固定高度
         WebPane(fullScreen) {
-            AndroidView(
-                factory = { webView },
-                modifier = webModifier(fullScreen)
-            ) { _ ->
-                //URL 由 boot() / LaunchedEffect 统一注入（含 token），此处不重复加载
+            Box(webModifier(fullScreen)) {
+                AndroidView(
+                    factory = { webView },
+                    modifier = Modifier.fillMaxSize()
+                ) { _ ->
+                    //URL 由 boot() / LaunchedEffect 统一注入（含 token），此处不重复加载
+                }
+                //没画出内容就用自己的占位层盖住：裸 WebView 会先黑一帧、点一下又变白，用户根本不知道发生了什么
+                if (!loaded) {
+                    Box(Modifier.fillMaxSize().background(BgGray)) {
+                        Column(
+                            modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                when {
+                                    loading -> stringResource(R.string.dh_loading)
+                                    err.isNotBlank() || mainErr -> stringResource(R.string.dh_start_failed_title)
+                                    running -> stringResource(R.string.dh_loading)
+                                    else -> stringResource(R.string.dh_not_started_title)
+                                },
+                                fontSize = 14.sp,
+                                color = TextPrimary
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                //先给原因（白屏根因大多在这里），没有原因就给当前阶段
+                                (err.ifBlank { stateText }).take(200),
+                                fontSize = 10.sp,
+                                color = if (err.isNotBlank()) DangerRed else TextSecondary,
+                                fontFamily = FontFamily.Monospace,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                GhostButton(
+                                    if (running) stringResource(R.string.dh_reload) else stringResource(R.string.dh_start),
+                                    modifier = Modifier.height(32.dp)
+                                ) {
+                                    //已在跑却不显示内容（白屏/卡住）时按重载，否则重新走启动流程
+                                    if (running) webView.reload() else boot()
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                GhostButton(stringResource(R.string.dh_log), modifier = Modifier.height(32.dp)) {
+                                    logOpen = true
+                                    logTick++
+                                }
+                            }
+                        }
+                    }
+                } //占位层
             }
         }
     }

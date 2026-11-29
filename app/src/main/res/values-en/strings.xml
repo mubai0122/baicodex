@@ -2637,6 +2637,9 @@
     <string name="dh_state_start_failed">Start failed: %1$s</string>
     <string name="dh_state_entry">Entry: %1$s</string>
     <string name="dh_page_load_failed">Page load failed: %1$s</string>
+    <string name="dh_loading">Loading dsh page…</string>
+    <string name="dh_start_failed_title">dsh failed to start</string>
+    <string name="dh_not_started_title">dsh is not running</string>
     <string name="dh_page_script_error">Page script error: %1$s</string>
     <string name="dh_unknown_reason">unknown reason</string>
     <string name="dh_log_empty">No logs yet: %1$s is empty</string>
