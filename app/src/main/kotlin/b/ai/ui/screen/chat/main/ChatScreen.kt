@@ -800,7 +800,8 @@ fun ChatScreen(
             modelLabel = modelLabel,
             modeLabel = stringResource(Cfg.agentMode.labelRes),
             onOpenMode = { panel = if (panel == InfoPanel.Mode) InfoPanel.None else InfoPanel.Mode },
-            onChange = { v -> input = pasteGuard(input, v) { p -> pendingFiles = pendingFiles + p } },
+            onChange = { v -> input = v },
+            onFile = { p -> pendingFiles = pendingFiles + p },
             images = pendingImgs,
             files = pendingFiles,
             //三条杠 / 加号 / 模型都能再点一次关掉；面板状态只有一个字段，天然互斥
@@ -943,7 +944,8 @@ fun ChatScreen(
             b.ai.device.sys.a11y.A11y.needPerm.value -> A11yPermDialog { b.ai.device.sys.a11y.A11y.permHandled() }
             fullInput -> FullInputDialog(
                 value = input,
-                onChange = { v -> input = pasteGuard(input, v) { p -> pendingFiles = pendingFiles + p } },
+                onChange = { v -> input = v },
+                onFile = { p -> pendingFiles = pendingFiles + p },
                 images = pendingImgs,
                 files = pendingFiles,
                 onRemoveImage = { p ->

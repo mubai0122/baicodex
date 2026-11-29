@@ -305,7 +305,7 @@ internal val PageHints = mapOf(
     //收藏夹页此前漏了关键词
     "chat_star" to "收藏夹 收藏 星标 置顶 重要会话 归档",
     "ui_look" to "语言 主题色 字号 背景 玻璃质感 卡片 圆角 输入框 字体 深色",
-    "ui_md" to "Markdown 行距 段间距 代码字号 留白 排版",
+    "ui_md" to "Markdown 行距 段间距 代码字号 留白 排版 公式 数学 LaTeX KaTeX JLaTeXMath 渲染引擎",
     "ui_person" to "头像 气泡 胶囊 桌宠",
     "ui_nav" to "悬浮聊天窗 手势 预测性返回 底栏 导航",
     "ui_emoji" to "表情 自定义 贴纸 分类 重置",
@@ -369,7 +369,7 @@ internal val SettingIndex = pageEntries + listOf(
     SettingEntry(R.string.se_037, R.string.se_003, hintRaw = "预测性返回 手势", pageId = "ui_nav"),
     //外观总页整包：Markdown 排版、卡片外观、玻璃质感都在这一页，搜索命中后直接落进去
     SettingEntry(R.string.se_pg_ui_theme, R.string.se_003, hintRaw = "卡片圆角 玻璃 背景 主题色 字号 输入框 回到底部按钮", pageId = "ui_look"),
-    SettingEntry(R.string.se_pg_md, R.string.se_003, hintRaw = "Markdown 行距 段间距 缩进 留白 代码字号 排版 预览", pageId = "ui_md"),
+    SettingEntry(R.string.se_pg_md, R.string.se_003, hintRaw = "Markdown 行距 段间距 缩进 留白 代码字号 排版 预览 公式 数学 LaTeX KaTeX JLaTeXMath 渲染引擎", pageId = "ui_md"),
     //外观新增的字体与控件外观：字体文件 / 各气泡字体 / 全局缩进 / 弹窗圆角 / miuix 滑块
     SettingEntry(R.string.se_032, R.string.se_003, hintRaw = "字体 字体文件 气泡字体 导入 全局缩进 弹窗圆角 滑块 miuix 轨道 主题色", pageId = "ui_look"),
     //余额通知：个性化页最下方的开关与阈值滑块
