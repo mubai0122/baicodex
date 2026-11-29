@@ -2835,4 +2835,12 @@
     <string name="vb_s_http">Erreur réseau (HTTP %1$d)</string>
     <string name="vb_s_failhttp">Requête échouée (HTTP %1$d)</string>
     <string name="vb_s_net">Erreur réseau : %1$s</string>
+    <string name="md_math_title">Moteur de rendu mathématique</string>
+    <string name="md_math_desc">Détecte les formules en ligne $…$ et \\(…\\), les blocs $$…$$ et \\[…\\], et compose le LaTeX en vraies formules</string>
+    <string name="md_math_katex">KaTeX</string>
+    <string name="md_math_katex_sub">Recommandé : rendu en WebView, meilleure fidélité et couverture maximale des commandes</string>
+    <string name="md_math_jlatex">JLaTeXMath</string>
+    <string name="md_math_jlatex_sub">Rendu natif en bitmap : rapide et économe, quelques commandes rares non prises en charge</string>
+    <string name="md_math_off">Désactivé</string>
+    <string name="md_math_off_sub">Ne pas interpréter : afficher le source LaTeX tel quel</string>
 </resources>

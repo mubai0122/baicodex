@@ -803,6 +803,27 @@ internal fun LazyListScope.mdSec() {
             }
             Text(stringResource(R.string.tx_fe8fe0cc), fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.md_math_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Spacer(Modifier.height(2.dp))
+            Text(stringResource(R.string.md_math_desc), fontSize = 10.sp, color = TextSecondary)
+            Spacer(Modifier.height(6.dp))
+            //三选一：关闭 / KaTeX（WebView）/ JLaTeXMath（原生位图）；选中态读 Cfg.mdMath，底层是 MutableState 会自动刷新
+            ChoiceRow(
+                stringResource(R.string.md_math_katex),
+                stringResource(R.string.md_math_katex_sub),
+                Cfg.mdMath == b.ai.ui.widget.MathKit.KATEX
+            ) { Cfg.mdMath = b.ai.ui.widget.MathKit.KATEX }
+            ChoiceRow(
+                stringResource(R.string.md_math_jlatex),
+                stringResource(R.string.md_math_jlatex_sub),
+                Cfg.mdMath == b.ai.ui.widget.MathKit.JLATEX
+            ) { Cfg.mdMath = b.ai.ui.widget.MathKit.JLATEX }
+            ChoiceRow(
+                stringResource(R.string.md_math_off),
+                stringResource(R.string.md_math_off_sub),
+                Cfg.mdMath == b.ai.ui.widget.MathKit.OFF
+            ) { Cfg.mdMath = b.ai.ui.widget.MathKit.OFF }
+            Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.tx_645dbc55), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Spacer(Modifier.height(6.dp))
             //预览直接用聊天同一套 MdText：改哪个参数，这里立刻能看出来

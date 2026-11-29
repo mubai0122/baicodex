@@ -47,11 +47,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -85,6 +90,8 @@ private sealed interface MdBlock {
     data class Para(val text: String) : MdBlock
     /**表格：head 是表头单元格，rows 是数据行（行内长度不齐时按最长的列数补空） */
     data class Table(val head: List<String>, val rows: List<List<String>>) : MdBlock
+    /**数学公式块：tex 是 LaTeX 源码（不含分隔符），渲染引擎由设置项决定 */
+    data class Math(val tex: String) : MdBlock
     data object Rule : MdBlock
 } //Markdown块类型
 
@@ -104,7 +111,14 @@ private fun parseMd(src: String): List<MdBlock> {
     while (i < lines.size) {
         val raw = lines[i]
         val t = raw.trim()
+        //块级公式要优先吃掉：它可能横跨多行，落进段落兜底就永远拼不回来了
+        val math = if (t.startsWith("\\[") || t.startsWith("$$")) MathKit.readBlock(lines, i) else null
         when {
+            math != null -> {
+                flush()
+                out.add(MdBlock.Math(math.first))
+                i = math.second
+            }
             t.startsWith("```") -> {
                 flush()
                 val lang = t.removePrefix("```").trim()
@@ -227,7 +241,10 @@ private fun readTable(lines: List<String>, start: Int): Pair<MdBlock.Table, Int>
 } //读表格块
 
 /**行内样式：`代码`、**粗**、*斜*、[文字](链接)，其余原样 */
-private fun inlineMd(text: String): AnnotatedString = buildAnnotatedString {
+private fun inlineMd(text: String): AnnotatedString = buildAnnotatedString { inlineAppend(text) }
+
+/**行内样式本体：单独拎出来，好让「文本段 + 公式段」混排时能复用同一套样式规则 */
+private fun AnnotatedString.Builder.inlineAppend(text: String) {
     var i = 0
     val n = text.length
     while (i < n) {
@@ -272,7 +289,28 @@ private fun inlineMd(text: String): AnnotatedString = buildAnnotatedString {
         append(c)
         i++
     }
-} //行内样式
+} //行内样式体
+
+/**
+ * 把「文本段 / 公式段」拼成一条 AnnotatedString：
+ * 公式段用 appendInlineContent 占位，真正的位图由调用方通过 inlineContent 塞进来 ——
+ * 这样公式能和文字同行共排、跟着换行，而不是像块级那样另起一行。
+ */
+private fun buildMathText(parts: List<MathKit.Seg>, bmps: List<android.graphics.Bitmap?>): AnnotatedString =
+    buildAnnotatedString {
+        parts.forEachIndexed { idx, p ->
+            when (p) {
+                is MathKit.Seg.Txt -> inlineAppend(p.text)
+                is MathKit.Seg.Tex ->
+                    if (bmps.getOrNull(idx) != null) {
+                        appendInlineContent("mdmath_$idx", alternateText = p.tex)
+                    } else {
+                        //位图渲染失败（命令不支持）：原样显示 $tex$，至少信息不丢
+                        append("$" + p.tex + "$")
+                    }
+            }
+        }
+    } //拼行内公式文本
 
 /**给代码块挂一个复制按钮，点了换成「已复制」两秒后复原 */
 @Composable
@@ -383,6 +421,8 @@ fun MdText(src: String, color: Color = TextPrimary, size: TextUnit? = null) {
                         .padding(top = 0.5.dp)
                 )
                 is MdBlock.Table -> TableBlock(b, color, fs, lh, ff)
+                //块级公式：引擎由设置决定，这里只负责给字号与颜色
+                is MdBlock.Math -> MathBlock(b.tex, fs, color)
                 is MdBlock.Para -> RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff)
             }
         }
@@ -462,6 +502,53 @@ private fun RichLine(
     weight: FontWeight? = null,
     ff: FontFamily = FontFamily.Default
 ) {
+    //行内公式优先：命中就把「文本段 / 公式段」拼成带 inlineContent 的文本，公式跟着文字同行共排
+    val ctx = LocalContext.current
+    val density = LocalDensity.current
+    val mathLine = remember(text, size, color) {
+        if (Cfg.mdMath == MathKit.OFF) {
+            null
+        } else {
+            val parts = MathKit.splitInline(text)
+            if (parts.none { it is MathKit.Seg.Tex }) {
+                null
+            } else {
+                val px = with(density) { size.toPx() }
+                val argb = color.toArgb()
+                //行内公式恒用 JLaTeXMath 出位图：KaTeX 在 WebView 里，嵌不进文本流
+                val bmps = parts.map { p -> if (p is MathKit.Seg.Tex) MathKit.bitmap(ctx, p.tex, px, argb) else null }
+                parts to bmps
+            }
+        }
+    } //切段 + 渲图
+    if (mathLine != null) {
+        val asText = remember(mathLine) { buildMathText(mathLine.first, mathLine.second) }
+        val ic = remember(mathLine) {
+            val m = HashMap<String, InlineTextContent>()
+            mathLine.first.forEachIndexed { idx, p ->
+                val b = mathLine.second.getOrNull(idx)
+                if (p is MathKit.Seg.Tex && b != null) {
+                    //占位尺寸按位图实际像素折 dp：公式不糊，也不会把行高撑爆
+                    val w = with(density) { b.width.toSp() }
+                    val h = with(density) { b.height.toSp() }
+                    m["mdmath_$idx"] = InlineTextContent(Placeholder(w, h, PlaceholderVerticalAlign.Center)) {
+                        Image(bitmap = b.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit)
+                    }
+                }
+            }
+            m
+        } //每个公式段一个占位
+        Text(
+            asText,
+            fontSize = size,
+            color = color,
+            lineHeight = lineHeight,
+            fontWeight = weight ?: FontWeight.Normal,
+            fontFamily = ff,
+            inlineContent = ic
+        )
+        return
+    }
     val segs = remember(text) { Emojis.split(text) }
     if (segs.size == 1 && segs[0] is Emojis.Seg.Txt) {
         Text(
@@ -492,7 +579,7 @@ private fun RichLine(
             }
         }
     }
-} //带表情的一行
+} //带表情/公式的一行
 
 /**表情本体：有图读图（同路径只解析一次），没图退回内置字符 */
 @Composable

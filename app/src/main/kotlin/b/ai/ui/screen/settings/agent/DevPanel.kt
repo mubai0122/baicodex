@@ -195,6 +195,8 @@ internal fun devGroups(): List<Pair<String, List<DevItem>>> = listOf(
         DevItem("protocol", b.ai.App.self.getString(R.string.tx_2b7d4e10)) { _ -> withContext(Dispatchers.IO) { protocolDump() } },
         //工具配对：用几种脏历史跑一遍 ToolPair 修补，确认「缺结果 / 孤儿 / 空 id / 重复 id」都能修成上游能吃的形状
         DevItem("toolpair", "工具配对自检") { _ -> toolPairDump() },
+        //公式渲染：解析口径 + JLaTeXMath 出图 + KaTeX 资源齐不齐，一站式确认「公式变灰字」属于哪一层坏
+        DevItem("math", "公式渲染自检") { _ -> mathDump() },
         //桌宠峰谷：当前算高峰还是错峰、今天什么日子、节假日表有没有拉到（口径：工作日 9–12 / 14–18）
         DevItem("peakhours", "桌宠峰谷时段") { _ -> withContext(Dispatchers.IO) { b.ai.core.pet.peak.PeakHours.describe() } },
         //节假日表：手动联网刷一份当年数据（断网就继续按周一至周五兜底）
@@ -895,3 +897,51 @@ internal fun toolPairDump(): String = runCatching {
         .append("无需手动处理；本项只用于确认修补逻辑没坏。")
     sb.toString()
 }.getOrElse { "工具配对自检失败：" + (it.message ?: it.javaClass.simpleName) }
+/**
+ * 公式渲染自检：把「解析」与「渲染」分开报，公式显示不对时能一眼分出是哪一层的问题。
+ * 不联网、不改配置，只看当前引擎设置下的真实行为。
+ */
+private fun mathDump(): String = buildString {
+    val ctx = b.ai.App.self
+    val engine = when (Cfg.mdMath) {
+        b.ai.ui.widget.MathKit.KATEX -> "KaTeX（WebView，还原度最高）"
+        b.ai.ui.widget.MathKit.JLATEX -> "JLaTeXMath（原生位图）"
+        else -> "关闭（公式显示源码）"
+    }
+    appendLine("当前引擎：" + engine)
+    appendLine("KaTeX 资源：" + b.ai.ui.widget.MathKit.assetsReport(ctx))
+    appendLine()
+    fun chk(name: String, ok: Boolean, extra: String = "") {
+        appendLine((if (ok) "✓ " else "✗ ") + name + if (extra.isBlank()) "" else " → " + extra)
+    }
+    //1) 多行 \[ … \]：模型最常见的写法，必须跨行合并成一块
+    val l1 = listOf("开场白", "\\[", "\\sqrt{100-a^{2}}+\\sqrt{41-a^{2}}", "\\]", "结尾")
+    val r1 = b.ai.ui.widget.MathKit.readBlock(l1, 1)
+    chk(
+        "块级 \\[…\\] 跨行合并",
+        r1 != null && r1.first.contains("sqrt") && r1.second == 4,
+        "next=" + (r1?.second ?: -1) + " tex=" + (r1?.first ?: "未识别").replace("\n", "⏎")
+    )
+    //2) 单行 $$ … $$
+    val r2 = b.ai.ui.widget.MathKit.readBlock(listOf("\$\$a^2+b^2=c^2\$\$"), 0)
+    chk("块级 \$\$…\$\$ 单行闭合", r2 != null && r2.first == "a^2+b^2=c^2" && r2.second == 1, r2?.first ?: "未识别")
+    //3) 没有闭合符时不能把后面正文全吞掉
+    chk("未闭合的 \\[ 不吞正文", b.ai.ui.widget.MathKit.readBlock(listOf("\\[", "x+1"), 0) == null)
+    //4) 行内公式：不能把金额 $5 / $9 当公式
+    val segs = b.ai.ui.widget.MathKit.splitInline("面积 \$S=\\pi r^2\$ 与价格 \$5 和 \$9")
+    val texCnt = segs.count { it is b.ai.ui.widget.MathKit.Seg.Tex }
+    chk("行内 \$…\$ 不误伤金额", texCnt == 1, "公式段=" + texCnt + " 总段数=" + segs.size)
+    //5) 行内 \\( … \\)
+    val segs2 = b.ai.ui.widget.MathKit.splitInline("比值 \\(a/b\\) 结束")
+    chk("行内 \\(…\\)", segs2.count { it is b.ai.ui.widget.MathKit.Seg.Tex } == 1)
+    //6) JLaTeXMath 真的能出图（行内公式与「JLaTeXMath 引擎」都靠它）
+    val bmp = b.ai.ui.widget.MathKit.bitmap(ctx, "\\frac{1}{2}", 32f, 0xFF000000.toInt())
+    chk("JLaTeXMath 渲染 \\frac{1}{2}", bmp != null && bmp.width > 0 && bmp.height > 0,
+        if (bmp == null) "出图为空（会退回源码）" else bmp.width.toString() + "x" + bmp.height)
+    //7) 非法命令不能崩，只该退回源码
+    val bad = b.ai.ui.widget.MathKit.bitmap(ctx, "\\notARealCommand{", 32f, 0xFF000000.toInt())
+    chk("非法公式不崩", true, if (bad == null) "返回空 → 界面显示源码" else "仍出图 " + bad.width + "x" + bad.height)
+    appendLine()
+    append("说明：块级公式按「设置 → 个性化 → Markdown 排版 → 数学公式渲染引擎」选 KaTeX / JLaTeXMath；")
+        .append("行内公式恒用 JLaTeXMath（KaTeX 嵌不进文本流）。")
+}

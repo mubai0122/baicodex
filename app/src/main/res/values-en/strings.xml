@@ -2766,4 +2766,12 @@
     <string name="vb_s_http">Network error (HTTP %1$d)</string>
     <string name="vb_s_failhttp">Request failed (HTTP %1$d)</string>
     <string name="vb_s_net">Network error: %1$s</string>
+    <string name="md_math_title">Math formula engine</string>
+    <string name="md_math_desc">Detects inline $…$ and \\(…\\), block $$…$$ and \\[…\\], and typesets LaTeX into real formulas</string>
+    <string name="md_math_katex">KaTeX</string>
+    <string name="md_math_katex_sub">Recommended: rendered in a WebView, best fidelity and widest command coverage</string>
+    <string name="md_math_jlatex">JLaTeXMath</string>
+    <string name="md_math_jlatex_sub">Native bitmap rendering: fast and memory-light, a few rare commands unsupported</string>
+    <string name="md_math_off">Off</string>
+    <string name="md_math_off_sub">Leave LaTeX source as plain text</string>
 </resources>

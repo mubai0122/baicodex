@@ -56,8 +56,8 @@ android {
         applicationId = "b.ai"
         minSdk = 24
         targetSdk = 34
-        versionCode = 73
-        versionName = "2.3.1-rev"
+        versionCode = 74
+        versionName = "2.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BAI_HOST", "\"$baiHost\"")
@@ -164,6 +164,7 @@ dependencies {
     implementation(libs.shizuku.provider)
     implementation(libs.kyant.backdrop)
     implementation(libs.pangu.stringfog)
+    implementation("ru.noties:jlatexmath-android:0.2.0")
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 }
