@@ -82,8 +82,14 @@ data class SessionRow(
     /** 会话自己的工作区目录，空 = 用全局兜底 */
     val workspace: String = "",
     /** 会话自己绑定的模型配置 id（models.json 里的条目），空 = 跟随全局当前选中 */
-    val profile: String = ""
-)
+    val profile: String = "",
+    /**
+     * 会话自己的运行模式 id（AgentMode.id：standard / plan / code / minimal / creative），
+     * 空 = 老会话，按 STANDARD 处理。
+     * 以前模式是全局单值，A 会话切计划模式会把 B 也一起带过去，B 的工具面被收紧后任务直接卡死。
+     */
+    val mode: String = ""
+) //一条会话记录
 
 /** 工具调用 */
 data class ToolCall(val id: String, val name: String, val arguments: String) {

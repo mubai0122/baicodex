@@ -19,6 +19,7 @@ package b.ai.core.cfg.env
 import android.content.Context
 import android.os.BatteryManager
 import b.ai.App
+import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Cfg
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -69,7 +70,7 @@ object PromptVars {
             "datetime" -> fmt("yyyy-MM-dd HH:mm", now)
             "battery" -> battery(c)
             "model" -> Cfg.model.ifBlank { "未选模型" }
-            "mode" -> Cfg.agentMode.id
+            "mode" -> Tools.modeNow().id
             "app" -> b.ai.net.api.update.Update.clientVersion()
             else -> ""
         }
