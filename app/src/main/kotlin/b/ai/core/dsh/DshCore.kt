@@ -43,6 +43,8 @@ object DshCore {
 
     /** Node 自举目录与下载源 */
     private const val NODE_DIR = "/opt/node24"
+    /** npm 的入口脚本：PATH 里的 npm 可能指向残缺解包，直接用 node 跑这个 js 最稳 */
+    private const val NPM_CLI = "$NODE_DIR/lib/node_modules/npm/bin/npm-cli.js"
     private const val NODE_BASE = "https://registry.npmmirror.com/-/binary/node/latest-v24.x"
     private const val NPM_REG = "https://registry.npmmirror.com"
 
@@ -108,12 +110,17 @@ object DshCore {
      * 返回 null 表示就绪，否则返回错误描述。
      */
     private suspend fun ensureNode(log: (String) -> Unit): String? {
-        val cur = sh("node -v 2>/dev/null || echo not_found", 30_000L).trim()
-        if (verOk(cur)) {
-            log("Node 就绪：$cur")
+        //版本 + npm 完整性一起看：只判 node -v 会把「node 在、npm 半截」的状态当成就绪，
+        //后续 npm install 立刻 MODULE_NOT_FOUND（requireStack: []），报错还被 tail 截断，最难查
+        val probe = sh(
+            "node -v 2>/dev/null || echo not_found; [ -f $NPM_CLI ] && echo npm-ok || echo npm-broken",
+            30_000L
+        ).trim()
+        if (verOk(probe) && probe.contains("npm-ok")) {
+            log("Node 就绪：${probe.lineSequence().firstOrNull().orEmpty()}")
             return null
         }
-        log("当前 Node：$cur（需 >= $MIN_MAJOR.$MIN_MINOR），开始自举 Node 24…")
+        log("当前 Node：${probe.lineSequence().firstOrNull().orEmpty()}（需 >= $MIN_MAJOR.$MIN_MINOR 且 npm 完整），开始自举 Node 24…")
 
         //依赖与下载：一次脚本内完成，避免多次起 proot 丢状态
         val out = sh(
@@ -125,7 +132,9 @@ object DshCore {
             }
             command -v xz >/dev/null 2>&1 || apt-get install -y -qq xz-utils >/dev/null 2>&1
             command -v curl >/dev/null 2>&1 || { echo "ERR:nocurl"; exit 11; }
-            mkdir -p /tmp/ndl $NODE_DIR || { echo "ERR:mkdir"; exit 12; }
+            mkdir -p /tmp/ndl || { echo "ERR:mkdir"; exit 12; }
+            #重解前先清空：半截解包留下的残骸正是「node 能跑、npm 却缺文件」的根源
+            rm -rf $NODE_DIR && mkdir -p $NODE_DIR || { echo "ERR:mkdir"; exit 12; }
             F=$(curl -fsSL --max-time 60 $NODE_BASE/SHASUMS256.txt | grep -o 'node-v[0-9.]*-linux-arm64.tar.xz' | head -1)
             [ -n "${'$'}F" ] || { echo "ERR:nolist"; exit 13; }
             echo "GET ${'$'}F"
@@ -216,12 +225,21 @@ object DshCore {
         if (has.contains("not_found")) {
             log("开始安装 @deepseek-ai/dsh（体积较大，耐心等）…")
             val inst = sh(
-                "npm install -g @deepseek-ai/dsh@latest --registry=$NPM_REG 2>&1 | tail -5",
+                //用 node 直接跑 npm-cli.js：PATH 里的 npm shim 一旦和 node 版本错位就会立刻 MODULE_NOT_FOUND
+                //完整输出落到临时文件：只取 tail -5 时真正的报错（模块缺失 / 磁盘满）会被截断，等于没法诊断
+                "$NODE_DIR/bin/node $NPM_CLI install -g @deepseek-ai/dsh@latest --registry=$NPM_REG " +
+                    ">/tmp/dsh-npm.log 2>&1; echo RC=\$?; tail -40 /tmp/dsh-npm.log",
                 1_800_000L
             )
-            log(inst.trim().takeLast(400))
+            log(inst.trim().takeLast(600))
             if (!inst.contains("added") && !inst.contains("up to date") && !inst.contains("changed")) {
-                lastError = "dsh 安装失败：${inst.trim().takeLast(300)}"
+                //失败再补两条关键现场：npm 自己的 debug 日志尾部 + 根分区剩余空间（ENOSPC 很常见）
+                val dbg = sh(
+                    "ls -t /root/.npm/_logs/*.log 2>/dev/null | head -1 | xargs -r tail -30; df -h / | tail -1",
+                    30_000L
+                )
+                Logs.e(TAG, "dsh 安装失败\n$inst\n$dbg")
+                lastError = "dsh 安装失败：${inst.trim().takeLast(400)}\n${dbg.trim().takeLast(300)}"
                 return@withContext false
             }
             //兜底软链：npm 全局 bin 有时没进 PATH
