@@ -95,7 +95,7 @@ object Repo {
     fun blankSession(): SessionRow? {
         r().query(
             "session",
-            arrayOf("id", "title", "category", "descr", "persona", "workspace", "profile"),
+            arrayOf("id", "title", "category", "descr", "persona", "workspace", "profile", "mode"),
             "NOT EXISTS(SELECT 1 FROM message x WHERE x.session_id=session.id AND x.role='user')",
             null, null, null, "updated_at DESC", "1"
         ).use { c ->
@@ -107,7 +107,8 @@ object Repo {
                     descr = c.getString(3) ?: "",
                     persona = c.getString(4) ?: "",
                     workspace = c.getString(5) ?: "",
-                    profile = c.getString(6) ?: ""
+                    profile = c.getString(6) ?: "",
+                    mode = c.getString(7) ?: ""
                 )
             }
         }
@@ -117,7 +118,7 @@ object Repo {
     fun latestSession(): SessionRow? {
         r().query(
             "session",
-            arrayOf("id", "title", "category", "descr", "persona", "workspace", "profile"),
+            arrayOf("id", "title", "category", "descr", "persona", "workspace", "profile", "mode"),
             null, null, null, null, "updated_at DESC", "1"
         ).use { c ->
             if (c.moveToFirst()) {
@@ -128,7 +129,8 @@ object Repo {
                     descr = c.getString(3) ?: "",
                     persona = c.getString(4) ?: "",
                     workspace = c.getString(5) ?: "",
-                    profile = c.getString(6) ?: ""
+                    profile = c.getString(6) ?: "",
+                    mode = c.getString(7) ?: ""
                 )
             }
         }
@@ -139,7 +141,7 @@ object Repo {
     fun session(id: String): SessionRow? {
         r().query(
             "session",
-            arrayOf("id", "title", "category", "descr", "persona", "workspace", "profile"),
+            arrayOf("id", "title", "category", "descr", "persona", "workspace", "profile", "mode"),
             "id=?", arrayOf(id), null, null, null, "1"
         ).use { c ->
             if (c.moveToFirst()) {
@@ -150,7 +152,8 @@ object Repo {
                     descr = c.getString(3) ?: "",
                     persona = c.getString(4) ?: "",
                     workspace = c.getString(5) ?: "",
-                    profile = c.getString(6) ?: ""
+                    profile = c.getString(6) ?: "",
+                    mode = c.getString(7) ?: ""
                 )
             }
         }
@@ -174,6 +177,16 @@ object Repo {
             arrayOf(sessionId)
         )
     } //会话工作区
+
+    /** 会话级运行模式：只写这一行，切会话时由 Agent.adopt 套回 Cfg，别的会话不受影响 */
+    fun setMode(sessionId: String, mode: String) {
+        w().update(
+            "session",
+            ContentValues().apply { put("mode", mode) },
+            "id=?",
+            arrayOf(sessionId)
+        )
+    } //会话运行模式
 
     fun setProfile(sessionId: String, profileId: String) {
         w().update(

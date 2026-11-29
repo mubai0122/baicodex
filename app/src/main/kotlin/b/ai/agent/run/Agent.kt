@@ -344,6 +344,8 @@ object Agent {
 
     private suspend fun adopt(s: SessionRow) {
         Cfg.personaId = s.persona
+        //会话级运行模式：老会话 mode 为空 → 落回 STANDARD，跟升级前默认一致
+        Cfg.agentMode = AgentMode.of(s.mode.ifBlank { AgentMode.STANDARD.id })
         Personas.current()?.profileId?.trim()?.takeIf { it.isNotEmpty() }?.let { Cfg.profileId = it }
         //会话级后端：有绑定就切过去（打开哪个对话就是哪个后端），没绑定就把当前这条记到它身上
         val bind = s.profile.trim()
@@ -376,6 +378,20 @@ object Agent {
         val sid = curRun?.runningSid ?: sessionId ?: return
         scope.launch { withContext(Dispatchers.IO) { Repo.setPersona(sid, personaId) } }
     } //当前会话换角色
+
+    /**
+     * 当前会话换运行模式：只写当前会话那一行 + 全局镜像。
+     * 以前这里直接写 Cfg.agentMode，结果 A 会话切计划模式把 B 也一起带走，B 的工具面被收紧后任务直接卡死。
+     */
+    fun setAgentMode(m: AgentMode) {
+        Cfg.agentMode = m
+        //正在跑就用通道自己的会话 id，没跑就用界面当前会话：绝不能写到别的会话行上
+        val run = curRun
+        val sid = run?.runningSid ?: sessionId ?: return
+        //本会话的通道立刻改快照：不然它要等下一轮 send 才生效
+        if (run != null && run.sid == sid) run.myMode = m
+        scope.launch { withContext(Dispatchers.IO) { Repo.setMode(sid, m.id) } }
+    } //当前会话换模式
 
     /** 当前会话换后端：只写会话绑定与通道，全局的 Cfg 由调用方走 Profiles.select 换 */
     fun bindProfile(id: String) {
@@ -730,6 +746,12 @@ object Agent {
     /** 本会话绑定的模型配置 id：空 = 跟随全局选中那条 */
     internal var sessionProfile = ""
 
+    // ── 本轮运行模式快照 ──
+    //以前工具判定直读全局 Cfg.agentMode：前台切一次会话，正在跑的这条通道立刻换成别人的模式。
+    //现在通道自己压一份，工具面 / 系统提示一律认这份。
+    /** 本通道本轮实际生效的运行模式 */
+    internal var myMode: AgentMode = Cfg.agentMode
+
     /** 本轮实际使用的后端；还没开跑时是 null */
     private var be: Backend? = null
 
@@ -857,9 +879,12 @@ object Agent {
             val pPersona = Cfg.personaId
             val pProfile = Cfg.profileId
             applyCtx()
+            //工具判定源挂成本通道的模式快照：工具执行 / 子智能体 / 工作流全落在这里面
+            Tools.modeSrc = { myMode }
             try {
                 block()
             } finally {
+                Tools.modeSrc = { Cfg.agentMode }
                 Workspace.attachSession(pSid)
                 Cfg.sessionWorkspace = pWs
                 Cfg.sessionWsManual = pManual
@@ -912,6 +937,8 @@ object Agent {
             enqueue(text, images, files)
             return
         }
+        //本轮模式快照：此刻 Cfg 里的模式就是本会话的（切会话时 adopt 已套好），跑起来后谁再切都不影响这一轮
+        myMode = Cfg.agentMode
         //先按本会话绑定的后端判一次：别的对话换模型不该让这里判「没配好」
         val pre = backendNow()
         if (!pre.ready) {
@@ -1425,11 +1452,14 @@ object Agent {
             //本轮没有工具调用就是最终答案：开了「回复朗读」就念出来
             if (calls.isEmpty()) {
                 //计划模式：正文当计划给用户过一遍，没点「确定执行」绝不动手
-                if (Cfg.agentMode == AgentMode.PLAN) {
+                if (myMode == AgentMode.PLAN) {
                     when (val v = approvePlan(shown)) {
                         PlanVerdict.Confirm -> {
-                            //确认后先退出计划模式，权限面才重新放开
-                            Cfg.agentMode = AgentMode.STANDARD
+                            //确认后先退出计划模式，权限面才重新放开；
+                            //只退「本会话」：写会话行 + 本通道快照，前台时同步全局镜像
+                            myMode = AgentMode.STANDARD
+                            withContext(Dispatchers.IO) { Repo.setMode(sid, AgentMode.STANDARD.id) }
+                            if (isFront()) Cfg.agentMode = AgentMode.STANDARD
                             append(
                                 ChatMsg(
                                     role = "user",
@@ -1980,7 +2010,7 @@ object Agent {
     } //是否禁寒暄
 
     /** 运行模式段：模式改的不只是措辞，工具面也按模式裁，两边必须对齐 */
-    private fun modePrompt(): String = when (Cfg.agentMode) {
+    private fun modePrompt(): String = when (myMode) {
         AgentMode.PLAN -> PromptStore.modePlan
         AgentMode.STANDARD -> PromptStore.modeStandard
         AgentMode.CODE -> PromptStore.modeCode

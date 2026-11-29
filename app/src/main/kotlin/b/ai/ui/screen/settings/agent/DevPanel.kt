@@ -197,6 +197,8 @@ internal fun devGroups(): List<Pair<String, List<DevItem>>> = listOf(
         DevItem("toolpair", "工具配对自检") { _ -> toolPairDump() },
         //公式渲染：解析口径 + JLaTeXMath 出图 + KaTeX 资源齐不齐，一站式确认「公式变灰字」属于哪一层坏
         DevItem("math", "公式渲染自检") { _ -> mathDump() },
+        //模式隔离：库里有 mode 列 / 会话行与生效源一致 / 计划模式下工具面真的收紧
+        DevItem("modeisolate", "模式隔离自检") { _ -> modeIsolationDump() },
         //桌宠峰谷：当前算高峰还是错峰、今天什么日子、节假日表有没有拉到（口径：工作日 9–12 / 14–18）
         DevItem("peakhours", "桌宠峰谷时段") { _ -> withContext(Dispatchers.IO) { b.ai.core.pet.peak.PeakHours.describe() } },
         //节假日表：手动联网刷一份当年数据（断网就继续按周一至周五兜底）
@@ -424,6 +426,48 @@ internal fun protocolDump(): String = runCatching {
     if (tc != null && tc.length() > 0) sb.append("\ntool_calls=").append(tc.length())
     sb.toString()
 }.getOrElse { "协议自检失败：" + (it.message?.take(300) ?: it.javaClass.simpleName) } //接口协议自检
+
+/**
+ * 模式隔离自检：
+ *  1) session 表有没有 mode 列（迁移没跑到就一定会串模式）；
+ *  2) 当前会话行里的模式与生效源是否一致；
+ *  3) 临时把生效模式挂成 PLAN，确认工具面真的收紧、退出后能还原。
+ * 全程只读 + 内存态，不动用户数据。
+ */
+internal fun modeIsolationDump(): String {
+    val app = b.ai.App.self
+    val sb = StringBuilder()
+    // 1) 库结构：迁移没跑到，这里一定报缺
+    val cols = ArrayList<String>()
+    runCatching {
+        b.ai.core.data.db.Db(app).readableDatabase
+            .rawQuery("PRAGMA table_info(session)", null).use { c ->
+                while (c.moveToNext()) cols.add(c.getString(1))
+            }
+    } //读列名
+    sb.append("1. session.mode 列：").append(if ("mode" in cols) "有" else "缺（DB 迁移没跑到）").appendLine()
+    // 2) 会话行 vs 生效源
+    val sid = b.ai.agent.run.Agent.sessionId
+    val rowMode = sid?.let { runCatching { b.ai.core.data.db.Repo.session(it)?.mode }.getOrNull() }
+    sb.append("2. 当前会话：").append(sid ?: "无")
+        .append("  库中 mode=").append(rowMode?.ifBlank { "（空→STANDARD）" } ?: "取不到")
+        .append("  生效源=").append(b.ai.agent.tool.Tools.modeNow().id).appendLine()
+    // 3) 临时挂 PLAN，看工具面收敛与还原
+    val backup = b.ai.agent.tool.Tools.modeSrc
+    val plan = b.ai.core.cfg.app.AgentMode.PLAN
+    try {
+        b.ai.agent.tool.Tools.modeSrc = { plan }
+        val shellOff = !b.ai.agent.tool.Tools.allowed(b.ai.agent.tool.Tools.SHELL)
+        val readOn = b.ai.agent.tool.Tools.allowed(b.ai.agent.tool.Tools.READ)
+        sb.append("3. 计划模式工具面：exec_shell ")
+            .append(if (shellOff) "已禁（对）" else "没禁（错）")
+            .append("，file_read ").append(if (readOn) "放行（对）" else "被禁（错）").appendLine()
+    } finally {
+        b.ai.agent.tool.Tools.modeSrc = backup //务必还原，否则整个 App 的工具面会停在 PLAN
+    } //还原生效源
+    sb.append("4. 生效源已还原：").append(b.ai.agent.tool.Tools.modeNow().id)
+    return sb.toString()
+} //模式隔离自检
 
 /** 工具权限：按当前策略分三类，模型一旦被判死就是这里配错了 */
 internal fun toolPolicy(): String {

@@ -227,8 +227,20 @@ object Tools {
     /** 重定向目标：> /dev/null 与 2>&1 这类只是丢弃输出，不算写文件 */
     private val REDIRECT = Regex("""\d?>>?\s*([^\s;|&]+)""")
 
+    /**
+     * 当前生效的运行模式来源。
+     * 默认看全局镜像（界面 / 设置页这类非运行态调用）；
+     * Agent.inCtx 借用会话上下文期间会把它挂成「本通道快照」，退出还原 ——
+     * 这样 A 会话在跑计划模式时，前台切到 B 不会把 A 的工具面一起换成 B 的模式。
+     */
+    @Volatile
+    var modeSrc: () -> AgentMode = { Cfg.agentMode }
+
+    /** 当前生效模式：所有权限判定只认它，别再直接读 Cfg.agentMode */
+    fun modeNow(): AgentMode = modeSrc()
+
     /** 当前模式下这个工具能不能用：下发定义和执行前都过一遍 */
-    fun allowed(name: String): Boolean = when (Cfg.agentMode) {
+    fun allowed(name: String): Boolean = when (modeNow()) {
         AgentMode.PLAN -> name !in PLAN_OFF
         AgentMode.MINIMAL -> name in MIN_SET
         else -> true
@@ -2611,7 +2623,7 @@ object Tools {
         }
         if (command.isBlank()) return ToolOutcome(false, "命令为空", Route.SANDBOX)
         //计划模式一律不许落盘：带写操作的命令直接拒，只放过只读命令
-        if (Cfg.agentMode == AgentMode.PLAN) {
+        if (modeNow() == AgentMode.PLAN) {
             val hit = PLAN_WRITE.find { command.contains(it) }
             //重定向只拦真正落盘的目标，/dev/null 与 2>&1 放过
             val sink = REDIRECT.findAll(command)

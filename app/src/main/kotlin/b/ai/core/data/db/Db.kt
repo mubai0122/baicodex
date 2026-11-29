@@ -19,13 +19,14 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** 本地库：会话 + 记录 + 独立用量账 */
-class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 16) {
+class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 17) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS session(" +
                 "id TEXT PRIMARY KEY,title TEXT NOT NULL,category TEXT NOT NULL DEFAULT '',descr TEXT," +
                 "pinned INTEGER NOT NULL DEFAULT 0," +
                 "persona TEXT,workspace TEXT,profile TEXT,head_id INTEGER," +
+                "mode TEXT," +
                 "created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL)"
         )
         db.execSQL(
@@ -177,6 +178,10 @@ class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 16
         //v15→v16：会话各自绑定一条模型配置（models.json 里的 id），切对话不再互相顶掉后端
         if (oldVersion < 16) {
             runCatching { db.execSQL("ALTER TABLE session ADD COLUMN profile TEXT") }
+        }
+        //v16→v17：会话各自记运行模式（plan / standard / ...），切会话时恢复，不再全局共用一份
+        if (oldVersion < 17) {
+            runCatching { db.execSQL("ALTER TABLE session ADD COLUMN mode TEXT") }
         }
     } //版本迁移
 
