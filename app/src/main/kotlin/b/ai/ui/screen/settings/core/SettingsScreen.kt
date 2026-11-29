@@ -435,6 +435,10 @@ fun SettingsScreen(
     var locate by remember { mutableStateOf("") }
     //下拉选择面板的当前内容：非空时挂到根弹窗层，和其它弹窗互斥
     var pick by remember { mutableStateOf<Pair<String, List<PickItem>>?>(null) }
+    //搜索结果在组合层算一次就够：SeSearch 会遍历上千条文案，别放进 LazyListScope 的 lambda 里每次重组都跑
+    val searchHits = remember(fq, find) {
+        if (find && fq.isNotBlank()) SeSearch.search(ctx, fq) else emptyList()
+    }
     //统计页拆成每个块一个 item 后，各块不能再自己 remember，状态统一提到这里
     val statUi = remember { StatUi() }
     //切分类：新内容第一帧先走平价玻璃再错峰升级（同帧建几十个离屏节点会顶出 200ms 长帧），并回到顶部
@@ -612,12 +616,8 @@ fun SettingsScreen(
                 }
                 when {
                     find && fq.isNotBlank() -> {
-                        //搜索结果只认索引表：点一条就跳到它所属的 tab
-                        val key = fq.trim()
-                        val hits = SettingIndex.filter {
-                            ctx.getString(it.labelRes).contains(key, true) ||
-                                (if (it.hintRes != 0) ctx.getString(it.hintRes) else it.hintRaw).contains(key, true)
-                        }
+                        //检索范围与匹配规则都在 SeSearch 里：手写索引 + 每页真实文案，支持拼音与首字母
+                        val hits = searchHits
                         if (hits.isEmpty()) {
                             item {
                                 Text(
@@ -638,31 +638,31 @@ fun SettingsScreen(
                                             GlassPerf.switched()
                                             find = false
                                             fq = ""
-                                            //记住命中的设置名：进页后页首给一条定位胶囊
-                                            locate = ctx.getString(e.labelRes)
-                                            //搜索直接落到具体子页：先按索引表的 pageId 走，没写就退到该分类的默认子页
-                                            val pid = e.pageId ?: seDefaultPage(tabIndex(e.tabRes))?.id
+                                            //记住命中的文案：进页后页首给一条定位胶囊
+                                            locate = e.label
+                                            //命中项自带 pageId（页面文案命中也算），拿不到才退到分类默认子页
+                                            val pid = e.pageId ?: seDefaultPage(e.cat)?.id
                                             val pg = pid?.let { sePage(it) }
                                             if (pg != null) {
                                                 tab = pg.cat
                                                 SeNav.clear()
                                                 SeNav.push(pg)
-                                            } else tab = tabIndex(e.tabRes)
+                                            } else tab = e.cat
                                         }
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(stringResource(e.labelRes), fontSize = 13.sp, color = TextPrimary)
-                                        if (e.hintRes != 0 || e.hintRaw.isNotBlank()) {
+                                        Text(e.label, fontSize = 13.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        if (e.hint.isNotBlank()) {
                                             Text(
-                                                if (e.hintRes != 0) stringResource(e.hintRes) else e.hintRaw,
-                                                fontSize = 10.sp, color = TextSecondary, maxLines = 1
+                                                e.hint,
+                                                fontSize = 10.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
                                     Text(
-                                        stringResource(R.string.se_tab_jump, stringResource(e.tabRes)),
+                                        stringResource(R.string.se_tab_jump, stringResource(SettingsTabs.getOrElse(e.cat) { SettingsTabs[0] }.labelRes)),
                                         fontSize = 10.sp,
                                         color = TextSecondary
                                     )

@@ -201,6 +201,8 @@ internal fun devGroups(): List<Pair<String, List<DevItem>>> = listOf(
         DevItem("modeisolate", "模式隔离自检") { _ -> modeIsolationDump() },
         //附件策略：复制上限 / 私有附件目录占用 / content:// 读取通道是否真的通
         DevItem("attachpolicy", "附件策略自检") { _ -> attachPolicyDump() },
+        //设置搜索：索引规模 + 中文/全拼/首字母样例查询，确认「搜不到」「拼音不生效」属于哪一层
+        DevItem("sesearch", "设置搜索自检") { _ -> seSearchDump() },
         //桌宠峰谷：当前算高峰还是错峰、今天什么日子、节假日表有没有拉到（口径：工作日 9–12 / 14–18）
         DevItem("peakhours", "桌宠峰谷时段") { _ -> withContext(Dispatchers.IO) { b.ai.core.pet.peak.PeakHours.describe() } },
         //节假日表：手动联网刷一份当年数据（断网就继续按周一至周五兜底）
@@ -1027,3 +1029,28 @@ private fun mathDump(): String = buildString {
     append("说明：块级公式按「设置 → 个性化 → Markdown 排版 → 数学公式渲染引擎」选 KaTeX / JLaTeXMath；")
         .append("行内公式恒用 JLaTeXMath（KaTeX 嵌不进文本流）。")
 }
+
+/**
+ * 设置搜索自检：报索引规模 + 跑几条中文/全拼/首字母样例。
+ * 用来分清「搜不到」到底是没索引、还是拼音没生效：
+ * - 索引页数 0 → SeTextByPage 没生成（跑 .tmp/gen_setting_index.py）
+ * - 中文命中为 0 → 文案抽取漏了该页
+ * - 中文有、拼音为 0 → ICU 转写出问题（机型/ROM 差异）
+ */
+internal fun seSearchDump(): String {
+    val ctx = b.ai.App.self
+    val sb = StringBuilder()
+    val pages = b.ai.ui.screen.settings.core.SeTextByPage
+    sb.appendLine("索引页数：${pages.size}，文案条数：${pages.values.sumOf { it.size }}")
+    //拼音引擎探针：转写「主题」应当得到 zt / zhuti
+    val probe = runCatching { b.ai.ui.screen.settings.core.SeSearch.py("主题") }.getOrNull()
+    sb.appendLine("拼音引擎：" + if (probe == null) "✗ 不可用" else "✓ 主题=" + probe.full + "/" + probe.head)
+    sb.appendLine()
+    //样例：中文、全拼、首字母、英文键名各来一条
+    for (q in listOf("主题", "zhuti", "zt", "圆角", "yuanjiao", "工作区", "gongzuoqu", "dsh")) {
+        val hits = b.ai.ui.screen.settings.core.SeSearch.search(ctx, q, 200)
+        val head = hits.take(3).joinToString("；") { it.label + "@" + it.pageId }
+        sb.appendLine("「$q」→ ${hits.size} 条" + if (head.isBlank()) "" else "：$head")
+    }
+    return sb.toString().trim()
+}//设置搜索自检

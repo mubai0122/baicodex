@@ -2707,6 +2707,9 @@
     <string name="dh_state_start_failed">啟動失敗：%1$s</string>
     <string name="dh_state_entry">入口：%1$s</string>
     <string name="dh_page_load_failed">頁面載入失敗：%1$s</string>
+    <string name="dh_loading">正在載入 dsh 頁面…</string>
+    <string name="dh_start_failed_title">dsh 沒能啟動</string>
+    <string name="dh_not_started_title">dsh 未執行</string>
     <string name="dh_page_script_error">頁面腳本報錯：%1$s</string>
     <string name="dh_unknown_reason">未知原因</string>
     <string name="dh_log_empty">還沒有日誌：%1$s 為空</string>

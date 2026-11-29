@@ -2670,6 +2670,9 @@
     <string name="dh_state_start_failed">启动失败：%1$s</string>
     <string name="dh_state_entry">入口：%1$s</string>
     <string name="dh_page_load_failed">页面加载失败：%1$s</string>
+    <string name="dh_loading">正在加载 dsh 页面…</string>
+    <string name="dh_start_failed_title">dsh 没能启动</string>
+    <string name="dh_not_started_title">dsh 未运行</string>
     <string name="dh_page_script_error">页面脚本报错：%1$s</string>
     <string name="dh_unknown_reason">未知原因</string>
     <string name="dh_log_empty">还没有日志：%1$s 为空</string>

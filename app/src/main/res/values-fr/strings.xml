@@ -2706,6 +2706,9 @@
     <string name="dh_state_start_failed">Échec du démarrage : %1$s</string>
     <string name="dh_state_entry">Entrée : %1$s</string>
     <string name="dh_page_load_failed">Échec du chargement de la page : %1$s</string>
+    <string name="dh_loading">Chargement de la page dsh…</string>
+    <string name="dh_start_failed_title">dsh n’a pas pu démarrer</string>
+    <string name="dh_not_started_title">dsh n’est pas démarré</string>
     <string name="dh_page_script_error">Erreur de script sur la page : %1$s</string>
     <string name="dh_unknown_reason">raison inconnue</string>
     <string name="dh_log_empty">Aucun journal : %1$s est vide</string>
