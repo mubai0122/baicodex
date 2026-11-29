@@ -210,6 +210,7 @@ import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.AgentMode
 import b.ai.core.media.img.Avatar
 import b.ai.core.data.io.Attach
+import b.ai.core.data.io.Opener
 import b.ai.core.data.card.Cards
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.pet.balance.BalWatch
@@ -727,8 +728,13 @@ internal fun UserMsg(
                     Spacer(Modifier.height(6.dp))
                 }
                 if (m.files.isNotEmpty()) {
-                    //附件文件同样挂在气泡里，看得见自己带了什么
-                    FileChips(files = m.files)
+                    //附件文件同样挂在气泡里，看得见自己带了什么；点一下交给外部应用（MT 管理器等）打开
+                    FileChips(files = m.files, onOpen = { p ->
+                        //打不开（文件被删 / 没有可用应用）就给一句提示，别让点击像没反应
+                        Opener.open(ctx, p)?.let { why ->
+                            android.widget.Toast.makeText(ctx, why, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    })
                     Spacer(Modifier.height(6.dp))
                 }
                 Text(

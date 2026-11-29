@@ -74,6 +74,8 @@ object FileOps {
         rawPath: String, page: Int = 1, lines: Int = 400,
         rangeFrom: Int = 0, rangeTo: Int = 0, width: Int = 0
     ): Out {
+        //附件大文件是 content:// 引用（没复制进私有目录），不进路径解析
+        if (rawPath.startsWith("content://")) return readUri(rawPath, page, lines, rangeFrom, rangeTo, width)
         val path = Workspace.resolve(rawPath)
         val route = Router.route(path)
         val pg = page.coerceIn(1, 100_000)
@@ -109,6 +111,98 @@ object FileOps {
             }
         }
     } //读取文件（分页 / 行区间 / 单行截断）
+
+    /**
+     * 读 content:// 附件：不落地，直接流式读。
+     * 大文件不统计总行数，只读到本页末尾就停手（1GB 的文件不会为了翻一页全扫一遍）；
+     * 二进制只回头部特征，不按文本吞。
+     */
+    private fun readUri(
+        raw: String, page: Int, lines: Int, rangeFrom: Int, rangeTo: Int, width: Int
+    ): Out {
+        val ctx = App.self
+        val uri = android.net.Uri.parse(raw)
+        val name = raw.substringAfterLast('/')
+        val cap = lines.coerceIn(10, 2000)
+        val from: Int
+        val to: Int
+        if (rangeFrom > 0) {
+            from = rangeFrom.coerceAtLeast(1)
+            to = if (rangeTo >= from) rangeTo else from + cap - 1
+        } else {
+            val pg = page.coerceIn(1, 100_000)
+            from = (pg - 1) * cap + 1
+            to = from + cap - 1
+        }
+        val w = width.coerceIn(0, 20_000) //单行超长时截断并提示原长度
+        //先探头部：二进制 / 空文件不必按行读
+        val head = runCatching {
+            ctx.contentResolver.openInputStream(uri)?.use { ins ->
+                val buf = ByteArray(4096)
+                val n = ins.read(buf)
+                java.util.Arrays.copyOf(buf, n.coerceAtLeast(0))
+            }
+        }.getOrElse { return Out(false, "[附件] 读取异常: ${it.message}", Route.SANDBOX) }
+            ?: return Out(false, "[附件] 无法打开（授权可能已失效，请重新选一次文件）: $raw", Route.SANDBOX)
+        if (head.isEmpty()) return Out(true, "[附件] $name 为空文件", Route.SANDBOX)
+        if (head.any { it == 0.toByte() }) {
+            val hex = head.take(64).joinToString(" ") { "%02x".format(it) }
+            return Out(
+                true,
+                "[附件] $name 是二进制文件（content:// 引用，未复制到私有目录）\n前 64 字节: $hex",
+                Route.SANDBOX
+            )
+        } //二进制文件
+        //按行取本页：读满 to 行就停，末页会提前遇到 EOF
+        val rows = ArrayList<String>()
+        var read = 0
+        runCatching {
+            ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { r ->
+                while (read < to) {
+                    val line = r.readLine() ?: break
+                    read++
+                    if (read >= from) rows.add(line)
+                }
+            }
+        }.getOrElse { return Out(false, "[附件] 读取失败: ${it.message}", Route.SANDBOX) }
+        val head1 = "[附件] $name（第 $from-$to 行，行数未统计）"
+        if (rows.isEmpty()) {
+            return Out(true, "$head1\n（这一页没有内容；可能已超出文件末尾）", Route.SANDBOX)
+        }
+        val sb = StringBuilder(head1).append('\n')
+        rows.forEachIndexed { i, line ->
+            //超长单行截断，但把原始长度写出来，模型才知道要不要再来一次要全文
+            val shown = if (w > 0 && line.length > w) line.take(w) + " …（本行共 ${line.length} 字符）" else line
+            sb.append((from + i).toString().padStart(6)).append("| ").append(shown).append('\n')
+        }
+        //read < to 说明已经读到 EOF，这一页就是最后一页
+        sb.append(if (read < to) "（已到文件末尾）" else "（还有后续，from=${to + 1} 继续）")
+        return Out(true, sb.toString().trimEnd('\n'), Route.SANDBOX)
+    } //读 content:// 附件
+
+    /** 取 content:// 附件的元信息：名字 / 体积 / 类型 + 引用说明 */
+    private fun infoUri(raw: String): Out {
+        val ctx = App.self
+        val uri = android.net.Uri.parse(raw)
+        val sb = StringBuilder("[附件] ").append(raw).append('\n')
+        val ok = runCatching {
+            ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                if (!c.moveToFirst()) return@use false
+                val ni = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                val si = c.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                if (ni >= 0) sb.append("名称：").append(c.getString(ni)).append('\n')
+                if (si >= 0 && !c.isNull(si)) {
+                    val sz = c.getLong(si)
+                    sb.append("体积：").append(sz).append(" 字节（").append(human(sz)).append("）\n")
+                }
+                true
+            } ?: false
+        }.getOrDefault(false)
+        val mime = runCatching { ctx.contentResolver.getType(uri) }.getOrNull()
+        if (!mime.isNullOrBlank()) sb.append("类型：").append(mime).append('\n')
+        sb.append("模式：content:// 引用（大文件不复制；原文件被移动或删除后该附件失效）")
+        return Out(ok, sb.toString(), Route.SANDBOX)
+    } //取 content:// 附件信息
 
     /** 分页结果的抬头 + 带行号的正文：总行数、页数、越界提示都写在一行里，模型一眼能决定下一页取哪 */
     private fun pageText(
@@ -460,6 +554,7 @@ object FileOps {
 
     /** 文件 / 目录信息：类型、体积、修改时间、图片尺寸、20MB 内附 md5 与 sha256 */
     fun info(rawPath: String): Out {
+        if (rawPath.startsWith("content://")) return infoUri(rawPath)
         val path = Workspace.resolve(rawPath)
         val route = Router.route(path)
         if (route == Route.ROOT || route == Route.SHIZUKU) {

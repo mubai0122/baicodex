@@ -199,6 +199,8 @@ internal fun devGroups(): List<Pair<String, List<DevItem>>> = listOf(
         DevItem("math", "公式渲染自检") { _ -> mathDump() },
         //模式隔离：库里有 mode 列 / 会话行与生效源一致 / 计划模式下工具面真的收紧
         DevItem("modeisolate", "模式隔离自检") { _ -> modeIsolationDump() },
+        //附件策略：复制上限 / 私有附件目录占用 / content:// 读取通道是否真的通
+        DevItem("attachpolicy", "附件策略自检") { _ -> attachPolicyDump() },
         //桌宠峰谷：当前算高峰还是错峰、今天什么日子、节假日表有没有拉到（口径：工作日 9–12 / 14–18）
         DevItem("peakhours", "桌宠峰谷时段") { _ -> withContext(Dispatchers.IO) { b.ai.core.pet.peak.PeakHours.describe() } },
         //节假日表：手动联网刷一份当年数据（断网就继续按周一至周五兜底）
@@ -468,6 +470,42 @@ internal fun modeIsolationDump(): String {
     sb.append("4. 生效源已还原：").append(b.ai.agent.tool.Tools.modeNow().id)
     return sb.toString()
 } //模式隔离自检
+
+/**
+ * 附件策略自检：
+ *  1) 当前复制上限（超过就走 content:// 引用）；
+ *  2) 私有附件目录到底占了多少（历史上无脑复制留下的残留一眼可见）；
+ *  3) 走一遍 FileProvider → content:// → FileOps.read 的完整链路，确认大文件引用能读。
+ * 探针文件用完即删，不留垃圾。
+ */
+internal fun attachPolicyDump(): String {
+    val app = b.ai.App.self
+    val sb = StringBuilder()
+    val limit = b.ai.core.cfg.app.Cfg.attachCopyMax.coerceIn(1, 4096)
+    sb.append("1. 复制上限：").append(limit).append(" MB（超过则持久引用原文件，不复制）").appendLine()
+    // 2) 目录占用
+    val dir = b.ai.core.data.io.Layout.dir(app, b.ai.core.data.io.Layout.ATTACH)
+    val files = dir.listFiles()?.filter { it.isFile } ?: emptyList()
+    val totalMb = files.sumOf { it.length() } / 1048576.0
+    sb.append("2. 私有附件目录：").append(files.size).append(" 个文件，共 ")
+        .append("%.1f".format(totalMb)).append(" MB").appendLine()
+    if (totalMb > 64) sb.append("   （占用偏大：历史版本无脑复制留下的副本，可在文件管理里清掉 files/attach）").appendLine()
+    // 3) content:// 读取链路
+    val probe = java.io.File(dir, "__attach_probe.txt")
+    val ok = runCatching {
+        dir.mkdirs()
+        probe.writeText("probe-line-1\nprobe-line-2\n")
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            app, app.packageName + ".fileprovider", probe
+        )
+        //read 走的就是大文件引用那条通道
+        val r = b.ai.device.fs.FileOps.read(uri.toString(), 1, 50)
+        r.text.contains("probe-line-2")
+    }.getOrDefault(false)
+    runCatching { probe.delete() } //探针用完就删
+    sb.append("3. content:// 读取通道：").append(if (ok) "通（FileProvider + 流式读正常）" else "不通（检查 file_paths.xml 或 provider 配置）")
+    return sb.toString()
+} //附件策略自检
 
 /** 工具权限：按当前策略分三类，模型一旦被判死就是这里配错了 */
 internal fun toolPolicy(): String {
