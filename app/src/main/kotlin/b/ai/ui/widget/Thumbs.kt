@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.core.data.io.Attach
 import b.ai.core.media.img.Images
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
@@ -127,7 +128,7 @@ fun FileChips(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         files.forEach { p ->
-            val name = remember(p) { p.substringAfterLast('/') }
+            val name = remember(p) { Attach.nameOf(p) } //content:// 引用也要显示成文件名
             Row(
                 Modifier
                     .height(30.dp)
