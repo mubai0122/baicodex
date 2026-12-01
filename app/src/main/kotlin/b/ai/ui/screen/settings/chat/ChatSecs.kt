@@ -266,6 +266,16 @@ private val SUM_VARS = listOf(
     "{budget}" to "上下文预算 token 数，跟随「上下文预算」"
 )
 
+/** 压缩触发方式的显示名：0 多分支 / 1 仅看用量 / 2 仅看条数 */
+@Composable
+private fun ctxModeLabel(mode: Int): String = stringResource(
+    when (mode) {
+        Cfg.CTX_MODE_USAGE -> R.string.se_cmp_usage
+        Cfg.CTX_MODE_COUNT -> R.string.se_cmp_count
+        else -> R.string.se_cmp_both
+    }
+) //压缩方式显示名
+
 internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
     item {
     SectionTitle(stringResource(R.string.se_090), stringResource(R.string.se_091))
@@ -304,10 +314,28 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             stringResource(R.string.se2_ktok, Cfg.ctxTokenBudget / 1000),
             Cfg.ctxPct.toFloat(),
             10f..99f,
-            1f
+            1f,
+            //仅看条数时用量线不参与判定，滑杆一并灰显，别让人以为改了有用
+            enabled = Cfg.ctxMode != Cfg.CTX_MODE_COUNT
         ) { Cfg.ctxPct = it.toInt() }
         Text(
             stringResource(R.string.se_097),
+            fontSize = 10.sp,
+            color = TextSecondary
+        )
+        Spacer(Modifier.height(8.dp))
+        //压缩触发方式：默认多分支；用户反馈「才用一点就压」就是条数分支先到线造成的，
+        //这里允许直接关掉某一条，只按自己认可的口径压
+        SelectField(
+            stringResource(R.string.se_cmp_mode),
+            ctxModeLabel(Cfg.ctxMode),
+            listOf(Cfg.CTX_MODE_BOTH, Cfg.CTX_MODE_USAGE, Cfg.CTX_MODE_COUNT),
+            optionLabel = { ctxModeLabel(it) },
+            isSelected = { Cfg.ctxMode == it },
+            onSelect = { Cfg.ctxMode = it }
+        )
+        Text(
+            stringResource(R.string.se_cmp_mode_note),
             fontSize = 10.sp,
             color = TextSecondary
         )
@@ -321,13 +349,20 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             onSelect = { Cfg.ctxKeep = it }
         )
         Spacer(Modifier.height(8.dp))
-        SelectField(
-            stringResource(R.string.se_100),
-            stringResource(R.string.se2_n_items, Cfg.ctxMsgCount),
-            listOf(8, 16, 32),
-            optionLabel = { stringResource(R.string.se2_n_items, it) },
-            isSelected = { Cfg.ctxMsgCount == it },
-            onSelect = { Cfg.ctxMsgCount = it }
+        //未压缩条数阈值：10~150，滑到最右 150 视为无限制；仅在「多分支 / 仅看条数」下参与判定
+        GlassSlider(
+            stringResource(R.string.se_cmp_cnt_label),
+            if (Cfg.ctxCountUnlimited) stringResource(R.string.se_cmp_nolimit)
+            else stringResource(R.string.se2_n_items, Cfg.ctxMsgCount),
+            Cfg.ctxMsgCount.toFloat(),
+            Cfg.CTX_COUNT_MIN.toFloat()..Cfg.CTX_COUNT_MAX.toFloat(),
+            10f,
+            enabled = Cfg.ctxMode != Cfg.CTX_MODE_USAGE
+        ) { Cfg.ctxMsgCount = it.roundToInt() }
+        Text(
+            stringResource(R.string.se_cmp_cnt_note),
+            fontSize = 10.sp,
+            color = TextSecondary
         )
         Spacer(Modifier.height(8.dp))
         //摘要档位：字数上限跟着档位走，具体写多少由总结模型按内容自己控

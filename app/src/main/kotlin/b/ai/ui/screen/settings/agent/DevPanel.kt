@@ -203,6 +203,8 @@ internal fun devGroups(): List<Pair<String, List<DevItem>>> = listOf(
         DevItem("attachpolicy", "附件策略自检") { _ -> attachPolicyDump() },
         //设置搜索：索引规模 + 中文/全拼/首字母样例查询，确认「搜不到」「拼音不生效」属于哪一层
         DevItem("sesearch", "设置搜索自检") { _ -> seSearchDump() },
+        //上下文压缩策略：模式 / 预算 / 条数阈值 / 1/4 占用下限，把「几成用量会压、几条会压」算成人话
+        DevItem("ctzrule", "上下文压缩策略") { _ -> ctxCompactDump() },
         //桌宠峰谷：当前算高峰还是错峰、今天什么日子、节假日表有没有拉到（口径：工作日 9–12 / 14–18）
         DevItem("peakhours", "桌宠峰谷时段") { _ -> withContext(Dispatchers.IO) { b.ai.core.pet.peak.PeakHours.describe() } },
         //节假日表：手动联网刷一份当年数据（断网就继续按周一至周五兜底）
@@ -1054,3 +1056,42 @@ internal fun seSearchDump(): String {
     }
     return sb.toString().trim()
 }//设置搜索自检
+
+/**
+ * 上下文压缩策略自检：把「什么情况下会压」按当前配置算成人话。
+ * 条数分支自带 1/4 预算占用下限，用户反馈「才用一点就压」就是对不上这条下限的口径。
+ */
+internal fun ctxCompactDump(): String {
+    val sb = StringBuilder()
+    val mode = when (Cfg.ctxMode) {
+        Cfg.CTX_MODE_USAGE -> "仅看用量"
+        Cfg.CTX_MODE_COUNT -> "仅看条数"
+        else -> "多分支（默认）"
+    } //模式显示名
+    val floor = Cfg.ctxTokenBudget / 4
+    sb.appendLine("自动压缩 ctxAuto = ${Cfg.ctxAuto}")
+    sb.appendLine("触发方式 ctxMode = $mode（${Cfg.ctxMode}）")
+    sb.appendLine("窗口 ctxWin = ${Cfg.ctxWin} token / 阈值 ctxPct = ${Cfg.ctxPct}%")
+    sb.appendLine("预算 ctxTokenBudget = ${Cfg.ctxTokenBudget} token")
+    sb.appendLine("条数阈值 = " + if (Cfg.ctxCountUnlimited) "无限制" else "${Cfg.ctxMsgCount} 条")
+    sb.appendLine("条数范围 = ${Cfg.CTX_COUNT_MIN}~${Cfg.CTX_COUNT_MAX}（最右=无限制）")
+    sb.appendLine("保留条数 ctxKeep = ${Cfg.ctxKeep}")
+    sb.appendLine()
+    sb.appendLine("→用量线：占用超过 ${Cfg.ctxTokenBudget} token（${Cfg.ctxPct}%）才压")
+    sb.append("→条数线：")
+    when (Cfg.ctxMode) {
+        //仅看用量：条数完全不参与，阈值滑杆灰显
+        Cfg.CTX_MODE_USAGE -> sb.appendLine("本模式不参与")
+        Cfg.CTX_MODE_COUNT -> if (Cfg.ctxCountUnlimited) {
+            sb.appendLine("无限制 → 本模式下永不自动压缩，只能手动触发")
+        } else {
+            sb.appendLine("超过 ${Cfg.ctxMsgCount} 条，且占用过 $floor token（预算 1/4）时压")
+        }
+        else -> if (Cfg.ctxCountUnlimited) {
+            sb.appendLine("无限制 → 条数分支关闭，只按用量线压")
+        } else {
+            sb.appendLine("超过 ${Cfg.ctxMsgCount} 条，且占用过 $floor token（预算 1/4）时压")
+        }
+    } //按模式给出条数线口径
+    return sb.toString().trim()
+}//上下文压缩策略自检

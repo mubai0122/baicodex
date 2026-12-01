@@ -581,6 +581,14 @@
     <string name="se_097">按总上下文窗口的百分比折算字符数触发压缩；调低压得更勤、更省 token，调高更保记忆。</string>
     <string name="se_098">压缩后保留最近条数</string>
     <string name="se_100">未压缩条数到多少触发（与字符预算先到先压）</string>
+    <string name="se_cmp_mode">压缩触发方式</string>
+    <string name="se_cmp_both">多分支（默认）</string>
+    <string name="se_cmp_usage">仅看用量</string>
+    <string name="se_cmp_count">仅看条数</string>
+    <string name="se_cmp_mode_note">多分支＝用量到阈值、或条数超限且占用过 1/4 预算，任一成立就压；仅看用量只按上面的百分比压，条数不参与；仅看条数只按条数压，但占用不到 1/4 预算时仍不压，防止把短会话压碎。</string>
+    <string name="se_cmp_cnt_label">未压缩条数阈值</string>
+    <string name="se_cmp_nolimit">无限制</string>
+    <string name="se_cmp_cnt_note">10～150 条，滑到最右为无限制（条数彻底不参与触发）；仅在「多分支」「仅看条数」下生效。</string>
     <string name="se_101">立即总结</string>
     <string name="se_102">任务进行中，结束后再试</string>
     <string name="se_103">手动把早期消息压成一条摘要</string>
