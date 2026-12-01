@@ -2827,4 +2827,8 @@
     <string name="md_math_off">关闭</string>
     <string name="md_math_off_sub">不解析公式，原样显示 LaTeX 源码</string>
     <string name="think_no_level">当前模型未提供推理强度档位（可在 模型配置 → 思考档位 里声明）</string>
+    <string name="se_tool_to">工具执行超时</string>
+    <string name="se_tool_to_off">不限</string>
+    <string name="se_tool_to_sec">%1$d 秒</string>
+    <string name="se_tool_to_note">到点仍未返回就判本次调用失败并放弃等待，避免一个卡死的工具把整轮对话拖住。写大文件、跑长脚本偶尔会超，按需调大。</string>
 </resources>

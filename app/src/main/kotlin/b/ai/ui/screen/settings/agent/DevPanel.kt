@@ -197,6 +197,8 @@ internal fun devGroups(): List<Pair<String, List<DevItem>>> = listOf(
         DevItem("toolpair", "工具配对自检") { _ -> toolPairDump() },
         //工具调用硬失败：参数截断/坏 JSON/上游说截断 → 必须判失败不执行（防止拿空参数改用户文件）
         DevItem("toolcall", "工具调用硬失败自检") { _ -> toolCallDump() },
+        //工具超时与执行卡片：超时口径是否生效、当前有没有卡在转圈的工具、流式预置链路是否完好
+        DevItem("toolto", "工具超时与执行卡片") { _ -> toolTimeoutDump() },
         //公式渲染：解析口径 + JLaTeXMath 出图 + KaTeX 资源齐不齐，一站式确认「公式变灰字」属于哪一层坏
         DevItem("math", "公式渲染自检") { _ -> mathDump() },
         //模式隔离：库里有 mode 列 / 会话行与生效源一致 / 计划模式下工具面真的收紧
@@ -355,6 +357,37 @@ internal fun toolCallDump(): String = runCatching {
         append("提示：判失败的调用一律不执行，并把失败原因回灌给模型；纯文本截断不受影响。")
     }
 }.getOrElse { "工具调用自检失败：" + (it.message ?: it.javaClass.simpleName) }
+
+/**
+ * 工具超时与执行卡片自检：只看配置与当前在跑列表，不真跑工具（自检本身不能卡住）。
+ * 「工具卡住不返回」「卡片一直转圈」这两类问题，先在这儿看一眼就能分清是哪一层。
+ */
+internal fun toolTimeoutDump(): String = runCatching {
+    buildString {
+        val sec = Cfg.toolTimeoutSec
+        append("\u25aa 执行超时：")
+        append(if (sec <= 0) "不限（老行为，工具卡住会一直等）" else "${sec} 秒")
+        append('\n')
+        append("\u25aa 可选档位：不限 / 60 / 120 / 180 / 300 / 600 秒（设置 → 扩展 → 工具权限）\n")
+        append("\u25aa 计时口径：从参数解析完成、真正进入 Tools.execute 开始算；到点判失败并放弃等待，")
+        append("结果行会写明「工具执行超时」。\n")
+        val running = b.ai.agent.run.Agent.runningTools
+        append("\u25aa 当前执行中的卡片：").append(running.size).append(" 张\n")
+        if (running.isEmpty()) {
+            append("  （没有卡在转圈的工具）\n")
+        } else {
+            running.forEach { rt ->
+                append("  · ").append(b.ai.agent.tool.Tools.label(rt.name))
+                    .append("｜参数 ").append(rt.args.length).append(" 字符")
+                if (rt.fromSub) append("（子智能体）")
+                append('\n')
+            }
+        }
+        append("\u25aa 卡片时机：模型刚吐出工具名就建卡（流式 onTool），参数生成完才执行；")
+        append("执行结束 / 失败 / 超时 / 取消都会收卡。\n")
+        append("提示：卡片出现得早但一直不消失 → 看上面超时是否被设成「不限」，或那条工具真的在长跑。")
+    }
+}.getOrElse { "工具超时自检失败：" + (it.message ?: it.javaClass.simpleName) }
 
 /**
  * 思考规则：把「是否支持思考 → 命中哪条规则 → 实际写入字段」一条链打出来 */

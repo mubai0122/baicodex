@@ -1700,6 +1700,18 @@ object Cfg {
         return if (g == "allow" || g == "deny") g else policy(tool)
     } //生效策略
 
+    /**
+     * 工具执行超时（秒）：到点直接判失败并放弃等待，避免一个卡死的工具把整轮对话拖住。
+     * 0 = 不限（老行为）。默认 180 秒：正常工具毫秒到几秒就回，超过三分钟基本就是卡死了。
+     */
+    var toolTimeoutSec: Int
+        get() = mem("tool_timeout_sec", 180).value.coerceIn(0, 3600)
+        set(v) {
+            val n = v.coerceIn(0, 3600)
+            mem("tool_timeout_sec", 180).value = n
+            put("tool_timeout_sec", n)
+        } //工具执行超时
+
     val localReady: Boolean
         get() = llmLocal && llmModel.isNotBlank() && File(llmModel).isFile
 
