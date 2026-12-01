@@ -195,6 +195,8 @@ internal fun devGroups(): List<Pair<String, List<DevItem>>> = listOf(
         DevItem("protocol", b.ai.App.self.getString(R.string.tx_2b7d4e10)) { _ -> withContext(Dispatchers.IO) { protocolDump() } },
         //工具配对：用几种脏历史跑一遍 ToolPair 修补，确认「缺结果 / 孤儿 / 空 id / 重复 id」都能修成上游能吃的形状
         DevItem("toolpair", "工具配对自检") { _ -> toolPairDump() },
+        //工具调用硬失败：参数截断/坏 JSON/上游说截断 → 必须判失败不执行（防止拿空参数改用户文件）
+        DevItem("toolcall", "工具调用硬失败自检") { _ -> toolCallDump() },
         //公式渲染：解析口径 + JLaTeXMath 出图 + KaTeX 资源齐不齐，一站式确认「公式变灰字」属于哪一层坏
         DevItem("math", "公式渲染自检") { _ -> mathDump() },
         //模式隔离：库里有 mode 列 / 会话行与生效源一致 / 计划模式下工具面真的收紧
@@ -317,8 +319,45 @@ internal fun DevToolsPage(onBack: () -> Unit) {
         )
     }
 } //分类测试页
+/**
+ * 工具调用硬失败自检：拿几种线上会出现的畸形 tool_calls 跑一遍 CallGuard，
+ * 确认「参数被截断 / 坏 JSON / 上游说截断」都能判失败，且正常调用不被误伤。
+ * 不联网、不动库，纯判定逻辑验证。
+ */
+internal fun toolCallDump(): String = runCatching {
+    /** 造一条 tool_calls：[write_file] 带给定 arguments */
+    fun mk(vararg args: String): org.json.JSONArray {
+        val arr = org.json.JSONArray()
+        args.forEachIndexed { i, a ->
+            arr.put(
+                org.json.JSONObject().put("id", "c$i").put("type", "function")
+                    .put(
+                        "function",
+                        org.json.JSONObject().put("name", "write_file").put("arguments", a)
+                    )
+            )
+        } //逐条造
+        return arr
+    } //造调用
+    buildString {
+        /** 跑一个用例 */
+        fun one(name: String, arr: org.json.JSONArray?, truncated: Boolean, why: String = "") {
+            val err = b.ai.net.api.llm.CallGuard.check(arr, truncated, why)
+            append("\u25aa ").append(name).append("：")
+                .append(if (err == null) "通过（正常执行）" else "判失败 → " + err.lineSequence().first())
+                .append('\n')
+        } //跑用例
+        one("合法参数", mk("""{"path":"/sdcard/a.txt","content":"hi"}"""), false)
+        one("无参工具", mk(""), false)
+        one("参数被截断", mk("""{"path":"/sdcard/a.txt","content":"写到一半就断了"""), false)
+        one("参数不是对象", mk("[1,2,3]"), false)
+        one("上游说截断", mk("""{"path":"/sdcard/a.txt"}"""), true, "finish_reason=length")
+        append("提示：判失败的调用一律不执行，并把失败原因回灌给模型；纯文本截断不受影响。")
+    }
+}.getOrElse { "工具调用自检失败：" + (it.message ?: it.javaClass.simpleName) }
 
-/** 思考规则：把「是否支持思考 → 命中哪条规则 → 实际写入字段」一条链打出来 */
+/**
+ * 思考规则：把「是否支持思考 → 命中哪条规则 → 实际写入字段」一条链打出来 */
 internal fun thinkDump(): String {
     val model = Cfg.model
     val ok = b.ai.core.model.chat.Thinking.supported(Cfg.providerId, model)
@@ -328,7 +367,21 @@ internal fun thinkDump(): String {
     sb.append("名单参考（不参与门控）：$ok\n")
     sb.append("实际下发判据：modelReasoning=${Cfg.modelReasoning} think=${Cfg.think}\n")
     sb.append("命中规则：${hit?.let { "${it.id} pattern=${it.pattern} match=${it.match}" } ?: "无（走内置默认）"}\n")
-    sb.append("档位表：${b.ai.core.model.chat.Effort.levels(Cfg.providerId, model, Cfg.profThinkLevels).joinToString("/")}\n")
+    //档位表：模型声明了哪些就显示哪些；这里直出来源与每档实际下发值，方便对着后端报错排查
+    val btbl = b.ai.core.model.chat.Effort.table(
+        Cfg.providerId, model, Cfg.profThinkLevels, Cfg.profThinkLevelsJson
+    ) //当前模型档位表
+    sb.append("档位表：").append(btbl.labels.joinToString("/"))
+        .append("（来源=").append(btbl.source)
+        .append("，显示滑块=").append(btbl.showable).append("）\n")
+    sb.append("各档下发值：")
+        .append(btbl.levels.joinToString("  ") { lv ->
+            val v = lv.value.ifBlank { lv.label }
+            lv.label + "→" + v + (if (lv.path.isNotBlank()) "@" + lv.path else "")
+        }).append('\n')
+    sb.append("当前档：").append(Cfg.thinkEffort).append(" → 下发 ")
+        .append(b.ai.core.model.chat.Effort.sendValue(btbl, Cfg.thinkEffort))
+        .append("（规则序号 thinkLevel=").append(Cfg.thinkLevel).append("）\n")
     //模拟一次下发：看规则到底往 body 里写了什么
     val body = org.json.JSONObject()
     val wrote = b.ai.net.api.llm.ThinkRules.apply(body, model, true, Cfg.thinkLevel)
@@ -977,6 +1030,61 @@ internal fun toolPairDump(): String = runCatching {
         "正常配对",
         """[{"role":"assistant","content":"","tool_calls":[{"id":"x","type":"function","function":{"name":"time","arguments":"{}"}}]},
         {"role":"tool","tool_call_id":"x","content":"12:00"}]
+        """.trimIndent()
+    )
+    //== Responses 侧：并行双调用最容易被旧逻辑补成「同一 call_id 两条 output」（线上 400 的来源）==
+    fun respCheck(name: String, json: String) {
+        val arr = org.json.JSONArray(json)
+        val before = arr.length()
+        val changed = b.ai.net.api.llm.ToolPair.fixResponses(arr)
+        //自洽校验：每个 call 恰好一条 output；不允许重复结果、不允许孤儿结果
+        val calls = LinkedHashSet<String>()
+        val outs = LinkedHashMap<String, Int>()
+        for (k in 0 until arr.length()) {
+            val o = arr.optJSONObject(k) ?: continue
+            when (o.optString("type")) {
+                "function_call" -> calls.add(o.optString("call_id"))
+                "function_call_output" -> {
+                    val cid = o.optString("call_id")
+                    outs[cid] = (outs[cid] ?: 0) + 1
+                }
+            } //按类型取键
+        } //扫一遍
+        val miss = calls.filter { (outs[it] ?: 0) == 0 }
+        val dup = outs.filter { it.value > 1 }.keys
+        val orphan = outs.keys.filter { it !in calls }
+        sb.append("\u25aa ").append(name).append("：")
+            .append(if (changed) "已修补" else "无需改动")
+            .append("，item ").append(before).append(" → ").append(arr.length()).append("，")
+            .append(
+                if (miss.isEmpty() && dup.isEmpty() && orphan.isEmpty()) "配对 OK"
+                else "缺" + miss + " 重复" + dup + " 孤儿" + orphan
+            ).append('\n')
+        sb.append("    ").append(arr.toString().take(420)).append('\n')
+    } //跑一个 Responses 用例
+
+    //① 并行双调用：call A、call B、output A、output B（旧逻辑会给 A 补桩，造成重复 output）
+    respCheck(
+        "Responses 并行双调用",
+        """[{"type":"function_call","call_id":"c1","name":"read_file","arguments":"{}"},
+        {"type":"function_call","call_id":"c2","name":"list_dir","arguments":"{}"},
+        {"type":"function_call_output","call_id":"c1","output":"ok"},
+        {"type":"function_call_output","call_id":"c2","output":"ok"}]
+        """.trimIndent()
+    )
+    //② 同一 call 回来两条结果（重试 / 中断后再跑）
+    respCheck(
+        "Responses 重复结果",
+        """[{"type":"function_call","call_id":"c1","name":"time","arguments":"{}"},
+        {"type":"function_call_output","call_id":"c1","output":"1"},
+        {"type":"function_call_output","call_id":"c1","output":"2"}]
+        """.trimIndent()
+    )
+    //③ 空 call_id：调用与结果按顺序配对，不能留空键
+    respCheck(
+        "Responses 空 call_id",
+        """[{"type":"function_call","call_id":"","name":"time","arguments":"{}"},
+        {"type":"function_call_output","call_id":"","output":"12:00"}]
         """.trimIndent()
     )
     sb.append("提示：聊天里偶现上游 400（insufficient tool messages）时，请求发出前这里会自动修补，")
