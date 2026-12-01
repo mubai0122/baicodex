@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.stringfog)
 }
 
-apply(from = rootProject.file("gradle/seeds.gradle.kts"))//注入
+apply(from = rootProject.file("gradle/seeds.gradle.kts"))
 
 @Suppress("UNCHECKED_CAST")
 val seed = rootProject.extra["seedFn"] as (String, String) -> String
@@ -56,8 +56,8 @@ android {
         applicationId = "b.ai"
         minSdk = 24
         targetSdk = 34
-        versionCode = 78
-        versionName = "2.5.1"
+        versionCode = 79
+        versionName = "2.5.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BAI_HOST", "\"$baiHost\"")

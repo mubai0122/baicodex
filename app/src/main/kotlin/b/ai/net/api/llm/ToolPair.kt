@@ -137,45 +137,88 @@ object ToolPair {
     } //Chat 配对修补
 
     /**
-     * Responses 的配对修补：function_call 与 function_call_output 是平级 item，
-     * 每个 call_id 都要有 output，缺的在 call 后面直接补一条。
+     * Responses 的配对修补：function_call 与 function_call_output 是平级 item。
+     *
+     * 关键约束（线上 400 真凶）：
+     *   Duplicate tool output for call_id: call_xxx
+     * 并行工具调用时 responsesInput 产出的顺序是
+     *   [function_call A][function_call B][output A][output B]
+     * 旧实现在「A 后面不是 output」时就给 A 补桩，紧接着真结果又出现 → 同一个 call_id 两条 output。
+     *
+     * 现在分三遍：
+     *  1. 空 call_id 按出现顺序配对（第 k 个空调用的 id 给第 k 个空结果），不再让空键互相顶死；
+     *  2. 统计每个 call_id 的结果条数，用于判断「谁真的缺结果」；
+     *  3. 重排：重复结果只留第一条、孤儿结果丢弃、确实没有结果的调用才补桩（且每个 id 只补一次）。
      */
     fun fixResponses(input: JSONArray): Boolean {
         var changed = false
-        val out = JSONArray()
-        var i = 0
-        while (i < input.length()) {
-            val o = input.optJSONObject(i)
-            if (o == null) {
-                i++
-                continue
-            } //非对象跳过
-            if (o.optString("type") != "function_call") {
-                out.put(o)
-                i++
-                continue
-            } //非调用
-            out.put(o)
-            val id = o.optString("call_id").ifBlank { o.optString("id") }
-            val name = o.optString("name")
-            //紧随其后的 output 段：匹配的保留，其余（若有）也不丢，交给后续逻辑判断
-            var j = i + 1
-            var matched = false
-            while (j < input.length()) {
-                val t = input.optJSONObject(j) ?: break
-                if (t.optString("type") != "function_call_output") break
-                if (t.optString("call_id") == id) matched = true
-                out.put(t)
-                j++
-            } //output 段
-            if (!matched) {
-                out.put(
-                    JSONObject().put("type", "function_call_output").put("call_id", id)
-                        .put("output", stubText(name))
-                )
+        //① 先修空 call_id：调用与结果按历史顺序一一配对
+        val blankCalls = ArrayList<JSONObject>()
+        val blankOuts = ArrayList<JSONObject>()
+        val callIds = HashSet<String>()
+        var seq = 0
+        for (k in 0 until input.length()) {
+            val o = input.optJSONObject(k) ?: continue
+            when (o.optString("type")) {
+                "function_call" -> {
+                    var cid = o.optString("call_id").trim()
+                    if (cid.isEmpty()) {
+                        cid = "call_auto_${System.nanoTime() % 100000}_$seq"
+                        o.put("call_id", cid)
+                        blankCalls.add(o)
+                        changed = true
+                        seq++
+                    } //补 id
+                    callIds.add(cid)
+                }
+                "function_call_output" -> if (o.optString("call_id").trim().isEmpty()) blankOuts.add(o)
+            } //按类型收集
+        } //扫一遍拿空键
+        blankOuts.forEachIndexed { idx, o ->
+            val cid = blankCalls.getOrNull(idx)?.optString("call_id").orEmpty()
+            if (cid.isNotEmpty()) {
+                o.put("call_id", cid)
                 changed = true
-            } //补 output
-            i = j
+            } //空结果对上空调用
+        } //空 id 配对
+        //② 统计每个 call_id 有几条结果（空键已修完，这里的键都是真键）
+        val outCount = HashMap<String, Int>()
+        for (k in 0 until input.length()) {
+            val o = input.optJSONObject(k) ?: continue
+            if (o.optString("type") != "function_call_output") continue
+            val cid = o.optString("call_id").trim()
+            outCount[cid] = (outCount[cid] ?: 0) + 1
+        } //统计结果条数
+        val known = outCount.keys
+        //③ 重排：重复结果只留第一条、孤儿结果丢弃、缺结果的调用就地补桩
+        val out = JSONArray()
+        val seenOut = HashSet<String>()
+        val stubDone = HashSet<String>()
+        for (k in 0 until input.length()) {
+            val o = input.optJSONObject(k) ?: continue
+            when (o.optString("type")) {
+                "function_call_output" -> {
+                    val cid = o.optString("call_id").trim()
+                    when {
+                        cid !in callIds -> changed = true //孤儿结果：没有对应调用
+                        !seenOut.add(cid) -> changed = true //重复结果：上游会报 Duplicate tool output
+                        else -> out.put(o)
+                    } //结果取舍
+                }
+                "function_call" -> {
+                    out.put(o)
+                    val cid = o.optString("call_id").trim()
+                    //完全没有结果的调用：紧跟其后补一条桩，保证紧邻且同一 id 只补一次
+                    if (cid !in known && stubDone.add(cid)) {
+                        out.put(
+                            JSONObject().put("type", "function_call_output").put("call_id", cid)
+                                .put("output", stubText(o.optString("name")))
+                        )
+                        changed = true
+                    } //补 output
+                }
+                else -> out.put(o)
+            } //按类型重排
         } //逐条重排
         if (changed) {
             while (input.length() > 0) input.remove(0)

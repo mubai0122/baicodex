@@ -378,16 +378,27 @@ internal fun CfgPanel(onClose: () -> Unit) {
                 colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
-        //思考强度：档位随模型走（DeepSeek 3 档、OpenAI 4~5 档），松手才落库
-        val effortLevels = Effort.levels(Cfg.providerId, Cfg.model, Cfg.profThinkLevels)
-        val li = Effort.indexOf(effortLevels, Cfg.thinkEffort)
+        //思考强度：档位随模型声明走（模型配置 → 思考档位）；不足两档就没有强度可选，只给提示
+        val table = Effort.table(Cfg.providerId, Cfg.model, Cfg.profThinkLevels, Cfg.profThinkLevelsJson)
+        val effortLevels = table.labels
+        val li = table.indexOf(Cfg.thinkEffort)
         //换模型后旧档位可能不合法：直接落库成映射后的值，免得显示的和实际下发的不一致
-        LaunchedEffect(Cfg.providerId, Cfg.model) {
-            if (Cfg.thinkEffort.lowercase() !in effortLevels) Cfg.thinkEffort = effortLevels[li]
-        }
-        ChargeSlider(levels = effortLevels, index = li, enabled = Cfg.think) { v ->
-            Cfg.thinkEffort = effortLevels[v.coerceIn(0, effortLevels.lastIndex)]
-        }
+        LaunchedEffect(Cfg.providerId, Cfg.model, table.source) {
+            if (effortLevels.none { it.equals(Cfg.thinkEffort, true) }) {
+                Cfg.thinkEffort = effortLevels[li]
+                Cfg.thinkLevel = li + 1
+            } //旧档位落表
+        } //落表
+        if (table.showable) {
+            ChargeSlider(levels = effortLevels, index = li, enabled = Cfg.think) { v ->
+                val i = v.coerceIn(0, effortLevels.lastIndex)
+                Cfg.thinkEffort = effortLevels[i]
+                Cfg.thinkLevel = i + 1 //思考规则下发要的是档位序号，和滑块保持同步
+            } //选档
+        } else {
+            Text(stringResource(R.string.think_no_level), fontSize = 10.sp, color = TextSecondary)
+            Spacer(Modifier.height(6.dp))
+        } //不足两档：不显示滑块
         } //仅支持思考的模型才渲染思考开关与档位
         //原生联网搜索：这一项只管「本轮要不要注入搜索」，与设置里那份「模型是否支持搜索」互不影响
         //（支持与否决定字段能不能安全下发，注入与否是这次用不用；所以这里常显，不再因为没勾支持就整项消失）
