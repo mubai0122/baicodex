@@ -841,6 +841,24 @@ internal fun PermAllCard() {
 
 //工具权限子页：每个工具一条允许/询问/拒绝
 internal fun LazyListScope.extToolSec() {
+    //执行超时排在最前：工具卡住是「看起来像卡死」的头号原因，先给用户一个能调的口子
+    item {
+        SectionTitle(stringResource(R.string.se_tool_to), stringResource(R.string.se_tool_to_note))
+        CardBox {
+            SelectField(
+                stringResource(R.string.se_tool_to),
+                if (Cfg.toolTimeoutSec <= 0) stringResource(R.string.se_tool_to_off)
+                else stringResource(R.string.se_tool_to_sec, Cfg.toolTimeoutSec),
+                listOf(0, 60, 120, 180, 300, 600),
+                optionLabel = {
+                    if (it <= 0) stringResource(R.string.se_tool_to_off)
+                    else stringResource(R.string.se_tool_to_sec, it)
+                },
+                isSelected = { Cfg.toolTimeoutSec == it },
+                onSelect = { Cfg.toolTimeoutSec = it }
+            )
+        }
+    }
     //全局主控永远排在最前：一次点击就能定全站，再往下才是逐工具细调
     item {
         SectionTitle(stringResource(R.string.se_050), stringResource(R.string.se_235))

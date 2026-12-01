@@ -526,6 +526,8 @@ class LlmClient(
     /**
      * 流式对话：逐块回调增量（content / reasoning），返回拼好的 message 对象（tool_calls 也按 index 合并）。
      * 服务端忽略 stream=true（返回普通 JSON）时自动按整包解析，不抛错。
+     * onTool：本轮某个工具调用「刚刚起步」（拿到 name）时立刻回调 (callId, name)，
+     * 让界面在模型还没生成完参数时就能把执行卡片摆出来——写文件这类参数很长的调用尤其明显。
      */
     fun chatStream(
         model: String,
@@ -536,7 +538,8 @@ class LlmClient(
         extraParams: String? = null,
         tools: JSONArray? = null,
         shouldStop: () -> Boolean = { false },
-        onDelta: (String, String) -> Unit
+        onDelta: (String, String) -> Unit,
+        onTool: ((String, String) -> Unit)? = null
     ): JSONObject {
         //本地模式：token 回调语义保持一致，取消走 Llama.cancel
         if (!forceRemote && LocalEngine.route()) return LocalEngine.stream(messages, temperature, shouldStop, onDelta)
@@ -564,9 +567,9 @@ class LlmClient(
                 val raw = c.inputStream.bufferedReader().use { it.readText() }
                 if (isResp) respMessage(raw) else messageOf(raw)
             } else if (isResp) {
-                respStream(c, shouldStop, onDelta)
+                respStream(c, shouldStop, onDelta, onTool)
             } else {
-                chatStreamOf(c, shouldStop, onDelta)
+                chatStreamOf(c, shouldStop, onDelta, onTool)
             }
         } catch (e: LlmException) {
             throw e
@@ -581,7 +584,8 @@ class LlmClient(
     private fun chatStreamOf(
         c: HttpURLConnection,
         shouldStop: () -> Boolean,
-        onDelta: (String, String) -> Unit
+        onDelta: (String, String) -> Unit,
+        onTool: ((String, String) -> Unit)? = null
     ): JSONObject {
         val content = StringBuilder()
         val reason = StringBuilder()
@@ -626,7 +630,12 @@ class LlmClient(
                     if (pid.isNotEmpty()) cur.put("id", pid)
                     val fn = part.optJSONObject("function") ?: continue
                     val fnName = fn.text("name")
-                    if (fnName.isNotEmpty()) cur.put("name", fnName)
+                    //name 只会在第一个片段出现：这时候就通知上层「要调什么工具」，
+                    //界面据此立刻画执行卡片，不用等 arguments 全部生成完
+                    if (fnName.isNotEmpty() && cur.optString("name").isEmpty()) {
+                        cur.put("name", fnName)
+                        runCatching { onTool?.invoke(cur.optString("id"), fnName) }
+                    }
                     val frag = fn.text("arguments")
                     if (frag.isNotEmpty()) {
                         cur.put("arguments", cur.optString("arguments", "") + frag)
@@ -666,7 +675,8 @@ class LlmClient(
     private fun respStream(
         c: HttpURLConnection,
         shouldStop: () -> Boolean,
-        onDelta: (String, String) -> Unit
+        onDelta: (String, String) -> Unit,
+        onTool: ((String, String) -> Unit)? = null
     ): JSONObject {
         val content = StringBuilder()
         val reason = StringBuilder()
@@ -716,6 +726,8 @@ class LlmClient(
                                 .put("call_id", item.text("call_id"))
                                 .put("name", item.text("name"))
                                 .put("arguments", "")
+                            //工具调用一开始就给上层报：卡片立即出现，参数随后慢慢拼
+                            runCatching { onTool?.invoke(item.text("call_id"), item.text("name")) }
                         }
                     }
                     "response.function_call_arguments.delta" -> {

@@ -2777,4 +2777,9 @@
     <string name="md_math_jlatex_sub">Native bitmap rendering: fast and memory-light, a few rare commands unsupported</string>
     <string name="md_math_off">Off</string>
     <string name="md_math_off_sub">Leave LaTeX source as plain text</string>
+    <string name="think_no_level">This model exposes no reasoning-effort levels (declare them in Model config → Thinking levels)</string>
+    <string name="se_tool_to">Tool timeout</string>
+    <string name="se_tool_to_off">No limit</string>
+    <string name="se_tool_to_sec">%1$d s</string>
+    <string name="se_tool_to_note">If a tool hasn\'t returned by then, this call is failed and no longer awaited, so one stuck tool can\'t freeze the whole turn. Large writes or long scripts may need a bigger value.</string>
 </resources>
