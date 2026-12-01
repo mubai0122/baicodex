@@ -1499,17 +1499,22 @@ object Agent {
                 val rs = seqs[i]
                 try {
                     if (!ctx.isActive) return
+                    //参数先解析：坏 JSON / 被截断一律回灌失败，绝不拿空对象顶上去执行
+                    val args = parseArgs(c)
+                    if (args == null) {
+                        failArgs(c)
+                        return
+                    } //参数非法即失败
                     //提问工具先接住：不弹工具确认框，直接把面板推给用户并等作答
                     if (c.name == Tools.ASK) {
                         status = host.getString(R.string.ag_ask_fmt, i + 1, calls.size)
                         busySince = System.currentTimeMillis()
-                        val qa = runCatching { JSONObject(c.arguments) }.getOrElse { JSONObject() }
-                        appendToolMsg(c, askUser(qa), Route.SANDBOX, false)
+                        appendToolMsg(c, askUser(args), Route.SANDBOX, false)
                         return
                     }
                     //分智能体：免确认，直接并行跑完把合并结果当一次工具输出回灌
                     if (c.name == Tools.SUB) {
-                        val qa = runCatching { JSONObject(c.arguments) }.getOrElse { JSONObject() }
+                        val qa = args
                         val tasks = subTasks(qa)
                         if (tasks.isEmpty()) {
                             appendToolMsg(c, "没有可执行的子任务（tasks 为空）。", Route.SANDBOX, true)
@@ -1532,7 +1537,7 @@ object Agent {
                     }
                     //工作流：按步骤顺序跑，每步一个分智能体，失败按每步策略重试或跳过
                     if (c.name == Tools.FLOW_RUN) {
-                        val qa = runCatching { JSONObject(c.arguments) }.getOrElse { JSONObject() }
+                        val qa = args
                         val flow = flowOf(qa)
                         if (flow == null) {
                             appendToolMsg(c, "没有可执行的工作流：要么给 flow_id，要么给 name + steps。", Route.SANDBOX, true)
@@ -1584,7 +1589,7 @@ object Agent {
                     }
                     status = host.getString(R.string.ag_run_fmt, Tools.label(c.name), i + 1, calls.size)
                     busySince = System.currentTimeMillis()
-                    val args = runCatching { JSONObject(c.arguments) }.getOrElse { JSONObject() }
+                    //args 已在 try 开头解析并校验过，这里直接用，不再重复解析
                     //顶部胶囊：「正在执行 xx」，有无障碍走无障碍窗层，没有则靠悬浮窗权限。
                     //screen start 之后胶囊已常驻，这里只改文案；quiet 那一次干脆别先亮。
                     if (!quietCall(c.name, args)) {
@@ -1682,12 +1687,29 @@ object Agent {
         c.name == Tools.ASK || c.name == Tools.SUB || c.name == Tools.FLOW_RUN ||
             c.name == Tools.SCREEN || c.name == Tools.LINUX
 
+    /**
+     * 解析工具调用参数：坏 JSON / 被截断一律返回 null，调用方直接回灌失败、不执行。
+     * 以前这里是 runCatching{...}.getOrElse{ JSONObject() }，解析失败就静默退化成空对象，
+     * 等于拿错误参数去改用户数据（write_file 写空内容、delete_file 落默认路径），必须硬失败。
+     */
+    private fun parseArgs(c: ToolCall): JSONObject? = runCatching { JSONObject(c.arguments) }.getOrNull()
+
+    /** 参数不合法时的回灌文案：判定与文案标准统一在 [b.ai.net.api.llm.CallGuard] */
+    private fun badArgsText(c: ToolCall): String =
+        b.ai.net.api.llm.CallGuard.badArgsText(c.name, c.arguments)
+
+    /** 参数解析失败：直接回灌失败结果，让这轮工具调用明确报失败 */
+    private suspend fun failArgs(c: ToolCall) {
+        appendToolMsg(c, badArgsText(c), Route.SANDBOX, true)
+    } //参数非法即失败
+
     /** 并行批里一条工具的结果：先收齐再按原顺序落库，顺序才不会和调用顺序错开 */
     private data class ToolOut(val text: String, val route: Route, val ok: Boolean, val ms: Long)
 
     /** 跑一条工具：异常收成结果文本，别让一个坏工具把整批带崩 */
     private suspend fun execOne(c: ToolCall): ToolOut {
-        val args = runCatching { JSONObject(c.arguments) }.getOrElse { JSONObject() }
+        //参数坏 / 被截断：这条调用直接判失败，不进工具层
+        val args = parseArgs(c) ?: return ToolOut(badArgsText(c), Route.SANDBOX, false, 0)
         val t0 = System.currentTimeMillis()
         val r = runCatching { inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, args) } } }
         val ms = System.currentTimeMillis() - t0
@@ -1882,7 +1904,7 @@ object Agent {
         val p = Cfg.policyEff(c.name)
         if (p == "allow") return true
         if (p == "deny") return false
-        val args = runCatching { JSONObject(c.arguments) }.getOrElse { JSONObject() }
+        val args = parseArgs(c) ?: return false
         val route = routeOf(c.name, args)
         val d = CompletableDeferred<Boolean>()
         pending = PendingTool(c, args, route, Tools.isHighRisk(c.name), d)

@@ -225,11 +225,22 @@ internal fun ChatCfgSheet(onClose: () -> Unit) {
                 colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("low", "medium", "high").forEach { v ->
-                PolicyChip(v, Cfg.thinkEffort == v) { Cfg.thinkEffort = v }
+        //思考强度：档位随模型声明走，模型支持哪些就显示哪些；不足两档只给提示
+        val thinkTable = b.ai.core.model.chat.Effort.table(
+            Cfg.providerId, Cfg.model, Cfg.profThinkLevels, Cfg.profThinkLevelsJson
+        ) //当前模型档位表
+        if (thinkTable.showable) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                thinkTable.labels.forEachIndexed { i, v ->
+                    PolicyChip(v, Cfg.thinkEffort.equals(v, true)) {
+                        Cfg.thinkEffort = v
+                        Cfg.thinkLevel = i + 1 //思考规则下发要的是档位序号
+                    } //选档
+                } //逐档铺开
             }
-        }
+        } else {
+            Text(stringResource(R.string.think_no_level), fontSize = 10.sp, color = TextSecondary)
+        } //不足两档
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

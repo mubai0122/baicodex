@@ -2826,4 +2826,5 @@
     <string name="md_math_jlatex_sub">原生位图渲染：快、省内存，个别冷门命令不支持</string>
     <string name="md_math_off">关闭</string>
     <string name="md_math_off_sub">不解析公式，原样显示 LaTeX 源码</string>
+    <string name="think_no_level">当前模型未提供推理强度档位（可在 模型配置 → 思考档位 里声明）</string>
 </resources>

@@ -408,14 +408,25 @@ internal fun LazyListScope.modelParamSec() {
             //思考强度跟随思考开关：思考没开就没有「强度」可谈，免得点了档位却什么都没下发
             if (Cfg.think) {
                 Spacer(Modifier.height(8.dp))
-                SelectField(
-                    stringResource(R.string.se_079),
-                    Cfg.thinkEffort,
-                    listOf("low", "medium", "high"),
-                    optionLabel = { it },
-                    isSelected = { Cfg.thinkEffort == it },
-                    onSelect = { Cfg.thinkEffort = it }
-                )
+                //思考强度档位：模型声明了哪些就显示哪些（dsh 语义）；不足两档只提示，不显示选择器
+                val thinkTbl = b.ai.core.model.chat.Effort.table(
+                    Cfg.providerId, Cfg.model, Cfg.profThinkLevels, Cfg.profThinkLevelsJson
+                ) //当前模型档位表
+                if (thinkTbl.showable) {
+                    SelectField(
+                        stringResource(R.string.se_079),
+                        Cfg.thinkEffort,
+                        thinkTbl.labels,
+                        optionLabel = { it },
+                        isSelected = { Cfg.thinkEffort.equals(it, true) },
+                        onSelect = {
+                            Cfg.thinkEffort = it
+                            Cfg.thinkLevel = thinkTbl.labels.indexOf(it) + 1 //规则下发用的是档位序号
+                        }
+                    )
+                } else {
+                    Text(stringResource(R.string.think_no_level), fontSize = 11.sp, color = TextSecondary)
+                } //不足两档
             }
             } //仅支持思考的模型才显示深度思考
             Spacer(Modifier.height(10.dp))

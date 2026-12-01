@@ -172,7 +172,11 @@ class LlmClient(
         //思考下发只看设置里的能力开关（模型能力 →「推理 / 思考参数」），不再拿模型名单当门控：
         //中转站/自建模型的名单永远列不全，名单一窄就等于替用户把明确打开的思考悄悄吞掉
         if (think && Cfg.modelReasoning && !searchOn && !ruleDone) {
-            body.put("reasoning_effort", thinkEffort)
+            //档位名与下发值不一定相同（如显示 xhigh、实际发 max）：一律按当前模型档位表取 value
+            val tbl = b.ai.core.model.chat.Effort.table(
+                Cfg.providerId, model, Cfg.profThinkLevels, Cfg.profThinkLevelsJson
+            ) //当前模型档位表
+            body.put("reasoning_effort", b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort))
         }
         //DeepSeek 官方格式的思考开关默认是「开」：不发 thinking 就等于思考，必须显式 disabled 才真关
         val ds = Cfg.providerId.contains("deepseek", true) ||
@@ -217,12 +221,25 @@ class LlmClient(
             .getOrElse { throw LlmException("响应不是 JSON: ${raw.take(300)}") }
         val choices = obj.optJSONArray("choices")
             ?: throw LlmException("响应缺失 choices: ${raw.take(300)}")
-        val msg = choices.getJSONObject(0).optJSONObject("message")
+        val choice = choices.optJSONObject(0)
+            ?: throw LlmException("响应缺失 choices[0]: ${raw.take(300)}")
+        val msg = choice.optJSONObject("message")
             ?: throw LlmException("响应缺失 message: ${raw.take(300)}")
+        //工具调用一旦被截断或参数是坏 JSON，就在这里硬失败，绝不把残缺参数交给工具层执行
+        checkCalls(msg.optJSONArray("tool_calls"), choice.text("finish_reason") == "length", "finish_reason=length")
         //usage 挂在响应顶层，顺手带进 message 里，调用方用来算 token 与速度
         obj.optJSONObject("usage")?.let { msg.put("usage", it) }
         return msg
     }//取出 choices[0].message
+
+    /**
+     * 工具调用硬校验：判定标准在 [CallGuard]（开发者工具里能单独自检），命中就直接整轮失败。
+     * 为什么必须硬失败：arguments 在输出上限处被切断后是残缺 JSON，
+     * 以前解析失败会静默退化成空对象，等于拿错误参数去改用户数据。
+     */
+    private fun checkCalls(calls: JSONArray?, truncated: Boolean, why: String = "") {
+        CallGuard.check(calls, truncated, why)?.let { throw LlmException(it) }
+    } //工具调用硬校验
 
     // ───────────────────────── Responses API ─────────────────────────
 
@@ -396,7 +413,14 @@ class LlmClient(
         if (maxTok > 0) body.put("max_output_tokens", maxTok)
         //思考：Responses 只认 reasoning.effort（low / medium / high）；是否下发同样只认能力开关
         if (think && Cfg.modelReasoning) {
-            body.put("reasoning", JSONObject().put("effort", thinkEffort))
+            //档位名与下发值不一定相同：按当前模型档位表取 value
+            val tbl = b.ai.core.model.chat.Effort.table(
+                Cfg.providerId, model, Cfg.profThinkLevels, Cfg.profThinkLevelsJson
+            ) //当前模型档位表
+            body.put(
+                "reasoning",
+                JSONObject().put("effort", b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort))
+            )
         }
         if (Cfg.modelCreative && Cfg.topP >= 0f) body.put("top_p", Cfg.topP.toDouble())
         //原生 search：Responses 各家中转支持度差异太大（web_search 工具名各不同），这里不注入，
@@ -455,10 +479,13 @@ class LlmClient(
             }
         }//遍历 output
         val text = content.toString()
+        //Responses 的截断表达在 status / incomplete_details 上：有工具调用就必须硬失败
+        val st = obj.text("status")
+        val why = obj.optJSONObject("incomplete_details")?.text("reason").orEmpty()
+        val truncated = st == "incomplete" || why.isNotBlank()
+        checkCalls(calls, truncated, "status=" + st.ifBlank { "?" } + if (why.isNotBlank()) " reason=$why" else "")
         //一个字都没有也没有工具调用：把 status 与截断原因抛出去，别让界面出空气泡
         if (text.isBlank() && calls.length() == 0) {
-            val st = obj.text("status")
-            val why = obj.optJSONObject("incomplete_details")?.text("reason").orEmpty()
             throw LlmException(
                 "响应为空：status=${st.ifBlank { "?" }}" + if (why.isNotBlank()) " reason=$why" else ""
             )
@@ -560,6 +587,8 @@ class LlmClient(
         val reason = StringBuilder()
         val calls = LinkedHashMap<Int, JSONObject>()
         var usage: JSONObject? = null
+        //finish_reason 只在最后一个 chunk 上出现：收流后据此判断本轮是否被截断
+        var lastFin = ""
         c.inputStream.bufferedReader().use { r ->
             while (true) {
                 //用户点「停止」时靠这里跳出读流，HttpURLConnection 的 read 不会自己响应取消
@@ -572,8 +601,9 @@ class LlmClient(
                 val o = runCatching { JSONObject(data) }.getOrNull() ?: continue
                 //用量可能挂在最后一个 chunk 上（choices 为空），先收下再解析增量
                 o.optJSONObject("usage")?.let { usage = it }
-                val delta = o.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("delta")
-                    ?: continue
+                val choice = o.optJSONArray("choices")?.optJSONObject(0)
+                choice?.text("finish_reason")?.takeIf { it.isNotBlank() }?.let { lastFin = it }
+                val delta = choice?.optJSONObject("delta") ?: continue
                 val t = delta.text("content")
                 val rz = delta.text("reasoning_content")
                     .ifBlank { delta.text("reasoning") }
@@ -617,6 +647,8 @@ class LlmClient(
                     )
             )
         }
+        //截断即失败：参数残缺的调用一条都不许进工具层
+        checkCalls(arr, lastFin == "length", "finish_reason=length")
         return JSONObject()
             .put("content", content.toString())
             .put("reasoning_content", reason.toString())
@@ -642,6 +674,8 @@ class LlmClient(
         val calls = LinkedHashMap<String, JSONObject>()
         var usage: JSONObject? = null
         var finalObj: JSONObject? = null
+        //上游明确表示被截断：收流后只要有工具调用就硬失败（增量兜底路径也能兜住）
+        var truncated = false
         var evName = ""
         c.inputStream.bufferedReader().use { r ->
             while (true) {
@@ -704,6 +738,10 @@ class LlmClient(
                         val resp = o.optJSONObject("response")
                         usage = resp?.optJSONObject("usage") ?: usage
                         finalObj = resp
+                        //incomplete 就是截断：工具调用参数一残缺，下游必须整轮失败
+                        if (type == "response.incomplete" || resp?.text("status") == "incomplete") {
+                            truncated = true
+                        } //截断标记
                     }
                     "response.failed" -> {
                         val e2 = o.optJSONObject("response")?.optJSONObject("error")
@@ -732,6 +770,8 @@ class LlmClient(
                     )
             )
         }
+        //截断即失败：增量兜底拼接的参数可能只到一半，绝不交给工具层
+        checkCalls(arr, truncated, "response.incomplete")
         return JSONObject()
             .put("content", content.toString())
             .put("reasoning_content", reason.toString())
