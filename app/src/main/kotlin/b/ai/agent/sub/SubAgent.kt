@@ -196,8 +196,14 @@ object SubAgents {
         if (!confirm(name, args, callId)) return "用户拒绝执行该工具调用，未做任何改动。"
         val seq = Agent.beginTool(name, args.toString(), fromSub = true)
         return try {
-            withContext(Dispatchers.IO) { Tools.execute(name, args) }
-                .let { if (it.ok) it.text else "工具报错：" + it.text }
+            //子智能体的工具同样受超时保护：一步卡住不能让整个子任务挂死
+            val r = Agent.guardTool(name) { withContext(Dispatchers.IO) { Tools.execute(name, args) } }
+            when {
+                r == null -> "工具执行超时：「" + Tools.label(name) + "」超过 " + Cfg.toolTimeoutSec +
+                    " 秒没有返回，已放弃等待并判为失败，本次没有产生任何结果。"   //超时
+                r.isSuccess -> r.getOrThrow().let { if (it.ok) it.text else "工具报错：" + it.text }
+                else -> "工具执行异常：" + (r.exceptionOrNull()?.message ?: "未知错误")
+            }
         } finally {
             Agent.endTool(seq)
         }

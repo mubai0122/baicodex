@@ -16,6 +16,7 @@ package b.ai.agent.run
 import b.ai.agent.flow.FlowRunner
 import b.ai.agent.sub.SubAgents
 import b.ai.agent.sub.SubTask
+import b.ai.agent.tool.ToolOutcome
 import b.ai.agent.tool.Tools
 import b.ai.core.model.chat.Sum
 
@@ -83,6 +84,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -296,6 +298,17 @@ object Agent {
     internal suspend fun endTool(seq: Long) {
         owner()?.endTool(seq)
     }
+
+    /**
+     * 超时看门狗转发：子智能体 / 工作流回头跑工具时也走同一套口径。
+     * 找不到发起它的通道（例如自检里直接调）就退化成「直接跑」，不因为没上下文而失败。
+     */
+    internal suspend fun guardTool(
+        name: String,
+        block: suspend () -> ToolOutcome
+    ): Result<ToolOutcome>? =
+        owner()?.guardTool(name, block) ?: runCatching { block() }
+
 
     internal suspend fun confirmFromSub(name: String, args: JSONObject, callId: String): Boolean =
         owner()?.confirmFromSub(name, args, callId) ?: false
@@ -1351,6 +1364,16 @@ object Agent {
                 if (r.isNotEmpty()) sReason.append(r)
                 chunks.value = sContent.toString() to sReason.toString()
             }
+            //流式阶段预置工具卡：模型刚吐出 tool_call（只给了名字）就把卡片摆出来转圈。
+            //不预置的话，写文件这种 arguments 很长的调用要等几十秒才看到任何反馈。
+            val preSeqs = HashMap<String, Long>()
+            val onToolEarly: (String, String) -> Unit = { id, name ->
+                val key = id.trim()
+                if (key.isNotEmpty() && name.isNotBlank() && !preSeqs.containsKey(key)) {
+                    val seq = beginTool(name, "")
+                    if (seq > 0L) preSeqs[key] = seq
+                } //同一调用只建一张卡
+            } //工具调用起步即建卡
             val total = keyCount()
             var attempt = 0
             val resp = run {
@@ -1366,7 +1389,9 @@ object Agent {
                                 client.chatStream(
                                     bk.model, payload, temp, bk.think, bk.thinkEffort, bk.extraParams,
                                     shouldStop = { !ctx.isActive },
-                                    onDelta = emit
+                                    onDelta = emit,
+                                    //工具调用一起步就建卡：卡片先转圈，参数生成完才真正执行
+                                    onTool = onToolEarly
                                 )
                             } catch (e: LlmException) {
                                 if (sContent.isEmpty() && sReason.isEmpty()) null else throw e
@@ -1490,8 +1515,13 @@ object Agent {
                 if (isFront()) Speak.say(shown)
                 break
             }
-            //模型一返回调用就先把卡片全摆出来转圈：排队里的、等确认的、等作答的都看得见
-            val seqs = calls.map { beginTool(it.name, it.arguments) }
+            //卡片对齐：流式阶段已经摆出来的直接复用（同一张卡继续转圈），没赶上的现补一张
+            val seqs = calls.map { c ->
+                preSeqs.remove(c.id.trim()) ?: beginTool(c.name, c.arguments)
+            }
+            //预置了却没有对应调用的（截断 / 断流 / 换 Key 重试）：立刻收掉，别留下永远转圈的卡
+            preSeqs.values.forEach { endTool(it) }
+            preSeqs.clear()
             //单条调用：要交互或抢独占资源的走这里
             suspend fun one(i: Int) {
                 val c = calls[i]
@@ -1505,6 +1535,8 @@ object Agent {
                         failArgs(c)
                         return
                     } //参数非法即失败
+                    //卡片是流式阶段先摆的（那时还没有参数）：这里把参数补上，摘要行才有内容
+                    setToolArgs(rs, c.arguments)
                     //提问工具先接住：不弹工具确认框，直接把面板推给用户并等作答
                     if (c.name == Tools.ASK) {
                         status = host.getString(R.string.ag_ask_fmt, i + 1, calls.size)
@@ -1523,16 +1555,25 @@ object Agent {
                         status = host.getString(R.string.ag_sub_start, tasks.size)
                         busySince = System.currentTimeMillis()
                         val tExec = System.currentTimeMillis()
-                        val text = inCtx {
-                            SubAgents.run(
-                                tasks, qa.optInt("rounds", SubAgents.DEFAULT_ROUNDS),
-                                onStatus = { s -> status = s },
-                                confirm = { n, a, id -> confirmFromSub(n, a, id) }
-                            )
+                        //子智能体可能长时间跑：同样受工具超时保护，别把主循环挂死
+                        val gr = guardTool(c.name) {
+                            inCtx {
+                                SubAgents.run(
+                                    tasks, qa.optInt("rounds", SubAgents.DEFAULT_ROUNDS),
+                                    onStatus = { s -> status = s },
+                                    confirm = { n, a, id -> confirmFromSub(n, a, id) }
+                                )
+                            }
                         }
                         status = host.getString(R.string.ag_think_again)
                         busySince = System.currentTimeMillis()
-                        appendToolMsg(c, text, Route.SANDBOX, false, System.currentTimeMillis() - tExec)
+                        val subText = gr?.getOrNull()
+                            ?: (gr?.exceptionOrNull()?.let { "子智能体执行异常：" + (it.message ?: "未知错误") }
+                                ?: timeoutText(c.name))
+                        appendToolMsg(
+                            c, subText, Route.SANDBOX, gr?.getOrNull() == null,
+                            System.currentTimeMillis() - tExec
+                        )
                         return
                     }
                     //工作流：按步骤顺序跑，每步一个分智能体，失败按每步策略重试或跳过
@@ -1546,12 +1587,24 @@ object Agent {
                         status = "工作流「" + flow.name + "」开始，共 " + flow.steps.size + " 步"
                         busySince = System.currentTimeMillis()
                         val tExec = System.currentTimeMillis()
-                        val out = inCtx {
-                            FlowRunner.run(
-                                flow,
-                                onStatus = { s -> status = s },
-                                confirm = { n, a, id -> confirmFromSub(n, a, id) }
-                            )
+                        //工作流同样受超时保护：多步串行时一步卡住不能把整轮挂死
+                        val gRes = guardTool(c.name) {
+                            inCtx {
+                                FlowRunner.run(
+                                    flow,
+                                    onStatus = { s -> status = s },
+                                    confirm = { n, a, id -> confirmFromSub(n, a, id) }
+                                )
+                            }
+                        }
+                        val out = gRes?.getOrNull()
+                        if (out == null) {
+                            status = host.getString(R.string.ag_think_again)
+                            busySince = System.currentTimeMillis()
+                            val why = gRes?.exceptionOrNull()?.let { "工作流执行异常：" + (it.message ?: "未知错误") }
+                                ?: timeoutText(c.name)
+                            appendToolMsg(c, why, Route.SANDBOX, true, System.currentTimeMillis() - tExec)
+                            return
                         }
                         if (flow.id.isNotBlank()) Flows.mark(flow.id, out.ok, out.text)
                         status = host.getString(R.string.ag_think_again)
@@ -1596,10 +1649,20 @@ object Agent {
                         if (isFront()) b.ai.device.sys.host.Capsule.show(host.getString(R.string.ag_capsule_fmt, Tools.label(c.name)))
                     }
                     val tTool = System.currentTimeMillis()
-                    val out = try {
-                        inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, args) } }
+                    val gr = try {
+                        //超时看门狗：写文件 / shell 这类阻塞工具卡死时不能把整轮拖住
+                        guardTool(c.name) { inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, args) } } }
                     } finally {
                         if (isFront()) b.ai.device.sys.host.Capsule.hide()
+                    }
+                    val out = when {
+                        gr == null -> ToolOutcome(false, timeoutText(c.name), Route.SANDBOX)  //超时
+                        gr.isSuccess -> gr.getOrThrow()
+                        else -> ToolOutcome(
+                            false,
+                            "工具执行异常：" + (gr.exceptionOrNull()?.message ?: "未知错误"),
+                            Route.SANDBOX
+                        )
                     }
                     appendToolMsg(c, out.text, out.route, !out.ok, System.currentTimeMillis() - tTool)
                 } finally {
@@ -1657,6 +1720,8 @@ object Agent {
                             appendToolMsg(c, "用户拒绝执行该工具调用，未做任何改动。", Route.SANDBOX, true)
                             continue
                         }
+                        //卡片是流式阶段先摆的：这里补上参数，摘要行才有内容
+                        setToolArgs(seqs[i], c.arguments)
                         ready.add(i)
                     }
                     if (ready.size == 1) {
@@ -1711,20 +1776,16 @@ object Agent {
         //参数坏 / 被截断：这条调用直接判失败，不进工具层
         val args = parseArgs(c) ?: return ToolOut(badArgsText(c), Route.SANDBOX, false, 0)
         val t0 = System.currentTimeMillis()
-        val r = runCatching { inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, args) } } }
+        //超时看门狗：卡死的工具到点直接放弃等待，判失败继续走
+        val r = guardTool(c.name) { inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, args) } } }
         val ms = System.currentTimeMillis() - t0
+        if (r == null) return ToolOut(timeoutText(c.name), Route.SANDBOX, false, ms)  //超时
         val o = r.getOrNull()
-        return if (o != null) {
-            ToolOut(o.text, o.route, o.ok, ms)
-        } else {
-            val e = r.exceptionOrNull()
-            ToolOut(
-                "工具执行异常：" + (e?.message ?: e?.javaClass?.simpleName.orEmpty()),
-                Route.SANDBOX,
-                false,
-                ms
+            ?: return ToolOut(
+                "工具执行异常：" + (r.exceptionOrNull()?.message ?: "未知错误"),
+                Route.SANDBOX, false, ms
             )
-        }
+        return ToolOut(o.text, o.route, o.ok, ms)
     } //执行一条工具调用
 
     /** 工具参数 → 一条工作流：给了 flow_id 就取库里的，否则用 name + steps 现拼一条不存盘的 */
@@ -1872,6 +1933,38 @@ object Agent {
     internal fun endTool(seq: Long) {
         synchronized(runLock) { runningTools = runningTools.filterNot { it.seq == seq } }
     } //结束执行
+
+    /** 卡片参数补写：流式阶段建卡时还没有 arguments，执行前把真实参数补上，摘要行才显示得出来 */
+    internal fun setToolArgs(seq: Long, args: String) {
+        if (seq <= 0L || args.isBlank()) return
+        synchronized(runLock) {
+            runningTools = runningTools.map { if (it.seq == seq) it.copy(args = args) else it }
+        }
+    } //补写卡片参数
+
+    /**
+     * 工具执行的看门狗。Tools.execute 是阻塞实现，协程取消对它无效，所以：
+     * 丢进游离作用域跑，到点直接放弃等待（那条线程自己跑完，结果丢弃），让这轮对话能继续。
+     * 返回 null 表示超时。Cfg.toolTimeoutSec = 0 表示不限（老行为）。
+     */
+    internal suspend fun <T> guardTool(tag: String, block: suspend () -> T): Result<T>? {
+        val sec = Cfg.toolTimeoutSec
+        if (sec <= 0) return runCatching { block() }
+        //结果槽用 Result 装：这样「超时」与「工具抛异常」能区分开，不会把异常当成超时
+        val box = CompletableDeferred<Result<T>>()
+        val job = CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            box.complete(runCatching { block() })
+        }
+        val out = withTimeoutOrNull(sec * 1000L) { box.await() }
+        if (out == null) job.cancel()   //到点没回来：不再等，线程交给系统收尾
+        return out
+    } //工具执行超时保护
+
+    /** 超时回灌文案：既告诉用户，也让模型下一轮知道这次没执行完 */
+    internal fun timeoutText(name: String): String =
+        "工具执行超时：「" + Tools.label(name) + "」超过 " + Cfg.toolTimeoutSec +
+            " 秒没有返回，已放弃等待并判为失败，本次没有产生任何结果。" +
+            "如需长时间任务，可到 设置 → 扩展 → 工具权限 里调大「工具执行超时」后重试。"
 
     /** 收尾时把残留转圈卡清掉：取消 / 异常导致 endTool 没执行到时，卡片不能一直转 */
     private fun clearTools() {
