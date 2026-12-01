@@ -173,6 +173,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.agent.run.Agent
@@ -695,9 +696,12 @@ internal fun GlassSlider(
     range: ClosedFloatingPointRange<Float>,
     step: Float,
     compact: Boolean = false,
+    enabled: Boolean = true,
     onChange: (Float) -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    //不可调时整体压到 45% 透明度，并拦掉手势：一眼看出「当前模式下这项不生效」
+    val dim = if (enabled) Modifier else Modifier.alpha(0.45f)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = dim) {
         Text(label, fontSize = if (compact) 11.sp else 14.sp, color = TextPrimary)
         Spacer(Modifier.weight(1f))
         Text(valueText, fontSize = if (compact) 10.sp else 11.sp, color = TextSecondary)
@@ -733,10 +737,16 @@ internal fun GlassSlider(
         Modifier
             .fillMaxWidth()
             .height(rowH)
+            .then(dim)
             .onSizeChanged { width = it.width }
-            .pointerInput(range, step, width) { detectTapGestures { pick(it.x) } }
-            .pointerInput(range, step, width) {
-                detectHorizontalDragGestures(onDragStart = { pick(it.x) }) { ch, _ -> pick(ch.position.x) }
+            //关闭时连手势一起摘掉，避免「看着灰的还能拖」
+            .pointerInput(range, step, width, enabled) {
+                if (enabled) detectTapGestures { pick(it.x) }
+            }
+            .pointerInput(range, step, width, enabled) {
+                if (enabled) {
+                    detectHorizontalDragGestures(onDragStart = { pick(it.x) }) { ch, _ -> pick(ch.position.x) }
+                }
             },
         contentAlignment = Alignment.CenterStart
     ) {

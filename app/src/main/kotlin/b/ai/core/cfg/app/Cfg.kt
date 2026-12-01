@@ -26,6 +26,15 @@ import java.io.File
 
 object Cfg {
     const val SYSTEM_PROMPT_FILE = "system_prompt.md"
+
+    /* 压缩判定的可调边界：条数阈值滑块 10~150，滑到最右 150 视为「无限制」 */
+    const val CTX_COUNT_MIN = 10
+    const val CTX_COUNT_MAX = 150
+
+    /* 压缩触发方式：0 多分支（用量/条数先到先压，默认）、1 仅看用量、2 仅看条数 */
+    const val CTX_MODE_BOTH = 0
+    const val CTX_MODE_USAGE = 1
+    const val CTX_MODE_COUNT = 2
     private var sp: Prefs? = null
     private val cache = HashMap<String, MutableState<Any?>>()
 
@@ -634,9 +643,34 @@ object Cfg {
         get() = mem("ctx_keep", 4).value
         set(v) { mem("ctx_keep", 4).value = v; put("ctx_keep", v) }
 
+    /**
+     * 未压缩条数阈值（10~150）：条数超过它就进入条数分支。
+     * 滑到最右 CTX_COUNT_MAX 视为无限制，此时条数分支永不单独触发，只剩用量分支。
+     */
     var ctxMsgCount: Int
-        get() = mem("ctx_msg_count", 16).value
-        set(v) { mem("ctx_msg_count", 16).value = v; put("ctx_msg_count", v) }
+        get() = mem("ctx_msg_count", 16).value.coerceIn(CTX_COUNT_MIN, CTX_COUNT_MAX)
+        set(v) {
+            val n = v.coerceIn(CTX_COUNT_MIN, CTX_COUNT_MAX)
+            mem("ctx_msg_count", 16).value = n
+            put("ctx_msg_count", n)
+        } //条数阈值，带边界收敛
+
+    /** 条数阈值是否已拉到最右侧的「无限制」 */
+    val ctxCountUnlimited: Boolean
+        get() = ctxMsgCount >= CTX_COUNT_MAX
+
+    /**
+     * 压缩触发方式：多分支（默认）/ 仅看用量 / 仅看条数。
+     * 多分支 = 用量到阈值或条数超限（且占用过 1/4 预算）任一成立就压；
+     * 仅看用量 = 只看上面的百分比阈值；仅看条数 = 只看条数（同样受 1/4 预算下限保护）。
+     */
+    var ctxMode: Int
+        get() = mem("ctx_mode", CTX_MODE_BOTH).value
+        set(v) {
+            val n = v.coerceIn(CTX_MODE_BOTH, CTX_MODE_COUNT)
+            mem("ctx_mode", CTX_MODE_BOTH).value = n
+            put("ctx_mode", n)
+        } //压缩触发方式
 
     var summaryPrompt: String
         get() = mem("summary_prompt", "").value

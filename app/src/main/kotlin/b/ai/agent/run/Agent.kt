@@ -2178,10 +2178,20 @@ object Agent {
         val toks = fresh.sumOf { m -> Cfg.estTokens(m.content) + m.toolCalls.sumOf { Cfg.estTokens(it.arguments) } }
         //用量真的回落就复位防抖系数
         if (toks <= Cfg.ctxTokenBudget) budgetScale = 1f
-        //双阈值：token 预算（总窗口 × 百分比）到线就压；条数只是保险，占用没到四分之一时不许单凭条数压
-        val overToks = toks > (Cfg.ctxTokenBudget * budgetScale).toInt()
-        val overCount = fresh.size > Cfg.ctxMsgCount && toks * 4 > Cfg.ctxTokenBudget
-        if (!force && !overToks && !overCount) return false
+        //防抖后的 token 线：每压一次抬高 0.5 倍，最多抬到 3 倍，避免刚压完又立刻压
+        //上限再夹一道真实窗口，别让放大后的线越过模型能吃下的窗口
+        val tokLine = (Cfg.ctxTokenBudget * budgetScale).toInt().coerceAtMost(Cfg.ctxWin)
+        val overToks = toks > tokLine
+        //条数分支：条数到线（滑到最右=无限制则不参与），且占用已过 1/4 预算才允许单凭条数压
+        //1/4 下限同样吃防抖系数，否则条数路径会把刚压完的会话再压一次
+        val overCount = !Cfg.ctxCountUnlimited && fresh.size > Cfg.ctxMsgCount && toks * 4 > tokLine
+        //按用户选的触发方式决定谁有权压：0 多分支 / 1 仅看用量 / 2 仅看条数
+        val hit = when (Cfg.ctxMode) {
+            Cfg.CTX_MODE_USAGE -> overToks
+            Cfg.CTX_MODE_COUNT -> overCount
+            else -> overToks || overCount
+        } //三种模式的分支选择
+        if (!force && !hit) return false
         var cut = fresh.size - Cfg.ctxKeep.coerceAtLeast(2)
         if (cut <= 0) return false
         while (cut < fresh.size && fresh[cut].role == "tool") cut++
