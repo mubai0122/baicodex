@@ -37,6 +37,7 @@ import b.ai.ui.screen.pet.PetInApp
 import b.ai.ui.screen.settings.perm.A11yPermDialog
 
 import b.ai.ui.widget.AvatarView
+import b.ai.ui.widget.BrandIcon
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.FileChips
 import b.ai.ui.widget.GhostButton
@@ -123,6 +124,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -131,7 +140,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -166,11 +174,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -179,7 +186,20 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.icon.glass.Computer
+import top.yukonga.miuix.kmp.icon.glass.NewMessage
+import top.yukonga.miuix.kmp.icon.glass.Sidebar
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -190,8 +210,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -210,6 +228,7 @@ import b.ai.core.media.img.Avatar
 import b.ai.core.data.io.Attach
 import b.ai.core.data.card.Cards
 import b.ai.core.cfg.app.Cfg
+import b.ai.core.plugin.skill.Providers
 import b.ai.core.pet.balance.BalWatch
 import b.ai.core.pet.balance.PetBalance
 import androidx.compose.ui.draw.clip
@@ -251,11 +270,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.runtime.CompositionLocalProvider
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -265,99 +284,188 @@ import b.ai.R
 
 @Composable
 internal fun TopBar(
+    modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit,
     onOpenWorkspace: () -> Unit,
     onPersona: () -> Unit,
     onPersonaPos: (Rect) -> Unit,
+    //角色切换弹窗的锚点：挂在「头像 + 名字」这一小块上，点它从原位缩放展开
+    personaAnchor: GlassPopupAnchor? = null,
     onOpenCtx: () -> Unit,
     onCtxPos: (Int, Int) -> Unit,
     ctxTok: Int,
     ctxFreshCount: Int,
-    ctxFreshTok: Int
+    ctxFreshTok: Int,
+    //极简标题栏：只留按钮，标题文字整块去掉
+    minimal: Boolean = false,
+    //玻璃按钮的采样源：OS4 玻璃按钮要用它取背景
+    backdrop: Backdrop? = null
 ) {
-    Row(
-        Modifier
+    //标题严格居中：左侧留空，三条杠 / 加号 / 工作区统一收到右上角；
+    //标题按右侧图标组的实测宽度做对称避让，保证它始终在屏幕水平正中且不被按钮压住
+    var rightW by remember { mutableIntStateOf(0) }
+    val den = LocalDensity.current
+    val scrDp = LocalConfiguration.current.screenWidthDp.dp
+    //右侧最多吃掉「半屏 - 40dp」，任何情况下标题都还有 80dp 可用宽度
+    val maxSide = (scrDp / 2 - 40.dp).coerceAtLeast(0.dp)
+    val sidePad = with(den) { rightW.toDp() }.coerceAtMost(maxSide)
+    Box(
+        modifier
             .fillMaxWidth()
-            .padding(start = 10.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+            //栏内容高对齐参考实现 的 60dp：状态栏内边距在外层，这里只管内容行本身的高度
+            .heightIn(min = 60.dp)
     ) {
-        //触摸目标提到 40dp：34dp 在窄边距下手指容易落空，图标本身仍是 18dp 不变
-        Box(
-            Modifier
-                .size(40.dp)
-                .liquidBg(CircleShape, tint = SurfaceMuted, gate = 0.dp)
-                .tap { onOpenDrawer() },
-            contentAlignment = Alignment.Center
-        ) { IcMenu(TextPrimary) }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    Agent.sessionTitle.ifBlank { stringResource(R.string.ag_new_session) },
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Spacer(Modifier.width(6.dp))
-                //角色胶囊：头像 + 名字，跟在标题后面
-                val role = Personas.current()
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .liquidBg(RoundedCornerShape(10.dp)
-                        , tint = if (role == null) SurfaceMuted else AccentBlueSoft, gate = 0.dp)
-                        .onGloballyPositioned { onPersonaPos(it.boundsInRoot()) }
-                        .tap { onPersona() }
-                        .padding(start = 3.dp, end = 7.dp, top = 2.dp, bottom = 2.dp)
-                ) {
-                    AvatarView(
-                        role?.avatar.orEmpty(),
-                        16.dp,
-                        if (role == null) TextSecondary else AccentBlue
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        role?.let { Personas.displayName(it) }?.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.cs_default_persona),
-                        fontSize = 10.sp,
-                        color = if (role == null) TextSecondary else AccentBlue,
-                        maxLines = 1
-                    )
-                }
+        //右上角：上下文环 + 动作胶囊（左＝加号新建会话，右＝更多玻璃菜单）
+        Row(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 12.dp)
+                .onSizeChanged { rightW = it.width + with(den) { 12.dp.toPx() }.toInt() },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (!minimal) {
+                CtxRing(tokens = ctxTok, budget = Cfg.ctxTokenBudget, onPos = onCtxPos) { onOpenCtx() }
+                Spacer(Modifier.width(8.dp))
             }
-            Text(
-                "${Cfg.model.ifBlank { stringResource(R.string.ms_no_model) }} · ${stringResource(Cfg.workMode.labelRes)} · " +
-                    if (Cfg.think) stringResource(R.string.cs_think) else stringResource(R.string.cs_think_off),
-                fontSize = 10.sp,
-                color = TextSecondary,
-                maxLines = 1
+            //新建会话：与左侧侧边栏键同一颗玻璃圆按钮（同组件、同 28dp 图标），左右对称
+            TopBarGlassButton(
+                icon = MiuixIcons.Glass.NewMessage,
+                contentDescription = stringResource(R.string.new_ui_action_new_conversation),
+                backdrop = backdrop,
+                onClick = { Agent.newSession() }
             )
         }
-        Spacer(Modifier.width(8.dp))
-        //上下文占用环：占加号左边那个位置，点开是贴它下方的小卡片
-        CtxRing(tokens = ctxTok, budget = Cfg.ctxTokenBudget, onPos = onCtxPos) { onOpenCtx() }
-        Spacer(Modifier.width(8.dp))
-        //右上角两个动作：新建会话（加号）、工作区绑定（代码尖括号）
-        Box(
-            Modifier
-                .size(34.dp)
-                .liquidBg(CircleShape, tint = SurfaceMuted, gate = 0.dp)
-                .tap { Agent.newSession() },
-            contentAlignment = Alignment.Center
-        ) { IcPlus(TextPrimary) }
-        Spacer(Modifier.width(8.dp))
-        Box(
-            Modifier
-                .size(34.dp)
-                .liquidBg(CircleShape, tint = SurfaceMuted, gate = 0.dp)
-                .tap { onOpenWorkspace() },
-            contentAlignment = Alignment.Center
-        ) { IcCode(TextPrimary) }
+        //左侧：侧边栏抽屉唤醒键（三条杠）保持原位不动
+        TopBarGlassButton(
+            icon = MiuixIcons.Glass.Sidebar,
+            contentDescription = stringResource(R.string.new_ui_action_conversation_history),
+            backdrop = backdrop,
+            onClick = onOpenDrawer,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 10.dp)
+        )
+        //中间：标题（极简标题栏也保留标题，只是不再显示下面那行角色/模型信息）
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(horizontal = sidePad)
+                //整块往上收 3dp：用户要求标题抬高一点，副标题行才有呼吸
+                .offset(y = (-3).dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                Agent.sessionTitle.ifBlank { stringResource(R.string.ag_new_session) },
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 180.dp)
+            )
+            //副标题一律显示（极简标题栏也留这一行）：左＝智能体（头像 + 名字，无底色），竖线分隔，右＝供应商图标 + 模型 ID
+            run {
+                Spacer(Modifier.height(2.dp))
+                val role = Personas.current()
+                val prof = Profiles.list.firstOrNull { it.id == Cfg.profileId }
+                val prov = prof?.let { Providers.byId(it.providerId) }
+                //整行居中对齐，不再左右分栏：智能体紧挨供应商，中间一条竖线
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    //智能体：只有头像 + 名字，没有胶囊底色；点击仍从底部拉起选择面板
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .then(
+                                if (personaAnchor != null)
+                                    Modifier.glassPopupAnchor(personaAnchor, cornerRadius = 10.dp)
+                                else Modifier
+                            )
+                            .onGloballyPositioned { onPersonaPos(it.boundsInRoot()) }
+                            .tap { onPersona() }
+                            .padding(horizontal = 2.dp)
+                    ) {
+                        AvatarView(role?.avatar.orEmpty(), 14.dp, TextSecondary)
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            role?.let { Personas.displayName(it) }?.takeIf { it.isNotBlank() }
+                                ?: stringResource(R.string.cs_default_persona),
+                            fontSize = 10.sp,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 96.dp)
+                        )
+                    }
+                    //竖线分隔：只做视觉分隔，极淡，不抢主体
+                    Text(
+                        "|",
+                        fontSize = 10.sp,
+                        color = TextSecondary.copy(alpha = 0.4f),
+                        modifier = Modifier.padding(horizontal = 7.dp)
+                    )
+                    //右侧：供应商图标 + 模型 ID（用户要的是 id，不是供应商名）
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BrandIcon(
+                            id = prof?.providerId.orEmpty(),
+                            baseUrl = prof?.baseUrl.orEmpty(),
+                            name = prov?.name.orEmpty(),
+                            side = 13.dp,
+                            //模型 id 优先参与品牌匹配：mimo-v2.6-flash 这类一眼就能对上厂商
+                            hint = Cfg.model
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            Cfg.model.ifBlank { stringResource(R.string.ms_no_model) },
+                            fontSize = 10.sp,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 108.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
-} //顶栏：抽屉 + 标题 + 角色胶囊 + 新建会话 + 工作区绑定
+} //顶栏：抽屉 + 居中标题 + 角色胶囊 + 新建会话 + 工作区绑定（OS4 玻璃按钮，极简态只留按钮）
 
+
+
+/**
+ * 顶栏玻璃图标按钮：OS4 风格 [GlassIconButton]。
+ * 比顶栏默认尺寸轻微放大（约 0.9 的增量），并加一层柔和投影；图标 28dp，颜色跟随 MiuixTheme。
+ */
+@Composable
+private fun TopBarGlassButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    backdrop: Backdrop?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    GlassIconButton(
+        onClick = onClick,
+        backdrop = backdrop,
+        //放大：组件内部会自己套一层 size，外层 size 改不动它，只能用 scale 放大图形
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = 1.04f
+                scaleY = 1.04f
+            }
+            //投影：clip=false 让阴影画到圆外，做出悬起一层的手感
+            .shadow(elevation = 8.dp, shape = CircleShape, clip = false)
+    ) {
+        MiuixIcon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(28.dp),
+            tint = MiuixTheme.colorScheme.onSurface
+        )
+    }
+}//顶栏玻璃按钮
 /** 角色快速切换：只改 Cfg.personaId，系统提示每轮重算，所以下一句就生效 */
 @Composable
 internal fun PersonaPanel(onClose: () -> Unit, onManage: () -> Unit) {
@@ -519,4 +627,3 @@ internal fun CardGlyph(icon: String, color: Color) {
         else -> IcGrid(color, side = 20.dp)
     }
 } //能力卡图标
-

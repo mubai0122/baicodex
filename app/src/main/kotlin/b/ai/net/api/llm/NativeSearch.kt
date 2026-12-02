@@ -44,7 +44,8 @@ object NativeSearch {
      * 没勾的那条配置在 UI 里根本没有这一项，这里再兜一层，防止切换配置后把旧开关带过去。
      */
     fun on(providerId: String, baseUrl: String): Boolean {
-        if (!b.ai.core.cfg.app.Cfg.modelNativeSearch) return false
+        //两层分开看：nativeSearchOn = 本轮要不要搜（三条杠开关）；supportByProfile = 这条配置有没有声明支持
+        if (!b.ai.core.cfg.app.Cfg.nativeSearchOn) return false
         if (!supportByProfile()) return false
         return supported(providerId, baseUrl)
     } //本轮是否可用

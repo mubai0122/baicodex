@@ -195,8 +195,15 @@ object Audio {
         return e
     } //当前引擎
 
+    /**
+     * 语音输入总开关：引擎选「关闭」(off) 时输入框的麦克风 / 长按说话一律不出现。
+     * 设置页把 off 放在引擎下拉里，所以这里只需要一个判定，不用再单独存一份开关。
+     */
+    fun voiceOn(): Boolean = engine() != "off" //语音是否启用
+
     /** 按引擎分派：远程两种都返回正文，本地 sherpa 需要内置运行时 */
     fun transcribeAny(f: File): String = when (engine()) {
+        "off" -> throw IllegalStateException("语音输入已在设置 → 模型 → 语音里关闭")
         "deepgram" -> transcribeDeepgram(f)
         "sherpa" -> transcribeSherpa(f)
         else -> transcribe(f)

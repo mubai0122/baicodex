@@ -29,10 +29,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import b.ai.agent.tool.Tools
@@ -666,12 +669,31 @@ fun ToolIcon(name: String?, color: Color, side: Dp = 13.dp) {
         Tools.MAKE_DIR -> Icon(Icons.Filled.Add, null, tint = color, modifier = Modifier.size(side))
         Tools.DELETE -> Icon(Icons.Filled.Delete, null, tint = color, modifier = Modifier.size(side))
         Tools.WEB_SEARCH -> IcSearch(color, side = side)
+        //命令行类工具：统一用终端提示符图标（> 加一条横线），跟"跑命令"这件事对得上
+        Tools.SHELL, Tools.SSH_EXEC -> IcTerminal(color, side = side)
         Tools.SSH_LS -> IcFile(color, side = side)
         Tools.SSH_READ -> IcFile(color, side = side)
         Tools.SSH_GET -> IcFile(color, side = side)
         else -> IcCode(color, side = side)
     }
 } //工具调用图标
+
+/**
+ * 自绘终端图标：左侧一个「>」提示符，右下一条横线（光标/下划线），
+ * 是 Linux 命令行最通用的符号，比代码括号更能表达"执行命令"。
+ */
+@Composable
+fun IcTerminal(color: Color, side: Dp = 13.dp, stroke: Dp = 1.6.dp) {
+    Canvas(Modifier.size(side)) {
+        val w = stroke.toPx()
+        val u = size.minDimension
+        //「>」：起笔左上，折到中右，再折回左下
+        drawLine(color, Offset(u * 0.16f, u * 0.28f), Offset(u * 0.46f, u * 0.5f), w, StrokeCap.Round)
+        drawLine(color, Offset(u * 0.46f, u * 0.5f), Offset(u * 0.16f, u * 0.72f), w, StrokeCap.Round)
+        //下划线：与「>」同一基线，右端与图标右边留一点空
+        drawLine(color, Offset(u * 0.56f, u * 0.72f), Offset(u * 0.86f, u * 0.72f), w, StrokeCap.Round)
+    }
+}//矢量终端图标
 
 /** 自绘垃圾桶：删除按钮统一用它，不再用 emoji（字形随系统中文字体变，粗细与旁边文字对不齐） */
 @Composable
@@ -810,12 +832,12 @@ fun IcStarToCheck(color: Color, side: Dp = 20.dp, stroke: Dp = 2.6.dp) {
 } //星形变对号
 
 /**
- * 魔法棒图标（提示词优化的可点态）：细线斜棒 + 方形棒头 + 三颗沿棒头外侧散开的星。
+ * 魔法棒图标（提示词优化的可点态）：白色圆底 + 淡蓝→淡青渐变的笔，右上一颗橙红星芒、左下一颗蓝星芒。
  *
- * 造型按设计稿 64 视口归一到 0..1：棒身 (0.19,0.81)→(0.53,0.47)，方形棒头中心 (0.57,0.38)，
- * 星星由近到远分别在 (0.72,0.23) / (0.55,0.19) / (0.81,0.40)，统一线性描边、无填充。
- * 闪烁：一条无限相位 + 三颗星按 1/3 周期错开取正弦（等效设计稿的 0.5s 递进 delay，
- * 但不会像 CSS 那样每轮末尾停顿一下），透明度 0.30~1.00、臂长 0.75~1.10 同节拍呼吸。
+ * 造型按设计稿 64 视口归一：笔身绕中心旋转 45°，笔尖朝下（12→38→44 三个折点），
+ * 笔杆上一条横线当笔套细节；两颗星芒由四段二次贝塞尔（控制点取圆心）拼成内凹的四角星，
+ * 亮度按 1/2 周期错开呼吸（等效设计稿的 0.5s 递进 delay，但不会每轮末尾停顿）。
+ * color 参数保留只是为了让老调用点不用改签名——渐变色由图标自己决定。
  */
 @Composable
 fun IcWand(color: Color, side: Dp = 21.dp, stroke: Dp = 2.0.dp) {
@@ -830,76 +852,92 @@ fun IcWand(color: Color, side: Dp = 21.dp, stroke: Dp = 2.0.dp) {
     )
     Canvas(Modifier.size(side)) {
         val u = size.minDimension
-        val w = stroke.toPx()
         //在 draw 里读 phase.value：状态变化才会让 Canvas 重绘这一帧
         val p = phase.value
-        val tw = FloatArray(3) { i ->
-            val s = kotlin.math.sin(((p + i / 3f) % 1f) * 2f * Math.PI.toFloat())
-            0.65f + 0.35f * s   //0.30~1.00
+        //两颗星按半周期错开：一明一暗交替，比同时闪更有笔触感
+        val tw = FloatArray(2) { i ->
+            val s = kotlin.math.sin(((p + i * 0.5f) % 1f) * 2f * Math.PI.toFloat())
+            0.62f + 0.38f * s   //0.24~1.00
         }
-        drawWandStick(color, u, w)
-        drawWandHead(color, u, w, alpha = 1f, scale = 1f)
-        drawWandStars(color, u, w, tw, alpha = 1f, scale = 1f)
+        //白圆底 + 一圈极浅描边：深色背景下才立得住（设计稿就是这个白盘）
+        drawCircle(Color.White, radius = u * 0.5f)
+        drawCircle(Color(0xFFEEF2F9), radius = u * 0.5f - u * 0.004f, style = Stroke(width = u * 0.012f))
+        //笔身渐变：左下淡蓝 → 右上淡青（跟设计稿 g-main 同向）
+        val brush = Brush.linearGradient(
+            colors = listOf(Color(0xFF8FB4FF), Color(0xFF79DCCF)),
+            start = Offset(0f, u),
+            end = Offset(u, 0f)
+        )
+        //笔：绕圆心转 45°，坐标全部来自 64 视口 ÷ 64
+        rotate(degrees = 45f, pivot = Offset(u * 0.5f, u * 0.5f)) {
+            val pen = Path().apply {
+                moveTo(u * 29f / 64f, u * 12f / 64f)
+                lineTo(u * 35f / 64f, u * 12f / 64f)
+                lineTo(u * 35f / 64f, u * 38f / 64f)
+                lineTo(u * 32f / 64f, u * 44f / 64f)
+                lineTo(u * 29f / 64f, u * 38f / 64f)
+                close()
+            }
+            drawPath(
+                path = pen,
+                brush = brush,
+                style = Stroke(width = u * 0.039f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+            //笔套细节：笔杆上一条小横线
+            drawLine(
+                brush = brush,
+                start = Offset(u * 29f / 64f, u * 30f / 64f),
+                end = Offset(u * 35f / 64f, u * 30f / 64f),
+                strokeWidth = u * 0.039f,
+                cap = StrokeCap.Round
+            )
+        }
+        //右上橙红星芒（#FF9A62 → #FF6A6A）
+        drawSparkle(
+            brush = Brush.linearGradient(
+                listOf(Color(0xFFFF9A62), Color(0xFFFF6A6A)),
+                start = Offset(u * 0.6f, u * 0.15f),
+                end = Offset(u * 0.85f, u * 0.45f)
+            ),
+            cx = u * 46f / 64f,
+            cy = u * 16f / 64f,
+            r = u * 0.072f,
+            alpha = tw[0]
+        )
+        //左下蓝星芒（#79DCCF → #3B82F6）
+        drawSparkle(
+            brush = Brush.linearGradient(
+                listOf(Color(0xFF79DCCF), Color(0xFF3B82F6)),
+                start = Offset(u * 0.1f, u * 0.6f),
+                end = Offset(u * 0.4f, u * 0.95f)
+            ),
+            cx = u * 18f / 64f,
+            cy = u * 44.5f / 64f,
+            r = u * 0.086f,
+            alpha = tw[1]
+        )
     }
 } //魔法棒
 
-/** 棒身：一条圆头细线，与设计稿同一条对角线 */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWandStick(
-    color: Color,
-    u: Float,
-    w: Float
+/** 四角星芒：四段二次贝塞尔，控制点压到圆心，画出来是内凹的尖角星 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSparkle(
+    brush: Brush,
+    cx: Float,
+    cy: Float,
+    r: Float,
+    alpha: Float
 ) {
-    drawLine(color, Offset(u * 0.19f, u * 0.81f), Offset(u * 0.53f, u * 0.47f), w, StrokeCap.Round)
-} //棒身
-
-/** 方形棒头：只描边，scale 用来形变时缩没（scale=0 直接不画） */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWandHead(
-    color: Color,
-    u: Float,
-    w: Float,
-    alpha: Float,
-    scale: Float
-) {
-    val h = u * 0.0725f * scale
-    if (h < 0.35f) return
-    val cx = u * 0.57f
-    val cy = u * 0.38f
-    drawRoundRect(
-        color = color.copy(alpha = color.alpha * alpha),
-        topLeft = Offset(cx - h, cy - h),
-        size = Size(h * 2f, h * 2f),
-        cornerRadius = CornerRadius(h * 0.4f),
-        style = Stroke(width = w, join = StrokeJoin.Round)
-    )
-} //方形棒头
-
-/** 三颗闪星：tw 是各自的亮度 0..1，臂长跟亮度联动（亮的时候略大，暗的时候收一点） */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWandStars(
-    color: Color,
-    u: Float,
-    w: Float,
-    tw: FloatArray,
-    alpha: Float,
-    scale: Float
-) {
-    val spots = listOf(
-        Triple(u * 0.72f, u * 0.23f, u * 0.042f),   //大星，贴着棒头
-        Triple(u * 0.55f, u * 0.19f, u * 0.032f),   //中星
-        Triple(u * 0.81f, u * 0.40f, u * 0.024f)    //小星，最远
-    )
-    spots.forEachIndexed { i, spot ->
-        val a = tw.getOrElse(i) { 1f } * alpha
-        if (a <= 0.02f) return@forEachIndexed
-        val x = spot.first
-        val y = spot.second
-        val r = spot.third * (0.75f + 0.35f * a) * scale
-        if (r < 0.35f) return@forEachIndexed
-        val c = color.copy(alpha = color.alpha * a)
-        val sw = w * 0.85f
-        drawLine(c, Offset(x - r, y), Offset(x + r, y), sw, StrokeCap.Round)
-        drawLine(c, Offset(x, y - r), Offset(x, y + r), sw, StrokeCap.Round)
+    if (alpha <= 0.02f || r < 0.35f) return
+    val star = Path().apply {
+        moveTo(cx, cy - r)
+        quadraticBezierTo(cx, cy, cx + r, cy)
+        quadraticBezierTo(cx, cy, cx, cy + r)
+        quadraticBezierTo(cx, cy, cx - r, cy)
+        quadraticBezierTo(cx, cy, cx, cy - r)
+        close()
     }
-} //三颗闪星
+    drawPath(star, brush = brush, alpha = alpha)
+} //星芒
 
 /**
  * 提示词优化完成态：魔法棒**直接**形变成对号。
@@ -932,8 +970,9 @@ fun IcWandToCheck(color: Color, side: Dp = 21.dp, stroke: Dp = 2.6.dp) {
         val b = Offset(u * 0.41f, u * 0.78f)
         val c = Offset(u * 0.86f, u * 0.24f)
         //第一笔：棒身两端一起插值到勾的第一段
-        val s0 = Offset(u * 0.19f, u * 0.81f)
-        val e0 = Offset(u * 0.53f, u * 0.47f)
+        //起点跟着新图标走：笔身旋转 45° 后轴线两端约在 (0.37,0.63) → (0.72,0.28)
+        val s0 = Offset(u * 0.37f, u * 0.63f)
+        val e0 = Offset(u * 0.72f, u * 0.28f)
         drawLine(
             color,
             Offset(s0.x + (a.x - s0.x) * g, s0.y + (a.y - s0.y) * g),
@@ -944,11 +983,12 @@ fun IcWandToCheck(color: Color, side: Dp = 21.dp, stroke: Dp = 2.6.dp) {
         if (g > 0.02f) {
             drawLine(color, b, Offset(b.x + (c.x - b.x) * g, b.y + (c.y - b.y) * g), w, StrokeCap.Round)
         }
-        //配件：棒头方框 + 三颗星在前 40% 内缩没，避免和勾的笔画打架
+        //配件：两颗星芒在前 40% 内淡出，避免和勾的笔画打架（位置与静态图标一致）
         val fade = (1f - k / 0.4f).coerceIn(0f, 1f)
         if (fade > 0.01f) {
-            drawWandHead(color, u, w, alpha = fade, scale = fade)
-            drawWandStars(color, u, w, floatArrayOf(fade, fade, fade), alpha = fade, scale = fade)
+            val solid = SolidColor(color)
+            drawSparkle(solid, u * 46f / 64f, u * 16f / 64f, u * 0.072f, fade)
+            drawSparkle(solid, u * 18f / 64f, u * 44.5f / 64f, u * 0.086f, fade)
         }
     }
 } //魔法棒直接变对号

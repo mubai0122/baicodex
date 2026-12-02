@@ -17,6 +17,9 @@ package b.ai.ui.screen.chat.main
 import b.ai.ui.screen.chat.at.*
 import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.miuix.ChatTopBarBackdrop
+import b.ai.ui.screen.chat.miuix.captureChatBackdrop
+import b.ai.ui.screen.chat.miuix.rememberChatBackdrop
 import b.ai.ui.screen.chat.sheet.*
 import b.ai.ui.widget.longPress
 import b.ai.ui.widget.tapLong
@@ -35,6 +38,8 @@ import b.ai.ui.input.TagPanel
 import b.ai.ui.screen.pet.ModelIntroDialog
 import b.ai.ui.screen.pet.PetInApp
 import b.ai.ui.screen.settings.perm.A11yPermDialog
+import b.ai.ui.screen.settings.core.SeNav
+import b.ai.ui.screen.settings.core.sePage
 
 import b.ai.ui.widget.AvatarView
 import b.ai.ui.widget.ChoiceRow
@@ -128,7 +133,13 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -256,10 +267,26 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import kotlin.math.roundToInt
 import androidx.compose.runtime.CompositionLocalProvider
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+//OS4 玻璃按钮要 miuix 的 Backdrop：两个库同名，这里起别名避免冲突
+import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixBackdrop
+import b.ai.ui.app.AgentAppTheme
+import b.ai.ui.app.LocalTopLayer
+import b.ai.ui.app.TopLayerHost
+import b.ai.ui.app.TopLayer
+import b.ai.ui.app.TopLayerState
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import b.ai.ui.app.AppearanceSettings
+import b.ai.ui.app.AppearanceThemeMode
+import b.ai.ui.theme.DarkColors
 import androidx.compose.ui.res.stringResource
 import b.ai.R
 
@@ -284,15 +311,20 @@ fun ChatScreen(
     //随机 placeholder：候选来自设置（默认「请输入问题」），发送后重抽一次
     val hintWords = hintPool(LocalContext.current)
     var hint by remember(hintWords) { mutableStateOf(hintWords.random()) }
-    //错误回复「去配置」：缺模型去模型页（0），缺权限去外观页的自查项（2），缺环境去扩展页（3）
+    //错误回复「去配置」：缺模型跳到模型配置子页，缺权限去外观页（2），缺环境去扩展页（3）
+    //底栏顺序：0 对话 / 1 模型 / 2 外观 / 3 扩展 / 4 统计 / 5 关于
+    //只切 tab 会停在「模型」分类首页，还得再点一次，所以顺手把「模型配置」子页压栈
+    val openModelCfg: () -> Unit = {
+        SeNav.clear()
+        sePage("model_cfg")?.let { SeNav.push(it) }
+        onOpenSettings(1)
+    }
     val fixTo: (String) -> Unit = { kind ->
-        onOpenSettings(
-            when (kind) {
-                Agent.ERR_MODEL -> 0
-                Agent.ERR_PERM -> 2
-                else -> 3
-            }
-        )
+        when (kind) {
+            Agent.ERR_MODEL -> openModelCfg()
+            Agent.ERR_PERM -> onOpenSettings(2)
+            else -> onOpenSettings(3)
+        }
     }
     var fullInput by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<ChatMsg?>(null) }
@@ -314,11 +346,32 @@ fun ChatScreen(
     var panelAnchor by remember { mutableStateOf(Rect.Zero) }
     //顶栏角色胶囊自己的矩形：布局回调只写这一份，点它时再搬进 panelAnchor
     var rPersona by remember { mutableStateOf(Rect.Zero) }
+    //智能体切换：点副标题里「头像 + 名字」，从原位缩放展开一块玻璃弹窗（只切换，不提供编辑入口）
+    var showPersona by remember { mutableStateOf(false) }
+    val personaAnchor = rememberGlassPopupAnchor()
     //整页在根坐标系里的上下边（像素）：面板往上顶 / 往下翻都按这两个值算，容器不在 (0,0) 也不会偏
     var rootTop by remember { mutableIntStateOf(0) }
     var rootBottom by remember { mutableIntStateOf(0) }
+    //根容器左右边（像素）：裁剪容器要按卡片矩形的左右内缩量对齐
+    var rootLeft by remember { mutableIntStateOf(0) }
+    var rootRight by remember { mutableIntStateOf(0) }
     //输入区实测高度：点空白收起的遮罩只铺到输入区上沿，胶囊还要能继续点
     var inputH by remember { mutableIntStateOf(0) }
+    //输入栏浮层顶边（屏幕坐标）：卡片底边 = 顶边 + inputH，跟导航条内边距取到多少无关
+    var inputTopY by remember { mutableIntStateOf(0) }
+    //输入框玻璃卡片本体的屏幕矩形：由 InputBar 实测上报，裁剪边界与圆角都以它为准
+    var inputCardRect by remember { mutableStateOf(Rect.Zero) }
+    //顶栏高度：顶栏从布局里拿出来浮在内容上以后，列表要靠它算顶部内边距，测到一次就固定
+    var topBarH by remember { mutableIntStateOf(0) }
+    //聊天页玻璃采样源：列表与输入栏整片画进这张纹理，顶栏玻璃从中取样（渐进模糊）
+    val chatBackdrop = rememberChatBackdrop(BgGray)
+    //顶层承载器：输入栏的玻璃弹窗要提到页面根层渲染，被输入区裁剪或遮挡都算错（做法）
+    val topLayer = remember { TopLayerState() }
+    //顶栏按钮的采样源：参考实现的 GlassIconButton 用的是 miuix 自己的 Backdrop 体系，这里单独记一张同内容纹理
+    val glassBtnBackdrop = rememberMiuixBackdrop {
+        drawRect(BgGray)
+        drawContent()
+    }
     //附件分类：同一个选择器按这里的 mime 与标签区分图片 / 音频 / 视频 / 音乐
     var attachKind by remember { mutableStateOf(ctx.getString(R.string.cs_attach)) }
     var pendingImgs by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -347,14 +400,50 @@ fun ChatScreen(
     val scope = rememberCoroutineScope()
     //用户是不是停在底部：以列表真实布局为准（最后一条可见、且底部余量 <24dp），不用「消息数」猜
     val den = LocalDensity.current
+    //顶栏自己的状态栏内边距：顶栏是浮层，不在 Column 的 systemBars 里，要自己避让
+    val sbPx = WindowInsets.statusBars.getTop(den).coerceAtLeast(0)
+    //列表顶部的栏高留白：顶栏浮层整条（含状态栏）压在内容上，这里留的就是它的完整高度
+    val topPad = with(den) {
+        (if (topBarH > 0) topBarH else 56.dp.roundToPx() + sbPx).toDp()
+    }
+    //输入区高度：输入栏必须放在采样层外面（玻璃采样自己所在的子树 = RenderNode 自引用，会直接栈溢出崩 RenderThread）
+    val inputBarDp = with(den) { inputH.toDp() }
+    //不上报 ime 的 ROM（鸿蒙 4 这类）靠 fallback 补高度；官方上报时它恒为 0
+    val fb = with(den) { Ime.fallback.toDp() }
+    //左下角 chip 显示当前配置名；没配过就退回模型名（输入栏已移出 Column，这里提前算）
+    val modelLabel = Profiles.list.firstOrNull { it.id == Cfg.profileId }?.label
+        ?: Cfg.model.ifBlank { stringResource(R.string.cs_pick_model) }
+    //列表视口高度 = 输入框卡片本体的底边（InputBar 实测上报），再按底部圆角裁掉越界内容。
+    //不碰 WindowInsets（这台机器取到的是 0）；键盘弹起时输入栏整体上移，这里自动跟着缩。
+    //还没测量到之前用根高兜底，下一帧就正
+    val listViewportDp = with(den) {
+        //优先用卡片本体矩形；还没测到就退回浮层底边，再退回整屏
+        val bottomPx = inputCardRect.bottom.takeIf { it > 0f }
+            ?: (inputTopY + inputH).takeIf { it > 0 }?.toFloat()
+            ?: rootBottom.toFloat()
+        (bottomPx - rootTop).toDp()
+    }
+    //裁剪容器左右内缩＝卡片左右边到页面左右边的距离：内缩后圆角与卡片圆角完全重合，
+    //否则裁剪的圆角画在卡片外侧，会把卡片自己的圆角弧切掉，看着就成了直角
+    val cardInsetStartDp = with(den) {
+        (inputCardRect.left - rootLeft).coerceAtLeast(0f).toDp()
+    }
+    val cardInsetEndDp = with(den) {
+        (rootRight - inputCardRect.right).coerceAtLeast(0f).toDp()
+    }
+    //输入框卡片圆角：必须与 InputBar 里的 radius 保持一致，裁剪形状才对得上卡片的圆角
+    val inputRadius = if (Cfg.uiMinimalInput) 20.dp else 24.dp
+    //浮层底边与卡片底边之间的空隙（导航条避让 + 兜底高度，键盘弹起时为 0 附近）
+    val inputGapDp = with(den) {
+        ((inputTopY + inputH) - inputCardRect.bottom.roundToInt()).coerceAtLeast(0).toDp()
+    }
     val bottomSlack = with(den) { 24.dp.roundToPx() }
     val atBottom by remember(Agent.sessionId, bottomSlack) {
         derivedStateOf {
-            val info = listState.layoutInfo
-            val last = info.visibleItemsInfo.lastOrNull()
-            info.totalItemsCount == 0 ||
-                (last != null && last.index >= info.totalItemsCount - 1 &&
-                    last.offset + last.size - info.viewportEndOffset <= bottomSlack)
+            //到底＝再也滚不动了。原先按「最后一条是否可见」判断，但列表底部有一整块
+            //输入区的留白，最后一条完整可见时留白还在下面，于是永远被判成到底，
+            //回到底部按钮就再也不会出现
+            listState.layoutInfo.totalItemsCount == 0 || !listState.canScrollForward
         }
     }
     //是否跟随贴底：滚动停下来时按落点决定（落到底部就继续跟，翻到上面就停跟）；
@@ -490,31 +579,33 @@ fun ChatScreen(
     val panelOpen = panel != InfoPanel.None
      //只在消息列表变了才重算上下文占用，免得输入框每敲一个字都扫一遍全量消息；顶栏和小卡片共用
      val cst = remember(Agent.messages) { ctxStat(Agent.messages) }
+    //极简标题栏已不再渲染标题文字，滚动淡出逻辑随之停用（fade 参数保留在 TopBar 签名里仅为兼容）
+
     //外层 Box 只为了给「应用内桌宠」一个右下角锚点
     Box(
         Modifier.fillMaxSize().onGloballyPositioned {
             val r = it.boundsInRoot()
             rootTop = r.top.roundToInt()
             rootBottom = r.bottom.roundToInt()
+            rootLeft = r.left.roundToInt()
+            rootRight = r.right.roundToInt()
         }
     ) {
     //纯背景一层，卡片玻璃只采它
     Box(Modifier.fillMaxSize().layerBackdrop(cardBackdrop).pageBg())
     ProvideCardBackdrop(cardBackdrop) {
-//safeDrawing = 状态栏/导航条/输入法取并集，只留一份底部间距，不会和 IME 叠出空白
-    //底部键盘不在这里留白：safeDrawing 含 ime，键盘动画期间会让整页（含背景玻璃层）每帧重排
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).glassPageLayer(pageBackdrop)) {
-         TopBar(
-             onOpenDrawer,
-             onOpenWorkspace = onOpenWorkspace,
-             onPersona = { panelAnchor = rPersona; panel = if (panel == InfoPanel.Persona) InfoPanel.None else InfoPanel.Persona },
-            onPersonaPos = { rPersona = it },
-             onOpenCtx = { ctxOpen = true },
-             onCtxPos = { x, y -> ctxRingX = x; ctxRingY = y },
-             ctxTok = cst[0],
-             ctxFreshCount = cst[1],
-             ctxFreshTok = cst[2]
-         )
+//整页铺满屏幕（含状态栏/导航条区域）：页面纹理背景必须画到最顶，否则状态栏那一条会露出窗口底色，
+//看起来就是一条硬编码的白带；系统栏避让交给顶栏与输入栏这两个浮层自己处理
+    Column(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .glassPageLayer(pageBackdrop)
+            .captureChatBackdrop(chatBackdrop)
+            .miuixLayerBackdrop(glassBtnBackdrop)
+    ) {
+        //顶栏已经浮到内容之上（见本 Column 之后），这里不再占一行高度：
+        //列表从屏幕顶端开始铺，只在 contentPadding 里留出栏高，滚动时内容从栏下穿过
 
         //面板开着时返回键先收面板，别直接退出应用
         BackHandler(enabled = panelOpen) {
@@ -540,7 +631,7 @@ fun ChatScreen(
             //面板弹出时不渲染启动卡：直接消失，位置留给面板，也避免关闭时手指落在卡片上误触
             if (Agent.messages.isEmpty() && !panelOpen) {
                 EmptyState(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(bottom = inputBarDp),
                     onPick = { input = it }
                 )
             } else if (Agent.messages.isNotEmpty()) {
@@ -593,10 +684,23 @@ fun ChatScreen(
                     listState.animateScrollToItem((lead + idx).coerceAtLeast(0))
                     Agent.clearFocusMsg()
                 }
+                //列表视口＝屏幕顶部到输入框底边：消息能一路画到输入栏背后（玻璃照样采得到），
+                //越过输入框底边的那部分直接裁掉，不会漏到导航条空白区。
+                //裁剪形状必须带底部圆角（与输入框卡片同一半径），否则滑到边界处会把卡片的圆角切成直角
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(listViewportDp)
+                        //先内缩到卡片左右边，再按同一半径裁底部两角：裁剪圆角与卡片圆角重合，
+                        //既挡住卡片圆角外侧漏出的消息，又不会把卡片自己的圆角切成直角
+                        .padding(start = cardInsetStartDp, end = cardInsetEndDp)
+                        .clip(RoundedCornerShape(bottomStart = inputRadius, bottomEnd = inputRadius))
+                ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     state = listState,
-                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 14.dp),
+                    //底部留出输入区高度（含一点余量）：消息滚到输入框背后，玻璃才有东西可模糊
+                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = topPad + 4.dp, bottom = 14.dp + inputBarDp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     //总结卡始终置顶：它压住的是更早那段上下文，跟着一起折叠就再也看不到了
@@ -667,23 +771,11 @@ fun ChatScreen(
                 }
                 //回到底部：翻在历史里时浮在右下角，点它带动画跳回最新一条；
                 //AI 进行中时圆钮外圈转一道主题色光弧（见 ScrollDownButton），配色三档走 Cfg.scrollBtnStyle
-                if (!atBottom) {
-                    ScrollDownButton(
-                        busy = Agent.busy,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            //外框比圆钮大一圈（环的留白），padding 相应收小，视觉位置与改造前一致
-                            .padding(end = 10.dp, bottom = 6.dp)
-                    ) {
-                        follow = true
-                        scope.launch {
-                            val n = listState.layoutInfo.totalItemsCount
-                            if (n > 0) listState.animateScrollToItem(n - 1)
-                        }
-                    }
-                }
+                //回到底部按钮已挪到页面根层（见列表容器之后），这里不再放
+                }//列表容器
             }
         }
+        //回到底部按钮已挪到输入栏浮层（见下），这里不再放
 
         //dsh 引擎标记：开着就常驻一条，点一下当场关掉（关掉后下一轮走自家循环）
         if (Cfg.dshEngine) {
@@ -713,7 +805,8 @@ fun ChatScreen(
             }
             tick = 0L
         }
-        val showStatus = Agent.busy || Agent.status == stringResource(R.string.cs_stopped)
+        //只有真在跑才挂状态行；停手后不再留一行「已停止」杵在左下角
+        val showStatus = Agent.busy
         if (showStatus && Agent.status.isNotBlank()) {
             val el = if (Agent.busy && Agent.busySince > 0L && tick > 0L) {
                 ((tick - Agent.busySince) / 1000L).coerceAtLeast(0L)
@@ -751,30 +844,10 @@ fun ChatScreen(
         //输入区上方：+ / 三条横线的内联面板不再挤在 Column 里，改成页面外浮层（见 Column 之后），才能采到真背景
 
 
-        //末尾 @token 命中就在输入区上方弹出候选：技能填正文、工具填名字、files 接路径
-        val mi = mentionOf(input)
-        //两个面板互斥：+ 面板开着时不弹 @ 候选，免得同时占两倍高度把输入框挤扁
-        if (mi != null && !panelOpen) {
-            MentionPanel(token = mi.token) { text ->
-                input = input.substring(0, mi.start) + text
-            }
-        }
+        //@ 候选面板与 / 快捷指令面板已改到输入栏浮层上方的 Popup（见本 Column 之后）：
+        //塞在 Column 里会被输入栏整块盖住，加 padding 又会把面板顶出屏幕底边
 
-        //输入框以 / 开头：弹快捷指令，点一条当场执行并把结果写进占位提示
-        val si = slashToken(input)
-        if (si != null && !panelOpen) {
-            SlashPanel(si) { cmd ->
-                input = ""
-                val msg = execSlash(cmd, ctx, onOpenSettings, persona = { panel = InfoPanel.Persona })
-                if (msg.isNotEmpty()) hint = msg
-            }
-        }
-
-        //左下角 chip 显示当前配置名；没配过就退回模型名
-        val modelLabel = Profiles.list.firstOrNull { it.id == Cfg.profileId }?.label
-            ?: Cfg.model.ifBlank { stringResource(R.string.cs_pick_model) }
-        //不上报 ime 的 ROM（鸿蒙 4 这类）靠 fallback 补高度；官方上报时它恒为 0
-        val fb = with(LocalDensity.current) { Ime.fallback.toDp() }
+        //左下角 chip 的文案已提前到函数顶层算好（输入栏现在在采样层外面）
         //发送队列：发送中又敲进去的内容排在这儿，上一轮收工按序自动发
         if (Agent.queue.isNotEmpty()) {
             QueueBar(
@@ -791,40 +864,177 @@ fun ChatScreen(
                 onDrop = { Agent.dropQueued(it) }
             )
         }
-        //键盘留白必须走布局：graphicsLayer 平移只改绘制位置，会把列表底和输入区之间裂出一条空白
-        //成本已由「无模糊不进离屏」压下去了，这里不再为省一次 measure 牺牲对齐
-        Box(Modifier.fillMaxWidth().padding(bottom = fb).imePadding().onSizeChanged { inputH = it.height }) {
-        InputBar(
-            input = input,
-            hint = hint,
-            modelLabel = modelLabel,
-            modeLabel = stringResource(Cfg.agentMode.labelRes),
-            onOpenMode = { panel = if (panel == InfoPanel.Mode) InfoPanel.None else InfoPanel.Mode },
-            onChange = { v -> input = v },
-            onFile = { p -> pendingFiles = pendingFiles + p },
-            images = pendingImgs,
-            files = pendingFiles,
-            //三条杠 / 加号 / 模型都能再点一次关掉；面板状态只有一个字段，天然互斥
-            onOpenConfig = { panel = if (panel == InfoPanel.Cfg) InfoPanel.None else InfoPanel.Cfg },
-            onOpenAttach = { panel = if (panel == InfoPanel.Attach) InfoPanel.None else InfoPanel.Attach },
-            onOpenModel = { panel = if (panel == InfoPanel.Model) InfoPanel.None else InfoPanel.Model },
-            onExpand = { fullInput = true },
-            onRemoveImage = { p ->
-                pendingImgs = pendingImgs - p
-                Images.delete(p)
+        //输入栏已经挪到采样层外面（见本 Column 之后），这里不再放输入框
+    }
+
+    //输入栏浮层：必须待在采样层（Column）外面。
+    //它自己的 glassPanel 要采样 chatBackdrop，如果还在被采样的子树里，玻璃节点会采样到自己的渲染树：
+    //RenderNode 循环引用 → prepareTreeImpl 无限递归 → 栈溢出（SIGSEGV in libhwui，512 帧）
+    //LocalTopLayer 在 InputBar 内部就地提供：玻璃弹窗要提到页面根层（TopLayerHost）去画
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            //导航条避让：输入栏已经不在 Column（systemBars padding）里，这里自己补
+            .navigationBarsPadding()
+            .padding(bottom = fb)
+            .imePadding()
+            .onSizeChanged { inputH = it.height }
+            .onGloballyPositioned {
+                val y = it.boundsInRoot().top.roundToInt()
+                //布局量变化才打一行，方便排查「视口高度算错」这类问题
+                if (y != inputTopY) {
+                    inputTopY = y
+                    android.util.Log.d("ChatView", "inputTop=$y inputH=$inputH root=$rootTop..$rootBottom")
+                }
+            }
+    ) {
+    InputBar(
+        input = input,
+        hint = hint,
+        modelLabel = modelLabel,
+        modeLabel = stringResource(Cfg.agentMode.labelRes),
+        onOpenMode = { panel = if (panel == InfoPanel.Mode) InfoPanel.None else InfoPanel.Mode },
+        onChange = { v -> input = v },
+        onFile = { p -> pendingFiles = pendingFiles + p },
+        images = pendingImgs,
+        files = pendingFiles,
+        //三条杠 / 加号 / 模型都能再点一次关掉；面板状态只有一个字段，天然互斥
+        onOpenConfig = { panel = if (panel == InfoPanel.Cfg) InfoPanel.None else InfoPanel.Cfg },
+        onOpenAttach = { panel = if (panel == InfoPanel.Attach) InfoPanel.None else InfoPanel.Attach },
+        //加号玻璃弹窗里的系统选择器：图片走图库，其余按 mime 走文件选择
+        onPickImage = { pickImgs.launch("image/*") },
+        onPickFile = { kind, mime ->
+            attachKind = kind
+            pickFile.launch(arrayOf(mime))
+        },
+        onOpenModel = { panel = if (panel == InfoPanel.Model) InfoPanel.None else InfoPanel.Model },
+        //模型弹窗里的「模型配置」：直接落到设置 → 模型 → 模型配置子页，不是只打开设置首页
+        onOpenModelSettings = { openModelCfg() },
+        onExpand = { fullInput = true },
+        onRemoveImage = { p ->
+            pendingImgs = pendingImgs - p
+            Images.delete(p)
+        },
+        onRemoveFile = { p ->
+            pendingFiles = pendingFiles - p
+            //粘贴转存的文件跟着一起清；用户自己选的文件不动原件
+            if (p.startsWith(Pastes.dir().absolutePath)) Pastes.forget(p)
+        },
+        voiceMode = voiceMode,
+        onToggleVoice = { voiceMode = !voiceMode; Cfg.voiceInput = voiceMode },
+        onAnchor = { panelAnchor = it },
+        onHoldStart = { holdStart() },
+        onHoldEnd = { c -> holdEnd(c) },
+        //简约输入框态：预算环挪到三条杠左边，锚点仍交给页面统一渲染小卡片
+        ctxTok = cst[0],
+        ctxBudget = Cfg.ctxTokenBudget,
+        onOpenCtx = { ctxOpen = true },
+        onCtxPos = { x, y -> ctxRingX = x; ctxRingY = y },
+        //输入框的玻璃采样源：和顶栏共用聊天页那一张，滚动时背景跟着动
+        glassBackdrop = chatBackdrop,
+        topLayer = topLayer,
+        //只有值变了才写，防止布局回调→重组→布局的抖动
+        onCardBounds = { r -> if (r != inputCardRect) inputCardRect = r },
+        onSend = { sendNow() }
+    )
+    //回到底部：挂在与输入栏同一个浮层里（BoxScope），再上移一颗按钮高度浮到输入栏上方。
+    //之前放在列表裁剪容器内，视口被裁到卡片底边后按钮会被一起裁掉，等于永久消失
+    if (!atBottom) {
+        ScrollDownButton(
+            busy = Agent.busy,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(end = 14.dp)
+                .offset(y = (-46).dp)
+        ) {
+            follow = true
+            scope.launch {
+                val n = listState.layoutInfo.totalItemsCount
+                if (n > 0) listState.animateScrollToItem(n - 1)
+            }
+        }
+    }
+    }//输入栏浮层
+
+    //@ 候选 / / 快捷指令面板：挂在输入栏上沿的 Popup 里。
+    //放进 Column 会被输入栏浮层盖住（看不见、点不到），放进浮层又会改变浮层测量高度造成抖动，
+    //Popup 是独立窗口，位置只由我们自己给的 offset 决定，最稳。
+    if (!panelOpen) {
+        val denP = LocalDensity.current
+        //面板底边贴输入栏上沿：按输入栏实测的 root 顶部算，键盘弹起时它自己跟着上移
+        val gapPx = with(denP) { 6.dp.roundToPx() }
+        val upY = -((rootBottom - inputTopY) + gapPx)
+        val mi = mentionOf(input)
+        if (mi != null) {
+            Popup(
+                alignment = Alignment.BottomCenter,
+                offset = IntOffset(0, upY),
+                properties = PopupProperties(focusable = false)
+            ) {
+                MentionPanel(token = mi.token) { text ->
+                    input = input.substring(0, mi.start) + text
+                }
+            }
+        }
+        //输入框以 / 开头：弹快捷指令，点一条当场执行并把结果写进占位提示
+        val si = slashToken(input)
+        if (si != null) {
+            Popup(
+                alignment = Alignment.BottomCenter,
+                offset = IntOffset(0, upY),
+                properties = PopupProperties(focusable = false)
+            ) {
+                SlashPanel(si) { cmd ->
+                    input = ""
+                    val msg = execSlash(cmd, ctx, onOpenSettings, persona = { showPersona = true })
+                    if (msg.isNotEmpty()) hint = msg
+                }
+            }
+        }
+    }
+
+    //顶栏浮层：不再占布局、不再有任何整块底色。
+    //背景带比栏高多 20dp 向下溢出绘制（不占位），从顶往下模糊半径递减、叠 scrim 渐隐，
+    //内容滚到栏下时被"渐进吃掉"，这就是 参考实现 的顶栏做法；Android 13 以下自动退成渐隐色带
+    ChatTopBarBackdrop(
+        backdrop = chatBackdrop,
+        backgroundColor = BgGray,
+        //模糊带整体上收一点：溢出从 20dp 减到 12dp，底边随之上移，不再压到第一条消息上
+        overhang = 12.dp,
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            //不给浮层加 statusBarsPadding：背景带必须从屏幕最顶开始画，
+            //否则状态栏那一段会露出窗口底色（参考实现的 TopBarBackdrop 同样是整条铺到顶部）
+            .onSizeChanged { if (it.height > 0) topBarH = it.height }
+    ) {
+        //状态栏安全区只作用在栏内容上：按钮/标题往下挪，背景带仍然铺到最顶。
+        //AgentAppTheme 只包顶栏这一小块，用来提供 MiuixTheme（OS4 玻璃按钮取色需要），页面色板仍是我们的
+        AgentAppTheme(
+            appearance = remember(DarkColors) {
+                AppearanceSettings(
+                    themeMode = if (DarkColors) AppearanceThemeMode.DARK else AppearanceThemeMode.LIGHT
+                )
             },
-            onRemoveFile = { p ->
-                pendingFiles = pendingFiles - p
-                //粘贴转存的文件跟着一起清；用户自己选的文件不动原件
-                if (p.startsWith(Pastes.dir().absolutePath)) Pastes.forget(p)
-            },
-            voiceMode = voiceMode,
-            onToggleVoice = { voiceMode = !voiceMode; Cfg.voiceInput = voiceMode },
-            onAnchor = { panelAnchor = it },
-            onHoldStart = { holdStart() },
-            onHoldEnd = { c -> holdEnd(c) },
-            onSend = { sendNow() }
-        )
+            provideGlassHost = false
+        ) {
+            TopBar(
+                modifier = Modifier.statusBarsPadding(),
+                backdrop = glassBtnBackdrop,
+                onOpenDrawer = onOpenDrawer,
+                onOpenWorkspace = onOpenWorkspace,
+                onPersona = { showPersona = !showPersona },
+                onPersonaPos = { rPersona = it },
+                personaAnchor = personaAnchor,
+                onOpenCtx = { ctxOpen = true },
+                onCtxPos = { x, y -> ctxRingX = x; ctxRingY = y },
+                ctxTok = cst[0],
+                ctxFreshCount = cst[1],
+                ctxFreshTok = cst[2],
+                //极简标题栏：透明 + 只留按钮
+                minimal = Cfg.uiMinimalBar
+            )
         }
     }
 
@@ -859,15 +1069,26 @@ fun ChatScreen(
                     .tap { panel = InfoPanel.None }
             )
         }
+        //智能体选择走「从下往上拉」的底部弹层：满宽、贴在输入栏上方，跟其它面板的贴点定位区分开
+        val personaSheet = panel == InfoPanel.Persona
         AnimatedVisibility(
             visible = panelOpen,
-            modifier = Modifier
-                .align(if (placeAbove) Alignment.BottomStart else Alignment.TopStart)
-                .padding(top = with(den) { padTopPx.toDp() }, bottom = with(den) { padBottomPx.toDp() })
-                .offset { IntOffset(cardX.roundToInt(), 0) }
-                .width(with(den) { cardW.toDp() }),
-            enter = fadeIn(tween(90)) + slideInVertically(tween(150)) { it / 2 },
-            exit = fadeOut(tween(80)) + slideOutVertically(tween(120)) { it / 2 }
+            modifier = if (personaSheet) {
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = inputDp)
+            } else {
+                Modifier
+                    .align(if (placeAbove) Alignment.BottomStart else Alignment.TopStart)
+                    .padding(top = with(den) { padTopPx.toDp() }, bottom = with(den) { padBottomPx.toDp() })
+                    .offset { IntOffset(cardX.roundToInt(), 0) }
+                    .width(with(den) { cardW.toDp() })
+            },
+            enter = if (personaSheet) fadeIn(tween(110)) + slideInVertically(tween(240)) { it }
+            else fadeIn(tween(90)) + slideInVertically(tween(150)) { it / 2 },
+            exit = if (personaSheet) fadeOut(tween(90)) + slideOutVertically(tween(180)) { it }
+            else fadeOut(tween(80)) + slideOutVertically(tween(120)) { it / 2 }
         ) {
             when (panel) {
                 InfoPanel.Mode -> ModeCard(onClose = { panel = InfoPanel.None })
@@ -903,7 +1124,8 @@ fun ChatScreen(
                     onClose = { panel = InfoPanel.None },
                     onOpenSettings = {
                         panel = InfoPanel.None
-                        onOpenSettings(0)
+                        //直接进「模型配置」子页（openModelCfg 里已按 tab=1 打开并把子页压栈）
+                        openModelCfg()
                     }
                 )
                 InfoPanel.Persona -> PersonaPanel(
@@ -1068,8 +1290,67 @@ fun ChatScreen(
     }
         //语音长按的边框光效：画在最外层，压在整页之上，只看得到贴着机身边缘的一条
         EdgeGlow(glow.value)
+        //智能体切换：点顶栏副标题里的「头像 + 名字」，从原位置缩放展开一块玻璃弹窗。
+        //只提供切换，不放「管理角色」入口——编辑智能体统一去设置里做
+        CompositionLocalProvider(LocalTopLayer provides topLayer) {
+            TopLayer {
+                if (chatBackdrop != null) {
+                    GlassTransformPopup(
+                        show = showPersona,
+                        onDismissRequest = { showPersona = false },
+                        anchor = personaAnchor,
+                        backdrop = chatBackdrop,
+                        gap = 8.dp,
+                        sizing = GlassPopupSizing(maxHeight = 420.dp),
+                        anchorContent = {
+                            val role = Personas.current()
+                            Text(
+                                role?.let { Personas.displayName(it) }?.takeIf { it.isNotBlank() }
+                                    ?: stringResource(R.string.cs_default_persona),
+                                fontSize = 10.sp,
+                                color = TextSecondary,
+                                maxLines = 1
+                            )
+                        }
+                    ) {
+                        //正文只在展开时组合：关掉后列表与滚动都不参与重组
+                        if (showPersona) {
+                            Column(
+                                Modifier
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                                    .heightIn(max = 400.dp)
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                //默认角色排最前：不挂任何智能体时的裸跑状态
+                                ChoiceRow(
+                                    stringResource(R.string.cs_default_persona),
+                                    stringResource(R.string.cs_persona_none),
+                                    Cfg.personaId.isBlank()
+                                ) {
+                                    Agent.setPersona("")
+                                    showPersona = false
+                                }
+                                Personas.list.forEach { p ->
+                                    ChoiceRow(
+                                        Personas.displayName(p).ifBlank { stringResource(R.string.cs_persona_unnamed) },
+                                        Personas.brief(p),
+                                        Cfg.personaId == p.id
+                                    ) {
+                                        Agent.setPersona(p.id)
+                                        showPersona = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //顶层承载器宿主：输入栏玻璃弹窗（加号 / 三条杠）在这里渲染，
+        //提到根层才不会被输入区的裁剪和层级压住。空的时候不占触摸
+        TopLayerHost(state = topLayer)
         //应用内桌宠：只在「仅应用内展示」时出现，压在输入区右上，不挡发送键
         PetInApp(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 96.dp))
     }
-    }
+    }//根内容层
 } //聊天界面

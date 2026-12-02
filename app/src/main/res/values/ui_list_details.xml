@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_ui_ui_view_description">View description</string>
+    <string name="new_ui_ui_description_named">View the description for %1$s</string>
+    <string name="new_ui_skills_more_named">More actions for %1$s</string>
+    <string name="new_ui_tools_manage_permissions">Manage permissions</string>
+    <string name="new_ui_tools_view_enhancements">View system enhancements</string>
+</resources>

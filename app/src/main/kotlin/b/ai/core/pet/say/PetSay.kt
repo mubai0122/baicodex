@@ -33,12 +33,14 @@ object PetSay {
 
     /** 双击查余额：先报一声，查到说数字，查不到也回一句 */
     fun balance(c: Context, cb: (String) -> Unit) {
-        if (Cfg.apiKey.isBlank()) {
+        //凭据：当前模型配置优先，其次已登录的 Vbai 一键登录 Key
+        val (base, key) = PetBalance.creds()
+        if (key.isBlank()) {
             cb(c.getString(R.string.pet_no_key))
             return
         }
         cb(c.getString(R.string.pet_bal_wait))
-        PetBalance.fetchAsync(Cfg.apiKey) { t ->
+        PetBalance.fetchAsync(base, key) { t ->
             cb(if (t.isBlank()) c.getString(R.string.pet_bal_fail) else c.getString(R.string.pet_bal_say, t))
         }
     } //查余额并说

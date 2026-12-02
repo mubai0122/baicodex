@@ -23,6 +23,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BaiAgent"
+rootProject.name = "Baicodex"
 
 include(":app")

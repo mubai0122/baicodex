@@ -53,7 +53,7 @@ import b.ai.ui.screen.stat.StatUi
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -145,9 +145,11 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import b.ai.ui.widget.SeSwitch
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -489,17 +491,31 @@ internal fun PolicyChip(
     )
 } //可选项胶囊：单行不换行，宽度由调用方的 weight 决定
 
+/**
+ * 开关触感反馈：个性化页可关。返回一个「切换时轻确认震动」的回调，
+ * 供设置页各开关在 onCheckedChange 里调用（CapSwitch 与裸 Switch 共用）。
+ */
+@Composable
+internal fun switchHaptic(): () -> Unit {
+    val haptic = LocalHapticFeedback.current
+    return { if (Cfg.hapticSwitch) haptic.performHapticFeedback(HapticFeedbackType.Confirm) }
+} //开关触感回调
+
 @Composable
 internal fun CapSwitch(title: String, desc: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val haptic = switchHaptic()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 14.sp, color = TextPrimary)
             Text(desc, fontSize = 11.sp, color = TextSecondary)
         }
-        Switch(
+        SeSwitch(
             checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+            onCheckedChange = { v ->
+                haptic() //先震一下再改值，观感更跟手
+                onChange(v)
+            },
+            colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
         )
     }
 } //能力勾选一行：标题 + 说明 + 开关
@@ -609,7 +625,7 @@ internal fun BgImagePick() {
 @Composable
 internal fun PetEntryRow(onOpenPet: () -> Unit) {
     val ctx = LocalContext.current
-    //不自己画底：统一由外层 CardBox 提供圆角 / 描边 / 玻璃 / 内边距，避免跟设置页其它卡片不一致
+    //不自己画底：统一由外层 SeCard 提供圆角 / 描边 / 玻璃 / 内边距，避免跟设置页其它卡片不一致
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -638,10 +654,10 @@ internal fun PetEntryRow(onOpenPet: () -> Unit) {
             )
         }
         Spacer(Modifier.width(8.dp))
-        Switch(
+        SeSwitch(
             checked = Cfg.petOn,
             //跟其它开关一致走主题色，默认材质色是紫色，和页面完全不同一套
-            colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue),
+            colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue),
             onCheckedChange = { on ->
                 Cfg.petOn = on
                 if (on) {
@@ -783,7 +799,7 @@ internal fun LazyListScope.mdSec() {
             stringResource(R.string.tx_ae6b6416),
             stringResource(R.string.tx_8539beb4)
         )
-        CardBox {
+        SeCard {
             GlassSlider(stringResource(R.string.tx_5a3701e9), "${Cfg.mdFont} sp", Cfg.mdFont.toFloat(), 11f..18f, step = 1f) {
                 Cfg.mdFont = it.toInt()
             }

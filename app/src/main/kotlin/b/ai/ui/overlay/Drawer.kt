@@ -13,15 +13,18 @@
  */
 
 package b.ai.ui.overlay
-import b.ai.net.vbai.VbaiAuth
 import b.ai.ui.glass.drawPageBg
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.screen.user.GhFace
 import b.ai.ui.widget.IcClose
+import b.ai.ui.widget.IcCode
 import b.ai.ui.widget.IcSearch
 import b.ai.ui.widget.tap
 import b.ai.ui.widget.tapLong
 import b.ai.net.api.llm.text
+import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,7 +70,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -110,7 +112,8 @@ fun DrawerPanel(
     onOpenSettings: () -> Unit,
     onOpenPlugins: () -> Unit,
     onOpenAccount: () -> Unit,
-    onOpenVbai: () -> Unit,
+    //工作区入口：极简外观下从顶栏移到抽屉里（头像右侧、关闭键左侧）
+    onOpenWorkspace: () -> Unit,
     onClose: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -149,12 +152,9 @@ fun DrawerPanel(
     val all = Agent.sessions
     val h = hit
     val shown = if (h == null) all else all.filter { h.contains(it.id) }
-    android.util.Log.d("BaiDBG", "drawer compose cur=${curId?.take(8)} shown=${shown.map { it.id.take(8) }}")
 
     //圆角只建一次：背景层 / 玻璃层 / 裁剪都用它
     val panelShape = RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp)
-    //抽屉进度：在 graphicsLayer 的绘制 lambda 里读，只触发重绘不触发重组
-    val drawerP = LocalDrawerProgress.current
     Box(
         Modifier
             //宽度由宿主按屏宽算好经 CompositionLocal 下发，面板自己不猜
@@ -166,54 +166,27 @@ fun DrawerPanel(
                 boxH = it.size.height
             }
     ) {
-        //背景层：自己画一份页面背景（底色 / 色系渐变 / 自定义背景图），并跟着抽屉进度做与正文对称的 3D 倾斜。
-        //以前这里只有一层玻璃：玻璃采的是「还没被倾斜过的页面」，所以自定义背景图在侧栏里永远是一条平的图。
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val p = drawerP()
-                    if (p > 0f) {
-                        //方向与正文相反（正文 rotationY 为正）：两块纸片向里合拢，立体感才对
-                        rotationY = -PUSH_TILT * p
-                        cameraDistance = PUSH_CAMERA * density
-                        //倾斜会让四角漏出底色，等比放大一点盖住；p 越大放得越多
-                        val k = 1f + 0.12f * p
-                        scaleX = k
-                        scaleY = k
-                        //锚点贴在右边缘（屏幕左侧那条边），倾斜时右缘不动，跟正文一样「向外张开」
-                        transformOrigin = TransformOrigin(1f, 0.5f)
-                    }
-                }
-                .drawBehind { drawPageBg() }
-        )
-        //玻璃层：叠在背景之上，只负责统一观感与压住背景免得文字糊（veil 比原来低，背景图才透得出来）
-        Box(Modifier.fillMaxSize().liquidBg(panelShape, tint = BgGray, veil = 0.34f))
+        //背景层：自己画一份页面背景（底色 / 色系渐变 / 自定义背景图）。
+        //这里不再跟着进度做 3D 倾斜：整块面板每帧被塞进离屏纹理再按新角度重采样，
+        //在满高尺寸上是纯亏——抽屉只做 2D 平移，画面立刻顺
+        Box(Modifier.fillMaxSize().drawBehind { drawPageBg() })
+        //面层：只用平涂（miuix 平涂口径），不做玻璃离屏采样。
+        //侧栏是整屏动画里最大的一块，玻璃要每帧重新采背景 + 离屏模糊，抽屉一滑就掉帧；
+        //压一层半透明底色即可——它底下已经有 drawPageBg 画的页面底，观感几乎一致
+        Box(Modifier.fillMaxSize().background(BgGray.copy(alpha = 0.55f), panelShape))
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 14.dp)) {
+            //顶部区域：按钮加大成 miuix 卡片后整条也要更高一点，标题顺势下移，
+            //否则标题会贴着状态栏、和加大后的圆钮挤在一起
             Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+                Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Baicodex", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                Text("Baicodex", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
                 Spacer(Modifier.weight(1f))
-                //Vbai 入口：已授权显示实心胶囊，未授权只显示描边「Vbai」；卡片同样由根弹窗层渲染
-                Box(
-                    Modifier
-                        .liquidBg(RoundedCornerShape(10.dp), tint = if (VbaiAuth.logged) AccentBlueSoft else SurfaceWhite)
-                        .tap { onOpenVbai() }
-                        .padding(horizontal = 9.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        "Vbai",
-                        fontSize = 11.sp,
-                        color = if (VbaiAuth.logged) AccentBlue else TextSecondary
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                //账号入口：已登录显示 GitHub 头像，未登录是「登录」胶囊；卡片由根弹窗层统一渲染
+                //账号入口：已登录显示 GitHub 头像，未登录是「登录」卡片
                 if (GitHubLogin.logged) {
-                    Box(Modifier.size(30.dp).tap { onOpenAccount() }) {
-                        GhFace(30.dp)
+                    Box(Modifier.size(34.dp).tap { onOpenAccount() }) {
+                        GhFace(34.dp)
                     }
                 } else {
                     Text(
@@ -221,29 +194,61 @@ fun DrawerPanel(
                         fontSize = 11.sp,
                         color = AccentBlue,
                         modifier = Modifier
-                            .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlueSoft)
+                            .squircleSurface(color = AccentBlueSoft, cornerRadius = 12.dp)
+                            .squircleBorder(
+                                width = 0.5.dp,
+                                color = MiuixTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                cornerRadius = 12.dp
+                            )
                             .tap { onOpenAccount() }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
                     )
                 }
                 Spacer(Modifier.width(8.dp))
+                //工作区 / 关闭：统一成 miuix 圆角方卡（按钮跟着加大，才压得住加大后的头部高度）
                 Box(
-                    Modifier.size(30.dp).liquidBg(CircleShape).tap { onClose() },
+                    Modifier
+                        .size(34.dp)
+                        .squircleSurface(color = MiuixTheme.colorScheme.surface, cornerRadius = 12.dp)
+                        .squircleBorder(
+                            width = 0.5.dp,
+                            color = MiuixTheme.colorScheme.outline.copy(alpha = 0.4f),
+                            cornerRadius = 12.dp
+                        )
+                        .tap { onOpenWorkspace() },
                     contentAlignment = Alignment.Center
-                ) { IcClose(TextSecondary, side = 13.dp) }
+                ) { IcCode(TextSecondary, side = 16.dp) }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier
+                        .size(34.dp)
+                        .squircleSurface(color = MiuixTheme.colorScheme.surface, cornerRadius = 12.dp)
+                        .squircleBorder(
+                            width = 0.5.dp,
+                            color = MiuixTheme.colorScheme.outline.copy(alpha = 0.4f),
+                            cornerRadius = 12.dp
+                        )
+                        .tap { onClose() },
+                    contentAlignment = Alignment.Center
+                ) { IcClose(TextSecondary, side = 15.dp) }
             }
 
             if (sel.isEmpty()) {
+                //搜索框：miuix 卡片 + 圆角描边，高度跟着头部一起加大
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .liquidBg(RoundedCornerShape(12.dp))
-                        .border(1.dp, BorderGray, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .squircleSurface(color = MiuixTheme.colorScheme.surface, cornerRadius = 14.dp)
+                        .squircleBorder(
+                            width = 0.5.dp,
+                            color = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
+                            cornerRadius = 14.dp
+                        )
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IcSearch(TextSecondary, side = 14.dp)
-                    Spacer(Modifier.width(7.dp))
+                    IcSearch(TextSecondary, side = 15.dp)
+                    Spacer(Modifier.width(8.dp))
                     Box(Modifier.weight(1f)) {
                         if (q.isEmpty()) Text(stringResource(R.string.dw_search), fontSize = 12.sp, color = TextSecondary)
                         BasicTextField(
@@ -262,13 +267,13 @@ fun DrawerPanel(
                     }
                 }
             } else {
-                //多选工具条：就地顶掉搜索框，不额外挤列表高度
+                //多选工具条：就地顶掉搜索框，同款 miuix 卡片（强调色）
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .liquidBg(RoundedCornerShape(12.dp), tint = AccentBlueSoft)
-                        .border(1.dp, AccentBlue, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .squircleSurface(color = AccentBlueSoft, cornerRadius = 14.dp)
+                        .squircleBorder(width = 0.8.dp, color = AccentBlue, cornerRadius = 14.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(stringResource(R.string.dw_selected, sel.size), fontSize = 12.sp, color = AccentBlue)
@@ -452,12 +457,20 @@ private fun DrawerAction(
     danger: Boolean = false,
     onClick: () -> Unit
 ) {
+    //底部操作按钮：同款 miuix 圆角卡片（危险项用红底红字）
     Box(
         modifier
-            .liquidBg(RoundedCornerShape(9.dp), tint = if (danger) DangerRedSoft else SurfaceWhite)
-            .border(1.dp, if (danger) Color.Transparent else BorderGray, RoundedCornerShape(9.dp))
+            .squircleSurface(
+                color = if (danger) DangerRedSoft else MiuixTheme.colorScheme.surface,
+                cornerRadius = 12.dp
+            )
+            .squircleBorder(
+                width = 0.5.dp,
+                color = if (danger) Color.Transparent else MiuixTheme.colorScheme.outline.copy(alpha = 0.4f),
+                cornerRadius = 12.dp
+            )
             .tap(enabled = enabled) { onClick() }
-            .padding(vertical = 7.dp),
+            .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -484,16 +497,22 @@ private fun SessionItem(
     //本行在屏幕上的位置，长按时交给面板决定菜单往上还是往下挂
     var rowY by remember { mutableIntStateOf(0) }
     var rowH by remember { mutableIntStateOf(0) }
-    //勾选行用浅蓝底区分；多选态下不再透出右侧「⋯」，整行只认点击 / 长按
+    //勾选行用浅蓝卡片区分；多选态下不再透出右侧「⋯」，整行只认点击 / 长按
+    //会话行统一走 miuix 圆角卡片，抽屉里不再混用自绘胶囊
     val bg = when {
         checked -> AccentBlueSoft
-        active -> SurfaceWhite
+        active -> MiuixTheme.colorScheme.surface
         else -> Color.Transparent
     }
     Row(
         Modifier
             .fillMaxWidth()
-            .background(bg, RoundedCornerShape(12.dp))
+            .squircleSurface(color = bg, cornerRadius = 14.dp)
+            .squircleBorder(
+                width = 0.5.dp,
+                color = MiuixTheme.colorScheme.outline.copy(alpha = if (active || checked) 0f else 0.35f),
+                cornerRadius = 14.dp
+            )
             .onGloballyPositioned {
                 rowY = it.positionInRoot().y.toInt()
                 rowH = it.size.height

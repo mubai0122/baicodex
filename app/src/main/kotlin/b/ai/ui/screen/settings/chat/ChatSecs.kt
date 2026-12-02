@@ -53,7 +53,7 @@ import b.ai.ui.screen.stat.StatUi
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -142,9 +142,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
+import b.ai.ui.widget.SeSwitch
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -279,23 +279,23 @@ private fun ctxModeLabel(mode: Int): String = stringResource(
 internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
     item {
     SectionTitle(stringResource(R.string.se_090), stringResource(R.string.se_091))
-    CardBox {
+    SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.se_092), fontSize = 14.sp, color = TextPrimary)
                 Text(stringResource(R.string.se2_cur_msgs, stats.first, stats.second), fontSize = 11.sp, color = TextSecondary)
             }
-            Switch(
+            SeSwitch(
                 checked = Cfg.ctxAuto,
                 onCheckedChange = { Cfg.ctxAuto = it },
-                colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
         Spacer(Modifier.height(8.dp))
         SelectField(
             stringResource(R.string.se_094),
             if (Cfg.ctxTotal >= 1_000_000) "1M" else "${Cfg.ctxTotal / 1000}k",
-            listOf(32_000, 64_000, 128_000, 256_000, 1_000_000),
+            listOf(32_000, 64_000, 128_000, 256_000, 512_000, 1_000_000),
             optionLabel = { if (it >= 1_000_000) "1M" else "${it / 1000}k" },
             isSelected = { Cfg.ctxTotal == it },
             onSelect = { Cfg.ctxTotal = it }
@@ -457,7 +457,7 @@ private const val MEM_MAX = 100f
 internal fun InjectBlock() {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_017), stringResource(R.string.se_104))
-    CardBox {
+    SeCard {
         val ctx = LocalContext.current
         //位置权限不在自动申请清单里：只有你真的打开这个开关才弹，免得缺权限卡住工具调用
         val locPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -586,7 +586,7 @@ internal fun LazyListScope.chatSessionSec(
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_021), stringResource(R.string.se_129))
-    CardBox {
+    SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(Agent.sessionTitle.ifBlank { stringResource(R.string.ag_new_session) }, fontSize = 13.sp, color = TextPrimary, maxLines = 1)
@@ -619,7 +619,7 @@ internal fun LazyListScope.chatStarSec(onOpenChat: (String, Long) -> Unit) {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle("收藏夹", "按会话归组；点「打开」跳到聊天并定位到那条消息")
-        CardBox {
+        SeCard {
             val hits = remember { Repo.starred() }
             if (hits.isEmpty()) {
                 Text("还没有收藏任何消息。聊天里长按消息可以收藏。", fontSize = 12.sp, color = TextSecondary)
@@ -673,7 +673,7 @@ internal fun LazyListScope.chatInOutSec() {
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle("输入", stringResource(R.string.tx_b472edb3))
-    CardBox {
+    SeCard {
         //图片默认不落盘：草稿里只留文字与文件引用，隐私风险与体积都能控住
         CapSwitch(
             stringResource(R.string.tx_4f3d139b),
@@ -704,7 +704,7 @@ internal fun LazyListScope.chatInOutSec() {
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle("输出", stringResource(R.string.tx_1e4ab751))
-    CardBox {
+    SeCard {
         //附带请求信息：默认收起的一行，点开才逐项列开关；每项一条独立开关，全部默认开启
         MetaFold()
         Spacer(Modifier.height(8.dp))
@@ -853,7 +853,14 @@ internal fun LazyListScope.chatPromptSec() {
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.tx_a2d86e87), stringResource(R.string.tx_0e48617f))
-    CardBox {
+    SeCard {
+        //总开关：关掉后输入框不再出现魔法棒，下面所有优化选项一并收起（与语音引擎「关闭」同一套交互）
+        CapSwitch(
+            "提示词优化",
+            if (Cfg.promptOptOn) "输入框显示魔法棒，可一键改写提示词" else "已关闭：输入框不显示魔法棒，下面的选项全部收起",
+            Cfg.promptOptOn
+        ) { Cfg.promptOptOn = it }
+        FollowBlock(Cfg.promptOptOn) {
         val profiles = Profiles.list
         val cur = profiles.firstOrNull { it.id == Cfg.promptOptProfileId }
         //留空跟随当前聊天：省一份配置，多数人不需要单独开专用模型
@@ -943,6 +950,7 @@ internal fun LazyListScope.chatPromptSec() {
                 minLines = 3
             )
         } //自定义方向
+        } //优化总开关
     }
     }
 } //提示词优化子页

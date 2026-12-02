@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_ui_execution_channel">任務執行</string>
+    <string name="new_ui_execution_title">Baicodex 正在執行</string>
+    <plurals name="new_ui_execution_summary">
+        <item quantity="other">%1$d 項任務正在執行，可返回 Baicodex 查看進度</item>
+    </plurals>
+    <string name="new_ui_execution_stop">停止執行任務</string>
+    <string name="new_ui_execution_action_open">查看</string>
+    <string name="new_ui_execution_action_stop">停止</string>
+    <string name="new_ui_execution_chip_running">操作中</string>
+    <string name="new_ui_execution_chip_answering">回答中</string>
+    <string name="new_ui_execution_bg_cmd_channel">背景指令結果</string>
+    <string name="new_ui_execution_bg_cmd_completed">背景指令已完成</string>
+    <string name="new_ui_execution_bg_cmd_timed_out">背景指令已逾時</string>
+    <string name="new_ui_execution_bg_cmd_stopped">背景指令已停止</string>
+    <string name="new_ui_execution_bg_cmd_interrupted">背景指令已中斷</string>
+    <string name="new_ui_execution_bg_cmd_failed">背景指令執行失敗</string>
+    <string name="new_ui_execution_bg_cmd_open_hint">在終端機的背景任務中查看狀態與日誌</string>
+    <string name="new_ui_execution_bg_cmd_exit_code">結束碼 %1$d</string>
+</resources>

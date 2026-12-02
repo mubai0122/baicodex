@@ -53,7 +53,7 @@ import b.ai.ui.screen.stat.StatUi
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -145,9 +145,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
+import b.ai.ui.widget.SeSwitch
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -271,7 +271,7 @@ internal fun GuardSection() {
     var tip by remember { mutableStateOf("") }
     //开启进度：1 生成密钥 2 迁移旧数据 3 加密落盘 4 完成
     var step by remember { mutableIntStateOf(1) }
-    CardBox {
+    SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.se_gd_title), fontSize = 14.sp, color = TextPrimary)
@@ -281,11 +281,11 @@ internal fun GuardSection() {
                     color = if (on && !Guard.ready) DangerRed else TextSecondary
                 )
             }
-            Switch(
+            SeSwitch(
                 checked = on,
                 //开关是受控的：点「关」只弹警告，真清空成功才把状态改掉
                 onCheckedChange = { want -> if (want != on) mode = if (want) 1 else 2 },
-                colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -363,7 +363,7 @@ internal fun ProtectSection() {
     var tip by remember { mutableStateOf("") }
     //当前规则规模：高 8 位键名数，低 8 位前缀数
     var shape by remember { mutableIntStateOf(Mask.shape()) }
-    CardBox {
+    SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.se_pt_mask_t), fontSize = 14.sp, color = TextPrimary)
@@ -373,7 +373,7 @@ internal fun ProtectSection() {
                     color = if (mask) AccentBlue else TextSecondary
                 )
             }
-            Switch(
+            SeSwitch(
                 checked = mask,
                 //开要走 15 秒警告，关直接生效
                 onCheckedChange = { want ->
@@ -387,7 +387,7 @@ internal fun ProtectSection() {
                         }
                     }
                 },
-                colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -408,7 +408,7 @@ internal fun ProtectSection() {
         }
     }
     Spacer(Modifier.height(10.dp))
-    CardBox {
+    SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.se_pt_shot_t), fontSize = 14.sp, color = TextPrimary)
@@ -418,7 +418,7 @@ internal fun ProtectSection() {
                     color = if (shot) AccentBlue else TextSecondary
                 )
             }
-            Switch(
+            SeSwitch(
                 checked = shot,
                 //先落盘再改窗口标记：进程被杀重启后也能按新状态恢复
                 onCheckedChange = { want ->
@@ -428,7 +428,7 @@ internal fun ProtectSection() {
                     //悬浮聊天窗、桌宠、气泡是独立窗口，Activity 的标记管不到它们
                     SecureWin.apply()
                 },
-                colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -496,7 +496,7 @@ internal fun McpSection(onEdit: (McpServer) -> Unit) {
     var tipOk by remember { mutableStateOf(false) }
 
     SectionTitle(stringResource(R.string.mcp_title), stringResource(R.string.mcp_sub))
-    CardBox {
+    SeCard {
         val list = Mcp.list
         if (list.isEmpty()) {
             Text(stringResource(R.string.mcp_none), fontSize = 13.sp, color = TextPrimary)
@@ -585,10 +585,10 @@ internal fun McpRow(
         Spacer(Modifier.width(6.dp))
         PolicyChip(stringResource(R.string.mcp_edit), false) { onEdit() }
         Spacer(Modifier.width(6.dp))
-        Switch(
+        SeSwitch(
             checked = server.on,
             onCheckedChange = onToggle,
-            colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+            colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
         )
     }
 } //MCP 服务一行
@@ -736,10 +736,10 @@ internal fun SkillRow(s: Skill, onEdit: () -> Unit) {
                 maxLines = 1
             )
         }
-        Switch(
+        SeSwitch(
             checked = s.on,
             onCheckedChange = { Skills.toggle(s.id, it) },
-            colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+            colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
         )
         Spacer(Modifier.width(6.dp))
         Text(

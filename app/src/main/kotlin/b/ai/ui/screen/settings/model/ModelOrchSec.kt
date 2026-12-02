@@ -53,7 +53,7 @@ import b.ai.ui.screen.stat.StatUi
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -145,9 +145,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -265,7 +263,7 @@ internal fun LazyListScope.modelOrchSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_pg_orch), stringResource(R.string.se_pg_orch_sub))
-        CardBox {
+        SeCard {
             CapSwitch(
                 stringResource(R.string.se_orch_plan_t),
                 if (Cfg.planFirst) stringResource(R.string.se_orch_plan_on) else stringResource(R.string.se_orch_plan_off),
@@ -354,7 +352,7 @@ internal fun LazyListScope.modelMemSec(onOpenMemory: () -> Unit) {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_44e4d7a3), stringResource(R.string.tx_08b3859a))
-        CardBox {
+        SeCard {
             val ctxM = LocalContext.current
             val rows = Memory.rows
             //思维导图：中心节点 + 左侧主干线 + 每条记忆一个分支节点
@@ -520,6 +518,7 @@ internal fun VoiceInCard() {
     //STT 引擎：两个本地（系统识别 / Sherpa NCNN）+ 两个远程（OpenAI / Deepgram）。
     //标签写明本地还是远程，离线模式下只列本地那两项，避免选了远程又被拒绝
     val engineNames = mapOf(
+        "off" to "关闭（不使用语音输入）",
         "sys" to "系统识别（本地，免费）",
         "sherpa" to "Sherpa NCNN（本地）",
         "openai" to "OpenAI STT（远程）",
@@ -529,6 +528,8 @@ internal fun VoiceInCard() {
     //sherpa 的 so 只随 arm64-v8a 打：运行时加载不起来时这一项直接不列（v7a 设备点了也只会退化）
     val sherpaOk = remember { b.ai.core.model.voice.SherpaAsr.runtimeOk() }
     val engineOpts = buildList {
+        //关闭排最前：不想用语音的人一眼就能找到，选完整个语音输入入口都会消失
+        add("off")
         add("sys")
         if (sherpaOk) add("sherpa")
         //离线模式只给本地：远程项直接不列出来，比选完再弹提示更干净
@@ -537,7 +538,7 @@ internal fun VoiceInCard() {
             add("deepgram")
         }
     }
-    CardBox {
+    SeCard {
         SelectField(
             stringResource(R.string.tx_2604bcce),
             //老配置里存着 sherpa 但这台设备跑不起来时，如实显示回落后的实际引擎
@@ -555,6 +556,8 @@ internal fun VoiceInCard() {
                 Cfg.asrMode = if (it == "sys" || it == "sherpa") "sys" else "api"
             }
         )
+        //引擎选「关闭」时下面所有项一并收起：Key / 模型 / 目录 / 语种 / 离线开关都不再显示
+        if (engine != "off") {
         //从属字段缩进一层：引擎是父项，下面的 Key / 模型 / 目录都属于它（用户反馈「与上一栏无缩进」）
         Column(Modifier.fillMaxWidth().padding(start = 12.dp)) {
         if (engine == "deepgram") {
@@ -777,6 +780,7 @@ internal fun VoiceInCard() {
         }
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.se_v_tip), fontSize = 10.sp, color = TextSecondary)
+        } //引擎 != off
     }
 } //语音识别卡片
 
@@ -786,7 +790,7 @@ internal fun VoiceOutCard() {
     val sysLabel = stringResource(R.string.se_v_mode_sys)
     val apiLabel = stringResource(R.string.se_v_mode_api)
     val modeLabel: (String) -> String = { if (it == "api") apiLabel else sysLabel }
-    CardBox {
+    SeCard {
         CapSwitch(
             stringResource(R.string.se_124),
             if (Cfg.speakReplies) stringResource(R.string.se_125) else stringResource(R.string.se_126),
@@ -843,4 +847,3 @@ internal fun VoiceOutCard() {
         }
     }
 } //语音合成卡片
-

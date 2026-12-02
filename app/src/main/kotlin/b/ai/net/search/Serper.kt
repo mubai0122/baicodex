@@ -1,0 +1,71 @@
+/*
+ * Project:    Baicodex
+ * Author:     by 沐白/Baix
+ * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-02
+ * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
+ *
+ * 作用：Serper.dev 客户端（POST google.serper.dev/search，Header 带 X-API-KEY）。
+ *       Serper 是 Google 结果的第三方代理，Google 官方 CSE 已关闭新注册，新用户走这里。
+ */
+
+package b.ai.net.search
+
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Serper：body 只要 {"q": ..., "num": n}，结果在 organic[] */
+object Serper {
+    private const val ENDPOINT = "https://google.serper.dev/search"
+
+    fun search(key: String, query: String, maxResults: Int = 5): String {
+        if (key.isBlank()) return "未配置 Serper API Key：请到 设置 → 扩展 → 搜索平台 里填写后再试。"
+        if (query.isBlank()) return "搜索词为空。"
+        val n = maxResults.coerceIn(1, 20)
+        val body = JSONObject().put("q", query).put("num", n).toString()
+        val raw = runCatching { post(body, key) }.getOrElse { return "搜索失败：${it.message}" }
+        return render(raw, query)
+    } //执行一次搜索
+
+    private fun post(body: String, key: String): String {
+        val c = URL(ENDPOINT).openConnection() as HttpURLConnection
+        c.connectTimeout = 15_000
+        c.readTimeout = 30_000
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        c.setRequestProperty("X-API-KEY", key)
+        return try {
+            c.outputStream.use { it.write(body.toByteArray()) }
+            val code = c.responseCode
+            val text = (if (code in 200..299) c.inputStream else c.errorStream)
+                ?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code !in 200..299) throw IOException("HTTP $code: ${text.take(300)}")
+            text
+        } finally {
+            c.disconnect()
+        }
+    } //POST 并统一错误文本
+
+    private fun render(raw: String, query: String): String {
+        val o = runCatching { JSONObject(raw) }.getOrElse { return "响应不是 JSON：${raw.take(300)}" }
+        val msg = o.optString("message", "")
+        if (msg.isNotBlank() && o.optJSONArray("organic") == null) return "搜索失败：$msg"
+        val arr = o.optJSONArray("organic")
+        if (arr == null || arr.length() == 0) return "没搜到结果：$query"
+        val sb = StringBuilder("结果（$query）：\n")
+        for (i in 0 until arr.length()) {
+            val r = arr.optJSONObject(i) ?: continue
+            sb.append("\n[${i + 1}] ").append(r.optString("title").ifBlank { "(无标题)" }).append("\n")
+            sb.append(r.optString("link")).append("\n")
+            val snippet = r.optString("snippet").replace("\n", " ").trim()
+            if (snippet.isNotBlank()) sb.append(snippet.take(600)).append("\n")
+        }
+        val answer = o.optJSONObject("answerBox")?.optString("answer", "").orEmpty()
+        if (answer.isNotBlank()) sb.insert(0, "摘要回答：$answer\n\n")
+        return sb.toString().trim()
+    } //整理成可读文本
+} //Serper 搜索客户端

@@ -67,7 +67,7 @@ import b.ai.native.llm.Llama
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.SectionTitle
@@ -381,7 +381,7 @@ internal fun LocalModelBody() {
 
     Column {
         SectionTitle(stringResource(R.string.tx_0d22d46a), stringResource(R.string.tx_a9997318) + ModelHub.dir().absolutePath + "，断网也能用")
-        CardBox {
+        SeCard {
             Text(
                 if (supported) {
                     "推理引擎：已就绪（llama.cpp · " + (if (Cfg.llmGpu > 0) stringResource(R.string.tx_fe42d9b6, Cfg.llmGpu) else stringResource(R.string.tx_bc083719)) + "）"
@@ -417,7 +417,7 @@ internal fun LocalModelBody() {
         }
 
         Spacer(Modifier.height(8.dp))
-        CardBox {
+        SeCard {
             Text(stringResource(R.string.tx_40f0918b), fontSize = 13.sp, color = TextPrimary)
             Text(stringResource(R.string.tx_8194ea1b), fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.height(6.dp))
@@ -459,7 +459,7 @@ internal fun LocalModelBody() {
         }
 
         Spacer(Modifier.height(8.dp))
-        CardBox {
+        SeCard {
             Text(stringResource(R.string.tx_a8f37df4), fontSize = 13.sp, color = TextPrimary)
             Text(
                 stringResource(R.string.tx_fb085f04),
@@ -492,7 +492,7 @@ internal fun LocalModelBody() {
 
         if (files.isEmpty()) {
             Spacer(Modifier.height(8.dp))
-            CardBox {
+            SeCard {
                 Text(
                     stringResource(R.string.tx_960ae310, ModelHub.dir().absolutePath),
                     fontSize = 11.sp,
@@ -501,7 +501,7 @@ internal fun LocalModelBody() {
             }
         } else {
             Spacer(Modifier.height(8.dp))
-            CardBox {
+            SeCard {
                 files.forEachIndexed { i, f ->
                     if (i > 0) Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -537,7 +537,7 @@ internal fun LocalModelBody() {
         //删除要二次确认：模型文件动辄几个 G，误点一次就得重新下
         delTarget?.let { f ->
             Spacer(Modifier.height(8.dp))
-            CardBox {
+            SeCard {
                 Text(stringResource(R.string.tx_67957ccd, f.name, human(f.length())), fontSize = 12.sp, color = TextPrimary)
                 Spacer(Modifier.height(8.dp))
                 Row {
@@ -563,7 +563,7 @@ internal fun LocalModelBody() {
         }
 
         Spacer(Modifier.height(8.dp))
-        CardBox {
+        SeCard {
             //后端只由「模型配置」决定（选本地模型那条就本地，选云端厂商就云端），这里只显示状态，避免两处开关打架
             Text(
                 "对话后端：" + if (Cfg.llmLocal) stringResource(R.string.tx_0d22d46a) else stringResource(R.string.tx_040a63aa),
@@ -651,7 +651,7 @@ internal fun LocalModelBody() {
         }
 
         Spacer(Modifier.height(8.dp))
-        CardBox {
+        SeCard {
             Field(
                 label = stringResource(R.string.tx_42824410),
                 value = prompt,
@@ -694,7 +694,7 @@ internal fun LocalModelBody() {
 
         if (note.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
-            CardBox { Text(note, fontSize = 11.sp, color = TextSecondary) }
+            SeCard { Text(note, fontSize = 11.sp, color = TextSecondary) }
         }
     }
 } //本地模型设置页：导入 / 列表 / 参数 / 试跑

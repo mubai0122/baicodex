@@ -29,8 +29,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitch
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +52,7 @@ import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.PrimaryButton
 import b.ai.ui.widget.SectionTitle
@@ -93,6 +93,7 @@ fun DshPluginsPage() {
 @Composable
 fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit = {}) {
     val ctx = LocalContext.current
+    val haptic = switchHaptic()
     Column(Modifier.fillMaxWidth()) {
     val scope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(true) }
@@ -123,7 +124,7 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
 
     //0. 概览：环境状态 + 刷新/重启动作
     SectionTitle(stringResource(R.string.dh_plugins_title), stringResource(R.string.dh_plugins_sub, DshPlugins.PROFILE))
-    CardBox {
+    SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -173,7 +174,7 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
         Spacer(Modifier.height(12.dp))
         SectionTitle(kindName(kind), stringResource(R.string.dh_kind_count, group.count { !it.disabled }, group.size))
         group.forEach { p ->
-            CardBox(Modifier.padding(bottom = 6.dp)) {
+            SeCard(Modifier.padding(bottom = 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -197,9 +198,10 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
                     if (busyId == p.id) {
                         Text("…", fontSize = 13.sp, color = AccentBlue)
                     } else {
-                        Switch(
+                        SeSwitch(
                             checked = !p.disabled,
                             onCheckedChange = { on ->
+                                haptic()
                                 busyId = p.id
                                 scope.launch {
                                     //写盘在 IO 线程；回来后才动 Compose 状态（onSuccess 的 lambda 非 suspend，别在里面调 reload）
@@ -213,7 +215,7 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
                                     busyId = ""
                                 }
                             },
-                            colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                            colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
                         )
                     }
                 }
@@ -232,7 +234,7 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
 
     if (!loading && shown.isEmpty() && err.isBlank()) {
         Spacer(Modifier.height(12.dp))
-        CardBox {
+        SeCard {
             Text("没有可显示的插件行。", fontSize = 12.sp, color = TextSecondary)
         }
     }

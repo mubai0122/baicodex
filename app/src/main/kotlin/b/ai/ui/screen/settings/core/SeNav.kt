@@ -75,6 +75,8 @@ val SePages = listOf(
     SePage("model_think", R.string.se_pg_think, R.string.se_pg_think_sub, 1),
     //编排：任务分解与规划（提示层开关，按在语音上面因为同属「模型怎么干活」）
     SePage("model_orch", R.string.se_pg_orch, R.string.se_pg_orch_sub, 1),
+    //多模态：生图 / 生视频 / 生语音 / 决策模型的能力绑定 + 联网检索平台
+    SePage("model_mm", R.string.se_pg_mm, R.string.se_pg_mm_sub, 1),
     SePage("model_voice", R.string.se_pg_voice, R.string.se_pg_voice_sub, 1),
     SePage("model_mem", R.string.se_pg_mem, R.string.se_pg_mem_sub, 1),
     SePage("model_local", R.string.se_pg_local, R.string.se_pg_local_sub, 1),

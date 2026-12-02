@@ -14,6 +14,7 @@ _dsp/
 #老的临时与日志目录（内容已并入 .work/，留着防手滑重建）
 logs/
 .tmp/
+.bak
 
 #本地备份
 .backup/
@@ -66,8 +67,10 @@ desktop/legacy-kotlin/.gradle/
 *.jks
 *.keystore
 
-#打许可
+#源码
 app/src/main/许可.sh
+app/src/main/assets/encrypts
+app/src/main/assets/reward_qr.bin
 
 /app/src/main/cpp/_third_party/DEPS.md
 
@@ -97,3 +100,4 @@ installer/dist/
 installer/server/
 installer/build.sh
 installer/README.md
+

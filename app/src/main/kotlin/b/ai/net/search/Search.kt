@@ -58,6 +58,32 @@ object Search {
                 KeyField("key", "API Key", "AIza..."),
                 KeyField("cx", "搜索引擎 ID (cx)", "012345678901234567890:abcdefghij")
             )
+        ),
+        SearchProvider(
+            id = "serper",
+            label = "Google（Serper）",
+            hint = "Serper.dev：给 Google 结果的第三方代理，免费额度 2500 次，只填一个 Key 就行。" +
+                "Google 官方 CSE 已关闭新注册，新账号建议走这一条。",
+            fields = listOf(KeyField("key", "API Key", "Serper 控制台的 API Key"))
+        ),
+        SearchProvider(
+            id = "brave",
+            label = "Brave",
+            hint = "Brave Search API：免费档 2000 次/月，独立索引、不抓 Google，隐私性好。",
+            fields = listOf(KeyField("key", "API Key", "BSA..."))
+        ),
+        SearchProvider(
+            id = "bocha",
+            label = "博查",
+            hint = "博查 AI 搜索：中文网页覆盖好，按月付费，适合国内查询；结果自带摘要。",
+            fields = listOf(KeyField("key", "API Key", "sk-..."))
+        ),
+        SearchProvider(
+            id = "searxng",
+            label = "SearXNG（自建）",
+            hint = "自建实例聚合：一个实例同时出 Google / Bing / 百度 / 搜狗 的结果，不需要 Key。" +
+                "填实例根地址即可，注意要在 settings.yml 里放开 json 格式。",
+            fields = listOf(KeyField("base", "实例地址", "https://searx.example.com"))
         )
     )
 
