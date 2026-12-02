@@ -622,11 +622,13 @@ private fun PetActTab(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             GhostButton(stringResource(R.string.pet_bal)) {
                 onBal("")
-                if (Cfg.apiKey.isBlank()) {
+                //凭据：当前模型配置优先，其次已登录的 Vbai 一键登录 Key
+                val (base, key) = PetBalance.creds()
+                if (key.isBlank()) {
                     onTip(ctx.getString(R.string.pet_no_key))
                 } else {
                     onBal(ctx.getString(R.string.pet_bal_wait))
-                    PetBalance.fetchAsync(Cfg.apiKey) { t ->
+                    PetBalance.fetchAsync(base, key) { t ->
                         onBal(if (t.isBlank()) ctx.getString(R.string.pet_bal_fail) else ctx.getString(R.string.pet_bal_say, t))
                     }
                 }

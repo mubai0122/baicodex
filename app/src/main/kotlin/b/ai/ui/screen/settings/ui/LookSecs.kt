@@ -53,7 +53,7 @@ import b.ai.ui.screen.stat.StatUi
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -145,9 +145,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
+import b.ai.ui.widget.SeSwitch
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -283,7 +283,7 @@ internal fun LazyListScope.uiLookSec() {
             }
         }
         SectionTitle(stringResource(R.string.se_167), stringResource(R.string.se_168))
-        CardBox {
+        SeCard {
             val langs = Lang.options
             SelectField(
                 stringResource(R.string.se_167),
@@ -298,7 +298,7 @@ internal fun LazyListScope.uiLookSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_030), stringResource(R.string.se_185))
-        CardBox {
+        SeCard {
             SelectField(
                 stringResource(R.string.se_030),
                 when (Cfg.darkTheme) {
@@ -332,7 +332,7 @@ internal fun LazyListScope.uiLookSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_tint_t), stringResource(R.string.se_tint_d))
-        CardBox {
+        SeCard {
             val ctx = LocalContext.current
             val scope = rememberCoroutineScope()
             //壁纸取色：开着时整站颜色由背景图主色决定，下面的预设色系置灰不可选
@@ -376,7 +376,7 @@ internal fun LazyListScope.uiLookSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_032), stringResource(R.string.se_193))
-        CardBox {
+        SeCard {
             SelectField(
                 stringResource(R.string.se_032),
                 FontPresets.firstOrNull { kotlin.math.abs(Cfg.fontScale - it.second) < 0.01f }?.let { stringResource(it.first) }
@@ -393,7 +393,7 @@ internal fun LazyListScope.uiLookSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_8456bc40), stringResource(R.string.tx_0b5342ec))
-        CardBox {
+        SeCard {
             //字体目录每次进页面重扫：用户可能刚用文件管理器把字体丢进 fonts
             var fontVer by remember { mutableIntStateOf(0) }
             val opts = remember(fontVer) { FontStore.options() }
@@ -459,7 +459,7 @@ internal fun LazyListScope.uiLookSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_366d6528), stringResource(R.string.tx_73d7e891))
-        CardBox {
+        SeCard {
             GlassSlider(
                 stringResource(R.string.tx_4210b61b),
                 "${Cfg.dialogCorner} dp",
@@ -487,6 +487,7 @@ internal fun LazyListScope.uiLookSec() {
                 Modifier.fillMaxWidth().heightIn(min = 44.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val haptic = switchHaptic()
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.tx_9bfd20b1), fontSize = 13.5.sp, color = TextPrimary)
                     Text(
@@ -495,10 +496,10 @@ internal fun LazyListScope.uiLookSec() {
                         color = TextSecondary
                     )
                 }
-                Switch(
+                SeSwitch(
                     checked = Cfg.sliderAccent,
-                    onCheckedChange = { Cfg.sliderAccent = it },
-                    colors = SwitchDefaults.colors(
+                    onCheckedChange = { haptic(); Cfg.sliderAccent = it },
+                    colors = SeSwitchDefaults.colors(
                         checkedThumbColor = SurfaceWhite,
                         checkedTrackColor = AccentBlue
                     )
@@ -509,7 +510,7 @@ internal fun LazyListScope.uiLookSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_bg), stringResource(R.string.se_bg_d))
-        CardBox {
+        SeCard {
             SelectField(
                 stringResource(R.string.se_bg),
                 when (Cfg.bgStyle) {
@@ -537,7 +538,7 @@ internal fun LazyListScope.uiLookSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_glass_t), stringResource(R.string.se_glass_d))
-        CardBox {
+        SeCard {
             CapSwitch(
                 stringResource(R.string.se_glass_card),
                 stringResource(R.string.se_glass_card_d),
@@ -614,7 +615,7 @@ internal fun LazyListScope.uiLookSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_033), stringResource(R.string.se_195))
-        CardBox {
+        SeCard {
             CapSwitch(
                 stringResource(R.string.se_196),
                 stringResource(R.string.se_197),
@@ -652,7 +653,7 @@ internal fun LazyListScope.uiLookSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_035), stringResource(R.string.se_198))
-        CardBox {
+        SeCard {
             Field(
                 label = stringResource(R.string.se_199),
                 value = Cfg.hintText,
@@ -678,7 +679,7 @@ internal fun LazyListScope.uiLookSec() {
 internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
     item {
         SectionTitle(stringResource(R.string.se_169), stringResource(R.string.se_170))
-        CardBox {
+        SeCard {
             CapSwitch(stringResource(R.string.se_171), stringResource(R.string.se_172), Cfg.avatarOn) {
                 Cfg.avatarOn = it
             }
@@ -686,6 +687,11 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
             //Waifu 已挪到「回复信息」分区，跟关闭流式输出放一起
             CapSwitch(stringResource(R.string.se_173), stringResource(R.string.se_174), Cfg.bubbleCapsule) {
                 Cfg.bubbleCapsule = it
+            }
+            Spacer(Modifier.height(8.dp))
+            //开关触感反馈：设置页里切换任意开关时是否轻震一下
+            CapSwitch(stringResource(R.string.se_haptic_switch), stringResource(R.string.se_haptic_switch_d), Cfg.hapticSwitch) {
+                Cfg.hapticSwitch = it
             }
             Spacer(Modifier.height(10.dp))
             //聊天卡片样式：分式（默认，每条一个气泡）/ 整体式（一轮一张卡，点头部折叠形变）
@@ -706,6 +712,26 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
             Text(stringResource(R.string.se_card_style_note), fontSize = 10.sp, color = TextSecondary)
         }
     }
+    //极简外观：两个独立开关（标题栏 / 输入框），卡片放在第一个配置卡与头像之间
+    item {
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.se_min_t))
+        SeCard {
+            CapSwitch(
+                stringResource(R.string.se_min_bar),
+                stringResource(R.string.se_min_bar_d),
+                Cfg.uiMinimalBar
+            ) { Cfg.uiMinimalBar = it }
+            Spacer(Modifier.height(8.dp))
+            CapSwitch(
+                stringResource(R.string.se_min_input),
+                stringResource(R.string.se_min_input_d),
+                Cfg.uiMinimalInput
+            ) { Cfg.uiMinimalInput = it }
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.se_min_note), fontSize = 10.sp, color = TextSecondary)
+        }
+    }
     item {
         Spacer(Modifier.height(10.dp))
         AvatarPick(stringResource(R.string.se_177), stringResource(R.string.se_178), Cfg.avatarUser) { p ->
@@ -724,7 +750,7 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
     }
     item {
         Spacer(Modifier.height(16.dp))
-        CardBox {
+        SeCard {
             ChoiceRow(stringResource(R.string.se_181), stringResource(R.string.se_182), Cfg.avatarAiMode != "custom") {
                 Cfg.avatarAiMode = "persona"
             }
@@ -739,8 +765,8 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
     }
     item {
         Spacer(Modifier.height(10.dp))
-        //桌宠 + 回车发送合成一张卡：两行都走 CardBox，圆角 / 描边 / 玻璃 / 内边距跟设置页其它卡片一致
-        CardBox {
+        //桌宠 + 回车发送合成一张卡：两行都走 SeCard，圆角 / 描边 / 玻璃 / 内边距跟设置页其它卡片一致
+        SeCard {
             //桌宠：一整行独立开关，配置图标就在开关左边，点它进桌宠设置页
             PetEntryRow(onOpenPet)
             Spacer(Modifier.height(10.dp))
@@ -756,7 +782,7 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_bal), stringResource(R.string.se_bal_sub))
-        CardBox {
+        SeCard {
             CapSwitch(
                 stringResource(R.string.se_bal_on),
                 stringResource(R.string.se_bal_on_d),
@@ -800,7 +826,7 @@ internal fun LazyListScope.uiNavSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_2ecb1bb9), stringResource(R.string.tx_bb007351))
-        CardBox {
+        SeCard {
             val fctx = LocalContext.current
             val overlayOk = Pet.canShow(fctx)
             val aliveOk = Perms.batteryFree(fctx)
@@ -885,7 +911,7 @@ internal fun LazyListScope.uiNavSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_037), stringResource(R.string.se2_back_sub))
-        CardBox {
+        SeCard {
             val gctx = LocalContext.current
             CapSwitch(
                 stringResource(R.string.se2_back_title),

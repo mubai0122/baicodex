@@ -307,6 +307,8 @@ private fun Root() {
         snapshotFlow { drawerCtl.active }.distinctUntilChanged().collect { value = it }
     }
     //抽屉一开始动就起模糊，不等抽屉动画跑完，视觉上才是跟手
+    //（上一版改成"停稳才糊"，观感上变成开完才突然糊一下，不跟手，退回跟手方案；
+    // 真正的掉帧靠正文层去 3D + 抽屉期间玻璃降档解决）
     val drawerOpening = drawerActive
     val anyOverlay = active || drawerOpening
 
@@ -415,9 +417,10 @@ private fun Root() {
                     drawerCtl.close()
                     GhUi.open(if (GitHubLogin.logged) "edit" else "login")
                 },
-                onOpenVbai = {
+                //工作区入口：极简外观下从顶栏移到抽屉，夹在头像右侧与关闭键左侧之间
+                onOpenWorkspace = {
+                    screen = "workspace"
                     drawerCtl.close()
-                    VbaiUi.show()
                 },
                 onClose = { drawerCtl.close() }
             )

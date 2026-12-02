@@ -53,7 +53,7 @@ import b.ai.ui.screen.stat.StatUi
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -145,9 +145,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
+import b.ai.ui.widget.SeSwitch
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -269,12 +269,12 @@ internal fun LazyListScope.modelCfgSec(onOpenMemory: () -> Unit) {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_009))
-        CardBox { ModelSetupPanel() }
+        SeCard { ModelSetupPanel() }
     }
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_011), stringResource(R.string.se_065))
-        CardBox {
+        SeCard {
             CapSwitch(
                 stringResource(R.string.se_066),
                 if (Cfg.modelVision) stringResource(R.string.se_067) else stringResource(R.string.se_068),
@@ -307,9 +307,10 @@ internal fun LazyListScope.modelCfgSec(onOpenMemory: () -> Unit) {
                 Cfg.modelNativeSearch && nsOk
             ) { on ->
                 if (nsOk) {
-                    //静默互斥：DeepSeek 反过来把思考打开，其它厂商把思考关掉，都不弹提示
-                    if (on) Cfg.think = Profiles.searchNeedsThink(Cfg.providerId)
+                    //这里只是「声明模型支持搜索」的能力项：不改思考、不动三条杠那个意愿开关
                     Cfg.modelNativeSearch = on
+                    //能力关掉时把「本轮要不要搜」一并收掉，避免切回该配置后残留注入
+                    if (!on && Cfg.nativeSearchOn) Cfg.nativeSearchOn = false
                     Profiles.capture()
                 }
             }
@@ -382,7 +383,7 @@ internal fun LazyListScope.modelParamSec() {
         //思考/搜索互斥提示要用到，提前取一次
         val ctxP = LocalContext.current
         SectionTitle(stringResource(R.string.se_013), stringResource(R.string.se_075))
-        CardBox {
+        SeCard {
             //思考常显：不再按模型名单门控，发不发只看「模型能力 → 推理 / 思考参数」
             if (Cfg.modelReasoning || Cfg.think) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -394,15 +395,15 @@ internal fun LazyListScope.modelParamSec() {
                         color = TextSecondary
                     )
                 }
-                Switch(
+                SeSwitch(
                     checked = Cfg.think,
                     onCheckedChange = { on ->
-                        //静默互斥：关思考时把搜索一起收掉（DeepSeek 的搜索不能脱离思考），不弹提示
-                        if (!on && Cfg.modelNativeSearch) Cfg.modelNativeSearch = false
+                        //静默互斥：关思考时把「本轮搜索」一起收掉（DeepSeek 的搜索不能脱离思考），不弹提示
+                        if (!on && Cfg.nativeSearchOn) Cfg.nativeSearchOn = false
                         Cfg.think = on
                         Profiles.capture()
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                    colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
                 )
             }
             //思考强度跟随思考开关：思考没开就没有「强度」可谈，免得点了档位却什么都没下发
@@ -451,27 +452,10 @@ internal fun LazyListScope.modelParamSec() {
                 when {
                     //厂商不支持：点不动
                     !nsOk -> Unit
-                    //DeepSeek：搜索必须在思考模式下 → 允许开搜索，同时自动把思考打开，不做拦截
-                    on && Profiles.searchNeedsThink(Cfg.providerId) -> {
-                        Cfg.modelNativeSearch = true
-                        if (!Cfg.think) {
-                            Cfg.think = true
-                            android.widget.Toast.makeText(
-                                ctx,
-                                ctx.getString(R.string.tx_8e1b47f0),
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                        Profiles.capture()
-                    }
-                    //其它厂商：与思考互斥，思考开着时不允许打开搜索，只提示不改另一个开关
-                    on && Cfg.think -> android.widget.Toast.makeText(
-                        ctx,
-                        ctx.getString(R.string.tx_ec691c16),
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
+                    //这里同样只是能力声明（支持与否），「这次用不用」归三条杠那个开关，两者互不改写
                     else -> {
                         Cfg.modelNativeSearch = on
+                        if (!on && Cfg.nativeSearchOn) Cfg.nativeSearchOn = false
                         Profiles.capture()
                     }
                 }
@@ -604,7 +588,7 @@ internal fun LazyListScope.modelThinkSec() {
             stringResource(R.string.tx_5dc7fa2b),
             stringResource(R.string.tx_81ef7ad6)
         )
-        CardBox {
+        SeCard {
             val rules = remember(Cfg.thinkRules) { ThinkRules.list() }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -669,10 +653,10 @@ internal fun LazyListScope.modelThinkSec() {
                             .tap { if (i < rules.lastIndex) ThinkRules.save(rules.swap(i, i + 1)) }
                             .padding(horizontal = 5.dp, vertical = 4.dp)
                     )
-                    Switch(
+                    SeSwitch(
                         checked = r.on,
                         onCheckedChange = { on -> r.on = on; ThinkRules.save(rules) },
-                        colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue),
+                        colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue),
                         modifier = Modifier.scale(0.75f)
                     )
                 }
@@ -1028,10 +1012,10 @@ internal fun ThinkToggleRow(title: String, sub: String, checked: Boolean, onChan
             Text(title, fontSize = 12.sp, color = TextPrimary)
             Text(sub, fontSize = 10.sp, color = TextSecondary)
         }
-        Switch(
+        SeSwitch(
             checked = checked,
             onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+            colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
         )
     }
 } //弹窗开关行

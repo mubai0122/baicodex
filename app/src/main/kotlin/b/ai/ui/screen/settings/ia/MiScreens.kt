@@ -57,7 +57,7 @@ import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
@@ -71,12 +71,7 @@ import kotlinx.coroutines.withContext
 /** 米家专区首页：三个入口 + 自检；子页内容在同文件下方 */
 fun LazyListScope.miHubSec() {
     item {
-        CardBox {
-            seChildren("ext_mi").forEachIndexed { i, p ->
-                if (i > 0) Spacer(Modifier.height(2.dp))
-                SeRow(p) { GlassPerf.switched(); SeNav.push(p) }
-            }
-        }
+        SeLinkCard(seChildren("ext_mi")) { GlassPerf.switched(); SeNav.push(it) }
     }
     miStatusSec()
 } //米家专区首页
@@ -86,7 +81,7 @@ internal fun LazyListScope.miStatusSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_6f1c8d30), stringResource(R.string.tx_b736eacc))
-        CardBox {
+        SeCard {
             val cryptoOk = remember { MiCrypto.selfTest() }
             val clientId = remember { runCatching { MiConf.load().clientId }.getOrDefault("") }
             //密钥算法：AES-128-CBC 与 MD5 都走 C 层 OpenSSL，自检拿标准向量对答案
@@ -129,7 +124,7 @@ fun LazyListScope.miLoginSec() {
         var msg by remember { mutableStateOf("") }
         val cid = remember { MiConf.clientId() }
         val redirect = remember { MiConf.redirect() }
-        CardBox {
+        SeCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(if (logged) stringResource(R.string.tx_0b5961c7) else stringResource(R.string.tx_63e85df1), fontSize = 14.sp, color = TextPrimary)
@@ -219,7 +214,7 @@ internal fun MiDevBody() {
     val rows = remember(tick) { MiStore.load() }
     Column(Modifier.fillMaxWidth()) {
         SectionTitle(stringResource(R.string.tx_d8c3355e), stringResource(R.string.tx_d8f4952f))
-        CardBox {
+        SeCard {
             if (rows.isEmpty()) {
                 Text(stringResource(R.string.tx_f8f0ec92), fontSize = 12.sp, color = TextPrimary)
             } else {
@@ -283,7 +278,7 @@ internal fun MiDevBody() {
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_63edd678), stringResource(R.string.tx_1cdd6eaf))
-        CardBox {
+        SeCard {
             Field(label = "did", value = mDid, onValueChange = { mDid = it }, placeholder = stringResource(R.string.tx_86cd35c6))
             Spacer(Modifier.height(6.dp))
             Field(label = "IP", value = mIp, onValueChange = { mIp = it }, placeholder = "192.168.1.23")
@@ -308,7 +303,7 @@ internal fun MiDevBody() {
         if (sel.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
             SectionTitle(stringResource(R.string.tx_50e84fc2), stringResource(R.string.tx_1aed6ccf) + sel)
-            CardBox {
+            SeCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Field(label = "siid", value = siid, onValueChange = { siid = it }, placeholder = "2")
                     Spacer(Modifier.width(10.dp))
@@ -370,7 +365,7 @@ internal fun MiChBody() {
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth()) {
         SectionTitle(stringResource(R.string.tx_ca160a43), stringResource(R.string.tx_ecb7e8a2))
-        CardBox {
+        SeCard {
             SelectField(
                 stringResource(R.string.tx_d3ce40d8),
                 c.region,
@@ -413,7 +408,7 @@ internal fun MiChBody() {
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_fd4bef54), stringResource(R.string.tx_957dc19a))
-        CardBox {
+        SeCard {
             Text(
                 "登录态：" + if (MiAuth.logged()) stringResource(R.string.tx_3c10b78c) else stringResource(R.string.tx_2a2bf781),
                 fontSize = 12.sp,

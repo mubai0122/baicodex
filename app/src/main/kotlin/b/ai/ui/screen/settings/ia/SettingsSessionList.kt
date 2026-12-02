@@ -76,7 +76,7 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.LocalPicker
 import b.ai.ui.widget.PickItem
@@ -146,7 +146,7 @@ fun LazyListScope.sessionListSec() {
 
         Spacer(Modifier.height(14.dp))
         SectionTitle("会话列表", "共 ${sorted.size} 个 · 当前会话置顶")
-        CardBox {
+        SeCard {
             if (sorted.isEmpty()) {
                 Text("还没有会话", fontSize = 12.sp, color = TextSecondary)
             }

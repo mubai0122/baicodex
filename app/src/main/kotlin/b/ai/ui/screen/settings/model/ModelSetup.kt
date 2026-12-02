@@ -26,7 +26,8 @@ import b.ai.ui.glass.glassScrollState
 import b.ai.ui.dialog.BottomSheetCard
 import b.ai.ui.dialog.HostInOverlay
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
+import b.ai.ui.widget.BrandIcon
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.IcClose
 import b.ai.ui.widget.PrimaryButton
@@ -573,7 +574,7 @@ fun ModelSetupPanel() {
                 fCtx >= 1_000_000 -> "1M"
                 else -> "${fCtx / 1000}k"
             },
-            listOf(0, 32_000, 64_000, 128_000, 256_000, 1_000_000),
+            listOf(0, 32_000, 64_000, 128_000, 256_000, 512_000, 1_000_000),
             optionLabel = {
                 when {
                     it <= 0 -> stringResource(R.string.ms_default)
@@ -680,7 +681,7 @@ fun ModelSetupPanel() {
 /** 模型配置列表：一条 = 一套提供商 + Key + 模型，点一下整组切换 */
 @Composable
 fun ProfileList() {
-    CardBox {
+    SeCard {
         //写盘 / 加密库失败常驻提示：保存时那个 Toast 一闪就没了，用户要到重启后才发现配置没存上。
         //三条来源分开报：models.json 写不进、凭据库写不进、凭据库解不开（桶被锁）
         val errs = listOfNotNull(
@@ -868,31 +869,51 @@ internal fun ProviderDialog(current: String, onPick: (Provider) -> Unit, onClose
                 .heightIn(max = 400.dp)
                 .verticalScroll(glassScrollState())
         ) {
-            Providers.builtin.forEach { p ->
-                val sel = p.id == current
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp)
-                        .liquidBg(RoundedCornerShape(10.dp)
-                        , tint = if (sel) AccentBlueSoft else SurfaceMuted
-                        , gate = 0.dp)
-                        .tap { onPick(p) }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(p.name, fontSize = 13.sp, color = if (sel) AccentBlue else TextPrimary)
-                        Text(
-                            p.baseUrl.ifBlank {
-                                if (p.id == Providers.LOCAL) stringResource(R.string.tx_d2406fdf) else stringResource(R.string.ms_need_base)
-                            },
-                            fontSize = 10.sp,
-                            color = TextSecondary,
-                            maxLines = 1
+            //按分组渲染：推荐 / Vbai中转站 / OpenAI官方 / 国内兼容 / 聚合大模型 / 本地推理 / 自定义
+            Providers.groups.forEach { (title, list) ->
+                if (list.isEmpty()) return@forEach
+                Text(
+                    title,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 3.dp)
+                )
+                list.forEach { p ->
+                    val sel = p.id == current
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp)
+                            .liquidBg(RoundedCornerShape(10.dp)
+                            , tint = if (sel) AccentBlueSoft else SurfaceMuted
+                            , gate = 0.dp)
+                            .tap { onPick(p) }
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        //厂商图标：内置厂商按 id 命中品牌，自定义站点优先抓它自己 base_url 的 favicon
+                        BrandIcon(
+                            id = p.id,
+                            baseUrl = p.baseUrl,
+                            name = p.name,
+                            side = 20.dp
                         )
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, fontSize = 13.sp, color = if (sel) AccentBlue else TextPrimary)
+                            Text(
+                                p.baseUrl.ifBlank {
+                                    if (p.id == Providers.LOCAL) stringResource(R.string.tx_d2406fdf)
+                                    else stringResource(R.string.ms_need_base)
+                                },
+                                fontSize = 10.sp,
+                                color = TextSecondary,
+                                maxLines = 1
+                            )
+                        }
+                        if (sel) Text("✓", fontSize = 13.sp, color = AccentBlue)
                     }
-                    if (sel) Text("✓", fontSize = 13.sp, color = AccentBlue)
                 }
             }
         }
@@ -919,7 +940,11 @@ internal fun ModelPickMulti(
     onClose: () -> Unit
 ) {
     val kw = q.trim()
-    val shown = if (kw.isEmpty()) models else models.filter { it.contains(kw, ignoreCase = true) }
+    //已勾选但这次接口没返回的模型（站点把模型下线了）：必须列出来，否则它只存在于配置里、用户永远取消不掉，
+    //最后只能删整条配置。这类项排在最前并标「已下线」
+    val stale = picked.filter { it !in models }
+    val all = stale + models
+    val shown = if (kw.isEmpty()) all else all.filter { it.contains(kw, ignoreCase = true) }
     //手打添加用的输入：厂商接口拉不到的模型也能在这里加进来
     var addM by remember { mutableStateOf("") }
     //半角逗号分隔可以一次加多个，全角逗号一起认，空格自动去掉
@@ -1067,6 +1092,7 @@ internal fun ModelPickMulti(
             ) {
                 shown.forEach { m ->
                     val on = m in picked
+                    val offline = m !in models //接口这次没返回：站点已下线该模型，勾着也算失效
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -1082,6 +1108,15 @@ internal fun ModelPickMulti(
                             maxLines = 1,
                             modifier = Modifier.weight(1f)
                         )
+                        if (offline) {
+                            //提示这条是「配置里还留着、但接口已经不提供」的，点一下就能取消
+                            Text(
+                                stringResource(R.string.ms_model_offline),
+                                fontSize = 9.sp,
+                                color = DangerRed,
+                                modifier = Modifier.padding(end = 6.dp)
+                            )
+                        }
                         Text(
                             if (on) "✓" else "○",
                             fontSize = 13.sp,
@@ -1240,8 +1275,26 @@ internal fun ModelSheet(
             }
             Column(Modifier.fillMaxWidth().verticalScroll(glassScrollState())) {
                 if (stage == "provider") {
-                    Providers.builtin.forEach { p ->
-                        SheetRow(p.name, p.baseUrl, p.id == providerId) { onPickProvider(p) }
+                    //与厂商弹窗同一套分组
+                    Providers.groups.forEach { (title, list) ->
+                        if (list.isEmpty()) return@forEach
+                        Text(
+                            title,
+                            fontSize = 10.sp,
+                            color = TextSecondary,
+                            modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp)
+                        )
+                        list.forEach { p ->
+                            SheetRow(
+                                p.name,
+                                p.baseUrl,
+                                p.id == providerId,
+                                icon = {
+                                    //跟「厂商弹窗」同款图标：内置厂商按 id，自定义站按 base_url 抓 favicon
+                                    BrandIcon(id = p.id, baseUrl = p.baseUrl, name = p.name, side = 18.dp)
+                                }
+                            ) { onPickProvider(p) }
+                        }
                     }
                 } else {
                     models.forEach { m ->
@@ -1254,7 +1307,14 @@ internal fun ModelSheet(
 } //模型选择吸附卡片
 
 @Composable
-internal fun SheetRow(title: String, sub: String?, selected: Boolean, onClick: () -> Unit) {
+internal fun SheetRow(
+    title: String,
+    sub: String?,
+    selected: Boolean,
+    //行首图标：厂商列表用厂商图标，模型列表传 null 不占位
+    icon: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1263,6 +1323,10 @@ internal fun SheetRow(title: String, sub: String?, selected: Boolean, onClick: (
             .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (icon != null) {
+            icon()
+            Spacer(Modifier.width(10.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 15.sp, color = if (selected) AccentBlue else TextPrimary, maxLines = 1)
             if (!sub.isNullOrBlank()) {

@@ -33,8 +33,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitch
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,7 +53,7 @@ import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
@@ -78,12 +78,13 @@ internal fun MusicBody() {
     val size = remember(tick) { MusicCfg.cacheSize() }
     Column(Modifier.fillMaxWidth()) {
         SectionTitle(stringResource(R.string.tx_f98a8254), stringResource(R.string.tx_f7ba9c52))
-        CardBox {
+        SeCard {
             c.order.forEachIndexed { i, id ->
                 if (i > 0) Spacer(Modifier.height(2.dp))
                 val name = MusicCfg.PLATS[id] ?: id
                 val hasCookie = MusicCfg.cookie(id).isNotEmpty()
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val haptic = switchHaptic()
                     Column(Modifier.weight(1f)) {
                         Text("$i. $name", fontSize = 14.sp, color = TextPrimary)
                         Text(
@@ -100,16 +101,17 @@ internal fun MusicBody() {
                         }
                         Spacer(Modifier.width(8.dp))
                     }
-                    Switch(
+                    SeSwitch(
                         checked = c.on[id] == true,
                         onCheckedChange = { on ->
+                            haptic()
                             val next = LinkedHashMap(c.on)
                             next[id] = on
                             val err = MusicCfg.save(MusicCfg.Cfg(c.order, next, c.quality))
                             msg = if (err.isEmpty()) "$name 已${if (on) "启用" else "停用"}" else err
                             tick++
                         },
-                        colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                        colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
                     )
                 }
             }
@@ -120,7 +122,7 @@ internal fun MusicBody() {
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_5d92b9b7), stringResource(R.string.tx_db28b874))
-        CardBox {
+        SeCard {
             MusicCfg.QUALITIES.forEachIndexed { i, q ->
                 if (i > 0) Spacer(Modifier.height(4.dp))
                 ChoiceRow(q, null, c.quality == q) {
@@ -132,7 +134,7 @@ internal fun MusicBody() {
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_e80c310e), stringResource(R.string.tx_56417f31))
-        CardBox {
+        SeCard {
             Text(MusicCfg.cacheDir().absolutePath, fontSize = 11.sp, color = TextPrimary)
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.tx_bc64a057) + MusicCfg.sizeText(size), fontSize = 11.sp, color = TextSecondary)
@@ -149,7 +151,7 @@ internal fun MusicBody() {
             //每个平台一块卡：cookie 只在保存时进加密库，草稿只活在当前页面
             run {
                 Spacer(Modifier.height(10.dp))
-                CardBox {
+                SeCard {
                     Text(name, fontSize = 14.sp, color = TextPrimary)
                     val has = MusicCfg.cookie(id).isNotEmpty()
                     Text(

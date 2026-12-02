@@ -155,6 +155,9 @@ object Cfg {
         mem("default_workspace", "").value = p.getString("default_workspace", "")!!
         mem("font_scale", 1f).value = p.getFloat("font_scale", 1f)
         mem("float_input", false).value = p.getBoolean("float_input", false)
+        //极简外观：标题栏（透明 + 滚动渐隐）与简约输入框态，两个开关互相独立
+        mem("ui_minimal_bar", false).value = p.getBoolean("ui_minimal_bar", false)
+        mem("ui_minimal_input", false).value = p.getBoolean("ui_minimal_input", false)
         //回车发送开关：默认开（与旧行为一致），关掉后回车只换行
         mem("enter_send", true).value = p.getBoolean("enter_send", true)
         mem("voice_input", false).value = p.getBoolean("voice_input", false)
@@ -373,6 +376,7 @@ object Cfg {
         mem("model_repeat", false).value = p.getBoolean("model_repeat", false)
         mem("model_protocol", "chat").value = p.getString("model_protocol", "chat")!!
         mem("presence_penalty", -9f).value = p.getFloat("presence_penalty", -9f)
+        mem("prompt_opt_on", true).value = p.getBoolean("prompt_opt_on", true)
         mem("prompt_opt_extra_on", false).value = p.getBoolean("prompt_opt_extra_on", false)
         mem("prompt_opt_keep", true).value = p.getBoolean("prompt_opt_keep", true)
         mem("prompt_opt_lang", "auto").value = p.getString("prompt_opt_lang", "auto")!!
@@ -726,6 +730,11 @@ object Cfg {
         get() = mem("think_rules", "").value
         set(v) { mem("think_rules", "").value = v; put("think_rules", v) }
 
+    /** 提示词优化总开关：关掉后输入框不再出现魔法棒，设置页下面所有优化选项一并收起 */
+    var promptOptOn: Boolean
+        get() = mem("prompt_opt_on", true).value
+        set(v) { mem("prompt_opt_on", true).value = v; put("prompt_opt_on", v) }
+
     var promptOptProfileId: String
         get() = mem("prompt_opt_profile", "").value
         set(v) { mem("prompt_opt_profile", "").value = v; put("prompt_opt_profile", v) }
@@ -859,6 +868,15 @@ object Cfg {
         get() = mem("model_native_search", false).value
         set(v) { mem("model_native_search", false).value = v; put("model_native_search", v) }
 
+    /**
+     * 本轮要不要模型搜（三条杠里的搜索开关）。
+     * 与上面的 modelNativeSearch 分工：那个是「模型/配置声明支持搜索」的能力项（进 profile 存档），
+     * 这个是「这次用不用」的意愿项（只在本机记忆，不进配置快照）。两者互不改写，只有能力没声明时这里无权开启。
+     */
+    var nativeSearchOn: Boolean
+        get() = mem("native_search_on", false).value
+        set(v) { mem("native_search_on", false).value = v; put("native_search_on", v) }
+
     /** 是否向服务端下发创造性采样参数（temperature / top_p / top_k）：不认这些字段的厂商会直接 400 */
     var modelCreative: Boolean
         get() = mem("model_creative", false).value
@@ -877,10 +895,29 @@ object Cfg {
     var tavilyKey: String
         get() = mem("tavily_key", "").value
         set(v) { mem("tavily_key", "").value = v; Vault.put("tavily_key", v.trim()) }
-
     var searchProvider: String
         get() = mem("search_provider", "").value
         set(v) { mem("search_provider", "").value = v; put("search_provider", v) }
+    /**
+     * 多模态能力自填连接（不再复用模型档案）：
+     * 每个能力（image / video / voice）各存 base / key / model / proto 四项，
+     * 外加该能力的生成参数默认值（aspect / quality / seconds / voice / format …）。
+     * key 走 Vault（密钥），其余走普通 SharedPreferences（不含密钥）。
+     */
+    fun mmCfg(region: String, field: String): String {
+        if (region.isBlank() || field.isBlank()) return ""
+        val k = "mm_${region}_$field"
+        val st = mem(k, if (field == "proto") "auto" else "")
+        if (st.value == "") st.value = if (field == "key") Vault.get(k) else (sp?.getString(k, "") ?: "")
+        return st.value
+    } //读多模态配置
+
+    fun setMmCfg(region: String, field: String, v: String) {
+        if (region.isBlank() || field.isBlank()) return
+        val k = "mm_${region}_$field"
+        mem(k, if (field == "proto") "auto" else "").value = v
+        if (field == "key") Vault.put(k, v.trim()) else put(k, v)
+    } //写多模态配置
 
     var personaId: String
         get() = mem("persona_id", "").value
@@ -994,6 +1031,16 @@ object Cfg {
     var floatInput: Boolean
         get() = mem("float_input", false).value
         set(v) { mem("float_input", false).value = v; put("float_input", v) }
+
+    /** 极简标题栏：顶栏透明、只留按钮，标题随列表上滑渐隐（预算环与工作区入口改到别处） */
+    var uiMinimalBar: Boolean
+        get() = mem("ui_minimal_bar", false).value
+        set(v) { mem("ui_minimal_bar", false).value = v; put("ui_minimal_bar", v) }
+
+    /** 简约输入框态：无底胶囊输入框 + 圆形语音键 + 运行模式收进模型面板 */
+    var uiMinimalInput: Boolean
+        get() = mem("ui_minimal_input", false).value
+        set(v) { mem("ui_minimal_input", false).value = v; put("ui_minimal_input", v) }
 
     /** 回车键是否直接发送；关掉时回车只换行（外接键盘/物理键盘场景用） */
     var enterSend: Boolean
@@ -1143,6 +1190,11 @@ object Cfg {
     var tactileBtn: Boolean
         get() = mem("tactile_btn", false).value
         set(v) { mem("tactile_btn", false).value = v; put("tactile_btn", v) }
+
+    /** 开关触感反馈：设置页里切换任意开关时轻震一下（个性化页可关）。 */
+    var hapticSwitch: Boolean
+        get() = mem("haptic_switch", true).value
+        set(v) { mem("haptic_switch", true).value = v; put("haptic_switch", v) }
 
     var glassBar: Boolean
         get() = mem("glass_bar", false).value

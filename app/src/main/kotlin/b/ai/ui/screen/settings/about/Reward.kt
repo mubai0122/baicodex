@@ -62,7 +62,7 @@ import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.tap
 import javax.crypto.Cipher
@@ -99,7 +99,7 @@ fun rewardBitmap(): Bitmap? = runCatching {
 fun LazyListScope.rewardEntry(onOpen: () -> Unit) {
     item {
         Spacer(Modifier.height(14.dp))
-        CardBox {
+        SeCard {
             Row(
                 Modifier.fillMaxWidth().tap { onOpen() },
                 verticalAlignment = Alignment.CenterVertically

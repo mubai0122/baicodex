@@ -31,7 +31,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.Display
-import android.view.ViewConfiguration
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.io.File
@@ -144,26 +144,76 @@ object A11y {
         return out
     } //取窗口根列表
 
-    fun tap(x: Int, y: Int): String = gesture { b ->
-        val p = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
-        b.addStroke(GestureDescription.StrokeDescription(p, 0, ViewConfiguration.getTapTimeout().toLong()))
+    /** 点击用的按下时长：原来取系统 tapTimeout（100ms），压到 50ms 让模型连点时更跟手，仍然够被识别为正常点击 */
+    private const val TAP_MS = 50L
+
+    /**
+     * 动作前置检查：服务在不在、屏幕亮不亮、是否锁屏、坐标合不合法。
+     * 返回 null 表示可以执行，否则是给模型看的具体原因（比「已执行」却没动一下强）。
+     */
+    private fun precheck(x: Int, y: Int, needSecond: Boolean = false, x2: Int = 0, y2: Int = 0): String? {
+        val s = svc ?: return "无障碍服务未开启，先在设置里打开 BaiAgent 的屏幕操作"
+        if (x < 0 || y < 0) return "坐标无效（x=$x, y=$y）：先用 action=tree 或 see 取控件中心坐标，再传整数坐标"
+        if (needSecond && (x2 < 0 || y2 < 0)) return "终点坐标无效（x2=$x2, y2=$y2）：swipe 需要 x/y 与 x2/y2 四个整数"
+        val pm = s.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        if (pm != null && !pm.isInteractive) return "屏幕是熄的：先亮屏再操作（可先 exec_shell input keyevent 224 唤醒）"
+        val km = s.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+        if (km != null && km.isKeyguardLocked) return "设备处于锁屏状态：先解锁再做屏幕操作"
+        val (w, h) = screenSize(s)
+        if (x >= w || y >= h || (needSecond && (x2 >= w || y2 >= h))) {
+            return "坐标超出屏幕范围（当前屏幕 ${w}x$h）：控件树里的坐标才是屏幕绝对坐标，注意别用截图缩放后的坐标"
+        }
+        return null
+    } //前置检查
+
+    /** 真实屏幕尺寸（含状态栏与导航栏），用来卡坐标越界 */
+    private fun screenSize(c: Context): Pair<Int, Int> = runCatching {
+        val wm = c.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val b = wm.currentWindowMetrics.bounds
+            b.width() to b.height()
+        } else {
+            val d = android.util.DisplayMetrics()
+            @Suppress("DEPRECATION")
+            wm.defaultDisplay.getRealMetrics(d)
+            d.widthPixels to d.heightPixels
+        }
+    }.getOrDefault(1080 to 2400)
+
+    fun tap(x: Int, y: Int): String {
+        precheck(x, y)?.let { return it }
+        A11yFx.tap(x, y, TAP_MS) //先让涟漪亮起，再下黑手：顺序反了会出现「点完了才看到反馈」
+        return gesture(TAP_MS) { b ->
+            val p = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+            b.addStroke(GestureDescription.StrokeDescription(p, 0, TAP_MS))
+        }
     } //点击坐标
 
-    fun longPress(x: Int, y: Int, ms: Long = 800L): String = gesture { b ->
-        val p = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
-        b.addStroke(GestureDescription.StrokeDescription(p, 0, ms.coerceIn(500L, 5000L)))
+    fun longPress(x: Int, y: Int, ms: Long = 800L): String {
+        precheck(x, y)?.let { return it }
+        val dur = ms.coerceIn(500L, 5000L)
+        A11yFx.longPress(x, y, dur)
+        return gesture(dur) { b ->
+            val p = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+            b.addStroke(GestureDescription.StrokeDescription(p, 0, dur))
+        }
     } //长按坐标
 
-    fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long = 300L): String = gesture { b ->
-        val p = Path().apply {
-            moveTo(x1.toFloat(), y1.toFloat())
-            lineTo(x2.toFloat(), y2.toFloat())
+    fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long = 300L): String {
+        precheck(x1, y1, true, x2, y2)?.let { return it }
+        val dur = ms.coerceIn(80L, 5000L)
+        A11yFx.swipe(x1, y1, x2, y2, dur)
+        return gesture(dur) { b ->
+            val p = Path().apply {
+                moveTo(x1.toFloat(), y1.toFloat())
+                lineTo(x2.toFloat(), y2.toFloat())
+            }
+            b.addStroke(GestureDescription.StrokeDescription(p, 0, dur))
         }
-        b.addStroke(GestureDescription.StrokeDescription(p, 0, ms.coerceIn(80L, 5000L)))
     } //滑动
 
     /** 手势注入：dispatchGesture 同步等结果，免得模型以为点过了其实没点 */
-    private fun gesture(build: (GestureDescription.Builder) -> Unit): String {
+    private fun gesture(durMs: Long, build: (GestureDescription.Builder) -> Unit): String {
         val s = svc ?: return "无障碍服务未开启，先在设置里打开 BaiAgent 的屏幕操作"
         val b = GestureDescription.Builder()
         build(b)
@@ -183,7 +233,8 @@ object A11y {
             }, null)
         }.getOrDefault(false)
         if (!sent) return "手势没发出去（服务可能刚被系统回收，重开无障碍再试）"
-        latch.await(6, TimeUnit.SECONDS)
+        //等待窗口按手势时长算（原来固定 6 秒，超时了一次点击得干等 6 秒才回落，手感很差）
+        latch.await(durMs + 2_000L, TimeUnit.MILLISECONDS)
         return if (ok) "已执行" else "手势被系统取消（目标界面可能刚切走了）"
     } //注入一段手势
 
@@ -297,6 +348,8 @@ class A11yService : AccessibilityService() {
         //顺带把胶囊与桌宠的宿主也换成无障碍窗层：不需要悬浮窗权限就能显示在上面
         Capsule.attachA11y(this)
         Pet.attachA11y(this)
+        //操作反馈层：模型点击 / 长按 / 滑动时在这层画涟漪与轨迹（只画不点，不吃手势）
+        A11yFx.attach(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
@@ -306,12 +359,14 @@ class A11yService : AccessibilityService() {
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         A11y.detach(this)
         Pet.detachA11y()
+        A11yFx.detach() //服务解绑（比如用户关掉无障碍）：反馈层一并拆掉，免得留一层空窗
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         A11y.detach(this)
         Capsule.detachA11y()
+        A11yFx.detach()
         super.onDestroy()
     }
 } //屏幕操作服务

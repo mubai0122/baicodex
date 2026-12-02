@@ -45,8 +45,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitch
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -152,7 +152,7 @@ fun A2aPanel(onClose: () -> Unit) {
                     )
                     Text(srvMsg, fontSize = 10.sp, color = if (serving) OkGreen else TextSecondary)
                 }
-                Switch(
+                SeSwitch(
                     checked = serving,
                     onCheckedChange = { on ->
                         Cfg.a2aOn = on
@@ -169,7 +169,7 @@ fun A2aPanel(onClose: () -> Unit) {
                             srvMsg = "未开启"
                         }
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue),
+                    colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue),
                     modifier = Modifier.height(28.dp)
                 )
             }

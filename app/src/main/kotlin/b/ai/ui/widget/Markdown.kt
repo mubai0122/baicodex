@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -312,11 +313,18 @@ private fun buildMathText(parts: List<MathKit.Seg>, bmps: List<android.graphics.
         }
     } //拼行内公式文本
 
-/**给代码块挂一个复制按钮，点了换成「已复制」两秒后复原 */
+/**
+ * 代码块：语言标签 + 复制 / 预览切换（svg、html 可预览）+ 预览全屏。
+ * 预览高度由 [WebPreview] 按内容实测自适应（夹在 min/max 之间），短图不留白、长图不撑墙。
+ */
 @Composable
 private fun CodeBlock(b: MdBlock.Code) {
     val ctx = LocalContext.current
     var done by remember(b.code) { mutableStateOf(false) }
+    //能不能预览：svg / html 才出现「预览」按钮，其余语言保持原样
+    val kind = remember(b.lang) { previewKind(b.lang) }
+    var preview by remember(b.code) { mutableStateOf(false) }
+    var full by remember(b.code) { mutableStateOf(false) }
     if (done) {
         androidx.compose.runtime.LaunchedEffect(b.code) {
             kotlinx.coroutines.delay(2000)
@@ -330,27 +338,62 @@ private fun CodeBlock(b: MdBlock.Code) {
         ) {
             Text(b.lang.ifBlank { "code" }, fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.weight(1f))
-            Box(
-                Modifier
-                    .liquidBg(RoundedCornerShape(6.dp))
-                    .tap {
-                        mdCopy(ctx, b.code)
-                        done = true
-                    }
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            //代码 / 预览 切换
+            if (kind != null) {
+                MdChip(
+                    text = stringResource(if (preview) R.string.md_code else R.string.md_preview),
+                    color = if (preview) AccentBlue else TextPrimary
+                ) { preview = !preview }
+                Spacer(Modifier.width(4.dp))
+                //全屏只在预览态出现：代码态全屏没有意义
+                if (preview) {
+                    MdChip(text = stringResource(R.string.md_fullscreen), color = TextPrimary) { full = true }
+                    Spacer(Modifier.width(4.dp))
+                }
+            }
+            MdChip(
+                text = if (done) stringResource(R.string.md_copied) else stringResource(R.string.md_copy),
+                color = if (done) OkGreen else TextPrimary
             ) {
-                Text(if (done) stringResource(R.string.md_copied) else stringResource(R.string.md_copy), fontSize = 10.sp, color = if (done) OkGreen else TextPrimary)
+                mdCopy(ctx, b.code)
+                done = true
             }
         }
-        Text(
-            b.code,
-            fontFamily = FontFamily.Monospace,
-            fontSize = Cfg.mdCode.sp, //代码块字号可配，默认 12sp
-            color = TextPrimary,
-            modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp)
-        )
+        if (preview && kind != null) {
+            //预览区：透明底 + 高度自适应（WebPreview 内部按内容实测，不再写死 240dp）
+            WebPreview(
+                b.code,
+                kind,
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 8.dp)
+            )
+        } else {
+            Text(
+                b.code,
+                fontFamily = FontFamily.Monospace,
+                fontSize = Cfg.mdCode.sp, //代码块字号可配，默认 12sp
+                color = TextPrimary,
+                modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp)
+            )
+        }
     }
-} //代码块 + 复制
+    //全屏预览另开窗口：不受气泡宽度与圆角影响
+    if (full && kind != null) PreviewFullscreen(b.code, kind) { full = false }
+} //代码块 + 复制 + 预览
+
+/** 代码块头部的小胶囊按钮：复制 / 预览 / 全屏共用一套样式 */
+@Composable
+private fun MdChip(text: String, color: Color, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .liquidBg(RoundedCornerShape(6.dp))
+            .tap { onClick() }
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    ) {
+        Text(text, fontSize = 10.sp, color = color)
+    }
+} //代码块小按钮
 
 /**剪贴板：Markdown 组件自带一份，避免依赖页面的私有函数 */
 private fun mdCopy(ctx: Context, text: String) {

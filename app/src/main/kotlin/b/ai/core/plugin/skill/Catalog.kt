@@ -46,6 +46,22 @@ object Providers {
     fun byId(id: String): Provider = builtin.firstOrNull { it.id == id }
         ?: builtin.firstOrNull { it.custom }
         ?: builtin.first()
+
+    /**
+     * 厂商分组：厂商弹窗按这个顺序分组展示，组内顺序跟 [builtin] 一致。
+     * 「推荐」放日常最常用、价格与效果都比较稳的三家；Vbai 单独一组并标出「可一键登录」。
+     */
+    val groups: List<Pair<String, List<Provider>>> = listOf(
+        "推荐" to listOf("deepseek", "moonshot", "mimo"),
+        "Vbai 中转站（可一键登录）" to listOf("vbai"),
+        "OpenAI 官方" to listOf("openai"),
+        "国内兼容" to listOf("dashscope", "zhipu", "siliconflow"),
+        "聚合大模型" to listOf("openrouter", "together", "groq"),
+        "本地推理" to listOf(LOCAL),
+        "自定义" to listOf("custom")
+    ).map { (title, ids) ->
+        title to ids.mapNotNull { id -> builtin.firstOrNull { it.id == id } }
+    } //分组标题 + 厂商
 }
 
 object Workflows {

@@ -60,7 +60,7 @@ import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.SectionTitle
@@ -201,7 +201,7 @@ internal fun EmojiBody() {
 
     Column {
         SectionTitle(stringResource(R.string.tx_37f45cdf), stringResource(R.string.tx_65524e55))
-        CardBox {
+        SeCard {
             Text(
                 "图片放在 " + Emojis.dir().absolutePath + "，索引跟着配置一起存。删掉的那条模型再也调不出来，换图只影响显示。",
                 fontSize = 10.sp,
@@ -210,7 +210,7 @@ internal fun EmojiBody() {
         }
         groups.forEach { (g, items) ->
             Spacer(Modifier.height(8.dp))
-            CardBox {
+            SeCard {
                 Text(g, fontSize = 12.sp, color = TextSecondary)
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -224,7 +224,7 @@ internal fun EmojiBody() {
             }
         }
         Spacer(Modifier.height(10.dp))
-        CardBox {
+        SeCard {
             GhostButton(stringResource(R.string.tx_e0423a8e)) {
                 creating = true
                 name = ""
@@ -233,7 +233,7 @@ internal fun EmojiBody() {
             }
         }
         Spacer(Modifier.height(8.dp))
-        CardBox {
+        SeCard {
             GhostButton(stringResource(R.string.tx_b63585d6)) { wiping = true }
         }
     }

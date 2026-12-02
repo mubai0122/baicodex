@@ -72,7 +72,7 @@ import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.SelectField
@@ -167,7 +167,7 @@ fun LinuxTermPage() {
 
     SectionTitle(stringResource(R.string.tx_a75f7665), stringResource(R.string.tx_f0bd413c))
 
-    CardBox {
+    SeCard {
         //第一行：环境状态 + 重开终端
         val abiOk = remember { Linux.abiOk() }
         Row(verticalAlignment = Alignment.CenterVertically) {

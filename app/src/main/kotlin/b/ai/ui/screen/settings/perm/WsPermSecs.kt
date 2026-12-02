@@ -53,7 +53,7 @@ import b.ai.ui.screen.stat.StatUi
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -145,9 +145,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
+import b.ai.ui.widget.SeSwitch
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -289,7 +289,7 @@ internal fun WsSection() {
     //一键清理跑完会让 ver 加一，这里跟着重扫，列表立刻变成清理后的样子
     LaunchedEffect(WsPurge.ver) { if (WsPurge.ver > 0) reload() }
 
-    CardBox {
+    SeCard {
         //旧版工作区还挂在数据根下：给一块带进度的迁移区，搬完自动刷新列表
         if (legacy > 0 || migrating) {
             Text(stringResource(R.string.ws_mig_t), fontSize = 13.sp, color = TextPrimary)
@@ -436,7 +436,7 @@ internal fun WsSection() {
 internal fun LazyListScope.permTab() {
     item {
     SectionTitle(stringResource(R.string.se_025), stringResource(R.string.se_146))
-    CardBox {
+    SeCard {
         val ctx = LocalContext.current
         val scope = rememberCoroutineScope()
         //切换前先体检：Shizuku 没起 / 没 su 一律不许切，原因直接写在这行，比 Toast 更不容易看漏
@@ -489,7 +489,7 @@ internal fun LazyListScope.permTab() {
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_027), stringResource(R.string.se_147))
-    CardBox {
+    SeCard {
         val ctx = LocalContext.current
         var missing by remember { mutableStateOf(Perms.missing(ctx)) }
         val launcher = rememberLauncherForActivityResult(
@@ -523,7 +523,7 @@ internal fun LazyListScope.permTab() {
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.tx_7fc624f8), stringResource(R.string.tx_ac0cdee7))
-    CardBox {
+    SeCard {
         val specials = Perms.specials(Cfg.workMode)
         //无障碍卡一律出现：Shizuku / Root 模式下它是「一键激活」入口，不需要去系统页手点
         A11yPermCard("AI 读屏、点屏靠这个。没开也能聊，只是屏幕类工具会跑不通。")
@@ -535,7 +535,7 @@ internal fun LazyListScope.permTab() {
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle("Shizuku", stringResource(R.string.tx_bd7451f2))
-    CardBox {
+    SeCard {
         val ctx = LocalContext.current
         var st by remember { mutableStateOf(Shiz.probe(ctx)) }
         var msg by remember { mutableStateOf<String?>(null) }
@@ -601,7 +601,7 @@ internal fun LazyListScope.permTab() {
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_029))
-    CardBox {
+    SeCard {
         val ctx = LocalContext.current
         //探测是异步的：这里用轮询把「检测中 / 结论」都推到界面上，否则点了按钮毫无反馈
         var zone by remember { mutableStateOf(Router.dataZone(ctx)) }
@@ -634,7 +634,7 @@ internal fun LazyListScope.permTab() {
                     Text("检测中…", fontSize = 10.sp, color = AccentBlue)
                 }
             }
-            Switch(
+            SeSwitch(
                 checked = Cfg.zeroWidth,
                 onCheckedChange = { on ->
                     Cfg.zeroWidth = on
@@ -645,7 +645,7 @@ internal fun LazyListScope.permTab() {
                         Router.reprobe()
                     }
                 },
-                colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
         Spacer(Modifier.height(6.dp))
