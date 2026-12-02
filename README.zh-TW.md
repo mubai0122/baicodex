@@ -57,11 +57,11 @@
 
 **手機淺色**
 
-<p align="center"><img src="docs/show/light1.min.jpg" width="160" alt="手機 淺色 1"> <img src="docs/show/light2.min.jpg" width="160" alt="手機 淺色 2"></p>
+<p align="center"><img src="docs/show/pair-light.png" alt="手機 淺色 兩張"></p>
 
 **手機深色**
 
-<p align="center"><img src="docs/show/dark1.min.jpg" width="160" alt="手機 深色 1"> <img src="docs/show/dark2.min.jpg" width="160" alt="手機 深色 2"></p>
+<p align="center"><img src="docs/show/pair-dark.png" alt="手機 深色 兩張"></p>
 
 ---
 
