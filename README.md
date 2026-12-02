@@ -58,11 +58,18 @@
 
 ## 界面预览
 
-**手机浅色**　　**手机深色**
+**手机浅色**
 
 <p align="center">
-  <img src="https://agent.ai.baiccb.cn/show/phone-clip-light.png?v=20261119" width="220" alt="手机 浅色">
-  <img src="https://agent.ai.baiccb.cn/show/phone-clip-dark.png?v=20261119" width="220" alt="手机 深色">
+  <img src="docs/show/light1.jpg" width="220" alt="手机 浅色 1">
+  <img src="docs/show/light2.jpg" width="220" alt="手机 浅色 2">
+</p>
+
+**手机深色**
+
+<p align="center">
+  <img src="docs/show/dark1.jpg" width="220" alt="手机 深色 1">
+  <img src="docs/show/dark2.jpg" width="220" alt="手机 深色 2">
 </p>
 
 ---
