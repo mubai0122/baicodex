@@ -57,11 +57,11 @@
 
 **Phone (light)**
 
-<p align="center"><img src="docs/show/light1.min.jpg" width="160" alt="Phone light 1"> <img src="docs/show/light2.min.jpg" width="160" alt="Phone light 2"></p>
+<p align="center"><img src="docs/show/pair-light.png" alt="Phone light, two screens"></p>
 
 **Phone (dark)**
 
-<p align="center"><img src="docs/show/dark1.min.jpg" width="160" alt="Phone dark 1"> <img src="docs/show/dark2.min.jpg" width="160" alt="Phone dark 2"></p>
+<p align="center"><img src="docs/show/pair-dark.png" alt="Phone dark, two screens"></p>
 
 ---
 
