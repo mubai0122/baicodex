@@ -22,6 +22,9 @@ import b.ai.ui.widget.longPress
 import b.ai.ui.widget.tapLong
 import b.ai.ui.dialog.HostInOverlay
 import b.ai.ui.glass.CardBackdropHolder
+import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import b.ai.ui.glass.GlassPanel
 import b.ai.ui.glass.LocalCardBackdrop
 import b.ai.ui.glass.TactileChip
@@ -105,6 +108,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -133,6 +138,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -158,6 +165,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Menu
@@ -185,6 +193,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.SolidColor
@@ -304,41 +313,50 @@ internal fun BarChip(
     }
 } //输入区小胶囊
 
-/** 发送键三态：空闲=发送；发送中=红底白方块终止；发送中又有内容=半透明发送，点了进队列 */
+/** 发送键三态：空闲=发送；发送中=终止；发送中又有内容=半透明发送（点一下进队列）。
+ *  造型按参考实现：36dp 触点里套 32dp 实心圆，图标换成朝右的箭头，圆面做竖向渐变 + 一层投影，看着更立体 */
 @Composable
-internal fun SendButton(hasContent: Boolean, onSend: () -> Unit) {
-    //忙且手上没东西可排：只能是终止键
+internal fun SendButton(hasContent: Boolean, onSend: () -> Unit, minimal: Boolean = false) {
+    //忙且手上没东西可排：只能是终止键（深色实心圆 + 浅色方块）
     if (Agent.busy && !hasContent) {
-        Box(
-            Modifier
-                .size(36.dp)
-                .background(DangerRed, CircleShape)
-                .tap { Agent.stop() },
-            contentAlignment = Alignment.Center
-        ) {
-            IcStopSquare(Color.White, side = 14.dp)
+        Box(Modifier.size(36.dp).tap { Agent.stop() }, contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(32.dp)
+                    .shadow(3.dp, CircleShape, clip = false)
+                    .background(TextPrimary, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                IcStopSquare(BgGray, side = 13.dp)
+            }
         }
         return
     }
     //忙但输入区有内容：半透明发送，点一下排进队列
     val queued = Agent.busy && hasContent
-    //发送键不套毛玻璃：纯色实心，颜色比主题色压深一档（亮色下更沉、暗色下不刺眼）
-    val tint = if (hasContent) lerp(AccentBlue, Color.Black, 0.18f) else SurfaceMuted
+    //立体感来源：上亮下暗的竖向渐变 + 一圈柔和投影
+    val top = if (hasContent) lerp(AccentBlue, Color.White, 0.20f) else lerp(SurfaceMuted, Color.White, 0.45f)
+    val bottom = if (hasContent) lerp(AccentBlue, Color.Black, 0.22f) else lerp(SurfaceMuted, Color.Black, 0.05f)
     val iconColor = if (hasContent) Color.White else TextSecondary
     Box(Modifier.graphicsLayer { alpha = if (queued) 0.5f else 1f }) {
-        if (Cfg.tactileBtn) {
-            TactileCircle(active = hasContent, enabled = hasContent, onClick = onSend) {
-                IcSend(iconColor, side = 15.dp)
-            }
-        } else {
+        Box(
+            Modifier.size(36.dp).tap(enabled = hasContent) { onSend() },
+            contentAlignment = Alignment.Center
+        ) {
             Box(
                 Modifier
-                    .size(36.dp)
-                    .background(tint, CircleShape)
-                    .tap(enabled = hasContent) { onSend() },
+                    .size(32.dp)
+                    .shadow(if (hasContent) 5.dp else 2.dp, CircleShape, clip = false)
+                    .background(Brush.verticalGradient(listOf(top, bottom)), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                IcSend(iconColor, side = 15.dp)
+                //箭头朝右（原实现是朝上，这里按用户要求转成朝右）
+                Icon(
+                    Icons.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     }
@@ -411,13 +429,22 @@ internal fun QueueBar(
 /** 工具执行中的占位卡：宽度、圆角、缩进与执行完的结果行完全一致，只是右侧挂个转圈 */
 @Composable
 internal fun RunningCard(rt: RunningTool) {
-    val summary = remember(rt.seq) { argSummary(rt.args) }
+    val summary = remember(rt.seq, rt.args) { argSummary(rt.args) }
+    //参数还在流式生成时 args 为空，只有长度在涨；执行阶段 args 完整，就显示参数摘要
+    val live = if (summary.isNotBlank()) {
+        summary + " · " + stringResource(R.string.cs_tool_doing)
+    } else {
+        stringResource(R.string.cs_tool_args_live, fmtNum(rt.argsLen.toLong()))
+    }
+    //点一下看原文：长命令在执行中也能翻完整参数，不用等结果落库
+    var open by remember(rt.seq) { mutableStateOf(false) }
     Row(
         Modifier
             .fillMaxWidth()
             .padding(start = if (Cfg.avatarOn) 34.dp else 0.dp)
             .liquidBg(bubbleShape(12.dp))
             .border(1.dp, BorderGray, bubbleShape(12.dp))
+            .tap { open = true }
             .padding(horizontal = bubblePadH(10.dp), vertical = bubblePadV(10.dp)),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -439,15 +466,13 @@ internal fun RunningCard(rt: RunningTool) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (summary.isNotEmpty()) {
-                Text(
-                    summary,
-                    fontSize = 10.sp,
-                    color = TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                live,
+                fontSize = 10.sp,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         Spacer(Modifier.width(8.dp))
         CircularProgressIndicator(
@@ -455,6 +480,62 @@ internal fun RunningCard(rt: RunningTool) {
             strokeWidth = 1.8.dp,
             color = AccentBlue
         )
+    }
+    //执行参数预览：只读、可滚动、带返回键关闭；内容会随增量更新
+    if (open) {
+        Popup(alignment = Alignment.Center, properties = PopupProperties(focusable = true)) {
+            Column(
+                Modifier
+                    .fillMaxWidth(0.92f)
+                    .squircleSurface(color = MiuixTheme.colorScheme.surface, cornerRadius = 16.dp)
+                    .squircleBorder(
+                        width = 0.5.dp,
+                        color = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
+                        cornerRadius = 16.dp
+                    )
+                    .padding(14.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ToolIcon(rt.name, AccentBlue, side = 15.dp)
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        Tools.label(rt.name),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        stringResource(R.string.cs_close),
+                        fontSize = 12.sp,
+                        color = AccentBlue,
+                        modifier = Modifier.tap { open = false }.padding(6.dp)
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.cs_tool_args_live, fmtNum(rt.argsLen.toLong())),
+                    fontSize = 10.sp,
+                    color = TextSecondary
+                )
+                Spacer(Modifier.height(8.dp))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                        .verticalScroll(rememberScrollState())
+                        .squircleSurface(color = SurfaceMuted, cornerRadius = 10.dp)
+                        .padding(10.dp)
+                ) {
+                    Text(
+                        if (rt.args.isBlank()) stringResource(R.string.cs_tool_args_pending) else rt.args,
+                        fontSize = 10.sp,
+                        color = TextPrimary,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+        }
     }
 } //执行中卡片
 
@@ -496,37 +577,31 @@ internal fun ctxStat(list: List<ChatMsg>): IntArray {
 internal fun CtxRing(tokens: Int, budget: Int, onPos: (Int, Int) -> Unit, onTap: () -> Unit) {
     val pct = if (budget <= 0) 0f else (tokens.toFloat() / budget).coerceIn(0f, 1f)
     val c = if (pct < 0.7f) OkGreen else DangerRed
-    //尺寸与底色都跟顶栏那个加号一致，摆在一起才不突兀
+    //小圆环：只画占用比例，不再叠百分比文字；容器 34dp 与语音键同尺寸，环本身 20dp
     Box(
         Modifier
             .size(34.dp)
-            //锚点：小卡片按环的右下角落位
+            //锚点：传环的上沿，卡片据此翻到环的上方
             .onGloballyPositioned {
                 val r = it.boundsInRoot()
-                onPos(r.right.toInt(), r.bottom.toInt())
+                onPos(r.right.toInt(), r.top.toInt())
             }
-            .liquidBg(CircleShape, tint = SurfaceMuted, gate = 0.dp)
             .tap { onTap() },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.size(26.dp)) {
+        Canvas(Modifier.size(20.dp)) {
             val sw = 2.dp.toPx()
             val style = Stroke(width = sw, cap = StrokeCap.Round)
             val tl = Offset(sw / 2, sw / 2)
             val sz = Size(size.width - sw, size.height - sw)
-            drawArc(BorderGray, -90f, 360f, false, tl, sz, style = style)
+            //底环用极淡的描边，进度弧沿用「低于 70% 绿、超过红」的语义色
+            drawArc(BorderGray.copy(alpha = 0.55f), -90f, 360f, false, tl, sz, style = style)
             if (pct > 0f) drawArc(c, -90f, 360f * pct, false, tl, sz, style = style)
         }
-        Text(
-            "${(pct * 100).toInt()}%",
-            fontSize = 8.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = c
-        )
     }
 } //上下文占用环
 
-/** 点环之后的小卡片：贴预算环右下方，只报三个数 */
+/** 点环之后的小卡片：贴预算环上方（自动翻到环上面），只报三个数 */
 @Composable
 internal fun CtxCard(tokens: Int, budget: Int, freshCount: Int, freshTok: Int, anchorX: Int, anchorY: Int) {
     val sid = Agent.sessionId.orEmpty()
@@ -538,14 +613,48 @@ internal fun CtxCard(tokens: Int, budget: Int, freshCount: Int, freshTok: Int, a
     val d = LocalDensity.current
     //宽度按内容压到 168dp；右边缘跟环对齐，左边不出屏
     val wDp = 168.dp
-    val x = (anchorX - with(d) { wDp.toPx() }).coerceAtLeast(with(d) { 8.dp.toPx() })
-    val y = anchorY + with(d) { 6.dp.toPx() }
+    //卡片高度实测一次：锚点给的是环的上沿，卡片要整块翻到环上面去
+    var cardH by remember { mutableIntStateOf(0) }
+    val gapPx = with(d) { 6.dp.toPx() }
+    val minTop = with(d) { 8.dp.toPx() }
+    val x = (anchorX - with(d) { wDp.toPx() }).coerceAtLeast(minTop)
+    val upY = anchorY - cardH - gapPx
+    //默认翻到环上方；顶栏那颗环上面没空间时（upY 会顶出屏幕）退回下方，行为跟以前一致
+    val y = if (upY >= minTop) upY else anchorY + gapPx
+    //入场动画：从锚点方向轻微上浮 + 放大 + 淡入，弹簧收尾，弹出不像硬贴上去
+    var born by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { born = true }
+    val enter by animateFloatAsState(
+        targetValue = if (born) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+        label = "ctxCardIn"
+    )
     Column(
         Modifier
-            .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+            .offset {
+                IntOffset(
+                    x.roundToInt(),
+                    (y + (1f - enter) * with(d) { 14.dp.toPx() }).roundToInt()
+                )
+            }
+            //缩放锚点贴右下角：从环那一侧长出来，视觉上跟点的那颗环连在一起
+            .graphicsLayer {
+                alpha = enter
+                val s = 0.9f + 0.1f * enter
+                scaleX = s
+                scaleY = s
+                transformOrigin = TransformOrigin(1f, 1f)
+            }
             .width(wDp)
-            .liquidBg(RoundedCornerShape(14.dp), veil = 0.42f, gate = 0.dp)
-            .padding(horizontal = 10.dp, vertical = 9.dp)
+            .onSizeChanged { cardH = it.height }
+            //miuix 圆角卡片：跟抽屉、搜索框统一，不再用自绘胶囊
+            .squircleSurface(color = MiuixTheme.colorScheme.surface, cornerRadius = 14.dp)
+            .squircleBorder(
+                width = 0.5.dp,
+                color = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
+                cornerRadius = 14.dp
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Text(
             stringResource(R.string.ctx_tip_title),
@@ -598,7 +707,7 @@ internal fun CtxCard(tokens: Int, budget: Int, freshCount: Int, freshTok: Int, a
                     val src = Profiles.balanceSource() ?: return@tap
                     if (src.apiKey.isBlank()) return@tap
                     busy = true
-                    PetBalance.fetchNumAsync(src.apiKey) { b ->
+                    PetBalance.fetchNumAsync(src.baseUrl, src.apiKey) { b ->
                         BalWatch.put(b)
                         busy = false
                     }
@@ -647,4 +756,3 @@ internal fun CtxCard(tokens: Int, budget: Int, freshCount: Int, freshTok: Int, a
 
 /** 余额查询冷却时长：1 分钟 */
 internal const val BAL_COOL_MS = 60_000L
-

@@ -53,7 +53,7 @@ import b.ai.ui.screen.stat.StatUi
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -145,9 +145,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
+import b.ai.ui.widget.SeSwitch
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -270,7 +270,7 @@ internal fun LazyListScope.extAutoSec(
     //运行总览：三类自动化各自的开关状态，外加一键全停 / 全恢复
     item {
         SectionTitle(stringResource(R.string.tx_85067db3), stringResource(R.string.tx_3ab3186c))
-        CardBox {
+        SeCard {
             val tasks0 = Schedules.list
             val flows0 = Flows.list
             val rules0 = Triggers.list
@@ -305,7 +305,7 @@ internal fun LazyListScope.extAutoSec(
     }
     item {
         SectionTitle(stringResource(R.string.se_044), stringResource(R.string.se2_task_sub))
-        CardBox {
+        SeCard {
             val ctx = LocalContext.current
             val tasks = Schedules.list
             val on = tasks.count { it.on }
@@ -341,7 +341,7 @@ internal fun LazyListScope.extAutoSec(
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_228526dc), stringResource(R.string.tx_7bb29de8))
-        CardBox {
+        SeCard {
             val flows = Flows.list
             val enabled = flows.count { it.on }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -377,7 +377,7 @@ internal fun LazyListScope.extAutoSec(
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.ntg_title), stringResource(R.string.ntg_sub))
-        CardBox {
+        SeCard {
             val rules = Triggers.list
             val on = rules.count { it.on }
             val any = stringResource(R.string.ntg_any)
@@ -416,7 +416,7 @@ internal fun LazyListScope.extAutoSec(
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_0e2af5f5), stringResource(R.string.tx_5b921cf1))
-        CardBox {
+        SeCard {
             val c = LocalContext.current
             val exact = Alarms.canExact(c)
             val noti = Build.VERSION.SDK_INT < 33 ||
@@ -445,7 +445,7 @@ internal fun LazyListScope.extAutoSec(
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_9f2e930a), stringResource(R.string.tx_02895542))
-        CardBox {
+        SeCard {
             val soon = (Schedules.active.map { it.at to it.prompt.replace("\n", " ").take(18) } +
                 Flows.list.filter { it.on && it.at > 0L }.map { it.at to ("工作流 · " + it.name) })
                 .sortedBy { it.first }
@@ -464,7 +464,7 @@ internal fun LazyListScope.extAutoSec(
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_709d84ce), stringResource(R.string.tx_a71af5ad))
-        CardBox {
+        SeCard {
             val c = LocalContext.current
             val notiOk = Build.VERSION.SDK_INT < 33 ||
                 Perms.granted(c, android.Manifest.permission.POST_NOTIFICATIONS)
@@ -567,7 +567,7 @@ internal fun LazyListScope.extLinkSec(
 ) {
     item {
         SectionTitle("A2A", stringResource(R.string.tx_6e63dd3c))
-        CardBox {
+        SeCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.padding(end = 8.dp)) {
                     Icon(
@@ -599,55 +599,8 @@ internal fun LazyListScope.extLinkSec(
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_046), stringResource(R.string.se2_search_sub))
-        CardBox {
-            val providers = Search.providers
-            val sel = Cfg.searchProvider
-            if (providers.isEmpty()) {
-                Text(stringResource(R.string.se2_search_empty), fontSize = 13.sp, color = TextPrimary)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.se2_search_empty2),
-                    fontSize = 11.sp,
-                    color = TextSecondary
-                )
-            } else {
-                SelectField(
-                    stringResource(R.string.se_046),
-                    providers.firstOrNull { it.id == sel }?.label ?: stringResource(R.string.se2_search_off),
-                    listOf("") + providers.map { it.id },
-                    optionLabel = { id -> providers.firstOrNull { it.id == id }?.label ?: stringResource(R.string.se2_search_off) },
-                    isSelected = { sel == it },
-                    onSelect = { Cfg.searchProvider = it }
-                )
-                val cur = Search.selected
-                if (cur != null) {
-                    Spacer(Modifier.height(8.dp))
-                    if (cur.fields.isEmpty()) {
-                        Text(stringResource(R.string.se2_search_needless, cur.label), fontSize = 12.sp, color = OkGreen)
-                    } else {
-                        cur.fields.forEach { f ->
-                            Field(
-                                label = "${cur.label} ${f.label}",
-                                value = Cfg.searchCfg(cur.id, f.id),
-                                onValueChange = { Cfg.setSearchCfg(cur.id, f.id, it) },
-                                placeholder = f.hint,
-                                secret = f.id == "key"
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(cur.hint, fontSize = 10.sp, color = TextSecondary)
-                    Spacer(Modifier.height(4.dp))
-                    val miss = Search.missing()
-                    Text(
-                        if (miss == null) stringResource(R.string.se2_search_ok)
-                        else stringResource(R.string.se2_search_miss, miss.label),
-                        fontSize = 10.sp,
-                        color = if (miss == null) OkGreen else DangerRed
-                    )
-                }
-            }
-        }
+        //搜索平台已整体搬去「模型 →多模态 →联网检索」，这里只留一行指引，不再重复维护第二份输入框
+        SeCard { MmMovedHint() }
     }
     item {
         Spacer(Modifier.height(14.dp))
@@ -663,7 +616,7 @@ internal fun LazyListScope.extAgentSec(
 ) {
     item {
         SectionTitle(stringResource(R.string.se_047), stringResource(R.string.se2_persona_sub))
-        CardBox {
+        SeCard {
             ChoiceRow(stringResource(R.string.se2_persona_none), stringResource(R.string.se2_persona_none_sub), Cfg.personaId.isBlank()) { Agent.setPersona("") }
             Personas.list.forEach { p ->
                 PersonaRow(
@@ -682,7 +635,7 @@ internal fun LazyListScope.extAgentSec(
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_048), stringResource(R.string.se2_prompt_sub))
-        CardBox {
+        SeCard {
             Field(
                 label = stringResource(R.string.se2_prompt_label),
                 value = Cfg.systemPrompt,
@@ -755,7 +708,7 @@ internal fun LazyListScope.extAgentSec(
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_049), stringResource(R.string.se_229))
-        CardBox {
+        SeCard {
             val list = Skills.list
             if (list.isEmpty()) {
                 Text(stringResource(R.string.se_230), fontSize = 13.sp, color = TextPrimary)
@@ -844,7 +797,7 @@ internal fun LazyListScope.extToolSec() {
     //执行超时排在最前：工具卡住是「看起来像卡死」的头号原因，先给用户一个能调的口子
     item {
         SectionTitle(stringResource(R.string.se_tool_to), stringResource(R.string.se_tool_to_note))
-        CardBox {
+        SeCard {
             SelectField(
                 stringResource(R.string.se_tool_to),
                 if (Cfg.toolTimeoutSec <= 0) stringResource(R.string.se_tool_to_off)
@@ -862,7 +815,7 @@ internal fun LazyListScope.extToolSec() {
     //全局主控永远排在最前：一次点击就能定全站，再往下才是逐工具细调
     item {
         SectionTitle(stringResource(R.string.se_050), stringResource(R.string.se_235))
-        CardBox { PermAllCard() }
+        SeCard { PermAllCard() }
     }
     item {
         Spacer(Modifier.height(14.dp))
@@ -871,7 +824,7 @@ internal fun LazyListScope.extToolSec() {
         //一次只组合前 12 条：几十个下拉挤在同一个 item 里，进页面就要全量测量一遍
         var more by remember { mutableStateOf(false) }
         val g = Cfg.policyAll
-        CardBox {
+        SeCard {
             (if (more) tools else tools.take(TOOL_PAGE)).forEach { tool ->
                 val own = Cfg.policy(tool)
                 //生效值 = 全局主控覆盖后的结果；全局为 ask 时就是工具自己的设置
@@ -957,7 +910,7 @@ internal fun LazyListScope.extToolSec() {
                 }
             }
         }
-        CardBox {
+        SeCard {
             Text(
                 "会清 WebView 的 Cookie、WebStorage、缓存与表单记录。清完各网站要重新登录；" +
                     "音乐专区的登录态存在加密库里，不受影响，要清请到对应平台卡片单独清。",
@@ -980,7 +933,7 @@ internal fun LazyListScope.extWsSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_59fee9a5), stringResource(R.string.tx_0450050c))
-        CardBox {
+        SeCard {
             val c = LocalContext.current
             val allOk = Perms.allFiles()
             SelfCheckRow(
@@ -1024,7 +977,7 @@ internal fun LazyListScope.extDshPlugSec() {
 internal fun LazyListScope.extDshEngineSec(onOpen: () -> Unit) {
     item {
         SectionTitle(stringResource(R.string.dh_engine_title), stringResource(R.string.dh_engine_sub))
-        CardBox {
+        SeCard {
             Text(
                 stringResource(R.string.dh_engine_desc),
                 fontSize = 11.sp,
@@ -1036,7 +989,7 @@ internal fun LazyListScope.extDshEngineSec(onOpen: () -> Unit) {
     }
     item {
         Spacer(Modifier.height(10.dp))
-        CardBox {
+        SeCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.dh_engine_toggle), fontSize = 14.sp, color = TextPrimary)
@@ -1046,10 +999,10 @@ internal fun LazyListScope.extDshEngineSec(onOpen: () -> Unit) {
                         color = TextSecondary
                     )
                 }
-                Switch(
+                SeSwitch(
                     checked = Cfg.dshEngine,
                     onCheckedChange = { Cfg.dshEngine = it },
-                    colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                    colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
                 )
             }
         }
@@ -1068,7 +1021,7 @@ internal val EX_BOX_PLAN = listOf(
 internal fun LazyListScope.extPlanSec(titleRes: Int, subRes: Int, points: List<Int>) {
     item {
         SectionTitle(stringResource(titleRes), stringResource(subRes))
-        CardBox {
+        SeCard {
             points.forEachIndexed { i, res ->
                 if (i > 0) Spacer(Modifier.height(6.dp))
                 Text("· " + stringResource(res), fontSize = 12.sp, color = TextPrimary)
@@ -1084,7 +1037,7 @@ internal fun SkillPackBox(onEdit: (SkillPack) -> Unit) {
     val ctx = LocalContext.current
     var packs by remember { mutableStateOf(SkillPacks.packs) }
     var broken by remember { mutableStateOf(SkillPacks.broken()) }
-    CardBox {
+    SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(

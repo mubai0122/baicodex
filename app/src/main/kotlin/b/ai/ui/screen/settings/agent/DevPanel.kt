@@ -43,8 +43,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitch
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -81,7 +81,7 @@ import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.tap
 import kotlinx.coroutines.CoroutineScope
@@ -116,8 +116,9 @@ object Dev {
 @Composable
 fun DevSection() {
     var open by remember { mutableStateOf(false) }
+    val haptic = switchHaptic()
 
-    CardBox {
+    SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.tx_1b6949f5), fontSize = 14.sp, color = TextPrimary)
@@ -127,16 +128,17 @@ fun DevSection() {
                     color = TextSecondary
                 )
             }
-            Switch(
+            SeSwitch(
                 checked = Cfg.devOn,
                 onCheckedChange = { v ->
+                    haptic()
                     Cfg.devOn = v
                     if (!v) open = false //关掉总开关时退出测试页，避免下次进来停在内页
                 },
-                colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
-        if (!Cfg.devOn) return@CardBox
+        if (!Cfg.devOn) return@SeCard
 
         Spacer(Modifier.height(10.dp))
         if (!open) {
@@ -739,13 +741,14 @@ internal fun resetSandbox(append: (String) -> Unit): String {
  */
 internal fun nativeSearchDump(): String {
     val sb = StringBuilder()
-    val saved = Cfg.modelNativeSearch
+    val savedOn = Cfg.nativeSearchOn
     try {
-        sb.appendLine("当前开关 model_native_search = $saved")
+        sb.appendLine("配置能力 model_native_search = ${Cfg.modelNativeSearch}")
+        sb.appendLine("本轮意愿 native_search_on = $savedOn")
         sb.appendLine(b.ai.App.self.getString(R.string.tx_cb625f26, Cfg.providerId))
         sb.appendLine(b.ai.App.self.getString(R.string.tx_2408091c, NativeSearch.supported(Cfg.providerId, Cfg.baseUrl)))
-        sb.appendLine("—— 逐厂商注入结果（已临时打开开关）——")
-        Cfg.modelNativeSearch = true
+        sb.appendLine("—— 逐厂商注入结果（已临时打开「本轮意愿」）——")
+        Cfg.nativeSearchOn = true
         //内置厂商 + 两个典型自定义，看 providerId / base_url 双判定是否都命中
         val cases = Providers.builtin.filter { it.id != Providers.LOCAL }.map { it.id to it.baseUrl } +
             listOf("custom" to "https://api.deepseek.com/v1", "custom" to "https://example.com/v1")
@@ -757,7 +760,7 @@ internal fun nativeSearchDump(): String {
             sb.appendLine("  kind=$kind body=${body.toString()}")
         }
     } finally {
-        Cfg.modelNativeSearch = saved  //无论成败都还原，避免自检顺手改用户配置
+        Cfg.nativeSearchOn = savedOn  //无论成败都还原，避免自检顺手改用户配置
     }
     return sb.toString()
 } //原生联网搜索自检

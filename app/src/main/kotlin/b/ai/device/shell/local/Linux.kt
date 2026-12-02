@@ -65,10 +65,10 @@ object Linux {
 
     /** 外置下载兜底：/sdcard/BaiAgent/linux/ubuntu.tar.gz，或 assets 里自带的镜像 */
     private const val EXT_TAR = "/sdcard/BaiAgent/linux/ubuntu.tar.gz"
-    private const val ASSET_PROOT = "Linux/proot"
-    private const val ASSET_LOADER = "Linux/loader"
-    private const val ASSET_TALLOC = "Linux/libtalloc.so.2"
-    private const val ASSET_TAR = "Linux/rootfs.tgz"
+    private const val ASSET_PROOT = "linux/proot"
+    private const val ASSET_LOADER = "linux/loader"
+    private const val ASSET_TALLOC = "linux/libtalloc.so.2"
+    private const val ASSET_TAR = "linux/rootfs.tgz"
 
     /** 本地执行用不了时的哨兵退出码：见到它就退回 Root 通道 */
     private const val NO_LOCAL = -999

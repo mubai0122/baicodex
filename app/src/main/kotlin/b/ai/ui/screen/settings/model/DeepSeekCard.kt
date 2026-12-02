@@ -68,7 +68,7 @@ import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.IcClose
@@ -83,7 +83,7 @@ import java.io.File
 fun LazyListScope.dsImportEntry(onOpen: () -> Unit) {
     item {
         Spacer(Modifier.height(14.dp))
-        CardBox {
+        SeCard {
             Row(
                 Modifier.fillMaxWidth().tap { onOpen() },
                 verticalAlignment = Alignment.CenterVertically

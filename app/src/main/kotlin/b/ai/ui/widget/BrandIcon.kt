@@ -60,7 +60,9 @@ internal fun BrandIcon(
     id: String,
     baseUrl: String,
     name: String,
-    side: Dp = 18.dp
+    side: Dp = 18.dp,
+    //模型 id：匹配品牌时优先用它（mimo-v2.6-flash → 小米），配错 providerId 也能认对
+    hint: String = ""
 ) {
     val ctx = LocalContext.current
     //本地推理：不联网找图标，直接用固定的立方体标记
@@ -73,11 +75,11 @@ internal fun BrandIcon(
         }
         return
     }
-    var img by remember(id) { mutableStateOf<ImageBitmap?>(Brands.cached(id)) }
+    var img by remember(id, baseUrl, hint) { mutableStateOf<ImageBitmap?>(Brands.cached(id, baseUrl, hint)) }
     //抓图标要走网络，别在主线程干；失败时保持 null 走徽章
-    LaunchedEffect(id, baseUrl) {
+    LaunchedEffect(id, baseUrl, name, hint) {
         if (img == null) {
-            img = withContext(Dispatchers.IO) { Brands.ensure(ctx, id, baseUrl) }
+            img = withContext(Dispatchers.IO) { Brands.ensure(ctx, id, baseUrl, name, hint) }
         }
     }
     val bmp = img

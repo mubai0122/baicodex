@@ -24,6 +24,7 @@ import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.kit.*
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,9 +56,11 @@ import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
+import b.ai.ui.widget.SeDivider
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 /**
  * 分类页：底栏点进来看到的第一屏，只列子页入口。
@@ -67,39 +70,34 @@ fun LazyListScope.seCatHome(catLabel: Int, sub: String, pages: List<SePage>, onO
     item {
         //分类名的标题固定画出来：原来只在 sub 非空时画，导致分类页卡片上面光秃秃没有标题
         SectionTitle(stringResource(catLabel), sub.ifBlank { null })
-        CardBox {
-            pages.forEachIndexed { i, p ->
-                if (i > 0) Spacer(Modifier.height(2.dp))
-                SeRow(p) { GlassPerf.switched(); onOpen(p) }
-            }
-        }
+        SeLinkCard(pages) { p -> GlassPerf.switched(); onOpen(p) }
     }
 } //分类页
 
-/** 分类页上的一行：标题 + 副标题 + 右箭头 */
+/**
+ * 子页入口区：一个条目一张卡（不再挤在同一张卡片里）。
+ * 每张卡内部只有一行 ArrowPreference（自带按压反馈与右箭头、自带内边距），所以 insideMargin 传 0；
+ * 卡片之间留 8dp 间距，视觉上是一条条独立的 miuix 卡片。
+ */
+@Composable
+fun SeLinkCard(pages: List<SePage>, onOpen: (SePage) -> Unit) {
+    //item 槽里可能被多次 emit 多个兄弟节点，必须自己套一层 Column 才能竖排
+    Column {
+        pages.forEachIndexed { i, p ->
+            if (i > 0) Spacer(Modifier.height(8.dp))
+            SeCard(insideMargin = PaddingValues(0.dp)) { SeRow(p) { onOpen(p) } }
+        }
+    }
+} //子页入口区（一卡一条）
+
+/** 分类页上的一行：直接交给 miuix 的 ArrowPreference，标题 / 副标题 / 右箭头与系统设置页一致 */
 @Composable
 fun SeRow(p: SePage, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .tap { onClick() }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(p.titleRes), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
-            if (p.subRes != 0) {
-                Text(stringResource(p.subRes), fontSize = 10.sp, color = TextSecondary, maxLines = 1)
-            }
-        }
-        Icon(
-            Icons.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = AccentBlue,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(Modifier.width(2.dp))
-    }
+    ArrowPreference(
+        title = stringResource(p.titleRes),
+        summary = if (p.subRes != 0) stringResource(p.subRes) else null,
+        onClick = onClick
+    )
 } //子页入口行
 
 /**定位胶囊：从搜索结果跳进子页时钉在页首，说清「你要找的是哪一项」，点一下收起 */

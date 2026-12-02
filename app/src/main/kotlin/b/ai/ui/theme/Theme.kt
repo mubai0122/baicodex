@@ -23,12 +23,17 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import b.ai.core.cfg.app.Cfg
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeColorSpec
+import top.yukonga.miuix.kmp.theme.ThemeController
 
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
@@ -110,8 +115,22 @@ fun BaiTheme(content: @Composable () -> Unit) {
         MaterialTheme(
             colorScheme = scheme,
             typography = appTypography(uiFam),
-            shapes = AppShapes,
-            content = content
-        )
+            shapes = AppShapes
+        ) {
+            //miuix主题桥接：chat侧组件（输入栏 / 消息卡 / 设置开关）直接读 MiuixTheme.colorScheme，
+            //没有上层 MiuixTheme 时只会拿到浅色默认值，深色模式下就变成「部分卡片白底」。
+            //这里紧跟 DarkColors 再提供一套 miuix 主题，保证两套色板深浅完全同步。
+            val miuixController = remember(dark) {
+                ThemeController(
+                    colorSchemeMode = if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light,
+                    colorSpec = ThemeColorSpec.Spec2025,
+                    isDark = dark
+                )
+            }
+            //miuix 字体族跟全局字体设置对齐：没选自定义字体就是系统默认，选了就整套换成选的字体
+            val mxStyles = MiuixTheme.textStyles
+            val mxStyled = remember(mxStyles, uiFam) { mxStyles.withFont(uiFam) }
+            MiuixTheme(controller = miuixController, textStyles = mxStyled) { content() }
+        }
     }
-} //统一主题入口：深浅两套配色 + 全局字号缩放 + 全局字体
+} //统一主题入口：深浅两套配色 + 全局字号缩放 + 全局字体 + miuix 色板同步

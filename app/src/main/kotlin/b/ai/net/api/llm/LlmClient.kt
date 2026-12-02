@@ -528,6 +528,7 @@ class LlmClient(
      * 服务端忽略 stream=true（返回普通 JSON）时自动按整包解析，不抛错。
      * onTool：本轮某个工具调用「刚刚起步」（拿到 name）时立刻回调 (callId, name)，
      * 让界面在模型还没生成完参数时就能把执行卡片摆出来——写文件这类参数很长的调用尤其明显。
+     * onToolArgs：某条调用的参数仍在流式生成时回调 (callId, 已收到字符数)，界面据此显示「写入中 · x.xK字符」。
      */
     fun chatStream(
         model: String,
@@ -539,7 +540,8 @@ class LlmClient(
         tools: JSONArray? = null,
         shouldStop: () -> Boolean = { false },
         onDelta: (String, String) -> Unit,
-        onTool: ((String, String) -> Unit)? = null
+        onTool: ((String, String) -> Unit)? = null,
+        onToolArgs: ((String, Int) -> Unit)? = null
     ): JSONObject {
         //本地模式：token 回调语义保持一致，取消走 Llama.cancel
         if (!forceRemote && LocalEngine.route()) return LocalEngine.stream(messages, temperature, shouldStop, onDelta)
@@ -567,9 +569,9 @@ class LlmClient(
                 val raw = c.inputStream.bufferedReader().use { it.readText() }
                 if (isResp) respMessage(raw) else messageOf(raw)
             } else if (isResp) {
-                respStream(c, shouldStop, onDelta, onTool)
+                respStream(c, shouldStop, onDelta, onTool, onToolArgs)
             } else {
-                chatStreamOf(c, shouldStop, onDelta, onTool)
+                chatStreamOf(c, shouldStop, onDelta, onTool, onToolArgs)
             }
         } catch (e: LlmException) {
             throw e
@@ -585,7 +587,8 @@ class LlmClient(
         c: HttpURLConnection,
         shouldStop: () -> Boolean,
         onDelta: (String, String) -> Unit,
-        onTool: ((String, String) -> Unit)? = null
+        onTool: ((String, String) -> Unit)? = null,
+        onToolArgs: ((String, Int) -> Unit)? = null
     ): JSONObject {
         val content = StringBuilder()
         val reason = StringBuilder()
@@ -638,7 +641,10 @@ class LlmClient(
                     }
                     val frag = fn.text("arguments")
                     if (frag.isNotEmpty()) {
-                        cur.put("arguments", cur.optString("arguments", "") + frag)
+                        val merged = cur.optString("arguments", "") + frag
+                        cur.put("arguments", merged)
+                        //参数还在长：把累计长度报上去，卡片才能显示「写入中 · x.xK字符」
+                        runCatching { onToolArgs?.invoke(cur.optString("id"), merged.length) }
                     }
                 }
             }
@@ -676,7 +682,8 @@ class LlmClient(
         c: HttpURLConnection,
         shouldStop: () -> Boolean,
         onDelta: (String, String) -> Unit,
-        onTool: ((String, String) -> Unit)? = null
+        onTool: ((String, String) -> Unit)? = null,
+        onToolArgs: ((String, Int) -> Unit)? = null
     ): JSONObject {
         val content = StringBuilder()
         val reason = StringBuilder()
@@ -732,7 +739,10 @@ class LlmClient(
                     }
                     "response.function_call_arguments.delta" -> {
                         val cur = calls[o.text("item_id")] ?: continue
-                        cur.put("arguments", cur.optString("arguments") + o.text("delta"))
+                        val merged = cur.optString("arguments") + o.text("delta")
+                        cur.put("arguments", merged)
+                        //参数增量：把累计长度报给界面，执行卡显示「写入中 · x.xK字符」
+                        runCatching { onToolArgs?.invoke(cur.optString("call_id"), merged.length) }
                     }
                     //参数收完 / 整个 item 收完：都以完整值覆盖，避免增量丢了片段
                     "response.function_call_arguments.done", "response.output_item.done" -> {

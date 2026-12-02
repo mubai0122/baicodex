@@ -14,6 +14,7 @@
 
 package b.ai.agent.sub
 import b.ai.agent.run.Agent
+import b.ai.agent.run.PromptStore
 import b.ai.agent.tool.Tools
 
 import b.ai.App
@@ -58,11 +59,8 @@ object SubAgents {
     /** 一批最多收几条：超过就先砍掉，避免模型一次派十几条把内存打满 */
     const val MAX_TASKS = 6
 
-    private const val SYS =
-        "你是一个分智能体，只负责完成交给你的一个子任务，不要寒暄、不要反问用户。" +
-            "工具权限与主智能体一致：读文件、写文件、执行命令都能用，但需要确认的调用会弹窗，" +
-            "用户拒绝就换个做法，别反复试同一个调用。\n" +
-            "做完后用中文给结论：结论在前，依据（文件路径 + 关键片段 / 链接 + 要点）在后，控制在一千字内。"
+    /** 系统提示词走 PromptStore：正文由 local.properties 的 seed.prompt.sub.agent 注入，代码里只留兜底 */
+    private val SYS: String get() = PromptStore.subAgent
 
     /** 分智能体不能碰的工具：嵌套派活、向用户提问（会卡住并行）、屏幕胶囊（全局单例会互抢） */
     private val BLOCK = setOf(Tools.SUB, Tools.ASK, Tools.SCREEN)

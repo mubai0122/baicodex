@@ -42,6 +42,11 @@ import b.ai.agent.memory.Memory
 import b.ai.core.model.chat.Route
 import b.ai.core.task.alarm.Schedules
 import b.ai.net.search.Search
+import b.ai.net.mm.ImageGen
+import b.ai.net.mm.Mm
+import b.ai.net.mm.MmKind
+import b.ai.net.mm.VideoGen
+import b.ai.net.mm.VoiceGen
 import b.ai.core.cfg.secret.Secret
 import b.ai.core.plugin.skill.Providers
 import b.ai.core.plugin.skill.SkillFn
@@ -61,8 +66,12 @@ import b.ai.device.fs.Workspace
 import b.ai.net.api.a2a.A2A as A2aClient
 import b.ai.net.api.a2a.A2aRes
 import b.ai.net.search.Bing
+import b.ai.net.search.Bocha
+import b.ai.net.search.Brave
 import b.ai.net.search.GoogleCse
 import b.ai.net.search.Rail
+import b.ai.net.search.Searxng
+import b.ai.net.search.Serper
 import b.ai.net.search.Tavily
 import org.json.JSONArray
 import org.json.JSONObject
@@ -176,6 +185,11 @@ object Tools {
     /** MCP 能力的工具名前缀：mcp_服务_能力 */
     const val MCP = "mcp_"
 
+    /** 多模态生成：生图 / 生视频 / 生语音，只有对应能力绑定了模型档案才下发 */
+    const val GEN_IMAGE = "generate_image"
+    const val GEN_VIDEO = "generate_video"
+    const val GEN_SPEECH = "generate_speech"
+
     /**工具清单：搜索是可选的技能，只有设置里选了平台才下发；Linux工具只在装了环境后出现；MCP能力按缓存表下发 */
     val all: List<String>
         get() {
@@ -197,6 +211,10 @@ object Tools {
                 l.addAll(SSH_ALL)
             }
             if (Search.selected != null) l.add(WEB_SEARCH)
+            //多模态生成：哪个能力填好了地址与模型名就下发哪个工具，没填的模型看不见，不会瞎调
+            if (Mm.conn(MmKind.IMAGE) != null) l.add(GEN_IMAGE)
+            if (Mm.conn(MmKind.VIDEO) != null) l.add(GEN_VIDEO)
+            if (Mm.conn(MmKind.VOICE) != null) l.add(GEN_SPEECH)
             l.add(SKILL_READ)
             SkillPacks.funcs.forEach { if (it.name !in l) l.add(it.name) }
             Js.tools.forEach { if (it.name !in l) l.add(it.name) }
@@ -257,6 +275,9 @@ object Tools {
         TERM_SEND -> "向终端输入"
         LINUX -> "Linux 命令"
         WEB_SEARCH -> "联网搜索"
+        GEN_IMAGE -> "生成图片"
+        GEN_VIDEO -> "生成视频"
+        GEN_SPEECH -> "生成语音"
         RAIL -> "火车票查询"
         MEMORY -> "记住这件事"
         MEMORY_READ -> "搜记忆"
@@ -557,6 +578,46 @@ object Tools {
                 )
             )
         }
+        //多模态生成：三个能力各自独立下发，描述里写清「什么时候该用」，避免模型把生图当聊天
+        arr.put(
+            fn(
+                GEN_IMAGE,
+                "文生图：按文字描述生成图片，生成完把图片保存到本机工作区并返回路径。用户说「画一张」「生成图片/插画/海报/头像」时用它。",
+                JSONObject().put("type", "object").put(
+                    "properties",
+                    JSONObject()
+                        .put("prompt", str("画面描述，越具体越好（主体、风格、光线、构图）"))
+                        .put("size", str("尺寸，如 1024x1024 / 1024x1536；留空用设置页里的比例与清晰度"))
+                        .put("n", JSONObject().put("type", "integer").put("description", "生成张数 1-4，默认 1"))
+                ).put("required", JSONArray().put("prompt"))
+            )
+        )
+        arr.put(
+            fn(
+                GEN_VIDEO,
+                "文生视频：按文字描述生成短视频，保存到本机工作区并返回路径。用户说「生成一段视频/动图短片」时用它；异步任务较慢，会有几十秒到几分钟。",
+                JSONObject().put("type", "object").put(
+                    "properties",
+                    JSONObject()
+                        .put("prompt", str("镜头描述：主体、动作、运镜、风格"))
+                        .put("size", str("分辨率，如 1280x720；留空用厂商默认"))
+                        .put("seconds", JSONObject().put("type", "integer").put("description", "时长秒数，0=厂商默认"))
+                ).put("required", JSONArray().put("prompt"))
+            )
+        )
+        arr.put(
+            fn(
+                GEN_SPEECH,
+                "文本转语音：把一段文字合成语音文件并保存到本机。用户说「读出来/生成配音/转成语音」时用它。",
+                JSONObject().put("type", "object").put(
+                    "properties",
+                    JSONObject()
+                        .put("text", str("要朗读的文字"))
+                        .put("voice", str("音色 id（如 alloy / longxiaochun_v2 / male-qn-qingse），留空用厂商默认"))
+                        .put("format", str("输出格式 mp3 / wav / opus，默认 mp3"))
+                ).put("required", JSONArray().put("text"))
+            )
+        )
         //永久记忆：模型自己判断哪些值得长期记住
         arr.put(
             fn(
@@ -1530,6 +1591,10 @@ object Tools {
         TERM_SEND -> termSend(args).governed()
         LINUX -> execLinux(args.optString("command")).governed()
         WEB_SEARCH -> search(args).governed()
+        //多模态生成：耗时长（尤其视频），统一丢到 IO 线程阻塞跑，避免占着主线程
+        GEN_IMAGE -> genImage(args)
+        GEN_VIDEO -> genVideo(args)
+        GEN_SPEECH -> genSpeech(args)
         RAIL -> rail(args).governed()
         MEMORY -> memorySave(args).governed()
         MEMORY_READ -> memorySearch(args).governed()
@@ -2277,11 +2342,67 @@ object Tools {
                 query = query,
                 maxResults = n
             )
+            "serper" -> Serper.search(Cfg.searchCfg("serper", "key"), query, n)
+            "brave" -> Brave.search(Cfg.searchCfg("brave", "key"), query, n)
+            "bocha" -> Bocha.search(Cfg.searchCfg("bocha", "key"), query, n)
+            "searxng" -> Searxng.search(
+                baseUrl = Cfg.searchCfg("searxng", "base"),
+                key = Cfg.searchCfg("searxng", "key"),
+                query = query,
+                maxResults = n
+            )
             //新增平台在这里加分支，同时在 core/Search.kt 的 providers 里登记
             else -> "搜索失败：平台 ${provider.id} 还没接入"
         }
         return ToolOutcome(!r.startsWith("未配置") && !r.startsWith("搜索失败"), r, Route.SANDBOX)
     } //联网搜索 / 抓取 / 下载
+
+    /** 把多模态生成丢到 IO 线程跑：视频要轮询几分钟，不能占调用方线程 */
+    private fun mmRun(block: () -> b.ai.net.mm.MmResult): ToolOutcome {
+        val r = runCatching {
+            kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { block() }
+        }.getOrElse { b.ai.net.mm.MmResult.fail("生成失败：${it.message}") }
+        return ToolOutcome(r.ok, r.message, Route.SANDBOX)
+    } //多模态执行包装
+
+    /** 文生图 */
+    private fun genImage(args: JSONObject): ToolOutcome {
+        val prompt = args.optString("prompt").trim()
+        if (prompt.isEmpty()) return ToolOutcome(false, "生图需要 prompt。", Route.SANDBOX)
+        return mmRun {
+            ImageGen.generate(
+                prompt = prompt,
+                size = args.optString("size").trim(),
+                n = args.optInt("n", 1)
+            )
+        }
+    } //文生图
+
+    /** 文生视频 */
+    private fun genVideo(args: JSONObject): ToolOutcome {
+        val prompt = args.optString("prompt").trim()
+        if (prompt.isEmpty()) return ToolOutcome(false, "生视频需要 prompt。", Route.SANDBOX)
+        return mmRun {
+            VideoGen.generate(
+                prompt = prompt,
+                size = args.optString("size").trim(),
+                seconds = args.optInt("seconds", 0)
+            )
+        }
+    } //文生视频
+
+    /** 文本转语音 */
+    private fun genSpeech(args: JSONObject): ToolOutcome {
+        val text = args.optString("text").trim()
+        if (text.isEmpty()) return ToolOutcome(false, "生语音需要 text。", Route.SANDBOX)
+        return mmRun {
+            VoiceGen.generate(
+                text = text,
+                voice = args.optString("voice").trim(),
+                format = args.optString("format").trim()
+            )
+        }
+    } //文本转语音
 
     /** 把 URL 指向的文件下载到本机：out 留空就落到工作区 downloads/ 下 */
     private fun downloadTo(args: JSONObject): ToolOutcome {
@@ -2377,7 +2498,8 @@ object Tools {
             "apps", "list" -> apps(a.optString("app"))
             else -> "不支持的 action：$act（可用 see / tree / shot / tap / long / swipe / text / key / launch / apps / start / quiet）"
         }
-        val bad = t.contains("未开启") || t.contains("失败") || t.contains("不支持") || t.contains("拿不到")
+        //失败判定要覆盖前置检查的新文案（坐标无效 / 熄屏 / 锁屏 / 越界），否则模型会当成成功继续往下点
+        val bad = listOf("未开启", "失败", "不支持", "拿不到", "无效", "熄的", "锁屏", "超出屏幕").any { t.contains(it) }
         return ToolOutcome(!bad, t, Route.SANDBOX)
     } //屏幕操作分发
 

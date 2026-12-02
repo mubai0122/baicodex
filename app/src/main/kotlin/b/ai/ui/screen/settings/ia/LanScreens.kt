@@ -34,8 +34,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitch
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,7 +60,7 @@ import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
@@ -95,7 +95,7 @@ internal fun LanBody() {
     }
     Column(Modifier.fillMaxWidth()) {
         SectionTitle(stringResource(R.string.tx_eea76d6e), stringResource(R.string.tx_4f487d11))
-        CardBox {
+        SeCard {
             Text(Team.self(), fontSize = 11.sp, color = TextSecondary)
             Spacer(Modifier.height(4.dp))
             Text(Seeds.report(), fontSize = 10.sp, color = TextSecondary)
@@ -109,7 +109,7 @@ internal fun LanBody() {
                         color = if (A2aSrv.running) OkGreen else TextSecondary
                     )
                 }
-                Switch(
+                SeSwitch(
                     checked = Cfg.a2aOn,
                     onCheckedChange = { on ->
                         Cfg.a2aOn = on
@@ -125,7 +125,7 @@ internal fun LanBody() {
                         }
                         tick++
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                    colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -157,7 +157,7 @@ internal fun LanBody() {
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_bf77571e), stringResource(R.string.tx_8624e553))
-        CardBox {
+        SeCard {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.tx_37e72ddf), fontSize = 14.sp, color = TextPrimary)
@@ -167,7 +167,7 @@ internal fun LanBody() {
                         color = if (Lan.isRunning()) OkGreen else TextSecondary
                     )
                 }
-                Switch(
+                SeSwitch(
                     checked = c.on,
                     onCheckedChange = { on ->
                         val err = LanCfg.save(LanCfg.Cfg(on, c.name, c.port, c.conc, c.code))
@@ -176,7 +176,7 @@ internal fun LanBody() {
                         }
                         tick++
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                    colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
                 )
             }
             if (msg.isNotEmpty()) {
@@ -186,7 +186,7 @@ internal fun LanBody() {
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_53528c9d), stringResource(R.string.tx_49d52c8d))
-        CardBox {
+        SeCard {
             Field(label = stringResource(R.string.tx_4c9562fe), value = name, onValueChange = { name = it }, placeholder = stringResource(R.string.tx_857abb80))
             Spacer(Modifier.height(8.dp))
             GhostButton(stringResource(R.string.tx_160f1630), modifier = Modifier.height(38.dp)) {
@@ -211,7 +211,7 @@ internal fun LanBody() {
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_8d4d4b42), stringResource(R.string.tx_5d029e5a))
-        CardBox {
+        SeCard {
             GhostButton(stringResource(R.string.tx_3a8e52ef), modifier = Modifier.height(38.dp)) {
                 msg = "正在扫描…"
                 scope.launch {
@@ -257,7 +257,7 @@ internal fun LanBody() {
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_96bfbadc), stringResource(R.string.tx_8eafe666))
-        CardBox {
+        SeCard {
             if (peers.isEmpty()) {
                 Text(stringResource(R.string.tx_6261755b), fontSize = 12.sp, color = TextSecondary)
             } else {
@@ -312,7 +312,7 @@ internal fun LanBody() {
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_41b91d77), stringResource(R.string.tx_d765fbf8))
-        CardBox {
+        SeCard {
             Field(label = stringResource(R.string.tx_c76cfefe), value = portDraft, onValueChange = { portDraft = it }, placeholder = "8388")
             Spacer(Modifier.height(8.dp))
             GhostButton(stringResource(R.string.tx_4bece587), modifier = Modifier.height(38.dp)) {
@@ -336,7 +336,7 @@ internal fun LanBody() {
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_9e1fd27b), stringResource(R.string.tx_34a1a141))
-        CardBox {
+        SeCard {
             Text(
                 stringResource(R.string.tx_c054d288),
                 fontSize = 11.sp,

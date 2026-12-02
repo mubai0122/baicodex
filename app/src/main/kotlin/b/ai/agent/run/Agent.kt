@@ -111,8 +111,19 @@ data class PendingTool(
     val deferred: CompletableDeferred<Boolean>
 )
 
-/** 正在执行的工具：模型一返回调用就进这里，界面据此立刻弹出转圈卡片 */
-data class RunningTool(val seq: Long, val name: String, val args: String, val fromSub: Boolean = false)
+/**
+ * 正在执行的工具：模型一返回调用就进这里，界面据此立刻弹出转圈卡片。
+ * callId 用来把流式阶段陆续收到的参数长度对上号；argsLen 是已收到的参数长度（字符数），
+ * 让「写文件」这种大参数调用在生成期间就能显示进度，而不是干转圈。
+ */
+data class RunningTool(
+    val seq: Long,
+    val name: String,
+    val args: String,
+    val fromSub: Boolean = false,
+    val callId: String = "",
+    val argsLen: Int = 0
+)
 
 object Agent {
     /** 错误回复类型：模型 / 口令 / 地址没配好 —— 去配置落到「模型」页 */
@@ -478,9 +489,8 @@ object Agent {
         scope.launch {
             val list = withContext(Dispatchers.IO) { Repo.messages(id) }
             val row = withContext(Dispatchers.IO) { Repo.session(id) }
-            android.util.Log.d("BaiDBG", "openSession id=${id.take(8)} msgs=${list.size}")
-            //打开也算一次交互：列表按最近交互排序，刚看的会话要浮上来
-            withContext(Dispatchers.IO) { Repo.touch(id) }
+            //切会话绝不改 updated_at：列表顺序只由「真的发了消息」（Repo.append 内部 touch）驱动，
+            //否则光点开看看就把会话顶到最前面，用户会觉得列表自己在乱跳
             sessionId = id
             bindRun(id)
             if (row != null) adopt(row) else Workspace.attachSession(id)
@@ -776,6 +786,8 @@ object Agent {
         val protocol: String,
         val model: String,
         val apiKey: String,
+        /** 鉴权方式：决策模型自填时可能与主模型不同（x-api-key / none），所以挂在快照里 */
+        val auth: b.ai.core.model.chat.AuthStyle,
         val keys: List<String>,
         val vision: Boolean,
         val toolCall: Boolean,
@@ -795,12 +807,13 @@ object Agent {
 
         val keyCount: Int get() = keys.size.coerceAtLeast(1)
 
-        /** 这条后端能不能直接发：本地模型要有文件，云端要有地址 + Key + 模型名 */
+        /** 这条后端能不能直接发：本地模型要有文件，云端要有地址 + 模型名 +（Key 或免鉴权） */
         val ready: Boolean
             get() = if (providerId == Providers.LOCAL) {
                 localOk && model.isNotBlank()
             } else {
-                baseUrl.isNotBlank() && model.isNotBlank() && (keys.isNotEmpty() || apiKey.isNotBlank())
+                baseUrl.isNotBlank() && model.isNotBlank() &&
+                    (keys.isNotEmpty() || apiKey.isNotBlank() || auth == b.ai.core.model.chat.AuthStyle.NONE)
             }
     } //后端快照
 
@@ -819,6 +832,45 @@ object Agent {
     }
 
     /** 生成后端快照：纯内存读取，不碰磁盘，send 前同步调即可 */
+    /** payload 里是否已经带上工具结果：有就说明这次请求是在「决定下一步」，该交给决策模型 */
+    private fun toolTurnIn(payload: org.json.JSONArray): Boolean {
+        for (i in 0 until payload.length()) {
+            if (payload.optJSONObject(i)?.optString("role") == "tool") return true
+        }
+        return false
+    } //是否工具回合
+
+    /**
+     * 决策模型后端（设置 → 模型 → 多模态 → 决策模型，自填地址/密钥/模型名）。
+     * 决策模型是 Agent 里「决定下一步做什么」的那个模型：读完工具结果后选下一个工具、
+     * 判断该不该收尾。它跟主对话模型是两回事，常常换成更便宜更快、工具调用更稳的模型。
+     * 没填地址或模型名就返回 null，调用方回退到主模型，绝不因一条可选配置打断对话。
+     */
+    private fun decisionBackend(): Backend? {
+        val d = b.ai.net.mm.Mm.chat() ?: return null
+        val b = Backend(
+            profileId = "mm-decision",
+            providerId = "custom",
+            baseUrl = d.baseUrl,
+            protocol = b.ai.net.api.llm.LlmClient.protocolOf(d.proto),
+            model = d.model,
+            apiKey = d.apiKey,
+            auth = b.ai.core.model.chat.AuthStyle.of(d.auth),
+            keys = listOf(d.apiKey).filter { it.isNotBlank() },
+            //决策模型只做「下一步选哪个工具」，不传图，也不强制它的工具调用开关
+            vision = false,
+            toolCall = true,
+            maxTokens = Cfg.maxTokens,
+            think = Cfg.think,
+            thinkEffort = Cfg.thinkEffort,
+            extraParams = Cfg.extraParams,
+            noStream = Cfg.noStream,
+            temperature = Cfg.temperature,
+            localOk = true
+        )
+        return if (b.ready) b else null
+    } //决策模型后端
+
     private fun backendNow(): Backend {
         val pid = sessionProfile.trim()
         val p = pid.takeIf { it.isNotEmpty() }?.let { Profiles.byId(it) }
@@ -830,6 +882,7 @@ object Agent {
                 protocol = b.ai.net.api.llm.LlmClient.protocolOf(p.protocol),
                 model = p.model,
                 apiKey = p.apiKey,
+                auth = Providers.byId(p.providerId).auth,
                 keys = Cfg.keyList(p.id).ifEmpty { listOf(p.apiKey) }.filter { it.isNotBlank() },
                 vision = p.vision,
                 toolCall = p.toolCall,
@@ -850,6 +903,7 @@ object Agent {
             protocol = Cfg.modelProtocol,
             model = Cfg.model,
             apiKey = Cfg.apiKey,
+            auth = Providers.byId(Cfg.providerId).auth,
             keys = keys(),
             vision = Cfg.modelVision,
             toolCall = Cfg.modelToolCall,
@@ -1193,7 +1247,6 @@ object Agent {
             //成功失败都重读一次：失败时也把界面拉回数据库真身，免得看着像点了没反应
             if (!ok) {
                 status = host.getString(R.string.ag_br_fail)
-                android.util.Log.w("BaiDBG", "switchBranch miss msg=$msgId dir=$dir")
             }
             messages = withContext(Dispatchers.IO) { Repo.messages(sid) }
         }
@@ -1370,28 +1423,36 @@ object Agent {
             val onToolEarly: (String, String) -> Unit = { id, name ->
                 val key = id.trim()
                 if (key.isNotEmpty() && name.isNotBlank() && !preSeqs.containsKey(key)) {
-                    val seq = beginTool(name, "")
+                    //callId 一起带进去：后面的参数增量按它找得到这张卡
+                    val seq = beginTool(name, "", callId = key)
                     if (seq > 0L) preSeqs[key] = seq
                 } //同一调用只建一张卡
             } //工具调用起步即建卡
+            //参数增量：只报长度，卡片显示「写入中 · x.xK字符」，不碰原文（大文件不复制字符串）
+            val onToolArgs: (String, Int) -> Unit = { id, len -> setToolLen(id, len) }
+            //决策模型：本轮 payload 里已经带上工具结果（说明需要决定「下一步做什么」）时，改由决策模型接手；
+            //没配就沿用主模型，行为与以前完全一致
+            val useBk = (if (toolTurnIn(payload)) decisionBackend() else null) ?: bk
             val total = keyCount()
             var attempt = 0
             val resp = run {
                 while (true) {
-                    val client = LlmClient(bk.baseUrl, bk.key(keyIdx), Providers.byId(bk.providerId).auth, protocol = bk.protocol)
+                    val client = LlmClient(useBk.baseUrl, useBk.key(keyIdx), useBk.auth, protocol = useBk.protocol)
                     val got = runCatching {
                         val streamed = withContext(Dispatchers.IO) {
                             //关了流式就整包等：端点不支持 SSE 时也走这条，界面上没有逐字过程
                             if (bk.noStream) {
                                 status = host.getString(R.string.ag_stream_off)
-                                client.chat(bk.model, payload, temp, bk.think, bk.thinkEffort, bk.extraParams)
+                                client.chat(useBk.model, payload, temp, bk.think, bk.thinkEffort, bk.extraParams)
                             } else try {
                                 client.chatStream(
-                                    bk.model, payload, temp, bk.think, bk.thinkEffort, bk.extraParams,
+                                    useBk.model, payload, temp, bk.think, bk.thinkEffort, bk.extraParams,
                                     shouldStop = { !ctx.isActive },
                                     onDelta = emit,
                                     //工具调用一起步就建卡：卡片先转圈，参数生成完才真正执行
-                                    onTool = onToolEarly
+                                    onTool = onToolEarly,
+                                    //参数生成期间持续报长度，卡片上的字符数一直在涨
+                                    onToolArgs = onToolArgs
                                 )
                             } catch (e: LlmException) {
                                 if (sContent.isEmpty() && sReason.isEmpty()) null else throw e
@@ -1400,7 +1461,7 @@ object Agent {
                         streamed ?: run {
                             status = host.getString(R.string.ag_stream_fallback)
                             withContext(Dispatchers.IO) {
-                                client.chat(bk.model, payload, temp, bk.think, bk.thinkEffort, bk.extraParams)
+                                client.chat(useBk.model, payload, temp, bk.think, bk.thinkEffort, bk.extraParams)
                             }
                         }
                     }
@@ -1517,7 +1578,7 @@ object Agent {
             }
             //卡片对齐：流式阶段已经摆出来的直接复用（同一张卡继续转圈），没赶上的现补一张
             val seqs = calls.map { c ->
-                preSeqs.remove(c.id.trim()) ?: beginTool(c.name, c.arguments)
+                preSeqs.remove(c.id.trim()) ?: beginTool(c.name, c.arguments, callId = c.id.trim())
             }
             //预置了却没有对应调用的（截断 / 断流 / 换 Key 重试）：立刻收掉，别留下永远转圈的卡
             preSeqs.values.forEach { endTool(it) }
@@ -1922,12 +1983,31 @@ object Agent {
     } //本轮统计
 
     /** 工具开始执行：进列表，界面立刻画转圈卡 */
-    internal fun beginTool(name: String, args: String, fromSub: Boolean = false): Long =
+    internal fun beginTool(name: String, args: String, fromSub: Boolean = false, callId: String = ""): Long =
         synchronized(runLock) {
             runSeq++
-            runningTools = runningTools + RunningTool(runSeq, name, args, fromSub)
+            runningTools = runningTools + RunningTool(
+                seq = runSeq,
+                name = name,
+                args = args,
+                fromSub = fromSub,
+                callId = callId,
+                argsLen = args.length
+            )
             runSeq
         } //开始执行
+
+    /**
+     * 流式阶段参数渐长：按 callId 更新已收到的字符数。
+     * 写文件这类调用光生成 arguments 就要几十秒，卡片要有数字在跳才算「在干活」。
+     */
+    internal fun setToolLen(callId: String, len: Int) {
+        val key = callId.trim()
+        if (key.isEmpty()) return
+        synchronized(runLock) {
+            runningTools = runningTools.map { if (it.callId == key) it.copy(argsLen = len) else it }
+        }
+    } //更新参数进度
 
     /** 工具执行结束：出列表，接着照常落一条结果消息 */
     internal fun endTool(seq: Long) {
@@ -1938,7 +2018,9 @@ object Agent {
     internal fun setToolArgs(seq: Long, args: String) {
         if (seq <= 0L || args.isBlank()) return
         synchronized(runLock) {
-            runningTools = runningTools.map { if (it.seq == seq) it.copy(args = args) else it }
+            runningTools = runningTools.map {
+                if (it.seq == seq) it.copy(args = args, argsLen = args.length) else it
+            }
         }
     } //补写卡片参数
 

@@ -17,6 +17,8 @@ import b.ai.ui.glass.LiquidCard
 import b.ai.ui.glass.LocalCardBackdrop
 import b.ai.ui.glass.liquidBg
 import b.ai.net.api.llm.text
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -153,14 +155,15 @@ fun CardBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
     }
     val shape = RoundedCornerShape(corner)
     val alpha = Cfg.cardAlpha.coerceIn(0, 100) / 100f
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .liquidBg(shape, tint = SurfaceWhite.copy(alpha = alpha))
-            .border(1.dp, BorderGray, shape)
-            .padding(16.dp)
+    //非玻璃态改用 miuix 组件库的 Card：圆角 / 内边距 / 按压反馈 / 深浅色底都跟系统设置页一致，
+    //以前这里是自绘 Column + 描边，跟同一页面里的 miuix 控件（滑杆、开关）不是一个体系
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = corner,
+        insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        colors = CardDefaults.defaultColors(color = SurfaceWhite.copy(alpha = alpha)),
     ) { body(this) }
-} //白卡 / 玻璃卡
+} //白卡（miuix）/ 玻璃卡
 
 /**
  * 分类标题：设置页里每张卡片上方那一行（h2 级别，加粗、比正文明显大一号）。

@@ -53,7 +53,7 @@ import b.ai.ui.screen.stat.StatUi
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -145,9 +145,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
+import b.ai.ui.widget.SeSwitch
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.SwitchDefaults
+import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -279,7 +279,7 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
     }
 
     SectionTitle(stringResource(R.string.se_006))
-    CardBox {
+    SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
@@ -366,7 +366,7 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
     val ctx = LocalContext.current
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_252))
-    CardBox {
+    SeCard {
         //服务端地址没配（fork 出去没填 local.properties）：链接置灰，点了也没意义
         LinkRow(stringResource(R.string.se_253), SITE_URL, enabled = b.ai.core.cfg.app.Bai.configured) {
             openUrl(ctx, SITE_URL)
@@ -382,7 +382,7 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
     item {
     Spacer(Modifier.height(14.dp))
     //反馈入口：单独一张卡，点进去是整页表单（分类 + 内容 + 联系方式）
-    CardBox {
+    SeCard {
         Row(
             Modifier.fillMaxWidth().tap { onOpenFeedback() },
             verticalAlignment = Alignment.CenterVertically
@@ -415,16 +415,16 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
     Spacer(Modifier.height(14.dp))
     //评价调研：开关控制要不要接受邀请；下面一条是手动入口，点开就是同款 Star 卡片
     SectionTitle(stringResource(R.string.rate_title), stringResource(R.string.rate_title_d))
-    CardBox {
+    SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.rate_sw), fontSize = 14.sp, color = TextPrimary)
                 Text(stringResource(R.string.rate_sw_d), fontSize = 11.sp, color = TextSecondary)
             }
-            Switch(
+            SeSwitch(
                 checked = !Cfg.noRate,
                 onCheckedChange = { Cfg.noRate = !it },
-                colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -450,7 +450,7 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
     val scope = rememberCoroutineScope()
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_bk), stringResource(R.string.se_bk_d))
-    CardBox {
+    SeCard {
         var bkTip by remember { mutableStateOf("") }
         var bkBusy by remember { mutableStateOf(false) }
         //导出：系统选择器给个默认文件名，打出来的是加密后的 .baicodex
@@ -545,7 +545,7 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
     var err by remember { mutableStateOf("") }
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_kernel_t))
-    CardBox {
+    SeCard {
         Text(stringResource(R.string.se_kernel_d), fontSize = 11.sp, color = TextSecondary)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

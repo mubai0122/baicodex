@@ -45,6 +45,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.text.TextStyle
@@ -312,40 +315,33 @@ internal fun TagPanel(onClose: () -> Unit, onInsert: (String) -> Unit) {
     }
 } //提示词标签面板
 
-/** 三条横线面板：工具调用 / 原生联网搜索 / 是否思考 / 最大模式（模型选择统一走输入区左侧胶囊，这里不再重复列配置） */
+/** 三条横线面板：工具调用 / 原生联网搜索 / 是否思考 / 最大模式（结果预算与模型选择不在这里，前者已下线入口，后者走输入区左侧胶囊） */
 @Composable
 internal fun CfgPanel(onClose: () -> Unit) {
-    val ctx = LocalContext.current
-    //约束按厂商分两种：
-    //① DeepSeek：搜索必须在思考模式下 → 开搜索自动开思考、关思考时连搜索一起关；
-    //② 其它厂商：思考与原生搜索互斥 → 谁被点谁生效，另一个静默关掉，不弹 Toast。
-    val needsThink = Profiles.searchNeedsThink(Cfg.providerId)
-    //互斥不再弹 Toast：谁被点谁说了算，另一个自动让位（静默联动），用户少一次打扰
-    fun denyThinkOff(): Boolean = false //思考可以随时关，DeepSeek 的搜索会在下面被一起关掉
-    fun denyIfSearchOn(): Boolean {
-        if (!Cfg.modelNativeSearch) return false
-        //DeepSeek 的搜索必须带思考，这里不动思考；其它厂商关掉搜索，把位置让给思考
-        if (!needsThink) {
-            Cfg.modelNativeSearch = false
-            Profiles.capture()
-        }
-        return false
-    } //思考被打开时：搜索自动让位
-    fun denyIfThinkOn(): Boolean {
-        if (!Cfg.think && !needsThink) return false
-        //开搜索时把思考收起来（DeepSeek 相反：搜索依赖思考，保持开启）
-        if (needsThink) {
-            Cfg.think = true
-            Profiles.capture()
-        } else if (Cfg.think) {
-            Cfg.think = false
-            Profiles.capture()
-        }
-        return false
-    } //搜索被打开时：思考自动让位
+    //内联卡片外壳：与玻璃弹窗共用同一份正文，改一处两边都生效
     SheetShell {
         SheetHead(stringResource(R.string.ip_cfg), onClose)
-        //思考开关：放最上面，紧跟着强度滑块
+        CfgPanelBody()
+    }
+}//本轮配置面板外壳
+
+/** 三条横线面板正文（不含外壳）：思考强度 / 原生搜索 / 工具调用 / 最大模式 */
+@Composable
+internal fun CfgPanelBody() {
+    val ctx = LocalContext.current
+    //搜索与思考统一按 DeepSeek 那套硬约束走（所有厂商一致）：
+    //搜索必须有思考陪跑 —— 开搜索自动把思考打开，关思考时连搜索一起关；不再做「互斥让对方」。
+    fun denyThinkOff(): Boolean = false //思考可以随时关，下面的 else 分支会把搜索一起收掉
+    fun denyIfSearchOn(): Boolean = false //打开思考时不动搜索（搜索本来就依赖思考）
+    fun denyIfThinkOn(): Boolean {
+        //开搜索：思考没开就顺手打开，静默联动不弹提示
+        if (!Cfg.think) {
+            Cfg.think = true
+            Profiles.capture()
+        }
+        return false
+    } //搜索被打开时：思考跟着开
+    //思考开关：放最上面，紧跟着强度滑块
         //不再按模型名单门控：所有模型都显示这三档（low / medium / high），
         //发不发只由「模型能力 → 推理 / 思考参数」决定；特殊中转站要别的档位，去模型配置里自填档位
         val canThink = Cfg.modelReasoning || Cfg.think
@@ -369,7 +365,7 @@ internal fun CfgPanel(onClose: () -> Unit) {
                         on && denyIfSearchOn() -> Unit
                         else -> {
                             //关思考时如果搜索还开着，一起收掉（DeepSeek 的搜索不能脱离思考）
-                            if (!on && Cfg.modelNativeSearch) Cfg.modelNativeSearch = false
+                            if (!on && Cfg.nativeSearchOn) Cfg.nativeSearchOn = false
                             Cfg.think = on
                             Profiles.capture()
                         }
@@ -404,16 +400,18 @@ internal fun CfgPanel(onClose: () -> Unit) {
         //（支持与否决定字段能不能安全下发，注入与否是这次用不用；所以这里常显，不再因为没勾支持就整项消失）
         val curProfile = Profiles.list.firstOrNull { it.id == Cfg.profileId }
         val nsSupported = curProfile?.nativeSearch == true
+        //能力没声明：只收掉「本轮注入」这一个意愿位，绝不去改配置里的能力声明（那是设置页的事）
+        LaunchedEffect(nsSupported, Cfg.profileId) {
+            if (!nsSupported && Cfg.nativeSearchOn) Cfg.nativeSearchOn = false
+        } //收掉残留注入
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.se_386), fontSize = 12.sp, color = TextPrimary)
                 Text(
                     when {
-                        //配置里没声明支持：仍可开关，但提示去哪开，避免下发不认识的字段被 400
-                        !nsSupported && Cfg.modelNativeSearch ->
-                            "本次已开注入；该配置未在模型能力里声明支持原生搜索，可能被服务端拒绝"
-                        !nsSupported -> "本次不注入；该配置未在模型能力里声明支持原生搜索"
-                        Cfg.modelNativeSearch -> stringResource(R.string.se_387)
+                        //没声明支持：开关不可点，提示先去设置里勾上，避免下发不认识的字段被 400
+                        !nsSupported -> "该配置未在模型能力里声明支持原生搜索，先到设置里勾上再开"
+                        Cfg.nativeSearchOn -> stringResource(R.string.se_387)
                         else -> stringResource(R.string.se_388)
                     },
                     fontSize = 10.sp,
@@ -421,15 +419,14 @@ internal fun CfgPanel(onClose: () -> Unit) {
                 )
             }
             Switch(
-                checked = Cfg.modelNativeSearch,
+                checked = Cfg.nativeSearchOn && nsSupported,
+                enabled = nsSupported,
                 onCheckedChange = { on ->
                     when {
-                        //DeepSeek：开搜索自动开思考，其它厂商：思考开着时不允许打开搜索
+                        //开搜索：思考跟着打开（搜索依赖思考）
                         on && denyIfThinkOn() -> Unit
-                        else -> {
-                            Cfg.modelNativeSearch = on
-                            Profiles.capture()
-                        }
+                        //只改「这次用不用」，不写回配置：设置里那份能力声明与这里各管一边
+                        else -> Cfg.nativeSearchOn = on
                     }
                 },
                 colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
@@ -452,37 +449,8 @@ internal fun CfgPanel(onClose: () -> Unit) {
                 colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
-        //工具结果预算：0 = max 不限；右侧胶囊点一下切一档，治理层按它折算字符截止
-        val budgetSteps = intArrayOf(0, 2000, 4000, 8000, 16000, 32000)
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.ip_budget), fontSize = 12.sp, color = TextPrimary)
-                Text(
-                    if (Cfg.toolBudgetTokens <= 0) stringResource(R.string.ip_budget_max)
-                    else Cfg.toolBudgetTokens.toString() + " tok",
-                    fontSize = 10.sp,
-                    color = TextSecondary
-                )
-            }
-            Row(
-                Modifier
-                    .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlueSoft)
-                    .tap {
-                        val at = budgetSteps.indexOf(Cfg.toolBudgetTokens)
-                        Cfg.toolBudgetTokens = budgetSteps[(if (at < 0) 0 else at + 1) % budgetSteps.size]
-                    }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    if (Cfg.toolBudgetTokens <= 0) "max" else Cfg.toolBudgetTokens.toString(),
-                    fontSize = 11.sp,
-                    color = AccentBlue
-                )
-                Spacer(Modifier.width(4.dp))
-                Text("›", fontSize = 12.sp, color = AccentBlue)
-            }
-        }
+        //工具结果预算不在面板里露头了：Cfg.toolBudgetTokens 仍保留字段（治理层照旧按它截止），
+        //只是不给入口，默认 0 = 不限
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -499,20 +467,114 @@ internal fun CfgPanel(onClose: () -> Unit) {
                 colors = SwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
-    }
-} //本轮配置面板
+}//本轮配置面板正文
 
 /** 模型面板：输入区左下角 chip 打开；先列配置，点进去只列设置里勾过的模型 */
 @Composable
 internal fun ModelPanel(onClose: () -> Unit, onOpenSettings: () -> Unit) {
+    //内联卡片外壳：与玻璃弹窗共用同一份正文，改一处两边都生效
+    SheetShell {
+        ModelPanelBody(onClose = onClose, onOpenSettings = onOpenSettings)
+    }
+}//模型面板外壳
+
+/** 模型面板正文（不含外壳）：配置列表 → 该配置已勾选的模型 */
+@Composable
+internal fun ModelPanelBody(onClose: () -> Unit, onOpenSettings: () -> Unit) {
     //非空 = 已经进了某条配置的模型列表，值是配置 id
     var sub by remember { mutableStateOf<String?>(null) }
-    val one = sub?.let { id -> Profiles.list.firstOrNull { it.id == id } }
     //返回键在二级卡片里先退回配置列表
     BackHandler(enabled = sub != null) { sub = null }
-    SheetShell {
+    //二级页切换：只组合当前页，用 alpha + 横向位移做入场。
+    //不用 AnimatedContent / Crossfade：它们会按两页各自的尺寸做裁剪 + 尺寸动画，
+    //塞进 heightIn(max = 210.dp) + verticalScroll 的卡片里会把内容压扁、UI 错乱。
+    val pageDir = if (sub != null) 1 else -1
+    val enter = remember { Animatable(1f) }
+    LaunchedEffect(sub) {
+        enter.snapTo(0f)
+        enter.animateTo(1f, tween(190))
+    } //页面入场
+    
+    Column(
+        Modifier.graphicsLayer {
+            //只改绘制层的透明度与位移，不触发重新测量，高度保持内容自身尺寸
+            alpha = enter.value
+            translationX = (1f - enter.value) * pageDir * 18.dp.toPx()
+        }
+    ) {
+        //配置按当前页的 sub 取；配置被删掉时自动回落到列表页
+        val one = sub?.let { id -> Profiles.list.firstOrNull { it.id == id } }
         if (one == null) {
             SheetHead(stringResource(R.string.ip_model), onClose)
+            //简约输入框态：运行模式收进模型面板，五档做成带滑块的段选，点谁切谁
+            if (Cfg.uiMinimalInput) {
+                //顺序按用户口径：标准在最左、计划第二，其余按枚举原顺序（代码 / 极简 / 创作）
+                val modes = listOf(
+                    b.ai.core.cfg.app.AgentMode.STANDARD,
+                    b.ai.core.cfg.app.AgentMode.PLAN,
+                    b.ai.core.cfg.app.AgentMode.CODE,
+                    b.ai.core.cfg.app.AgentMode.MINIMAL,
+                    b.ai.core.cfg.app.AgentMode.CREATOR
+                )
+                val idx = modes.indexOf(Cfg.agentMode).coerceAtLeast(0)
+                val hf = LocalHapticFeedback.current
+                //轨道宽度用 onSizeChanged 量：这里绝对不能上 BoxWithConstraints——
+                //模型面板挂在 miuix 的 GlassPopupSurface 里，它会去问子树 maxIntrinsicWidth，
+                //而 BoxWithConstraints 是 SubcomposeLayout，被问内禀尺寸会直接抛 IllegalStateException 崩溃
+                var trackPx by remember { mutableStateOf(0) }
+                val segPx = if (trackPx <= 0) 0f else trackPx / modes.size.toFloat()
+                //滑块位移：阻尼 0.78 的弹簧，带一点回弹但不晃过头
+                val tx by animateFloatAsState(
+                    targetValue = segPx * idx,
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+                    label = "modeThumb"
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                        .height(32.dp)
+                        .onSizeChanged { trackPx = it.width }
+                        .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                ) {
+                    //滑块：跟着选中档位平移，视觉上像一颗被推着走的药丸
+                    if (segPx > 0f) {
+                        val thumbW = with(LocalDensity.current) { segPx.toDp() }
+                        Box(
+                            Modifier
+                                .offset { IntOffset(tx.roundToInt(), 0) }
+                                .width(thumbW)
+                                .height(32.dp)
+                                .padding(2.dp)
+                                .liquidBg(RoundedCornerShape(8.dp), tint = AccentBlueSoft)
+                        )
+                    }
+                    //文字层：整行等分，点空白也算点到那一档
+                    Row(Modifier.fillMaxSize()) {
+                        modes.forEachIndexed { i, m ->
+                            val on = i == idx
+                            Box(
+                                Modifier.weight(1f).fillMaxHeight().tap {
+                                    if (!on) {
+                                        //轻振一下再切：切换有物理反馈，跟滑块动画对得上
+                                        hf.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        b.ai.agent.run.Agent.setAgentMode(m)
+                                    }
+                                },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    stringResource(m.labelRes),
+                                    fontSize = 11.sp,
+                                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (on) AccentBlue else TextSecondary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             if (Profiles.list.isEmpty()) {
                 Text(stringResource(R.string.ip_no_profile), fontSize = 10.sp, color = TextSecondary)
                 Spacer(Modifier.height(6.dp))
@@ -540,7 +602,9 @@ internal fun ModelPanel(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                     BrandIcon(
                         id = p.providerId,
                         baseUrl = p.baseUrl,
-                        name = Providers.byId(p.providerId).name
+                        name = Providers.byId(p.providerId).name,
+                        //这条配置自己选的模型 id：比 providerId 更能代表厂商
+                        hint = p.model
                     )
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
@@ -560,26 +624,8 @@ internal fun ModelPanel(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                     Text("›", fontSize = 12.sp, color = AccentBlue)
                 }
             }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp)
-                    .liquidBg(RoundedCornerShape(10.dp))
-                    .tap {
-                        //面板里直接加一条空白配置：存回当前表单再新增，然后进设置把 Key / 模型填完
-                        Profiles.capture()
-                        Profiles.add()
-                        onOpenSettings()
-                    }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.ms_add), fontSize = 12.sp, color = TextPrimary)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.ms_add_sub), fontSize = 10.sp, color = TextSecondary)
-                Spacer(Modifier.weight(1f))
-                Text("+", fontSize = 14.sp, color = AccentBlue)
-            }
+            //「新增配置」不再放在面板里：这里只留一个入口直接进设置→模型→模型配置页，
+            //新建 / 编辑都在那边做（面板里加一条空配置还得再跳页填 Key，属于多余一步）
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -659,8 +705,8 @@ internal fun ModelPanel(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                 Text(stringResource(R.string.ms_multi_hint), fontSize = 10.sp, color = TextSecondary)
             }
         }
-    }
-} //模型面板：配置 → 已勾选模型
+    } //页面列结束
+} //模型面板正文：配置 → 已勾选模型
 
 //档位文案：低 / 中 / 高
 private val SoftLevels = intArrayOf(R.string.ip_lv_low, R.string.ip_lv_mid, R.string.ip_lv_high)

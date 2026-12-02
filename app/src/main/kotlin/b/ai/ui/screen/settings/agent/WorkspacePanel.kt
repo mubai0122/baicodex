@@ -25,7 +25,7 @@ import b.ai.ui.screen.settings.kit.*
 import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.glass.liquidBg
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.PrimaryButton
@@ -108,7 +108,7 @@ internal fun WorkspaceSection(onBrowse: () -> Unit = {}) {
     LaunchedEffect(Unit) { reload() }
 
     SectionTitle(stringResource(R.string.wp_title), stringResource(R.string.wp_title_d))
-    CardBox {
+    SeCard {
         //新会话自动换工作区：开 = 每建一个会话配一个新哈希目录；关 = 空工作区
         CapSwitch(
             stringResource(R.string.wp_auto),
@@ -161,6 +161,8 @@ internal fun WorkspaceSection(onBrowse: () -> Unit = {}) {
                 PolicyChip(label, Workspace.path() == p, Modifier.weight(1f)) { draft = p }
             }
         }
+        //胶囊行与「绑定 / 恢复默认」之间留出间距：原来两行直接贴在一起，按钮组粘成一坨
+        Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PrimaryButton(stringResource(R.string.wp_bind), enabled = !busy, modifier = Modifier.weight(1f)) {
                 scope.launch {

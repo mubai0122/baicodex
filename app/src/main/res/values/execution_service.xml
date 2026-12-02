@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_ui_execution_channel">Running tasks</string>
+    <string name="new_ui_execution_title">Baicodex is running</string>
+    <plurals name="new_ui_execution_summary">
+        <item quantity="one">%1$d task is running. Return to Baicodex to check progress.</item>
+        <item quantity="other">%1$d tasks are running. Return to Baicodex to check progress.</item>
+    </plurals>
+    <string name="new_ui_execution_stop">Stop running tasks</string>
+    <string name="new_ui_execution_action_open">Open</string>
+    <string name="new_ui_execution_action_stop">Stop</string>
+    <string name="new_ui_execution_chip_running">Working</string>
+    <string name="new_ui_execution_chip_answering">Answering</string>
+    <string name="new_ui_execution_bg_cmd_channel">Background command results</string>
+    <string name="new_ui_execution_bg_cmd_completed">Background command completed</string>
+    <string name="new_ui_execution_bg_cmd_timed_out">Background command timed out</string>
+    <string name="new_ui_execution_bg_cmd_stopped">Background command stopped</string>
+    <string name="new_ui_execution_bg_cmd_interrupted">Background command interrupted</string>
+    <string name="new_ui_execution_bg_cmd_failed">Background command failed</string>
+    <string name="new_ui_execution_bg_cmd_open_hint">View status and logs under background tasks in Terminal</string>
+    <string name="new_ui_execution_bg_cmd_exit_code">Exit code %1$d</string>
+</resources>

@@ -54,6 +54,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.highlight.Highlight
 import b.ai.core.cfg.app.Cfg
 import b.ai.ui.theme.AccentBlue
+import b.ai.ui.theme.BorderGray
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.DarkColors
 import b.ai.ui.theme.SurfaceMuted
@@ -78,10 +79,13 @@ object GlassPerf {
     var anim by mutableStateOf(false)
     /** 带遮罩的真弹窗开着：整屏已经有一次离屏了，底下卡片不许再各做一遍 */
     var dialog by mutableStateOf(false)
+    /** 抽屉在场（含拖动与开合动画）：整页在移动 + 3D 倾斜，玻璃卡每帧都要重新采样后台层，
+     *  这是抽屉动画掉到十几帧的最大一笔；抽屉在的时候一律降档成平涂 */
+    var drawer by mutableStateOf(false)
     /**
-     * 要不要真玻璃：只在弹窗期间关掉。滑动/动画期间一律保持真玻璃，降档会看到玻璃变平
+     * 要不要真玻璃：弹窗期间与抽屉在场期间都关掉。滑动/动画期间一律保持真玻璃，降档会看到玻璃变平
      */
-    val heavy: Boolean get() = !dialog
+    val heavy: Boolean get() = !dialog && !drawer
     //按压/键盘动画的降档窗口：到点自动升回，不用各处自己记 true/false
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val unAnim = Runnable { anim = false }
@@ -190,11 +194,13 @@ private fun Modifier.glassLite(shape: Shape, tint: Color, veil: Float): Modifier
     //veil 越大压得越实：弹窗（0.62）压到 0.71 保文字，普通卡片（0.12）只 0.51 保透感
     //再乘「卡片不透明度」：100% 保持原观感，往下调整块更透，0% 只剩描边
     val k = Cfg.cardAlpha.coerceIn(0, 100) / 100f
-    val a = (0.46f + veil * 0.40f).coerceIn(0.46f, 0.72f) * k
+    //降档下限提到 0.92：半透白叠在灰页面上会被压成一条脏灰带（滚动时整屏卡片集体变灰），
+    //现在降档只丢模糊、不丢底色，观感与 参考实现 的实色消息卡一致
+    val a = (0.92f + veil * 0.08f).coerceIn(0.92f, 1f) * k
     var m = background(solid.copy(alpha = a), shape)
     if (tint == AccentBlue || tint == AccentBlueSoft) m = m.background(tint.copy(alpha = 0.55f), shape)
     return m
-} //轻档玻璃
+}//轻档玻璃
 
 /** 按下去的进度：0 松手 / 1 按住，用来放大、加高光；只有可点的卡片才挂，不抢里面的按钮与滑杆 */
 private class PressHighlight(private val scope: CoroutineScope, private val onClick: (() -> Unit)?) {
@@ -222,6 +228,20 @@ private class PressHighlight(private val scope: CoroutineScope, private val onCl
         )
     } //按压探测
 } //按压进度
+
+/**
+ * 统一口径的实色卡底（聊天页专用）：对齐参考实现 参考实现的 `squircleSurface` —— 实色底 + 极细描边。
+ * 不采样页面、不模糊、不叠半透白，滚动 / 按压 / 弹窗期间颜色恒定，
+ * 也就不会再出现「半透白叠灰页面 = 一条脏灰带」的老问题。
+ * gate 参数只为兼容原 `liquidBg` 调用点保留，已不参与任何判断。
+ */
+@Composable
+fun Modifier.baiCardBg(shape: Shape, tint: Color = SurfaceWhite, gate: Dp = 0.dp): Modifier {
+    //深色下用 6% 白描边提边，浅色下用 55% 的边框灰：和 参考实现的 squircleBorder 观感一致
+    val line = if (DarkColors) Color.White.copy(alpha = 0.06f) else BorderGray.copy(alpha = 0.55f)
+    return background(tint, shape)
+        .border(0.5.dp, line, shape)
+}//实色卡底
 
 /** 真液态玻璃卡片：采样页面 -> 提饱和 -> 模糊 -> 边缘折射 -> 高光边 -> 叠加色 */
 @Composable

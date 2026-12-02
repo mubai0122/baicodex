@@ -94,7 +94,7 @@ object BalWatch {
         if (!Cfg.balNotify) return
         val src = Profiles.balanceSource() ?: return
         if (src.apiKey.isBlank()) return
-        PetBalance.fetchNumAsync(src.apiKey) { b ->
+        PetBalance.fetchNumAsync(src.baseUrl, src.apiKey) { b ->
             put(b)
             //只看人民币：外币余额的阈值没有意义
             if (b.below(Cfg.balThreshold.toDouble())) {

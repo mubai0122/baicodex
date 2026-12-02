@@ -53,7 +53,7 @@ import b.ai.ui.screen.stat.StatUi
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -145,9 +145,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -293,6 +291,7 @@ internal val PageHints = mapOf(
     //思考配置页此前漏了关键词，搜索「思考规则」找不到，补上
     "model_think" to "思考 思考规则 深度思考 reasoning 模型名匹配 下发字段 强度 预算 规则引擎",
     "model_orch" to "编排 任务分解 规划 拆解 DAG 步骤链 子任务 计划",
+    "model_mm" to "多模态 生图 文生图 图像生成 生视频 文生视频 生语音 语音合成 决策模型 联网检索 搜索平台",
     "model_voice" to "TTS 朗读 音色 语速 语音识别 STT 麦克风",
     "model_mem" to "记忆 长期记忆 偏好 自动整理",
     "model_local" to "GGUF 本地模型 离线 量化 推理",
@@ -696,6 +695,8 @@ fun SettingsScreen(
                         "model_param" -> modelParamSec()
                         "model_think" -> modelThinkSec()
                         "model_orch" -> modelOrchSec()
+                        //多模态：能力 →模型档案绑定 + 联网检索
+                        "model_mm" -> modelMmSec()
                         "model_voice" -> modelVoiceSec()
                         "model_mem" -> modelMemSec(onOpenMemory)
                         "model_local" -> modelLocalSec()
@@ -731,14 +732,10 @@ fun SettingsScreen(
                         "ext_dsh" -> extDshEngineSec(onOpenDsh)
                         //dsh 插件广场：本机真实装载行（读 profile 的 bundle patch）
                         "ext_dsh_plug" -> extDshPlugSec()
-                        //生态与专区：返回条已经带标题，这里只列四个专区入口，不重复写标题
+                        //生态与专区：返回条虽然有标题，但这一页只有一张入口卡，页内还是补一行标题，不然进来是「光秃秃一片」
                         "ext_hub" -> item {
-                            CardBox {
-                                seChildren("ext_hub").forEachIndexed { i, p ->
-                                    if (i > 0) Spacer(Modifier.height(2.dp))
-                                    SeRow(p) { GlassPerf.switched(); SeNav.push(p) }
-                                }
-                            }
+                            SectionTitle(stringResource(R.string.se_hub), stringResource(R.string.se_hub_sub))
+                            SeLinkCard(seChildren("ext_hub")) { GlassPerf.switched(); SeNav.push(it) }
                         }
                         "ext_mi" -> miHubSec()
                         "ext_mi_login" -> miLoginSec()

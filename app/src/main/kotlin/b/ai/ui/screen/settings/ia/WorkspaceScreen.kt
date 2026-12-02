@@ -30,7 +30,7 @@ import b.ai.ui.glass.glassPageLayer
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.glass.pageBg
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.PrimaryButton
@@ -227,7 +227,7 @@ internal fun WorkspaceScreen(backProgress: Float = 0f, onBack: () -> Unit) {
                                 .padding(horizontal = 16.dp)
                         ) {
                             SectionTitle(stringResource(R.string.wp_title), stringResource(R.string.wp_title_d))
-                            CardBox {
+                            SeCard {
                                 CapSwitch(
                                     stringResource(R.string.wp_auto),
                                     stringResource(R.string.wp_auto_d),
@@ -263,7 +263,7 @@ internal fun WorkspaceScreen(backProgress: Float = 0f, onBack: () -> Unit) {
                             }
                             Spacer(Modifier.height(14.dp))
                             SectionTitle(stringResource(R.string.wp_path))
-                            CardBox {
+                            SeCard {
                                 Field(
                                     stringResource(R.string.wp_path),
                                     draft,
@@ -299,7 +299,7 @@ internal fun WorkspaceScreen(backProgress: Float = 0f, onBack: () -> Unit) {
                             }
                             Spacer(Modifier.height(14.dp))
                             SectionTitle(stringResource(R.string.wp_tree))
-                            CardBox {
+                            SeCard {
                                 Text(
                                     when {
                                         busy -> stringResource(R.string.wp_scanning)

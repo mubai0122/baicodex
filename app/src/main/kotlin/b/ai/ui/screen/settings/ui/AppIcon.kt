@@ -60,7 +60,7 @@ import b.ai.MainActivity
 import b.ai.R
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
@@ -131,7 +131,7 @@ internal fun LazyListScope.appIconSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_icon_title), stringResource(R.string.tx_icon_sub))
-        CardBox {
+        SeCard {
             AppIconBody()
         }
     }

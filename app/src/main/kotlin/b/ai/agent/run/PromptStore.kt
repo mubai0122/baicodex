@@ -199,6 +199,25 @@ object PromptStore {
             "你是记忆整理器。把用户给的一串长期记忆合并、去重、改写成更准确的一行一条；只输出 JSON 字符串数组，不要解释。"
         )
 
+    /** 分智能体系统提示：只管自己那一条子任务，结论在前、依据在后 */
+    val subAgent: String
+        get() = of(
+            BuildConfig.SEED_PROMPT_SUB_AGENT,
+            "你是一个分智能体，只负责完成交给你的一个子任务，不要寒暄、不要反问用户。" +
+                "工具权限与主智能体一致，需要确认的调用会弹窗，用户拒绝就换个做法。\n" +
+                "做完后用中文给结论：结论在前，依据在后，控制在一千字内。"
+        )
+
+    /** 全库记忆整理（扫描所有会话提炼长期记忆）：只要条目，不要解释 */
+    val memScan: String
+        get() = of(
+            BuildConfig.SEED_PROMPT_MEM_SCAN,
+            "你是一个长期记忆整理器。下面是从全部历史对话里抽出的片段（含已压缩摘要）。" +
+                "请提炼真正值得长期记住的内容：用户的身份、偏好、习惯、明确要求、正在进行的工作、环境与约定。" +
+                "\n只输出条目，每行一条，以「- 」开头，最多 40 条，按重要程度排序。" +
+                "没有值得记的就只回一行「- 无」。"
+        )
+
     /**
      * 自检：逐条列出每个系统提示词的来源（构建期种子 / 代码内兜底）与长度。
      * 判定依据：BuildConfig 里的 SEED_PROMPT_* 非空 = local.properties 已注入正文；
@@ -227,6 +246,8 @@ object PromptStore {
             "title" to BuildConfig.SEED_PROMPT_TITLE,
             "optimizer" to BuildConfig.SEED_PROMPT_OPTIMIZER,
             "mem.organizer" to BuildConfig.SEED_PROMPT_MEM_ORGANIZER,
+            "sub.agent" to BuildConfig.SEED_PROMPT_SUB_AGENT,
+            "mem.scan" to BuildConfig.SEED_PROMPT_MEM_SCAN,
             "env.block" to BuildConfig.SEED_PROMPT_ENV_BLOCK,
             "skill.list" to BuildConfig.SEED_PROMPT_SKILL_LIST
         )

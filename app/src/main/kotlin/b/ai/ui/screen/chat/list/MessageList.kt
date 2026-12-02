@@ -81,7 +81,7 @@ import b.ai.ui.glass.drawPageBg
 import b.ai.ui.glass.glassPageLayer
 import b.ai.ui.glass.glassLazyListState
 import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.baiCardBg
 import b.ai.ui.glass.pageBg
 import b.ai.ui.input.AttachPanel
 import b.ai.ui.overlay.Ime
@@ -291,7 +291,7 @@ internal fun MoreRoundsPill(text: String, onClick: () -> Unit) {
     ) {
         Box(
             Modifier
-                .liquidBg(CircleShape, tint = SurfaceMuted, gate = 0.dp)
+                .baiCardBg(CircleShape, tint = SurfaceMuted, gate = 0.dp)
                 .tap { onClick() }
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
@@ -362,7 +362,7 @@ internal fun TypingBubble() {
         }
         Row(
             Modifier
-                .liquidBg(bubbleShape(14.dp))
+                .baiCardBg(bubbleShape(14.dp))
                 .padding(horizontal = bubblePadH(12.dp), vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -453,7 +453,7 @@ internal fun MessageItem(
             ) {
             Column(
                 Modifier
-                    .liquidBg(bubbleShape(14.dp))
+                    .baiCardBg(bubbleShape(14.dp))
                     //长按即复制：先进剪贴板，再弹操作菜单
                     .longPress { if (m.content.isNotBlank()) copyText(ctx, m.content); onLongPress(m) }
                     .padding(horizontal = bubblePadH(12.dp), vertical = bubblePadV(12.dp))
@@ -469,28 +469,11 @@ internal fun MessageItem(
                     MdText(m.content, color = if (m.isError) DangerRed else TextPrimary)
                 }
                 //错误回复：正文下方挂按钮——重发 / 仍然重发，缺配置类再多一个「去配置」
+                //工具调用的「→ 执行命令」胶囊和参数 JSON 原文不再铺在正文里：
+                //执行入口统一走上面的 ToolLine 一行 + 详情弹窗，正文只留模型说的话
                 if (m.isError) {
                     Spacer(Modifier.height(8.dp))
                     ErrActions(m, onFix)
-                }
-                if (m.toolCalls.isNotEmpty()) {
-                    Spacer(Modifier.height(6.dp))
-                    //FlowRow 自动换行：Row 里塞满多个 Tag 会把每个都挤成竖排并溢出屏幕
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        m.toolCalls.forEach { c -> Tag("→ ${Tools.label(c.name)}") }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    m.toolCalls.forEach { c ->
-                        Text(
-                            c.arguments.replace("\n", " ").take(140),
-                            fontSize = 10.sp,
-                            color = TextSecondary,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
                 }
                 //分句模式下统计行不进气泡：这里只在非分句模式画在框内
                 if (mt != null && !Cfg.waifuMode && (Cfg.showUsage || Cfg.showMeta)) {
@@ -534,7 +517,7 @@ internal fun RoundCard(
         Modifier
             .fillMaxWidth()
             //整体式必须和卡片同一套材质：gate=0 强制玻璃，否则会被 156dp 门槛降成平涂
-            .liquidBg(bubbleShape(18.dp), gate = 0.dp)
+            .baiCardBg(bubbleShape(18.dp), gate = 0.dp)
             .padding(horizontal = bubblePadH(12.dp), vertical = bubblePadV(10.dp))
     ) {
         //你的原话：走和分式完全同一个 UserMsg，样式一字不改
@@ -590,7 +573,7 @@ internal fun ToolLine(m: ChatMsg, onOpen: () -> Unit) {
         Box(
             Modifier
                 .size(18.dp)
-                .liquidBg(RoundedCornerShape(6.dp), tint = if (m.isError) DangerRedSoft else SurfaceMuted),
+                .baiCardBg(RoundedCornerShape(6.dp), tint = if (m.isError) DangerRedSoft else SurfaceMuted),
             contentAlignment = Alignment.Center
         ) {
             ToolIcon(m.toolName, if (m.isError) DangerRed else AccentBlue, side = 11.dp)
@@ -651,7 +634,8 @@ internal fun RoundAiBody(m: ChatMsg, onLongPress: (ChatMsg) -> Unit, onFix: (Str
                 onLongPress(m)
             }
     ) {
-        if (m.reasoning.isNotBlank()) ThinkBlock(m)
+        //卡内思考块走不透明实底，不再叠第二层玻璃
+        if (m.reasoning.isNotBlank()) ThinkBlock(m, onCard = true)
         //同分开式气泡：正文里的图片路径直接出卡片
         val pics = remember(m.content) { MsgPics.scan(m.content) }
         if (pics.isNotEmpty()) {
@@ -665,24 +649,7 @@ internal fun RoundAiBody(m: ChatMsg, onLongPress: (ChatMsg) -> Unit, onFix: (Str
             Spacer(Modifier.height(8.dp))
             ErrActions(m, onFix)
         }
-        if (m.toolCalls.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                m.toolCalls.forEach { c -> Tag("→ ${Tools.label(c.name)}") }
-            }
-            Spacer(Modifier.height(4.dp))
-            m.toolCalls.forEach { c ->
-                Text(
-                    c.arguments.replace("\n", " ").take(140),
-                    fontSize = 10.sp,
-                    color = TextSecondary,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-        }
+        //整体式卡内同样不铺「→ 执行命令」胶囊与参数原文，工具入口只留 ToolLine 那一行
     }
 } //卡内 AI 回复
 
@@ -711,7 +678,7 @@ internal fun UserMsg(
                 //所以卡内直接用不透明的 AccentBlueSoft 实底，颜色和分式一致且不会被背景吸掉。
                 .then(
                     if (onCard) Modifier.background(AccentBlueSoft, bubbleShape(14.dp))
-                    else Modifier.liquidBg(bubbleShape(14.dp), tint = AccentBlueSoft)
+                    else Modifier.baiCardBg(bubbleShape(14.dp), tint = AccentBlueSoft)
                 )
                 //长按即复制：先进剪贴板，再弹操作菜单
                 .longPress { if (m.content.isNotBlank()) copyText(ctx, m.content); onLongPress(m) }
@@ -795,14 +762,23 @@ internal fun secText(ms: Long): String =
 /** 工具执行耗时：固定两位整数 + 三位小数，等宽字体下不会随数值跳动 */
 internal fun msText(ms: Long): String = String.format(Locale.US, "%.3f ms", ms / 1000.0)
 
+/**
+ * 思考过程块：默认一行，点开看全文。
+ * onCard = true 表示铺在整体式 RoundCard 内部：外层卡本身已是玻璃，
+ * 这里再叠一层 baiCardBg 就会出现「卡里套卡」，视觉上思考块像是脱离了合并框，
+ * 所以卡内改用不透明 SurfaceMuted 实底（和 UserMsg 的 onCard 分支同一套处理）。
+ */
 @Composable
-internal fun ThinkBlock(m: ChatMsg) {
+internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false) {
     var open by remember(m.id) { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
-            .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+            .then(
+                if (onCard) Modifier.background(SurfaceMuted, RoundedCornerShape(10.dp))
+                else Modifier.baiCardBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+            )
             .tap { open = !open }
             .padding(9.dp)
     ) {
@@ -840,7 +816,7 @@ internal fun ToolMsg(m: ChatMsg, onOpen: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(start = if (Cfg.avatarOn) 34.dp else 0.dp)
-            .liquidBg(bubbleShape(12.dp))
+            .baiCardBg(bubbleShape(12.dp))
             .border(
                 1.dp,
                 if (m.isError) DangerRed.copy(alpha = 0.35f) else BorderGray,
@@ -853,7 +829,7 @@ internal fun ToolMsg(m: ChatMsg, onOpen: () -> Unit) {
             Box(
                 Modifier
                     .size(22.dp)
-                    .liquidBg(RoundedCornerShape(7.dp)
+                    .baiCardBg(RoundedCornerShape(7.dp)
                     , tint = if (m.isError) DangerRedSoft else AccentBlueSoft),
                 contentAlignment = Alignment.Center
             ) {
