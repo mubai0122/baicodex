@@ -55,12 +55,13 @@
 
 ## 介面預覽
 
-**手機淺色**　　**手機深色**
+**手機淺色**
 
-<p align="center">
-  <img src="https://agent.ai.baiccb.cn/show/phone-clip-light.png?v=20261119" width="220" alt="手機 淺色">
-  <img src="https://agent.ai.baiccb.cn/show/phone-clip-dark.png?v=20261119" width="220" alt="手機 深色">
-</p>
+<p align="center"><img src="docs/show/light1.min.jpg" width="160" alt="手機 淺色 1"> <img src="docs/show/light2.min.jpg" width="160" alt="手機 淺色 2"></p>
+
+**手機深色**
+
+<p align="center"><img src="docs/show/dark1.min.jpg" width="160" alt="手機 深色 1"> <img src="docs/show/dark2.min.jpg" width="160" alt="手機 深色 2"></p>
 
 ---
 

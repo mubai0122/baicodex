@@ -55,12 +55,13 @@
 
 ## UI Preview
 
-**Phone (light)**　　**Phone (dark)**
+**Phone (light)**
 
-<p align="center">
-  <img src="https://agent.ai.baiccb.cn/show/phone-clip-light.png?v=20261119" width="220" alt="Phone light">
-  <img src="https://agent.ai.baiccb.cn/show/phone-clip-dark.png?v=20261119" width="220" alt="Phone dark">
-</p>
+<p align="center"><img src="docs/show/light1.min.jpg" width="160" alt="Phone light 1"> <img src="docs/show/light2.min.jpg" width="160" alt="Phone light 2"></p>
+
+**Phone (dark)**
+
+<p align="center"><img src="docs/show/dark1.min.jpg" width="160" alt="Phone dark 1"> <img src="docs/show/dark2.min.jpg" width="160" alt="Phone dark 2"></p>
 
 ---
 

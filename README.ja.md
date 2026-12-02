@@ -55,12 +55,13 @@
 
 ## UI プレビュー
 
-**スマホ（ライト）**　　**スマホ（ダーク）**
+**スマホ（ライト）**
 
-<p align="center">
-  <img src="https://agent.ai.baiccb.cn/show/phone-clip-light.png?v=20261119" width="220" alt="スマホ ライト">
-  <img src="https://agent.ai.baiccb.cn/show/phone-clip-dark.png?v=20261119" width="220" alt="スマホ ダーク">
-</p>
+<p align="center"><img src="docs/show/light1.min.jpg" width="160" alt="スマホ ライト 1"> <img src="docs/show/light2.min.jpg" width="160" alt="スマホ ライト 2"></p>
+
+**スマホ（ダーク）**
+
+<p align="center"><img src="docs/show/dark1.min.jpg" width="160" alt="スマホ ダーク 1"> <img src="docs/show/dark2.min.jpg" width="160" alt="スマホ ダーク 2"></p>
 
 ---
 
