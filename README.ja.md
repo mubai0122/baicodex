@@ -57,11 +57,11 @@
 
 **スマホ（ライト）**
 
-<p align="center"><img src="docs/show/light1.min.jpg" width="160" alt="スマホ ライト 1"> <img src="docs/show/light2.min.jpg" width="160" alt="スマホ ライト 2"></p>
+<p align="center"><img src="docs/show/pair-light.png" alt="スマホ ライト 2画面"></p>
 
 **スマホ（ダーク）**
 
-<p align="center"><img src="docs/show/dark1.min.jpg" width="160" alt="スマホ ダーク 1"> <img src="docs/show/dark2.min.jpg" width="160" alt="スマホ ダーク 2"></p>
+<p align="center"><img src="docs/show/pair-dark.png" alt="スマホ ダーク 2画面"></p>
 
 ---
 
