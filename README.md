@@ -60,17 +60,11 @@
 
 **手机浅色**
 
-<p align="center">
-  <img src="docs/show/light1.jpg" width="160" alt="手机 浅色 1">
-  <img src="docs/show/light2.jpg" width="160" alt="手机 浅色 2">
-</p>
+<p align="center"><img src="docs/show/light1.min.jpg" width="160" alt="手机 浅色 1"> <img src="docs/show/light2.min.jpg" width="160" alt="手机 浅色 2"></p>
 
 **手机深色**
 
-<p align="center">
-  <img src="docs/show/dark1.jpg" width="160" alt="手机 深色 1">
-  <img src="docs/show/dark2.jpg" width="160" alt="手机 深色 2">
-</p>
+<p align="center"><img src="docs/show/dark1.min.jpg" width="160" alt="手机 深色 1"> <img src="docs/show/dark2.min.jpg" width="160" alt="手机 深色 2"></p>
 
 ---
 
