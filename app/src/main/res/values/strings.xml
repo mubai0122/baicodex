@@ -2723,6 +2723,8 @@
     <string name="se_card_style">聊天卡片样式</string>
     <string name="se_card_style_split">分式</string>
     <string name="se_card_style_split_d">每条消息一个气泡，用户靠右、AI 靠左</string>
+    <string name="se_card_style_none">不使用聊天卡片</string>
+    <string name="se_card_style_none_d">消息与工具调用不显示卡片背景，内容贴边排列；头像按头像开关显示</string>
     <string name="se_card_style_whole">整体式</string>
     <string name="se_card_style_whole_d">一轮对话（你的话 + 本轮所有回复、工具、附件、统计）收进同一张卡，点头部折叠收起</string>
     <string name="se_card_style_note">整体式下统计行、分支切换、附件与错误按钮都排在卡片内部底部</string>
@@ -4463,4 +4465,6 @@
 <string name="se_mm_auth">鉴权方式</string>
 <string name="se_mm_preset">模型预设</string>
 <string name="se_mm_preset_custom">自定义（手动填写）</string>
+    <string name="se_no_avatar">不使用双方头像</string>
+    <string name="se_no_avatar_d">消息列表里同时隐藏你的头像和 AI 头像；选中「不使用聊天卡片」时会自动勾上本项</string>
 </resources>

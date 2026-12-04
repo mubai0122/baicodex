@@ -643,11 +643,22 @@ fun ChatScreen(
                 val head = (rounds.size - shown).coerceAtLeast(0)
                 //卡片样式：0=分式按条铺，1=整体式按轮铺（一轮一张卡，见 RoundCard）
                 val whole = Cfg.chatCardStyle == 1
+
                 val flat = remember(rounds, head) {
                     if (head == 0) rounds.flatten() else rounds.drop(head).flatten()
                 }
                 val visRounds = remember(rounds, head) {
                     if (head == 0) rounds else rounds.drop(head)
+                }
+                //无卡片样式下头像每轮只出现一次：AI 头像只挂在本轮第一条 AI 侧内容上，
+                //和整体式「整轮一张头像」视觉一致；其余消息只保留缩进
+                val headAvatarIds = remember(visRounds, Cfg.chatCardStyle) {
+                    if (Cfg.chatCardStyle != 2) emptySet<Long>()
+                    //只挑正文类消息（非 user / 非工具 / 非总结）：工具行和总结卡没有头像位，
+                    //挂在它们身上等于本轮头像丢失，所以让本轮第一条正文承担这一张头像
+                    else visRounds.mapNotNullTo(HashSet()) { r ->
+                        r.firstOrNull { it.role != "user" && it.role != "tool" && it.role != "summary" }?.id
+                    }
                 }
                 //滑到最顶自动再放一批；列表项都有稳定 key，往前面插内容不会把当前可见位置顶跑
                 LaunchedEffect(Agent.sessionId, head) {
@@ -701,7 +712,9 @@ fun ChatScreen(
                     state = listState,
                     //底部留出输入区高度（含一点余量）：消息滚到输入框背后，玻璃才有东西可模糊
                     contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = topPad + 4.dp, bottom = 14.dp + inputBarDp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    //无卡片样式下各段（我的消息 / AI 首条回复 / 思考 / 正文）之间没有卡片边界，
+                    //靠这行间距把段与段分开，避免整轮糊成一块；其余样式维持原 8dp
+                    verticalArrangement = Arrangement.spacedBy(if (Cfg.chatCardStyle == 2) 12.dp else 8.dp)
                 ) {
                     //总结卡始终置顶：它压住的是更早那段上下文，跟着一起折叠就再也看不到了
                     items(sums, key = { "sum" + it.id }) { m ->
@@ -748,7 +761,9 @@ fun ChatScreen(
                                 onToolDetail = { detail = it },
                                 onLongPress = { menuFor = it },
                                 onSumLong = { sumMenu = it },
-                                onFix = fixTo
+                                onFix = fixTo,
+                                //无卡片样式：本轮首条 AI 内容才挂头像，其余只留缩进对齐
+                                showAvatar = Cfg.chatCardStyle != 2 || m.id in headAvatarIds
                             )
                         }
                         }
