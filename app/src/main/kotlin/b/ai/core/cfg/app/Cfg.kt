@@ -212,6 +212,8 @@ object Cfg {
         mem("profile_name", "").value = p.getString("profile_name", "")!!
         mem("profile_custom", false).value = p.getBoolean("profile_custom", false)
         mem("avatar_on", true).value = p.getBoolean("avatar_on", true)
+        //不使用双方头像：必须跟着一起回读，否则重启后开关显示成关、头像又冒出来
+        mem("no_avatar", false).value = p.getBoolean("no_avatar", false)
         mem("avatar_user", "").value = p.getString("avatar_user", "")!!
         mem("avatar_ai_mode", "persona").value = p.getString("avatar_ai_mode", "persona")!!
         mem("avatar_ai", "").value = p.getString("avatar_ai", "")!!
@@ -931,6 +933,14 @@ object Cfg {
         get() = mem("avatar_on", true).value
         set(v) { mem("avatar_on", true).value = v; put("avatar_on", v) }
 
+    /** 不使用双方头像：用户头像与 AI 头像一起隐藏；与 avatarOn 取与，只做「临时全关」的开关 */
+    var noAvatar: Boolean
+        get() = mem("no_avatar", false).value
+        set(v) { mem("no_avatar", false).value = v; put("no_avatar", v) }
+
+    /** 实际是否显示头像：头像总开关打开且没勾「不使用双方头像」时为真，全工程只读这一处 */
+    val showAvatar: Boolean get() = avatarOn && !noAvatar
+
     var avatarUser: String
         get() = mem("avatar_user", "").value
         set(v) { mem("avatar_user", "").value = v; put("avatar_user", v) }
@@ -944,8 +954,7 @@ object Cfg {
         set(v) { mem("bubble_capsule", false).value = v; put("bubble_capsule", v) }
 
     /**
-     * 聊天卡片样式：0 = 分式（每条消息一个气泡，默认，旧行为）；
-     * 1 = 整体式（一轮的用户消息 + 该轮所有回复/工具/附件/统计都收进同一张卡，头部可折叠）。
+     * 聊天卡片样式：0 = 分式；1 = 整体式；2 = 无卡片（消息与工具内容贴边显示）。
      */
     var chatCardStyle: Int
         get() = mem("chat_card_style", 0).value

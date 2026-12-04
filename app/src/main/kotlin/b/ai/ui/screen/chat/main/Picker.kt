@@ -391,8 +391,8 @@ internal fun FullInputDialog(
 @Composable
 internal fun StreamingMsg(text: String, reason: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-    //流式气泡也算一条消息，头像与圆角跟正式回复保持一致
-    if (Cfg.avatarOn) {
+    //流式气泡也算一条消息，头像与圆角跟正式回复保持一致；无卡片模式下头像按轮只出现一次，这里不再重复挂
+    if (Cfg.showAvatar && Cfg.chatCardStyle != 2) {
         AvatarView(Avatar.aiPath(), 28.dp)
         Spacer(Modifier.width(6.dp))
     }

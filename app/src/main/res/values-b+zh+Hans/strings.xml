@@ -1596,4 +1596,8 @@
 <string name="se_mm_auth">鉴权方式</string>
 <string name="se_mm_preset">模型预设</string>
 <string name="se_mm_preset_custom">自定义（手动填写）</string>
+    <string name="se_card_style_none">不使用聊天卡片</string>
+    <string name="se_card_style_none_d">消息与工具调用不显示卡片背景，内容贴边排列；头像按头像开关显示</string>
+    <string name="se_no_avatar">不使用双方头像</string>
+    <string name="se_no_avatar_d">消息列表里同时隐藏你的头像和 AI 头像；选中「不使用聊天卡片」时会自动勾上本项</string>
 </resources>
