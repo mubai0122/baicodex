@@ -411,7 +411,7 @@ private fun mdInline(text: String): AnnotatedString = remember(text) { inlineMd(
  * size 传 null 时跟随配置里的正文字号，显式传值（如悬浮窗、计划面板）则以传值为准。
  */
 @Composable
-fun MdText(src: String, color: Color = TextPrimary, size: TextUnit? = null) {
+fun MdText(src: String, color: Color = TextPrimary, size: TextUnit? = null, flush: Boolean = false) {
     val blocks = remember(src) { parseMd(src) }
     val fs = size ?: Cfg.mdFont.sp //正文字号：默认读配置
     val lh = (fs.value * Cfg.mdLine / 100f).sp //行距：按配置的百分比乘字高
@@ -419,8 +419,9 @@ fun MdText(src: String, color: Color = TextPrimary, size: TextUnit? = null) {
     val ff = LocalAiFont.current
     Column(
         verticalArrangement = Arrangement.spacedBy(Cfg.mdGap.dp),
-        //左右内边距 = Markdown 自己的 + 全局缩进
-        modifier = Modifier.padding(horizontal = (Cfg.mdPad + Cfg.globalIndent).dp)
+        //左右内边距 = Markdown 自己的 + 全局缩进；
+        //flush = true 时（无卡片聊天样式）两者都不加，正文与思考块同一条左边线贴边排
+        modifier = if (flush) Modifier else Modifier.padding(horizontal = (Cfg.mdPad + Cfg.globalIndent).dp)
     ) {
         blocks.forEach { b ->
             when (b) {

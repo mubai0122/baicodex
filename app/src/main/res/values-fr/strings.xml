@@ -2911,4 +2911,8 @@
 <string name="se_mm_auth">Authentification</string>
 <string name="se_mm_preset">Préréglage de modèle</string>
 <string name="se_mm_preset_custom">Personnalisé (manuel)</string>
+    <string name="se_card_style_none">Sans cartes de discussion</string>
+    <string name="se_card_style_none_d">Les messages et les appels outil affiches sans fond de carte ; le contenu est aligne au bord. Les avatars suivent le reglage.</string>
+    <string name="se_no_avatar">Masquer les deux avatars</string>
+    <string name="se_no_avatar_d">Cache votre avatar et celui de IA en meme temps ; active automatiquement quand les cartes de discussion sont desactivees.</string>
 </resources>

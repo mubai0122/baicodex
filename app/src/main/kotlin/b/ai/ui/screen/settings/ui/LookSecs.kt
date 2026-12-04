@@ -684,6 +684,11 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
                 Cfg.avatarOn = it
             }
             Spacer(Modifier.height(8.dp))
+            //不使用双方头像：与上面的头像总开关取与；勾选「不使用聊天卡片」时会自动勾上这一项
+            CapSwitch(stringResource(R.string.se_no_avatar), stringResource(R.string.se_no_avatar_d), Cfg.noAvatar) {
+                Cfg.noAvatar = it
+            }
+            Spacer(Modifier.height(8.dp))
             //Waifu 已挪到「回复信息」分区，跟关闭流式输出放一起
             CapSwitch(stringResource(R.string.se_173), stringResource(R.string.se_174), Cfg.bubbleCapsule) {
                 Cfg.bubbleCapsule = it
@@ -708,6 +713,16 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
                 stringResource(R.string.se_card_style_whole_d),
                 Cfg.chatCardStyle == 1
             ) { Cfg.chatCardStyle = 1 }
+            Spacer(Modifier.height(6.dp))
+            ChoiceRow(
+                stringResource(R.string.se_card_style_none),
+                stringResource(R.string.se_card_style_none_d),
+                Cfg.chatCardStyle == 2
+            ) {
+                //切到「不使用聊天卡片」时默认顺手勾上「不使用双方头像」，用户仍可回上面手动取消
+                Cfg.chatCardStyle = 2
+                Cfg.noAvatar = true
+            }
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.se_card_style_note), fontSize = 10.sp, color = TextSecondary)
         }

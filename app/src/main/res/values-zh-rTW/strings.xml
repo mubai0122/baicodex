@@ -2912,4 +2912,8 @@
 <string name="se_mm_auth">鑑權方式</string>
 <string name="se_mm_preset">模型預設</string>
 <string name="se_mm_preset_custom">自訂（手動填寫）</string>
+    <string name="se_card_style_none">不使用聊天卡片</string>
+    <string name="se_card_style_none_d">訊息與工具呼叫不顯示卡片背景，內容貼齊螢幕邊緣；頭像依頭像設定顯示。</string>
+    <string name="se_no_avatar">不使用雙方頭像</string>
+    <string name="se_no_avatar_d">訊息列表同時隱藏你的頭像與 AI 頭像；選擇「不使用聊天卡片」時會自動勾選本項</string>
 </resources>

@@ -2911,4 +2911,8 @@
 <string name="se_mm_auth">認証方式</string>
 <string name="se_mm_preset">モデルプリセット</string>
 <string name="se_mm_preset_custom">カスタム（手動入力）</string>
+    <string name="se_card_style_none">チャットカードを使用しない</string>
+    <string name="se_card_style_none_d">メッセージとツール呼び出しにカード背景を表示せず、画面端に沿って配置します。アバターは設定に従います。</string>
+    <string name="se_no_avatar">双方のアバターを使用しない</string>
+    <string name="se_no_avatar_d">自分と AI のアバターを同时に非表示にします。「チャットカードを使用しない」を選ぶと自動でオンになります。</string>
 </resources>

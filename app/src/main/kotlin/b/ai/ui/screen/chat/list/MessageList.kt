@@ -356,14 +356,15 @@ internal fun TypingBubble() {
         }
     } //三点轮流亮
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        if (Cfg.avatarOn) {
+        //无卡片模式下头像按轮只出现一次，占位气泡不再重复挂头像
+        if (Cfg.showAvatar && Cfg.chatCardStyle != 2) {
             AvatarView(Avatar.aiPath(), 28.dp)
             Spacer(Modifier.width(6.dp))
         }
         Row(
             Modifier
-                .baiCardBg(bubbleShape(14.dp))
-                .padding(horizontal = bubblePadH(12.dp), vertical = 9.dp),
+                .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.baiCardBg(bubbleShape(14.dp)))
+                .padding(horizontal = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(12.dp), vertical = if (Cfg.chatCardStyle == 2) 0.dp else 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(stringResource(R.string.cs_typing), fontSize = 11.sp, color = TextSecondary)
@@ -425,7 +426,12 @@ internal fun MessageItem(
     onLongPress: (ChatMsg) -> Unit,
     onSumLong: (ChatMsg) -> Unit,
     /** 错误回复的「去配置」：传 errKind，由调用方决定跳哪一页设置 */
-    onFix: (String) -> Unit = {}
+    onFix: (String) -> Unit = {},
+    /**
+     * 本条消息是否占用左侧头像位：true = 头像 + 缩进，false = 只留 34dp 缩进不画头像。
+     * 无卡片样式下由 ChatScreen 每轮只给第一条 AI 侧内容置 true，效果等同整体式「整轮一张头像」。
+     */
+    showAvatar: Boolean = true
 ) {
     val ctx = LocalContext.current
     when (m.role) {
@@ -437,9 +443,14 @@ internal fun MessageItem(
 
         else -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             //AI 头像：设置里选「跟角色卡」就用当前角色那张，否则用自定义图
-            if (Cfg.avatarOn) {
-                AvatarView(Avatar.aiPath(), 28.dp)
-                Spacer(Modifier.width(6.dp))
+            if (Cfg.showAvatar) {
+                if (showAvatar) {
+                    AvatarView(Avatar.aiPath(), 28.dp)
+                    Spacer(Modifier.width(6.dp))
+                } else {
+                    //不画头像也要留同样的宽度，同一轮里多条回复的左边缘才对得齐
+                    Spacer(Modifier.width(34.dp))
+                }
             }
             //真实分句引擎下 AI 气泡收窄到屏幕的 3/7，更像真人一条条发短消息；普通模式仍占满可用宽度
             val narrow = Cfg.waifuMode && Cfg.waifuReal
@@ -453,10 +464,14 @@ internal fun MessageItem(
             ) {
             Column(
                 Modifier
-                    .baiCardBg(bubbleShape(14.dp))
+                    .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.baiCardBg(bubbleShape(14.dp)))
                     //长按即复制：先进剪贴板，再弹操作菜单
                     .longPress { if (m.content.isNotBlank()) copyText(ctx, m.content); onLongPress(m) }
-                    .padding(horizontal = bubblePadH(12.dp), vertical = bubblePadV(12.dp))
+                    //无卡片模式不留气泡内边距，文字直接贴边
+                    .padding(
+                        horizontal = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(12.dp),
+                        vertical = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadV(12.dp)
+                    )
                     ) {
                 if (m.reasoning.isNotBlank()) ThinkBlock(m)
                 //正文里出现的本地图片路径（AI 生成的图 / 截图）：直接渲染成卡片，不用再回文件管理器找
@@ -466,7 +481,12 @@ internal fun MessageItem(
                     Spacer(Modifier.height(6.dp))
                 }
                 if (m.content.isNotBlank()) {
-                    MdText(m.content, color = if (m.isError) DangerRed else TextPrimary)
+                    //无卡片模式：正文不再吃 Markdown 自带内边距，与上面的思考块左边缘对齐
+                    MdText(
+                        m.content,
+                        color = if (m.isError) DangerRed else TextPrimary,
+                        flush = Cfg.chatCardStyle == 2
+                    )
                 }
                 //错误回复：正文下方挂按钮——重发 / 仍然重发，缺配置类再多一个「去配置」
                 //工具调用的「→ 执行命令」胶囊和参数 JSON 原文不再铺在正文里：
@@ -516,9 +536,9 @@ internal fun RoundCard(
     Column(
         Modifier
             .fillMaxWidth()
-            //整体式必须和卡片同一套材质：gate=0 强制玻璃，否则会被 156dp 门槛降成平涂
-            .baiCardBg(bubbleShape(18.dp), gate = 0.dp)
-            .padding(horizontal = bubblePadH(12.dp), vertical = bubblePadV(10.dp))
+            //无卡片模式下整轮按透明内容流排版，头像与工具调用仍沿用原有结构。
+            .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.baiCardBg(bubbleShape(18.dp), gate = 0.dp))
+            .padding(horizontal = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(12.dp), vertical = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadV(10.dp))
     ) {
         //你的原话：走和分式完全同一个 UserMsg，样式一字不改
         if (user != null) UserMsg(user, onLongPress = onLongPress, onCard = true)
@@ -545,7 +565,7 @@ internal fun RoundCard(
             }
         }
         //关注头像开关：关掉时行为和之前完全一致，一点位移都没有
-        if (Cfg.avatarOn && rest.isNotEmpty()) {
+        if (Cfg.showAvatar && rest.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
                 AvatarView(Avatar.aiPath(), 28.dp)
                 Spacer(Modifier.width(6.dp))
@@ -667,25 +687,25 @@ internal fun UserMsg(
     val ctx = LocalContext.current
     Row(
         Modifier.fillMaxWidth(),
+        //自己的话照旧靠右（气泡习惯不变）；无卡片模式只是去掉背景，对齐方式不跟着改
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.Top
     ) {
         Box(
             Modifier
                 .weight(1f, fill = false)
-                //卡内：卡本身就是玻璃，气泡不再叠第二层玻璃。
-                //veil 是「乳白/墨黑遮罩」不是不透明度（深色下是 62% 黑），抬高只会压出一层灰影，
-                //所以卡内直接用不透明的 AccentBlueSoft 实底，颜色和分式一致且不会被背景吸掉。
+                //无卡片模式不画用户消息背景，其余模式维持原样。
                 .then(
-                    if (onCard) Modifier.background(AccentBlueSoft, bubbleShape(14.dp))
+                    if (Cfg.chatCardStyle == 2) Modifier
+                    else if (onCard) Modifier.background(AccentBlueSoft, bubbleShape(14.dp))
                     else Modifier.baiCardBg(bubbleShape(14.dp), tint = AccentBlueSoft)
                 )
                 //长按即复制：先进剪贴板，再弹操作菜单
                 .longPress { if (m.content.isNotBlank()) copyText(ctx, m.content); onLongPress(m) }
                 //左右内边距额外加上「全局缩进」
                 .padding(
-                    horizontal = bubblePadH(12.dp) + Cfg.globalIndent.dp,
-                    vertical = bubblePadV(12.dp)
+                    horizontal = (if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(12.dp)) + Cfg.globalIndent.dp,
+                    vertical = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadV(12.dp)
                 )
         ) {
             Column {
@@ -712,7 +732,7 @@ internal fun UserMsg(
                 )
             }
         }
-        if (Cfg.avatarOn) {
+        if (Cfg.showAvatar) {
             Spacer(Modifier.width(6.dp))
             AvatarView(Cfg.avatarUser, 28.dp)
         }
@@ -774,13 +794,16 @@ internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp)
+            //思考块与下方正文之间的间隔：无卡片模式没有气泡边距兜着，给足 12dp 才分得开
+            .padding(bottom = if (Cfg.chatCardStyle == 2) 12.dp else 8.dp)
             .then(
-                if (onCard) Modifier.background(SurfaceMuted, RoundedCornerShape(10.dp))
+                if (Cfg.chatCardStyle == 2) Modifier
+                else if (onCard) Modifier.background(SurfaceMuted, RoundedCornerShape(10.dp))
                 else Modifier.baiCardBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
             )
             .tap { open = !open }
-            .padding(9.dp)
+            //无卡片模式思考块也贴边，不留 9dp 内衬
+            .padding(if (Cfg.chatCardStyle == 2) 0.dp else 9.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IcSpark(TextSecondary, side = 12.dp)
@@ -811,26 +834,25 @@ internal fun ToolMsg(m: ChatMsg, onOpen: () -> Unit) {
     val diff = split.second
     var diffOpen by remember(m.id) { mutableStateOf(false) }
     val first = summaryLine(body)
-    //工具卡片跟 AI 气泡同宽：左边让出头像占的 34dp，右边不再留缺口
+    //工具卡片跟 AI 气泡同宽：左边让出头像占的 34dp（头像全关时不留；无卡片模式同理，贴边）
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = if (Cfg.avatarOn) 34.dp else 0.dp)
-            .baiCardBg(bubbleShape(12.dp))
-            .border(
+            .padding(start = if (Cfg.showAvatar) 34.dp else 0.dp)
+            .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.baiCardBg(bubbleShape(12.dp)))
+            .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.border(
                 1.dp,
                 if (m.isError) DangerRed.copy(alpha = 0.35f) else BorderGray,
                 bubbleShape(12.dp)
-            )
+            ))
             .tap { onOpen() }
-            .padding(horizontal = bubblePadH(10.dp), vertical = bubblePadV(10.dp))
+            .padding(horizontal = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(10.dp), vertical = if (Cfg.chatCardStyle == 2) 4.dp else bubblePadV(10.dp))
             ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(22.dp)
-                    .baiCardBg(RoundedCornerShape(7.dp)
-                    , tint = if (m.isError) DangerRedSoft else AccentBlueSoft),
+                    .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.baiCardBg(RoundedCornerShape(7.dp), tint = if (m.isError) DangerRedSoft else AccentBlueSoft)),
                 contentAlignment = Alignment.Center
             ) {
                 ToolIcon(

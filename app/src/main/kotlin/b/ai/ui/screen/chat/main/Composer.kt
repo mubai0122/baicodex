@@ -441,7 +441,7 @@ internal fun RunningCard(rt: RunningTool) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = if (Cfg.avatarOn) 34.dp else 0.dp)
+            .padding(start = if (Cfg.showAvatar) 34.dp else 0.dp)
             .liquidBg(bubbleShape(12.dp))
             .border(1.dp, BorderGray, bubbleShape(12.dp))
             .tap { open = true }

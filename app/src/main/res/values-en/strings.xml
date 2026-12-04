@@ -2853,4 +2853,8 @@
 <string name="se_mm_auth">Auth header</string>
 <string name="se_mm_preset">Model preset</string>
 <string name="se_mm_preset_custom">Custom (manual)</string>
+    <string name="se_card_style_none">No chat cards</string>
+    <string name="se_card_style_none_d">Messages and tool calls have no card backgrounds; content is edge-aligned. Avatars follow the avatar setting.</string>
+    <string name="se_no_avatar">Hide both avatars</string>
+    <string name="se_no_avatar_d">Hides your avatar and the AI avatar at once; auto-enabled when chat cards are turned off.</string>
 </resources>

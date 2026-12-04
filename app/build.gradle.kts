@@ -57,8 +57,8 @@ android {
         applicationId = "b.ai"
         minSdk = 24
         targetSdk = 37
-        versionCode = 81
-        versionName = "3.0.0"
+        versionCode = 82
+        versionName = "3.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BAI_HOST", "\"$baiHost\"")
@@ -95,7 +95,6 @@ android {
 
     sourceSets {
         getByName("main") {
-            //Eta 全量源码（包名 b.ai.eta）：放在独立目录，删掉这个 srcDir 即可整体下线
             java.srcDirs("src/main/java", "src/main/kotlin")
         } //main
     } //sourceSets
