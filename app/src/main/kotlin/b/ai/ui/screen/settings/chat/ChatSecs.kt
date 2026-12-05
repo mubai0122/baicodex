@@ -291,6 +291,20 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
                 colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
         }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.se_ctx_bg), fontSize = 14.sp, color = TextPrimary)
+                Text(stringResource(R.string.se_ctx_bg_note), fontSize = 11.sp, color = TextSecondary)
+            }
+            //自动压缩关掉时后台压缩没有压缩可跑，灰显但仍允许预置
+            SeSwitch(
+                checked = Cfg.ctxBg,
+                onCheckedChange = { Cfg.ctxBg = it },
+                enabled = Cfg.ctxAuto,
+                colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
+            )
+        }
         Spacer(Modifier.height(8.dp))
         SelectField(
             stringResource(R.string.se_094),

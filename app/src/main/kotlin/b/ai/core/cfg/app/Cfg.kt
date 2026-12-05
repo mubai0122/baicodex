@@ -633,10 +633,19 @@ object Cfg {
     var workflow: String
         get() = mem("workflow", "general").value
         set(v) { mem("workflow", "general").value = v; put("workflow", v) }
-
     var ctxAuto: Boolean
         get() = mem("ctx_auto", true).value
         set(v) { mem("ctx_auto", true).value = v; put("ctx_auto", v) }
+
+    /**
+     * 后台压缩：自动压缩改在后台协程里跑，不阻塞这一轮请求。
+     * 压缩完成前照常把完整历史喂给模型；摘要落库后，请求体自动切成「摘要 + 保留条数」。
+     * 只在 ctxAuto 开启时才有意义（关闭自动压缩时这个开关不参与任何判定）。
+     */
+    var ctxBg: Boolean
+        get() = mem("ctx_bg", true).value
+        set(v) { mem("ctx_bg", true).value = v; put("ctx_bg", v) }
+
 
     /** C 端后缀开关（开关本体在「从 DeepSeek 导入历史」弹窗里）：开 = 导入的会话标题带「（DeepSeek）/（导入）」，关 = 按原标题 */
     var importSuffix: Boolean
