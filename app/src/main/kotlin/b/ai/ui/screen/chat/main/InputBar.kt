@@ -19,6 +19,8 @@ import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
 import b.ai.ui.screen.chat.sheet.*
 import b.ai.ui.widget.longPress
+import b.ai.ui.widget.PlainPopup
+import b.ai.ui.widget.PlainPopupItem
 import b.ai.ui.widget.tapLong
 import b.ai.ui.dialog.HostInOverlay
 import b.ai.ui.glass.CardBackdropHolder
@@ -36,6 +38,7 @@ import b.ai.ui.app.rememberInputBarPopupLayout
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import b.ai.core.data.log.Logs
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
@@ -950,8 +953,30 @@ Row(
     //LocalTopLayer 在这里就地提供，宿主是页面根层的 TopLayerHost
     CompositionLocalProvider(LocalTopLayer provides topLayer) {
     TopLayer {
+        //附件列表条目：玻璃弹窗与无玻璃兜底共用同一份数据，文案/动作不会走样
+        val attachPicks = listOf(
+            Triple(MiuixIcons.Glass.ImageOutline, ctx.getString(R.string.ip_img)) { onPickImage() },
+            Triple(MiuixIcons.Glass.File, ctx.getString(R.string.ip_file)) {
+                onPickFile(ctx.getString(R.string.ip_file), "*/*")
+            },
+            Triple(MiuixIcons.Glass.FolderOutline, ctx.getString(R.string.ip_audio)) {
+                onPickFile(ctx.getString(R.string.ip_audio), "audio/*")
+            },
+            Triple(MiuixIcons.Glass.FolderOutline, ctx.getString(R.string.ip_video)) {
+                onPickFile(ctx.getString(R.string.ip_video), "video/*")
+            },
+            Triple(MiuixIcons.Glass.Edit, ctx.getString(R.string.ip_music)) {
+                onPickFile(ctx.getString(R.string.ip_music), "audio/*")
+            }
+        )
         //加号 → 附件列表：与 附件选择器组件 完全一套玻璃弹窗外观
         if (glassBackdrop != null) {
+            //探针：三个弹窗任一打开时留一条日志，用户反馈「点了没反应」时能直接分辨走的是哪条分支
+            LaunchedEffect(showAttach, showCfg, showModel) {
+                if (showAttach || showCfg || showModel) {
+                    Logs.i("InputBar", "弹窗打开(玻璃) attach=$showAttach cfg=$showCfg model=$showModel sdk=${android.os.Build.VERSION.SDK_INT}")
+                }
+            }
             GlassTransformPopup(
                 show = showAttach,
                 onDismissRequest = { showAttach = false },
@@ -972,28 +997,13 @@ Row(
                 //只在展开时组合正文：弹窗关闭时不做任何组合，就不会有滑块/动画在后台空转
                 if (showAttach) {
                 //图片 / 文件 / 音频 / 视频 / 歌曲：一行一项，点完立刻收起
-                val picks = listOf(
-                    Triple(MiuixIcons.Glass.ImageOutline, ctx.getString(R.string.ip_img)) { onPickImage() },
-                    Triple(MiuixIcons.Glass.File, ctx.getString(R.string.ip_file)) {
-                        onPickFile(ctx.getString(R.string.ip_file), "*/*")
-                    },
-                    Triple(MiuixIcons.Glass.FolderOutline, ctx.getString(R.string.ip_audio)) {
-                        onPickFile(ctx.getString(R.string.ip_audio), "audio/*")
-                    },
-                    Triple(MiuixIcons.Glass.FolderOutline, ctx.getString(R.string.ip_video)) {
-                        onPickFile(ctx.getString(R.string.ip_video), "video/*")
-                    },
-                    Triple(MiuixIcons.Glass.Edit, ctx.getString(R.string.ip_music)) {
-                        onPickFile(ctx.getString(R.string.ip_music), "audio/*")
-                    }
-                )
-                picks.forEachIndexed { i, item ->
+                attachPicks.forEachIndexed { i, item ->
                     GlassPopupItem(
                         text = item.second,
                         icon = item.first,
                         onClick = {
                             showAttach = false
-                            picks[i].third()
+                            attachPicks[i].third()
                         }
                     )
                 }
@@ -1051,6 +1061,42 @@ Row(
                     )
                 }
             }//模型玻璃弹窗
+        } else {
+            //无玻璃兜底：SDK_INT < 33（安卓12及以下）拿不到 backdrop，上面整块玻璃弹窗都不会组合，
+            //以前这里就是空缺 → 加号 / 三条杠 / 模型胶囊点了毫无反应。改用系统 Dialog 顶上，功能一致
+            LaunchedEffect(showAttach, showCfg, showModel) {
+                if (showAttach || showCfg || showModel) {
+                    Logs.i("InputBar", "弹窗打开(兜底) attach=$showAttach cfg=$showCfg model=$showModel sdk=${android.os.Build.VERSION.SDK_INT}")
+                }
+            }
+            PlainPopup(show = showAttach, onDismiss = { showAttach = false }) {
+                attachPicks.forEachIndexed { i, item ->
+                    PlainPopupItem(
+                        text = item.second,
+                        icon = item.first,
+                        onClick = {
+                            showAttach = false
+                            attachPicks[i].third()
+                        }
+                    )
+                }
+            }//加号朴素弹窗
+            PlainPopup(show = showCfg, onDismiss = { showCfg = false }, maxHeight = 520.dp) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    CfgPanelBody()
+                }
+            }//三条杠朴素弹窗
+            PlainPopup(show = showModel, onDismiss = { showModel = false }, width = modelCardW) {
+                Column(Modifier.width(modelCardW).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    ModelPanelBody(
+                        onClose = { showModel = false },
+                        onOpenSettings = {
+                            showModel = false
+                            onOpenModelSettings()
+                        }
+                    )
+                }
+            }//模型朴素弹窗
         }
     }//玻璃弹窗层
     }//LocalTopLayer provider
