@@ -17,6 +17,7 @@ import b.ai.agent.run.Agent
 import b.ai.agent.sub.SubAgents
 import b.ai.agent.sub.SubOut
 import b.ai.agent.sub.SubTask
+import b.ai.core.task.alarm.Runs
 import b.ai.device.sys.alarm.Alarms
 import b.ai.net.api.llm.text
 
@@ -93,6 +94,7 @@ object FlowRunner {
                     { n, a, id -> withTimeoutOrNull(CONFIRM_MS) { Agent.confirmFromSub(n, a, id) } ?: false }
                 )
             }.getOrElse { FlowOut(false, "工作流出错：" + (it.message ?: it.javaClass.simpleName), emptyList()) }
+            runCatching { Runs.add(Runs.FLOW, flow.id, out.ok, flow.name, out.text) }
             runCatching { Flows.mark(flow.id, out.ok, out.text) }
             runCatching { b.ai.device.sys.alarm.Alarms.notifyFlowDone(flow, out.ok, out.text) }
         }
@@ -158,6 +160,7 @@ object FlowRunner {
                     { n, a, id -> withTimeoutOrNull(CONFIRM_MS * 3) { Agent.confirmFromSub(n, a, id) } ?: false }
                 )
             }.getOrElse { FlowOut(false, "工作流出错：" + (it.message ?: it.javaClass.simpleName), emptyList()) }
+            runCatching { Runs.add(Runs.FLOW, flow.id, out.ok, flow.name, out.text) }
             runCatching { Flows.mark(flow.id, out.ok, out.text) }
             withContext(Dispatchers.Main) { runCatching { done(out) } }
         }

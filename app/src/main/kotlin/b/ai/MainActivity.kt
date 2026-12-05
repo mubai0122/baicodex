@@ -238,7 +238,7 @@ private fun Root() {
     var screen by remember { mutableStateOf(if (Cfg.onboarded) "chat" else "setup") }
     //抽屉动效自己管：进度 0..1，动画中途换目标就从当前位置接着走（打断）
     val scope = rememberCoroutineScope()
-    val drawerCtl = remember(scope) { DrawerCtl(Animatable(0f), scope) }
+    val drawerCtl = remember { DrawerCtl() }
     val ctx = LocalContext.current
     //进应用即申请全部运行期权限：拒绝过一次之后只提示、不反复弹系统框
     var missing by remember { mutableStateOf(Perms.missing(ctx)) }

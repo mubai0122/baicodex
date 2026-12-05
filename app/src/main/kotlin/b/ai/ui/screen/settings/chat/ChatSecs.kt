@@ -512,7 +512,7 @@ internal fun InjectBlock() {
         } //位置子项
         Spacer(Modifier.height(6.dp))
         //通知：系统侧要单独授权，缺权限就跳到授权页
-        CapSwitch("通知", "最近几条通知摘要，需要通知使用权", Cfg.injectNoti) { on ->
+        CapSwitch("通知", "最近几条通知的标题与正文，需要通知使用权", Cfg.injectNoti) { on ->
             if (on && !b.ai.core.task.hook.Noti.allow(ctx)) {
                 Cfg.injectNoti = true
                 PermAsk.kind.value = "noti"

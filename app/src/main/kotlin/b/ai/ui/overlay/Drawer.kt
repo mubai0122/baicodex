@@ -104,6 +104,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.OnAccent
 
 /** 侧边栏：搜索 + 会话列表 + 底部按钮栏（新对话 / 设置）；收藏、导出、记忆都收进设置页了 */
 @Composable
@@ -169,7 +170,8 @@ fun DrawerPanel(
         //背景层：自己画一份页面背景（底色 / 色系渐变 / 自定义背景图）。
         //这里不再跟着进度做 3D 倾斜：整块面板每帧被塞进离屏纹理再按新角度重采样，
         //在满高尺寸上是纯亏——抽屉只做 2D 平移，画面立刻顺
-        Box(Modifier.fillMaxSize().drawBehind { drawPageBg() })
+val bgDensity = LocalDensity.current
+        Box(Modifier.fillMaxSize().drawBehind { drawPageBg(bgDensity) })
         //面层：只用平涂（miuix 平涂口径），不做玻璃离屏采样。
         //侧栏是整屏动画里最大的一块，玻璃要每帧重新采背景 + 离屏模糊，抽屉一滑就掉帧；
         //压一层半透明底色即可——它底下已经有 drawPageBg 画的页面底，观感几乎一致
@@ -533,7 +535,7 @@ private fun SessionItem(
                     Icon(
                         Icons.Filled.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = OnAccent,
                         modifier = Modifier.size(11.dp)
                     )
                 }
@@ -678,7 +680,7 @@ private fun MenuBtn(label: String, primary: Boolean, modifier: Modifier = Modifi
     Text(
         label,
         fontSize = 11.sp,
-        color = if (primary) Color.White else TextSecondary,
+        color = if (primary) OnAccent else TextSecondary,
         textAlign = TextAlign.Center,
         modifier = modifier
             .liquidBg(RoundedCornerShape(7.dp), tint = if (primary) AccentBlue else SurfaceMuted)

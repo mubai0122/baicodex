@@ -41,6 +41,12 @@ import androidx.compose.ui.unit.dp
 import b.ai.ui.glass.liquidBg
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import b.ai.ui.theme.OnAccent
+import b.ai.ui.theme.MdScrim
+import b.ai.ui.theme.MdPreviewBg
+import b.ai.ui.theme.MdInk
+import b.ai.ui.theme.MdScrimDark
+import b.ai.ui.theme.MdPreviewBgDark
 
 /**
  * 代码块预览：把 svg / html 代码块渲染成真实画面。
@@ -197,7 +203,7 @@ internal fun WebPreview(
 @Composable
 internal fun PreviewFullscreen(code: String, kind: String, onClose: () -> Unit) {
     val dark = kind == "svg"
-    val bg = if (dark) Color(0xFF141518) else Color(0xFFF7F8FA)
+    val bg = if (dark) MdPreviewBgDark else MdPreviewBg
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(
@@ -217,13 +223,13 @@ internal fun PreviewFullscreen(code: String, kind: String, onClose: () -> Unit) 
                     .size(38.dp)
                     .liquidBg(
                         RoundedCornerShape(12.dp),
-                        tint = if (dark) Color(0x33FFFFFF) else Color(0x14000000),
+                        tint = if (dark) MdScrimDark else MdScrim,
                         gate = 0.dp
                     )
                     .tap { onClose() },
                 contentAlignment = Alignment.Center
             ) {
-                IcMenu(if (dark) Color.White else Color(0xFF1A1B1E), side = 18.dp)
+                IcMenu(if (dark) OnAccent else MdInk, side = 18.dp)
             }
         }
     }

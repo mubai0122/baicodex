@@ -2592,7 +2592,7 @@
     <string name="se_pg_ext_auto" formatted="false">自動化</string>
     <string name="se_pg_ext_auto_sub" formatted="false">定期タスク、ワークフロー、通知トリガー</string>
     <string name="se_pg_ext_link" formatted="false">接続</string>
-    <string name="se_pg_ext_link_sub" formatted="false">A2A ノード、検索プラットフォーム、MCP サービス</string>
+    <string name="se_pg_ext_link_sub" formatted="false">A2A ノードと MCP サービス</string>
     <string name="se_pg_ext_ws" formatted="false">ワークスペース</string>
     <string name="se_pg_ext_ws_sub" formatted="false">データのルート、会話ワークスペースの紐づけ、ディレクトリツリー</string>
     <string name="se_pg_linux" formatted="false">Linux サンドボックス</string>

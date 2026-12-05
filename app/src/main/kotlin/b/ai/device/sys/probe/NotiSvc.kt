@@ -21,7 +21,7 @@ import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
-/** 通知监听：只把应用名与标题交给 Noti 落盘，正文一个字都不读 */
+/** 通知监听：把应用名、标题与正文交给 Noti 落盘（正文用于注入详情，超长会被截断） */
 class NotiSvc : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val s = sbn ?: return
@@ -32,19 +32,28 @@ class NotiSvc : NotificationListenerService() {
         //回放的存量通知 postTime 是它当初发布的时间，不是今天的就不当今天收到
         val at = s.postTime
         if (!b.ai.core.task.hook.Noti.isToday(at)) return
-        val title = n.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val ex = n.extras
+        val title = ex?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        //正文优先级：展开态 BigText > 多行 TextLines > 普通 text > 摘要；聊天类应用正文常在 BigText 里
+        val body = runCatching {
+            ex?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+                ?: ex?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.joinToString("\n")
+                ?: ex?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+                ?: ex?.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()
+                ?: ""
+        }.getOrDefault("")
         val app = runCatching {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(s.packageName, 0)).toString()
         }.getOrDefault(s.packageName)
-        b.ai.core.task.hook.Noti.add(this, s.packageName, app, title, false, at)
-        fire(s.packageName, app, title)
+        b.ai.core.task.hook.Noti.add(this, s.packageName, app, title, body, false, at)
+        fire(s.packageName, app, title, body)
     } //收到一条
 
     /** 通知触发：规则命中且 Agent 空闲就把 prompt 丢给它；忙时丢掉这一条，不排队堵住 */
-    private fun fire(pkg: String, app: String, title: String) {
+    private fun fire(pkg: String, app: String, title: String, body: String) {
         runCatching {
             b.ai.core.task.hook.Triggers.init(this)
-            val hit = b.ai.core.task.hook.Triggers.match(pkg, app, title) ?: return
+            val hit = b.ai.core.task.hook.Triggers.match(pkg, app, title, body) ?: return
             if (b.ai.agent.run.Agent.busy) return
             b.ai.agent.run.Agent.send(hit.prompt)
         }

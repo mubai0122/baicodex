@@ -24,6 +24,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import java.io.File
 
+// Default terminal palette: dark grey ink on a near-black sheet.
+private const val TERM_FG_DEFAULT: Int = 0xFFD5DBE5.toInt()
+private const val TERM_BG_DEFAULT: Int = 0xFF0E1116.toInt()
+
 object Cfg {
     const val SYSTEM_PROMPT_FILE = "system_prompt.md"
 
@@ -346,8 +350,8 @@ object Cfg {
         mem("card_corner", 16).value = p.getInt("card_corner", 16)
         mem("term_font", 10).value = p.getInt("term_font", 10)
         mem("term_font_file", "").value = p.getString("term_font_file", "")!!
-        mem("term_fg", 0xFFD5DBE5.toInt()).value = p.getInt("term_fg", 0xFFD5DBE5.toInt())
-        mem("term_bg", 0xFF0E1116.toInt()).value = p.getInt("term_bg", 0xFF0E1116.toInt())
+        mem("term_fg", TERM_FG_DEFAULT).value = p.getInt("term_fg", TERM_FG_DEFAULT)
+        mem("term_bg", TERM_BG_DEFAULT).value = p.getInt("term_bg", TERM_BG_DEFAULT)
         mem("ui_font_file", "").value = p.getString("ui_font_file", "")!!
         mem("user_font_file", "").value = p.getString("user_font_file", "")!!
         mem("ai_font_file", "").value = p.getString("ai_font_file", "")!!
@@ -355,7 +359,7 @@ object Cfg {
         mem("dialog_corner", 20).value = p.getInt("dialog_corner", 20)
         mem("slider_accent", false).value = p.getBoolean("slider_accent", false)
         mem("slider_track", 18).value = p.getInt("slider_track", 18)
-        mem("slider_track_h", 26).value = p.getInt("slider_track_h", 26)
+        mem("slider_track_h", 12).value = p.getInt("slider_track_h", 12).coerceIn(8, 22)
         mem("md_font", 13).value = p.getInt("md_font", 13)
         mem("md_line", 155).value = p.getInt("md_line", 155)
         mem("md_gap", 6).value = p.getInt("md_gap", 6)
@@ -1017,6 +1021,11 @@ object Cfg {
         if (searchCfgSecret(field)) Vault.put(k, v.trim()) else put(k, v)
     }
 
+    /** 自定义原生联网声明（JSON）：填了就覆盖内置厂商规则，{"body":{..}} 浅合并 / {"tools":[..]} 追加 / {"type":..} 单条工具 */
+    var nativeSearchTool: String
+        get() = mem("native_search_tool", "").value
+        set(v) { mem("native_search_tool", "").value = v; put("native_search_tool", v) }
+
     var extraParams: String
         get() = mem("extra_params", "").value
         set(v) { mem("extra_params", "").value = v; put("extra_params", v) }
@@ -1105,12 +1114,12 @@ object Cfg {
         set(v) { mem("term_font_file", "").value = v; put("term_font_file", v) }
 
     var termFg: Int
-        get() = mem("term_fg", 0xFFD5DBE5.toInt()).value
-        set(v) { mem("term_fg", 0xFFD5DBE5.toInt()).value = v; put("term_fg", v) }
+        get() = mem("term_fg", TERM_FG_DEFAULT).value
+        set(v) { mem("term_fg", TERM_FG_DEFAULT).value = v; put("term_fg", v) }
 
     var termBg: Int
-        get() = mem("term_bg", 0xFF0E1116.toInt()).value
-        set(v) { mem("term_bg", 0xFF0E1116.toInt()).value = v; put("term_bg", v) }
+        get() = mem("term_bg", TERM_BG_DEFAULT).value
+        set(v) { mem("term_bg", TERM_BG_DEFAULT).value = v; put("term_bg", v) }
 
     var uiFontFile: String
         get() = mem("ui_font_file", "").value
@@ -1140,11 +1149,13 @@ object Cfg {
         get() = mem("slider_track", 18).value
         set(v) { mem("slider_track", 18).value = v.coerceIn(5, 60); put("slider_track", v.coerceIn(5, 60)) }
 
+    // Track thickness of every GlassSlider. 12dp by default, adjustable 8..22dp.
+    // The getter clamps stored values so configs saved with the old 26dp default still render in range.
     var sliderTrackH: Int
-        get() = mem("slider_track_h", 26).value
+        get() = mem("slider_track_h", 12).value.coerceIn(8, 22)
         set(v) {
-            val n = v.coerceIn(12, 48)
-            mem("slider_track_h", 26).value = n
+            val n = v.coerceIn(8, 22)
+            mem("slider_track_h", 12).value = n
             put("slider_track_h", n)
         }
 
@@ -1771,7 +1782,39 @@ object Cfg {
             val n = v.coerceIn(0, 3600)
             mem("tool_timeout_sec", 180).value = n
             put("tool_timeout_sec", n)
-        } //工具执行超时
+        }
+
+    // Auto backup of the file tools. Keep days = 0 means keep forever.
+    var backupEditOn: Boolean
+        get() = mem("backup_edit_on", true).value
+        set(v) { mem("backup_edit_on", true).value = v; put("backup_edit_on", v) }
+
+    var backupEditKeepDays: Int
+        get() = mem("backup_edit_days", 0).value.coerceIn(0, 3650)
+        set(v) { val n = v.coerceIn(0, 3650); mem("backup_edit_days", 0).value = n; put("backup_edit_days", n) }
+
+    var backupDeleteOn: Boolean
+        get() = mem("backup_delete_on", true).value
+        set(v) { mem("backup_delete_on", true).value = v; put("backup_delete_on", v) }
+
+    var backupDeleteKeepDays: Int
+        get() = mem("backup_delete_days", 0).value.coerceIn(0, 3650)
+        set(v) { val n = v.coerceIn(0, 3650); mem("backup_delete_days", 0).value = n; put("backup_delete_days", n) }
+
+    // Global log switch and rolling retention (0 = never overwrite). Encryption is always on.
+    var logOn: Boolean
+        get() = mem("log_on", true).value
+        set(v) { mem("log_on", true).value = v; put("log_on", v) }
+
+    var logKeepDays: Int
+        get() = mem("log_days", 0).value.coerceIn(0, 3650)
+        set(v) { val n = v.coerceIn(0, 3650); mem("log_days", 0).value = n; put("log_days", n) }
+
+    // When on, a timeout_sec supplied by the model wins and the value above is only the fallback.
+    // With toolTimeoutSec == 0 (unlimited) the model always wins, this flag has no effect.
+    var toolTimeoutFollowAi: Boolean
+        get() = mem("tool_timeout_follow_ai", true).value
+        set(v) { mem("tool_timeout_follow_ai", true).value = v; put("tool_timeout_follow_ai", v) } //工具执行超时
 
     val localReady: Boolean
         get() = llmLocal && llmModel.isNotBlank() && File(llmModel).isFile

@@ -82,6 +82,11 @@ internal class DemandSceneBackdrop(
         downscaleFactor: Float,
     ) {
         lastSampledNanos = System.nanoTime()
+        //低版本没有 RenderEffect：不交给 delegate（它会把内容录进一个画不出来的离屏层），直接平涂
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
+            if (fallbackColor.alpha > 0f) drawRect(fallbackColor)
+            return
+        }
         if (!isActive) {
             mainHandler.post {
                 if (!isActive) isActive = true

@@ -25,12 +25,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 通知收录：按天落盘，只留应用名与标题，最多留 3 天；正文一律不存 */
+/** 通知收录：按天落盘，留应用名 + 标题 + 正文（正文有上限），最多留 3 天 */
 object Noti {
-    data class Row(val at: Long, val app: String, val title: String)
+    data class Row(val at: Long, val app: String, val title: String, val body: String = "")
 
     /** 注入时的字符上限：条数不限时靠它兜底，防止一次请求被刷爆 */
     private const val CAP_CHARS = 8000
+
+    /** 单条标题 / 正文的长度上限：正文留够看要点，又不会把一条长群聊通知全塞进来 */
+    private const val TITLE_CAP = 60
+    private const val BODY_CAP = 800
 
     private fun dir(c: Context): File = Layout.dir(c, Layout.USER + "/noti").apply { mkdirs() }
 
@@ -64,16 +68,25 @@ object Noti {
     /** 这个时间戳算不算今天：回放的存量通知 postTime 往往是前几天的，不能算今天收到 */
     fun isToday(at: Long): Boolean = day(at) == day()
 
-    /** 记一条：自己发的、常驻的、没标题的都不收；at 用通知本身的发布时间，不用记账时刻 */
-    fun add(c: Context, pkg: String, app: String, title: String, ongoing: Boolean, at: Long = System.currentTimeMillis()) {
+    /** 记一条：自己发的、常驻的、标题正文都空的都不收；at 用通知本身的发布时间，不用记账时刻 */
+    fun add(
+        c: Context,
+        pkg: String,
+        app: String,
+        title: String,
+        body: String = "",
+        ongoing: Boolean,
+        at: Long = System.currentTimeMillis(),
+    ) {
         if (ongoing) return
         if (pkg == c.packageName) return
         if (!isToday(at)) return
-        val t = title.trim().take(60)
-        if (t.isEmpty()) return
-        if (!seen.add(app + "|" + t + "|" + at)) return
+        val t = title.trim().take(TITLE_CAP)
+        val b = body.trim().take(BODY_CAP)
+        if (t.isEmpty() && b.isEmpty()) return
+        if (!seen.add(app + "|" + t + "|" + b + "|" + at)) return
         if (seen.size > 2000) seen.clear()
-        val row = JSONObject().put("t", at).put("a", app).put("s", t)
+        val row = JSONObject().put("t", at).put("a", app).put("s", t).put("b", b)
         runCatching { file(c).appendText(row.toString() + "\n") }
         clean(c)
     } //落一条
@@ -95,7 +108,8 @@ object Noti {
             f.readLines().mapNotNull { line ->
                 if (line.isBlank()) return@mapNotNull null
                 val o = runCatching { JSONObject(line) }.getOrNull() ?: return@mapNotNull null
-                Row(o.optLong("t"), o.optString("a"), o.optString("s"))
+                //老存档没有 "b"，默认空串
+                Row(o.optLong("t"), o.optString("a"), o.optString("s"), o.optString("b"))
             }
         }.getOrDefault(emptyList())
         return if (limit > 0) all.takeLast(limit) else all
@@ -105,7 +119,11 @@ object Noti {
         file(c).takeIf { it.isFile }?.readLines()?.count { it.isNotBlank() } ?: 0
     }.getOrDefault(0)
 
-    /** 拼成给模型看的一行：条数 + 若干条「应用·标题」，超字符上限就截断并标注 */
+    /** 正文压成单行：换行、连续空白都折成一个空格，注入时不会把提示词撑成多行 */
+    private fun oneLine(s: String): String =
+        s.replace(Regex("\\s+"), " ").trim()
+
+    /** 拼成给模型看的一行：条数 + 若干条「应用·标题：正文」，超字符上限就截断并标注 */
     fun brief(c: Context, limit: Int): String {
         if (!allow(c)) return "通知 未授权（缺通知使用权）"
         val n = count(c)
@@ -118,7 +136,9 @@ object Noti {
         var used = 0
         val picked = ArrayList<String>()
         for (r in rows.asReversed()) {
-            val one = r.app + "·" + r.title
+            val head = r.app + "·" + r.title
+            val b = oneLine(r.body)
+            val one = if (b.isEmpty()) head else head + "：" + b
             if (used + one.length > CAP_CHARS) {
                 cut = true
                 break

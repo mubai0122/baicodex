@@ -478,8 +478,8 @@ internal fun LazyListScope.uiLookSec() {
                 stringResource(R.string.tx_a83942eb),
                 "${Cfg.sliderTrackH} dp",
                 Cfg.sliderTrackH.toFloat(),
-                12f..48f,
-                2f
+                8f..22f,
+                1f
             ) { Cfg.sliderTrackH = it.toInt() }
             Text(stringResource(R.string.tx_5d94fa40), fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.height(6.dp))

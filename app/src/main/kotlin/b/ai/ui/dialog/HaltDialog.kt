@@ -42,6 +42,7 @@ import b.ai.R
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
+import b.ai.ui.theme.OnAccent
 
 /** 停机提示：服务端 isuse=false 时唯一能看到的弹窗，点外部、返回键都关不掉，倒计时走完自动退 */
 @Composable
@@ -71,7 +72,7 @@ fun HaltDialog(onExit: () -> Unit) {
             Text(
                 stringResource(R.string.halt_exit),
                 fontSize = 13.sp,
-                color = Color.White,
+                color = OnAccent,
                 modifier = Modifier
                     .background(DangerRed, RoundedCornerShape(10.dp))
                     .tap { onExit() }

@@ -57,11 +57,14 @@ import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.BorderGray
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.DarkColors
+import b.ai.ui.theme.SurfaceCard
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import b.ai.ui.theme.ScrimBlack
+import b.ai.ui.theme.GlassGlow
 
 /** 卡片采样源：只登记页面背景那一层（不含卡片自己），没登记的页面卡片照旧是白卡 */
 val LocalCardBackdrop = staticCompositionLocalOf<Backdrop?> { null }
@@ -85,7 +88,13 @@ object GlassPerf {
     /**
      * 要不要真玻璃：弹窗期间与抽屉在场期间都关掉。滑动/动画期间一律保持真玻璃，降档会看到玻璃变平
      */
-    val heavy: Boolean get() = !dialog && !drawer
+    /**
+     * 这台设备能不能跑真玻璃：模糊走 RenderEffect，Android 12 (API 31) 才有；
+     * 低版本库里退化不干净——离屏层里不画东西，整块面板（连带里面的三条杠、加号）看着就是"消失"，
+     * 所以一律先看设备能力，跑不动就直接平涂兜底。
+     */
+    val device: Boolean get() = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+    val heavy: Boolean get() = device && !dialog && !drawer
     //按压/键盘动画的降档窗口：到点自动升回，不用各处自己记 true/false
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val unAnim = Runnable { anim = false }
@@ -180,6 +189,8 @@ fun glassScrollState(): ScrollState {
 @Composable
 fun Modifier.glassPageLayer(bd: LayerBackdrop): Modifier {
     //滚动/动画期间同样保持真玻璃：降档会看到玻璃变平，用户不接受。只能从离屏面积和 pass 数上省
+    //注意：这里不要再加「抽屉」判定。在组合期读 GlassPerf.drawer 会让整页在抽屉开/关各重组一次，
+    //并且 Modifier 链一变，整棵内容树要重新录制，正好砸在动画第一帧上——实测比不降档更卡
     return if (GlassPerf.dialog) this else layerBackdrop(bd)
 } //内容层采样纹理
 
@@ -189,7 +200,9 @@ fun Modifier.glassPageLayer(bd: LayerBackdrop): Modifier {
  * 只有「不进 drawBackdrop」才是真的零成本。
  */
 private fun Modifier.glassLite(shape: Shape, tint: Color, veil: Float): Modifier {
-    val solid = if (DarkColors) Color(0xFF12161C) else Color(0xFFFFFFFF)
+    // Flat-fill color comes from SurfaceCard instead of hardcoded black/white, so the
+    // fallback stays in sync with the current tint.
+    val solid = SurfaceCard
     //半透而不是盖死：透出下面的页面背景，从轻档切到真玻璃时色差很小，不会白一下再变色
     //veil 越大压得越实：弹窗（0.62）压到 0.71 保文字，普通卡片（0.12）只 0.51 保透感
     //再乘「卡片不透明度」：100% 保持原观感，往下调整块更透，0% 只剩描边
@@ -208,7 +221,7 @@ private class PressHighlight(private val scope: CoroutineScope, private val onCl
     val modifier: Modifier = Modifier.drawWithContent {
         //按压时整块叠一层白色 Plus 提亮，跟参考实现一致
         val p = progress.value
-        if (p > 0f) drawRect(Color.White.copy(alpha = 0.25f * p), blendMode = BlendMode.Plus)
+        if (p > 0f) drawRect(GlassGlow.copy(alpha = 0.25f * p), blendMode = BlendMode.Plus)
         drawContent()
     } //按压提亮
     val gesture: Modifier = Modifier.pointerInput(onClick) {
@@ -238,7 +251,7 @@ private class PressHighlight(private val scope: CoroutineScope, private val onCl
 @Composable
 fun Modifier.baiCardBg(shape: Shape, tint: Color = SurfaceWhite, gate: Dp = 0.dp): Modifier {
     //深色下用 6% 白描边提边，浅色下用 55% 的边框灰：和 参考实现的 squircleBorder 观感一致
-    val line = if (DarkColors) Color.White.copy(alpha = 0.06f) else BorderGray.copy(alpha = 0.55f)
+    val line = if (DarkColors) GlassGlow.copy(alpha = 0.06f) else BorderGray.copy(alpha = 0.55f)
     return background(tint, shape)
         .border(0.5.dp, line, shape)
 }//实色卡底
@@ -266,7 +279,7 @@ fun LiquidCard(
     val glass = if (!heavy) {
         modifier
             .then(Modifier.glassLite(shape, SurfaceWhite, 0.12f))
-            .border(1.dp, if (DarkColors) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.70f), shape)
+            .border(1.dp, if (DarkColors) GlassGlow.copy(alpha = 0.10f) else GlassGlow.copy(alpha = 0.70f), shape)
     } else {
         modifier
             .drawBackdrop(
@@ -299,7 +312,7 @@ fun LiquidCard(
                 },
                 onDrawSurface = {
                     //浅色下什么都不叠：玻璃直接透出页面背景（有背景图就是背景图，没有就是背景的模糊）
-                    drawRect(if (DarkColors) Color.Black.copy(alpha = 0.10f) else Color.Transparent)
+                    drawRect(if (DarkColors) ScrimBlack.copy(alpha = 0.10f) else Color.Transparent)
                 }
             )
             //只有可点的卡片才挂按压：里面的开关、按钮、滑杆照常拿事件
@@ -346,6 +359,8 @@ fun Modifier.liquidBg(
     val lensOn = Cfg.glassLens > 0
     val fx = Cfg.glassBlur > 0 || refract || lensOn
     if (!fx) return glassLite(shape, tint, veil)
+    //设备跑不动真玻璃（API<31 没有 RenderEffect）：连弹窗那张 always 卡也平涂，否则遮罩层里画不出东西，整块消失
+    if (!GlassPerf.device) return glassLite(shape, tint, veil)
     //小节点在这里就返回，全程不读 GlassPerf：否则全站几百个胶囊都会订阅全局降档开关，
     //一滑动、一点击就让整棵树重组一遍，那才是"点一下卡一秒"
     if (!big || !blur) {
@@ -374,8 +389,8 @@ fun Modifier.liquidBg(
     //乳白遮罩同样吃「卡片不透明度」：调低时遮罩一起变淡，玻璃才会真的更透
     val alphaK = Cfg.cardAlpha.coerceIn(0, 100) / 100f
     val sheet = if (veilEff <= 0f) Color.Transparent
-    else if (DarkColors) Color.Black.copy(alpha = veilEff * alphaK)
-    else Color.White.copy(alpha = veilEff * alphaK)
+    else if (DarkColors) ScrimBlack.copy(alpha = veilEff * alphaK)
+    else GlassGlow.copy(alpha = veilEff * alphaK)
     return drawBackdrop(
         backdrop = bd,
         shape = { shape },
@@ -399,7 +414,7 @@ fun Modifier.liquidBg(
         },
         highlight = { Highlight.Default.copy(alpha = (highlightAlpha * (Cfg.glassHi / 50f)).coerceIn(0f, 1f)) },
         onDrawSurface = {
-            drawRect(if (DarkColors) Color.Black.copy(alpha = 0.10f) else Color.Transparent)
+            drawRect(if (DarkColors) ScrimBlack.copy(alpha = 0.10f) else Color.Transparent)
             if (overlay.alpha > 0f) drawRect(overlay)
             if (sheet.alpha > 0f) drawRect(sheet)
         }

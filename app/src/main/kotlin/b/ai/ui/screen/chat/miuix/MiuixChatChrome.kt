@@ -3,6 +3,7 @@
 // 再叠一层从 50% 渐隐到 0 的 scrim，滚动内容从顶栏下方穿过时被“渐进吃掉”，不会再看到一条硬底色。
 package b.ai.ui.screen.chat.miuix
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -51,14 +52,21 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import b.ai.ui.glass.GlassPerf
+import b.ai.ui.glass.drawPageBg
+import b.ai.ui.theme.BgGray
 
-/** 聊天页根背景采样器：整页内容都画进这张离屏纹理，顶栏/输入栏玻璃再从中取样 */
+/** 聊天页根背景采样器：整页内容都画进这张离屏纹理，顶栏/输入栏玻璃再从中取样。
+ *  注意必须画 drawPageBg()（底色 + 色系渐变 + 自定义背景图）而不是只垫一块 BgGray：
+ *  只垫纯色的话，浅色主题下顶栏模糊采到的是一片近白灰，看起来就是一条「白块」压在有色页面上 */
 @Composable
-internal fun rememberChatBackdrop(containerColor: Color): LayerBackdrop? {
+internal fun rememberChatBackdrop(): LayerBackdrop? {
     //没有运行时着色器（Android 13 以下）就不建离屏：玻璃自动回落平涂，省掉整屏采样开销
     if (!isRuntimeShaderSupported()) return null
+    //组合期取 Density：录制块里读 DrawScope.density 会自引用爆栈
+    val d = LocalDensity.current
     return rememberLayerBackdrop {
-        drawRect(containerColor)
+        drawPageBg(d)
         drawContent()
     }
 }//聊天页 backdrop
@@ -81,18 +89,22 @@ internal fun ChatTopBarBackdrop(
     content: @Composable () -> Unit
 ) {
     //不支持着色器时退化成一条向下渐隐的纯色带，至少不会出现硬边
-    val progressive = backdrop != null && isRuntimeShaderSupported()
+    //抽屉在场（含拖动与开合动画）期间一律平涂：顶栏是整条宽度的大面 + 20dp 溢出，
+    //渐进模糊要按整页新变换每帧重算，是抽屉动画里最贵的一笔
+    //这里只切 Modifier，不切结构：重组时子树节点全部复用，同一个 Box 只换背景层
+    val progressive = backdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy
     val background = if (progressive) {
-        val tint = remember(backgroundColor) { listOf(BlendColorEntry(backgroundColor.copy(alpha = 0.12f))) }
-        //scrim：只负责轻微的对比度兜底。之前从 50% 起跳，在点状纹理背景上会压出一条明显异色带，
-        //看着就像"硬编码的白色标题栏"；这里压到 26% 起、且全程跟着页面底色走
+        val tint = remember(backgroundColor) { listOf(BlendColorEntry(backgroundColor.copy(alpha = 0.06f))) }
+        //scrim：只负责轻微的对比度兜底。这里刻意压得很淡（最高 18%），
+        //因为采样源现在已经包含页面真实背景（色系渐变 / 自定义背景图），
+        //叠太厚就会把下面那点颜色重新洗成一条「白带」
         val scrim = remember(backgroundColor) {
             Brush.verticalGradient(
-                0f to backgroundColor.copy(alpha = 0.26f),
-                0.3f to backgroundColor.copy(alpha = 0.20f),
-                0.55f to backgroundColor.copy(alpha = 0.13f),
-                0.78f to backgroundColor.copy(alpha = 0.06f),
-                0.92f to backgroundColor.copy(alpha = 0.02f),
+                0f to backgroundColor.copy(alpha = 0.18f),
+                0.3f to backgroundColor.copy(alpha = 0.12f),
+                0.55f to backgroundColor.copy(alpha = 0.08f),
+                0.78f to backgroundColor.copy(alpha = 0.04f),
+                0.92f to backgroundColor.copy(alpha = 0.01f),
                 1f to Color.Transparent
             )
         }
@@ -169,7 +181,9 @@ internal fun ChatTopBar(
 ) {
     val colors = MiuixTheme.colorScheme
     val isDark = colors.surface.luminanceOf() < 0.5f
-    ChatTopBarBackdrop(backdrop = backdrop, backgroundColor = colors.surface, modifier = modifier) {
+    //顶栏模糊的底色必须跟页面底色（BgGray，含主题色 tint）走，不能用 colors.surface：
+    //浅色下 surface 恒为纯白，一旦换主题/换色系，顶栏就会压出一条白块
+    ChatTopBarBackdrop(backdrop = backdrop, backgroundColor = BgGray, modifier = modifier) {
         Row(
             Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -188,7 +202,9 @@ internal fun ChatTopBar(
     }
 }//聊天顶栏
 
-/** 玻璃圆形按钮：有着色器走 glassPanel，没有就 squircle 平涂兜底 */
+/** 玻璃圆形按钮：有着色器走 glassPanel，没有就 squircle 平涂兜底。
+ *  这里不做「抽屉期间降档」：按钮只有 40dp，玻璃成本本来就低，
+ *  而它挂着 clickable 的按压反馈，按下瞬间改 Modifier 链会把按压态重建，正好砸在抽屉动画首帧上 */
 @Composable
 internal fun GlassCircleButton(
     size: Dp,
@@ -197,7 +213,7 @@ internal fun GlassCircleButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    val shape = remember { GlassShape(size / 2) }
+    val shape = remember(size) { GlassShape(size / 2) }
     val fallbackColor = GlassTopAppBarDefaults.buttonFill()
     Box(
         Modifier

@@ -271,6 +271,8 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.ScrimBlack
+import b.ai.ui.theme.OnAccent
 
 @Composable
 internal fun BarChip(
@@ -335,9 +337,9 @@ internal fun SendButton(hasContent: Boolean, onSend: () -> Unit, minimal: Boolea
     //忙但输入区有内容：半透明发送，点一下排进队列
     val queued = Agent.busy && hasContent
     //立体感来源：上亮下暗的竖向渐变 + 一圈柔和投影
-    val top = if (hasContent) lerp(AccentBlue, Color.White, 0.20f) else lerp(SurfaceMuted, Color.White, 0.45f)
-    val bottom = if (hasContent) lerp(AccentBlue, Color.Black, 0.22f) else lerp(SurfaceMuted, Color.Black, 0.05f)
-    val iconColor = if (hasContent) Color.White else TextSecondary
+    val top = if (hasContent) lerp(AccentBlue, OnAccent, 0.20f) else lerp(SurfaceMuted, OnAccent, 0.45f)
+    val bottom = if (hasContent) lerp(AccentBlue, ScrimBlack, 0.22f) else lerp(SurfaceMuted, ScrimBlack, 0.05f)
+    val iconColor = if (hasContent) OnAccent else TextSecondary
     Box(Modifier.graphicsLayer { alpha = if (queued) 0.5f else 1f }) {
         Box(
             Modifier.size(36.dp).tap(enabled = hasContent) { onSend() },

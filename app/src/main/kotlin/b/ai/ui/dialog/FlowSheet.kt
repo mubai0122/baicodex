@@ -70,6 +70,7 @@ import b.ai.ui.theme.TextSecondary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import b.ai.ui.theme.OnAccent
 
 /** 编辑中的一步：只存用户能改的三样，title 用序号自动生成 */
 private data class StepDraft(val task: String, val retry: Int, val onFail: String)
@@ -162,7 +163,7 @@ fun FlowSheet(onClose: () -> Unit) {
             Text(
                 if (editId.isBlank()) stringResource(R.string.tx_8fedcfe7) else stringResource(R.string.tx_c5575b3f),
                 fontSize = 13.sp,
-                color = Color.White,
+                color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()

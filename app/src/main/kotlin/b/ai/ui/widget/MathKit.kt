@@ -55,6 +55,7 @@ import b.ai.ui.theme.TextSecondary
 import org.json.JSONObject
 import ru.noties.jlatexmath.JLatexMathAndroid
 import ru.noties.jlatexmath.JLatexMathDrawable
+import b.ai.ui.theme.MathWatermark
 
 /**
  * 数学公式渲染：解析 + 双引擎（KaTeX / JLaTeXMath）+ 行内位图。
@@ -247,7 +248,7 @@ internal fun MathBlock(tex: String, size: TextUnit, color: Color) {
             color = TextSecondary,
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0x112B2B2B), RoundedCornerShape(8.dp))
+                .background(MathWatermark, RoundedCornerShape(8.dp))
                 .padding(8.dp)
         )
     }

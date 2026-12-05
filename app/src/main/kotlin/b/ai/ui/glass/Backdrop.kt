@@ -39,6 +39,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import b.ai.ui.theme.ScrimBlack
 
 /** 弹窗卡片在窗口里的矩形，由 ScrimCard 上报（留给需要按卡片裁剪的效果用） */
 class CardSlot {
@@ -83,7 +84,11 @@ fun BackdropHost(
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) { content() }
 
-        if (fade > 0.01f) {
+        //整屏模糊只给「带遮罩的真弹窗」用。抽屉不再做全屏模糊：抽屉动画期间整屏内容还在
+        //平移+缩放，全屏 RenderEffect 每帧重算一遍就是掉帧的主因，改成压一层半透明遮罩即可
+        //（抽屉的压暗层由 DrawerHost 自己那层 graphicsLayer alpha 承担，这里不重复叠）
+        //低版本没有 RenderEffect：这一层离屏画不出东西，只留下面的遮罩兜底
+        if (fade > 0.01f && modal && GlassPerf.device) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -99,7 +104,7 @@ fun BackdropHost(
         if (scrimAlpha > 0f) {
             //深色下遮罩压得更重，否则模糊层看着还是发亮
             val base = if (DarkColors) 0.45f else 0.26f
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = base * scrimAlpha)))
+            Box(Modifier.fillMaxSize().background(ScrimBlack.copy(alpha = base * scrimAlpha)))
         }
 
         CompositionLocalProvider(LocalCardSlot provides slot) {

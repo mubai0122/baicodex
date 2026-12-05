@@ -85,6 +85,9 @@ import b.ai.ui.theme.WarnAmberSoft
 import org.json.JSONObject
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.OnAccent
+import b.ai.ui.theme.SheetFlash
+import b.ai.ui.theme.SheetGlassDark
 
 /** 弹窗状态：active 驱动背景模糊，content 交给根弹窗层渲染（Onboarding 这类内嵌弹窗也走这里） */
 object Overlay {
@@ -107,7 +110,7 @@ fun HostInOverlay(active: Boolean, content: @Composable () -> Unit) {
 }
 
 //玻璃卡片底：深色下是半透明深灰，不然弹窗在深色里会白成一块
-private val GlassWhite: Color get() = if (DarkColors) Color(0xF21B1F26) else Color(0xF2FFFFFF)
+private val GlassWhite: Color get() = if (DarkColors) SheetGlassDark else SheetFlash
 
 /** 弹窗圆角：跟随设置里的「弹窗圆角」（0-32dp），底部吸附卡多给 4dp */
 private val CardShape: RoundedCornerShape get() = RoundedCornerShape(Cfg.dialogCorner.dp)
@@ -303,7 +306,7 @@ fun ToolConfirmDialog(p: PendingTool) {
             Text(
                 stringResource(R.string.dh_allow),
                 fontSize = 12.sp,
-                color = Color.White,
+                color = OnAccent,
                 modifier = Modifier
                     .weight(1f)
                     .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
@@ -376,7 +379,7 @@ fun PermNoticeDialog(
             Text(
                 stringResource(R.string.dh_perm_settings),
                 fontSize = 12.sp,
-                color = Color.White,
+                color = OnAccent,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)

@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -195,9 +196,11 @@ fun PluginsScreen(onBack: () -> Unit) {
 
     //页面层：底栏玻璃采样这一层（先垫底色，再画页面背景与内容）
     val (pageTop, pageBottom) = backdropPageInset()
+    //录制块里只认组合期拿到的 Density（drawPageBg 不再读 DrawScope.density）
+    val bgDensity = LocalDensity.current
     val pageBackdrop = rememberLayerBackdrop {
         drawRect(BgGray)
-        drawPageBg(offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
+        drawPageBg(bgDensity, offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
         drawContent()
     }
     //卡片玻璃只采纯背景那一层：卡片自己也在 pageBackdrop 里，采到的会是上一帧的自己

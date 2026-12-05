@@ -291,7 +291,7 @@ internal val PageHints = mapOf(
     //思考配置页此前漏了关键词，搜索「思考规则」找不到，补上
     "model_think" to "思考 思考规则 深度思考 reasoning 模型名匹配 下发字段 强度 预算 规则引擎",
     "model_orch" to "编排 任务分解 规划 拆解 DAG 步骤链 子任务 计划",
-    "model_mm" to "多模态 生图 文生图 图像生成 生视频 文生视频 生语音 语音合成 决策模型 联网检索 搜索平台",
+    "model_mm" to "多模态 生图 文生图 图像生成 生视频 文生视频 生语音 语音合成 决策模型 联网检索 搜索平台 搜索引擎 百度 搜狗 360 DuckDuckGo Jina Exa Tavily Serper Brave 博查 SearXNG Bing Google",
     "model_voice" to "TTS 朗读 音色 语速 语音识别 STT 麦克风",
     "model_mem" to "记忆 长期记忆 偏好 自动整理",
     "model_local" to "GGUF 本地模型 离线 量化 推理",
@@ -310,7 +310,7 @@ internal val PageHints = mapOf(
     "ui_emoji" to "表情 自定义 贴纸 分类 重置",
     "ext_auto" to "自动化 定时任务 工作流 通知触发",
     "ext_agent" to "角色 人设 技能 系统提示 技能包 专区",
-    "ext_link" to "接入 MCP A2A 搜索平台 节点 服务",
+    "ext_link" to "接入 MCP A2A 节点 服务",
     "ext_tool" to "工具 权限 开关 能力 路由 工具链",
     "ext_ws" to "工作区 目录 根目录 绑定 目录树",
     "ext_linux" to "Linux Ubuntu 沙箱 终端 proot 镜像源 依赖 自检 测速",
@@ -324,6 +324,7 @@ internal val PageHints = mapOf(
     "ext_music" to "音乐 网易云 QQ音乐 酷我 音质",
     "ext_lan" to "局域网 配对码 发现 传输 端口",
     "ext_box" to "盒子 目录 白名单 读写 越界",
+    "ext_log" to "系统日志 日志开关 加密 保留天数 滚动覆盖 查看日志 清空日志",
     "stat" to "统计 用量 token 次数 分布 方格",
     "about" to "关于 版本 更新 开源许可 反馈 开发者模式"
 )
@@ -389,6 +390,7 @@ internal val SettingIndex = pageEntries + listOf(
     SettingEntry(R.string.se_051, R.string.se_005, hintRaw = "JDK / gradle / Android SDK", pageId = "ext_tool"),
     SettingEntry(R.string.se_052, R.string.se_005, R.string.se_053, pageId = "ext_linux"),
     SettingEntry(R.string.se_054, R.string.se_006, R.string.se_055, pageId = "about"),
+    SettingEntry(R.string.se_pg_log, R.string.se_005, R.string.se_pg_log_sub, pageId = "ext_log"),
     SettingEntry(R.string.se_gd_title, R.string.se_006, R.string.se_sec_sub, pageId = "about")
 ) //搜索索引
 
@@ -454,10 +456,12 @@ fun SettingsScreen(
 
     //页面层：底栏的玻璃就采样这一层（底色先垫一发，缺内容的地方不至于透成黑）
     val (pageTop, pageBottom) = backdropPageInset()
+    //录制块里只认组合期拿到的 Density（drawPageBg 不再读 DrawScope.density）
+    val bgDensity = LocalDensity.current
     val pageBackdrop = rememberLayerBackdrop {
         drawRect(BgGray)
         //采样层必须含真背景：只垫纯色的话，底栏玻璃在没内容的地方采到的就是一块灰白
-        drawPageBg(offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
+        drawPageBg(bgDensity, offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
         drawContent()
     }
     //卡片玻璃只采纯背景那一层：不能采 pageBackdrop，卡片自己也在里面，采到的会是上一帧的自己
@@ -744,6 +748,7 @@ fun SettingsScreen(
                         "ext_music" -> musicSec()
                         "ext_lan" -> lanSec()
                         "ext_box" -> extPlanSec(R.string.se_hub_box, R.string.se_pg_box_sub, EX_BOX_PLAN)
+                        "ext_log" -> logSec()
                         "stat" -> statTab(statUi)
                         "about" -> aboutTab(onOpenFeedback) { rewardOpen = true }
                         else -> seCatHome(SettingsTabs[tab].labelRes, "", sePagesOf(tab)) { p -> SeNav.push(p) }

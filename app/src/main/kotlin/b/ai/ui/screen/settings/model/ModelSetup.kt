@@ -115,6 +115,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.OnAccent
 
 /** 厂商 + 连通配置面板：引导页与设置页共用。表单全是临时态，点「保存到当前配置」才写回配置与磁盘 */
 @Composable
@@ -1157,7 +1158,7 @@ internal fun ModelPickMulti(
                 Text(
                     stringResource(R.string.ms_multi_ok),
                     fontSize = 13.sp,
-                    color = if (picked.isEmpty()) TextSecondary else Color.White,
+                    color = if (picked.isEmpty()) TextSecondary else OnAccent,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -1218,7 +1219,7 @@ internal fun HttpWarnDialog(
                     if (ready) stringResource(R.string.http_warn_use)
                     else stringResource(R.string.http_warn_wait, left),
                     fontSize = 13.sp,
-                    color = if (ready) Color.White else TextSecondary,
+                    color = if (ready) OnAccent else TextSecondary,
                     fontWeight = FontWeight.Medium
                 )
             }

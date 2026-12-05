@@ -33,7 +33,7 @@ import java.util.Locale
 object Extra {
     data class Res(val ok: Boolean, val text: String)
 
-    // ---------- git ----------
+    // git
 
     /**
      * git：action=status（默认）/ diff / log / commit / branch / add
@@ -76,7 +76,7 @@ object Extra {
         return Res(r.ok, "[$tag · git ${action.ifBlank { "status" }} · $repo] exit=${r.code}\n$body")
     } //git 只读与提交
 
-    // ---------- todo ----------
+    // todo
 
     private fun todoFile(): File = File(b.ai.App.self.filesDir, "todo.json")
 
@@ -152,7 +152,7 @@ object Extra {
         }
     } //跨轮任务清单
 
-    // ---------- time ----------
+    // time
 
     private val FMT_FULL = "yyyy-MM-dd HH:mm:ss"
     private val FMT_MIN = "yyyy-MM-dd HH:mm"
@@ -257,7 +257,7 @@ object Extra {
         return if (d >= 0) "$unit 前" else "$unit 后"
     } //相对时间
 
-    // ---------- cron ----------
+    // cron
 
     /**
      * cron：定时任务（到点让 Agent 跑一段 prompt）。
@@ -309,7 +309,7 @@ object Extra {
         }
     } //定时任务
 
-    // ---------- diff ----------
+    // diff
 
     /**
      * diff：两段文本或两个文件比差异。

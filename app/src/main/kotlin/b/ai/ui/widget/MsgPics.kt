@@ -54,6 +54,8 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import java.io.File
+import b.ai.ui.theme.ScrimBlack
+import b.ai.ui.theme.OnAccent
 
 /**
  * 正文图片路径扫描器。
@@ -160,7 +162,7 @@ fun MsgPicCards(paths: List<String>, onOpen: (String) -> Unit) {
                     Modifier
                         .size(64.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Black.copy(alpha = 0.25f))
+                        .background(ScrimBlack.copy(alpha = 0.25f))
                         .tap { onOpen(p) },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
@@ -211,7 +213,7 @@ private fun MiniBtn(text: String, onClick: () -> Unit) {
     Row(
         Modifier
             .clip(RoundedCornerShape(7.dp))
-            .background(Color.White.copy(alpha = 0.10f))
+            .background(OnAccent.copy(alpha = 0.10f))
             .tap { onClick() }
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {

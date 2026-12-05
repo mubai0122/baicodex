@@ -39,6 +39,13 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import b.ai.agent.tool.Tools
+import b.ai.ui.theme.OnAccent
+import b.ai.ui.theme.IconStrokeLight
+import b.ai.ui.theme.BrandMint
+import b.ai.ui.theme.BrandCoral
+import b.ai.ui.theme.BrandAzure
+import b.ai.ui.theme.IconGradOrange
+import b.ai.ui.theme.IconGradBlue
 
 /** 自绘加号，不引图标库 */
 @Composable
@@ -860,11 +867,11 @@ fun IcWand(color: Color, side: Dp = 21.dp, stroke: Dp = 2.0.dp) {
             0.62f + 0.38f * s   //0.24~1.00
         }
         //白圆底 + 一圈极浅描边：深色背景下才立得住（设计稿就是这个白盘）
-        drawCircle(Color.White, radius = u * 0.5f)
-        drawCircle(Color(0xFFEEF2F9), radius = u * 0.5f - u * 0.004f, style = Stroke(width = u * 0.012f))
+        drawCircle(OnAccent, radius = u * 0.5f)
+        drawCircle(IconStrokeLight, radius = u * 0.5f - u * 0.004f, style = Stroke(width = u * 0.012f))
         //笔身渐变：左下淡蓝 → 右上淡青（跟设计稿 g-main 同向）
         val brush = Brush.linearGradient(
-            colors = listOf(Color(0xFF8FB4FF), Color(0xFF79DCCF)),
+            colors = listOf(IconGradBlue, BrandMint),
             start = Offset(0f, u),
             end = Offset(u, 0f)
         )
@@ -895,7 +902,7 @@ fun IcWand(color: Color, side: Dp = 21.dp, stroke: Dp = 2.0.dp) {
         //右上橙红星芒（#FF9A62 → #FF6A6A）
         drawSparkle(
             brush = Brush.linearGradient(
-                listOf(Color(0xFFFF9A62), Color(0xFFFF6A6A)),
+                listOf(IconGradOrange, BrandCoral),
                 start = Offset(u * 0.6f, u * 0.15f),
                 end = Offset(u * 0.85f, u * 0.45f)
             ),
@@ -907,7 +914,7 @@ fun IcWand(color: Color, side: Dp = 21.dp, stroke: Dp = 2.0.dp) {
         //左下蓝星芒（#79DCCF → #3B82F6）
         drawSparkle(
             brush = Brush.linearGradient(
-                listOf(Color(0xFF79DCCF), Color(0xFF3B82F6)),
+                listOf(BrandMint, BrandAzure),
                 start = Offset(u * 0.1f, u * 0.6f),
                 end = Offset(u * 0.4f, u * 0.95f)
             ),

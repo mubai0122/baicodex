@@ -73,6 +73,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.system.exitProcess
+import b.ai.ui.theme.OnAccent
 
 /**
  * 启动门：升级后旧版哈希工作区必须先搬进 workspace/ 才允许进主界面。
@@ -196,7 +197,7 @@ fun MigrateGate(onReady: () -> Unit) {
             Text(
                 stringResource(R.string.mig_ms_ok),
                 fontSize = 12.sp,
-                color = Color.White,
+                color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)
