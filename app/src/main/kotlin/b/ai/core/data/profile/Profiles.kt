@@ -220,7 +220,7 @@ object Profiles {
                 reasoning = o.optBoolean("reasoning", true),
                 //老文件没有这个字段：按厂商推断，别把 DeepSeek 这类默认关掉
                 nativeSearch = o.optBoolean("nativeSearch", supportsNativeSearch(prov)),
-                //老配置没有这两个键：默认 true，保持升级前“该发的都发”的行为
+                //老配置没有这两个键：默认 false（新增参数默认不下发，免得个别厂商 400）
                 creative = o.optBoolean("creative", false),
                 repeatCtl = o.optBoolean("repeatCtl", false),
                 maxTokens = o.optInt("maxTokens", o.optInt("max_tokens", 0)),
@@ -367,6 +367,10 @@ object Profiles {
      */
     fun supportsNativeSearch(providerId: String): Boolean = when (providerId) {
         "openai", "deepseek", "moonshot", "dashscope", "zhipu" -> true
+        //小米 MiMo（providerId 有 mimo / xiaomimimo 两种写法）官方支持 tools:[{type:"web_search"}]
+        "mimo", "xiaomimimo" -> true
+        //Vbai 中转站（自家网关）：默认支持，实际声明按模型名分派（见 NativeSearch.ruleOf）
+        "vbai" -> true
         else -> false
     } //原生 search 默认值
 

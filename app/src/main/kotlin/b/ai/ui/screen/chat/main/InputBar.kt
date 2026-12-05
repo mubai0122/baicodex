@@ -96,6 +96,7 @@ import b.ai.ui.glass.backdropPageInset
 import b.ai.ui.glass.drawPageBg
 import b.ai.ui.glass.glassPageLayer
 import b.ai.ui.glass.glassLazyListState
+import b.ai.ui.glass.GlassPerf
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.glass.pageBg
@@ -256,7 +257,7 @@ import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
-import b.ai.ui.theme.SurfaceWhite
+import b.ai.ui.theme.SurfaceCard
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.LocalUserFont
@@ -336,6 +337,10 @@ internal fun InputBar(
     //玻璃卡片本体的屏幕矩形（不含外层避让内边距）：页面拿它当消息可见/可采样的边界，
     //底边用于裁剪下沿，左右边用于让裁剪圆角与卡片圆角重合
     onCardBounds: (Rect) -> Unit = {},
+    //键盘是否处于静止（收起/升起完成）。为 true 时才采卡片矩形：
+    //键盘动画期间鼠标位置每帧都在变，在布局回调里写 state 会让输入栏每帧重新测量（含 BasicTextField 文本测量），
+    //这是「输入框上移动画掉帧」最贵的一笔开销
+    imeIdle: Boolean = true,
     onSend: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -453,6 +458,11 @@ internal fun InputBar(
     var cfgPopupH by remember { mutableFloatStateOf(0f) }
     //输入卡片顶边（像素）：弹窗按它算可用高度，绝不压住输入框
     var cardTopPx by remember { mutableFloatStateOf(0f) }
+    //用 rememberUpdatedState 包一层：布局回调挂在 Unit key 上不会因参数变化重建，
+    //直接捕获 imeIdle 会永远是首帧值
+    val idleState = rememberUpdatedState(imeIdle)
+    //抽屉推开正文的距离（px）：采样自己坐标前先问一句「我是不是被整体挪走了」
+    val drawerShift = b.ai.ui.overlay.LocalDrawerShift.current
     //加号弹窗：上方空间足够就向下排，键盘弹起时也不会被裁
     val attachLayout = rememberInputBarPopupLayout(
         inputContainerTopPx = cardTopPx,
@@ -630,7 +640,9 @@ internal fun InputBar(
         } else {
         //输入框和纸飞机键同一个容器：glassPanel（真玻璃 + 边缘高光 + 轻折射），
 //设备不支持运行时着色器（Android 13 以下）时自动回落 squircle 实色底，观感仍与卡片一致
-val glassOn = glassBackdrop != null && isRuntimeShaderSupported()
+//抽屉在场（含拖动与开合动画）期间走平涂胶囊：玻璃每帧都要按整页新变换重采样，
+//而抽屉动画期间输入栏正好在视野右侧那条里。只切 Modifier，不动子树（BasicTextField 不会被重建）
+val glassOn = glassBackdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy
 val radius = if (minimal) 20.dp else 24.dp
 val inputShape = remember(radius) { GlassShape(radius) }
 //简约态：输入框不要任何底色/描边（用户反馈「输入框又有背景了」），只留一颗透明胶囊
@@ -647,13 +659,13 @@ val glassBox = if (glassOn) {
         ),
         shadow = GlassShadows.Regular,
         shading = false,
-        fallback = Modifier.squircleSurface(color = SurfaceWhite, cornerRadius = radius)
+        fallback = Modifier.squircleSurface(color = SurfaceCard, cornerRadius = radius)
     )
 } else {
     //兜底（无着色器 / 未接采样器）：统一白卡胶囊，简约态只去描边、不去底色
     Modifier
         .clip(if (minimal) RoundedCornerShape(50) else RoundedCornerShape(14.dp))
-        .background(SurfaceWhite)
+        .background(SurfaceCard)
         .border(if (minimal) 0.dp else 1.dp, BorderGray, if (minimal) RoundedCornerShape(50) else RoundedCornerShape(14.dp))
 }//输入容器底
 //简约态：上下高度压一点、左侧留多点空（占位文字整体右移，胶囊左弧不吃字）
@@ -670,6 +682,10 @@ Box(
         .then(glassBox)
         //卡片真实矩形：消息最多只能穿到这里，再往下直接裁掉（不再用浮层底边，那个偏低一条内边距）
         .onGloballyPositioned {
+            //只在键盘静止时采样：动画期间位置每帧都在变，写 state 会让整条输入栏每帧重测
+            if (!idleState.value) return@onGloballyPositioned
+            //抽屉把整页推开了：boundsInRoot 含整层平移，采进来裁剪线会歪掉面板宽度那一截
+            if (drawerShift() > 0.5f) return@onGloballyPositioned
             val r = it.boundsInRoot()
             cardTopPx = r.top //弹窗按卡片顶边算可用高度
             onCardBounds(r)

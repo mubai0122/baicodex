@@ -48,7 +48,7 @@ object SessionOps {
     /** 一次记忆整理的结果：新会话 + 提炼出的条目 */
     data class Org(val sessionId: String, val title: String, val lines: List<String>, val batches: Int)
 
-    // ---------------------------------------------------------------- 压缩
+    // History compression
 
     /**
      * 把一条会话里「还没被摘要覆盖」的旧消息压成一条摘要。
@@ -81,7 +81,7 @@ object SessionOps {
         "已压缩 ${old.size} 条消息（覆盖到第 ${old.last().id} 条）"
     } //压缩指定会话
 
-    // ------------------------------------------------------------ 记忆整理
+    // Memory tidy-up
 
     /**
      * 全库记忆整理：新建一个会话，扫描所有会话（已压缩摘要 + 未压缩正文）提炼长期记忆，
@@ -155,7 +155,7 @@ object SessionOps {
         Org(row.id, title, lines, use.size) to "已整理 ${use.size} 批会话，新增 ${lines.size} 条候选记忆，结果在新会话「$title」"
     } //全库记忆整理
 
-    // ---------------------------------------------------------------- 工具
+    // Tools
 
     /** 摘要里的覆盖上界标记，取不到返回 0 */
     private fun markerOf(content: String?): Long {

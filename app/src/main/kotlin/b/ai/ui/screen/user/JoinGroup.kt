@@ -61,6 +61,7 @@ import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.theme.OnAccent
 
 /** QQ 群号与分享链接：分享链接优先直接交给 QQ，避免先起一次浏览器再跳走 */
 object JoinGroup {
@@ -165,7 +166,7 @@ fun JoinGroupDialog(onClose: (never: Boolean) -> Unit) {
                     .size(16.dp)
                     .liquidBg(RoundedCornerShape(5.dp), tint = if (never) AccentBlue else SurfaceMuted),
                 contentAlignment = Alignment.Center
-            ) { if (never) IcTick(Color.White, 10.dp) }
+            ) { if (never) IcTick(OnAccent, 10.dp) }
             Spacer(Modifier.width(8.dp))
             Text(
                 stringResource(if (Cfg.joinJoined) R.string.qq_joined else R.string.qq_noremind),
@@ -189,7 +190,7 @@ fun JoinGroupDialog(onClose: (never: Boolean) -> Unit) {
             Text(
                 stringResource(R.string.qq_join),
                 fontSize = 12.sp,
-                color = Color.White,
+                color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)

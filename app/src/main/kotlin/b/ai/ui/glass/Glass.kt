@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.drawBackdrop
@@ -71,8 +72,18 @@ import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.BorderGray
 import b.ai.ui.theme.DarkColors
+import b.ai.ui.theme.SurfaceCard
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TintGradient
+import b.ai.ui.theme.GlassGlow
+import b.ai.ui.theme.HairLineBlackArgb
+import b.ai.ui.theme.HairLineWhiteArgb
+import b.ai.ui.theme.GlassTintRose
+import b.ai.ui.theme.GlassTintIce
+import b.ai.ui.theme.GlassEdgeWhite
+import b.ai.ui.theme.GlassVertexScrim
+import b.ai.ui.theme.GlassFaceDarkRose
+import b.ai.ui.theme.GlassFaceDarkIce
 
 /** 玻璃卡片：半透白底 + 光随指动的柔光 + 顶部高光边；开关关掉就走原来那张白卡 */
 @Composable
@@ -139,16 +150,17 @@ fun GlassPanel(
                         }
                     )
                 } else {
-                    //非玻璃模式：底色也吃「卡片不透明度」，0% 时只剩那圈描边
+                    // Non-glass mode: the face still respects the card opacity slider;
+                    // SurfaceCard keeps the card tinted by the theme instead of pure white.
                     Modifier.background(
                         if (glass) GlassBrush(touch.x, touch.y, pressed, dark)
-                        else SolidColor(SurfaceWhite.copy(alpha = Cfg.cardAlpha.coerceIn(0, 100) / 100f))
+                        else SolidColor(SurfaceCard.copy(alpha = Cfg.cardAlpha.coerceIn(0, 100) / 100f))
                     )
                 }
             )
             .border(
                 1.dp,
-                if (glass) Color.White.copy(alpha = if (dark) 0.12f else 0.60f) else BorderGray,
+                if (glass) GlassGlow.copy(alpha = if (dark) 0.12f else 0.60f) else BorderGray,
                 shape
             )
             .then(if (onClick != null) Modifier.tap { onClick() } else Modifier)
@@ -238,7 +250,7 @@ fun TactileChip(
                 .offset(y = lift)
                 .clip(shape)
                 .background(
-                    Brush.verticalGradient(listOf(lerp(face, Color.White, 0.30f), face)),
+                    Brush.verticalGradient(listOf(lerp(face, GlassGlow, 0.30f), face)),
                     shape
                 )
                 .border(1.dp, if (active) accent.copy(alpha = 0.80f) else BorderGray, shape)
@@ -276,7 +288,7 @@ private object DotTile {
         val canvas = android.graphics.Canvas(bmp)
         val paint = android.graphics.Paint().apply {
             isAntiAlias = true
-            color = if (dark) 0x22FFFFFF else 0x16000000
+            color = if (dark) HairLineWhiteArgb else HairLineBlackArgb
         }
         canvas.drawCircle(n / 2f, n / 2f, (n / 12f).coerceAtLeast(1f), paint)
         val s = android.graphics.BitmapShader(
@@ -291,13 +303,13 @@ private object DotTile {
 } //点阵缓存
 
 /** 页面背景的绘制体：页面根容器用 pageBg() 挂它；采样层也要直接画它，不能只垫一块纯色 */
-fun DrawScope.drawPageBg(offsetY: Float = 0f, fullHeight: Float = size.height) {
+fun DrawScope.drawPageBg(density: Density, offsetY: Float = 0f, fullHeight: Float = size.height) {
     val style = Cfg.bgStyle
     drawRect(BgGray)
     when (style) {
         1 -> {
-            val a = if (DarkColors) Color(0xFF18223A) else Color(0xFFE9F1FF)
-            val b = if (DarkColors) Color(0xFF2B1E33) else Color(0xFFFDEEF4)
+            val a = if (DarkColors) GlassFaceDarkIce else GlassTintIce
+            val b = if (DarkColors) GlassFaceDarkRose else GlassTintRose
             drawRect(
                 Brush.linearGradient(
                     listOf(a, BgGray, b),
@@ -308,7 +320,8 @@ fun DrawScope.drawPageBg(offsetY: Float = 0f, fullHeight: Float = size.height) {
         }
         2 -> {
             //点阵用一格小图平铺：原来是每帧画上千个 drawCircle，滚动时白烧 CPU
-            val step = 22.dp.toPx().toInt().coerceAtLeast(4)
+            //用外面传进来的 Density：backdrop 录制期间 DrawScope.density 不可信（会自引用死循环）
+            val step = with(density) { 22.dp.toPx() }.toInt().coerceAtLeast(4)
             drawRect(
                 brush = TileBrush(DotTile.get(step, DarkColors)),
                 topLeft = Offset(0f, offsetY),
@@ -348,12 +361,16 @@ fun DrawScope.drawPageBg(offsetY: Float = 0f, fullHeight: Float = size.height) {
             dstSize = IntSize(cw, ch),
             filterQuality = FilterQuality.Low
         )
-        drawRect(if (DarkColors) Color(0x66000000) else Color(0x4DFFFFFF))
+        drawRect(if (DarkColors) GlassVertexScrim else GlassEdgeWhite)
 }
 } //页面背景
 
 /** 页面背景修饰符：挂在根容器上即可 */
-fun Modifier.pageBg(): Modifier = drawBehind { drawPageBg() } //页面背景修饰符
+@Composable
+fun Modifier.pageBg(): Modifier {
+    val d = LocalDensity.current
+    return drawBehind { drawPageBg(d) }
+} //页面背景修饰符
 
 /** 采样层比真实全屏少了 safeDrawing 的上下两条，返回 (topPx, bottomPx) 交给 drawPageBg 补齐 */
 @Composable
@@ -395,7 +412,7 @@ fun TactileCircle(
                 .offset(y = lift)
                 .size(diameter)
                 .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(lerp(face, Color.White, 0.20f), face)), CircleShape)
+                .background(Brush.verticalGradient(listOf(lerp(face, GlassGlow, 0.20f), face)), CircleShape)
                 .border(1.dp, if (active) AccentBlue.copy(alpha = 0.75f) else BorderGray, CircleShape)
                 .pointerInput(Unit) {
                     detectTapGestures(

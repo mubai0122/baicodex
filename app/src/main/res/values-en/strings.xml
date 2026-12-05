@@ -2523,7 +2523,9 @@
     <string name="se_pg_ext_auto" formatted="false">Automation</string>
     <string name="se_pg_ext_auto_sub" formatted="false">Scheduled tasks, workflows, notification triggers</string>
     <string name="se_pg_ext_link" formatted="false">Integrations</string>
-    <string name="se_pg_ext_link_sub" formatted="false">A2A nodes, search platforms, MCP services</string>
+    <string name="ns_custom_label" formatted="false">Custom web-search declaration (JSON, empty = built-in rules)</string>
+<string name="ns_custom_tip" formatted="false">Combine any of: {"body":{...}} merged into the request / {"tools":[...]} appended / {"type":"web_search",...} single tool; a top-level tool_choice is applied too</string>
+<string name="se_pg_ext_link_sub" formatted="false">A2A nodes and MCP services:</string>
     <string name="se_pg_ext_ws" formatted="false">Workspace</string>
     <string name="se_pg_ext_ws_sub" formatted="false">Data root, session workspace binding and directory tree</string>
     <string name="se_pg_linux" formatted="false">Linux sandbox</string>
@@ -2784,6 +2786,8 @@
     <string name="se_tool_to">Tool timeout</string>
     <string name="se_tool_to_off">No limit</string>
     <string name="se_tool_to_sec">%1$d s</string>
+    <string name="se_tool_follow_ai">Follow the model timeout</string>
+    <string name="se_tool_follow_ai_sub">When on, a timeout supplied by the model wins; the default above is used only if the model sends none. With Unlimited selected the model always wins.</string>
     <string name="se_tool_to_note">If a tool hasn\'t returned by then, this call is failed and no longer awaited, so one stuck tool can\'t freeze the whole turn. Large writes or long scripts may need a bigger value.</string>
     <string name="se_min_t">Minimal appearance</string>
     <string name="se_min_bar">Minimal title bar</string>
@@ -2857,4 +2861,48 @@
     <string name="se_card_style_none_d">Messages and tool calls have no card backgrounds; content is edge-aligned. Avatars follow the avatar setting.</string>
     <string name="se_no_avatar">Hide both avatars</string>
     <string name="se_no_avatar_d">Hides your avatar and the AI avatar at once; auto-enabled when chat cards are turned off.</string>
+    <string name="se_pg_log">System logs</string>
+    <string name="se_pg_log_sub">Tool calls and errors are written per day and stored encrypted</string>
+    <string name="se_tool_pref">Tool preferences</string>
+    <string name="se_tool_pref_sub">Keep a snapshot before a file is edited or deleted</string>
+    <string name="se_backup_edit">Auto backup on edit</string>
+    <string name="se_backup_edit_sub">A snapshot is stored before every edit and can be restored</string>
+    <string name="se_backup_del">Auto backup on delete</string>
+    <string name="se_backup_del_sub">Original content is kept before deletion</string>
+    <string name="se_backup_keep">Retention</string>
+    <string name="se_backup_custom">Custom days</string>
+    <string name="se_backup_apply">Apply</string>
+    <string name="se_backup_view">Saved backups</string>
+    <string name="se_backup_show">Expand</string>
+    <string name="se_backup_hide">Collapse</string>
+    <string name="se_backup_none">No backups yet</string>
+    <string name="se_backup_restore">Restore</string>
+    <string name="se_backup_fail">Restore failed</string>
+    <string name="se_backup_forever">Keep forever</string>
+    <string name="se_backup_days">%1$d days</string>
+    <string name="se_backup_act_edit">Edit</string>
+    <string name="se_backup_act_del">Delete</string>
+    <string name="se_log_on">Global logging</string>
+    <string name="se_log_on_sub">Nothing is written once this is off</string>
+    <string name="se_log_keep">Rolling retention</string>
+    <string name="se_log_keep_sub">Log files older than the retention window are removed</string>
+    <string name="se_log_crypt">Log encryption</string>
+    <string name="se_log_crypt_on">On (locked)</string>
+    <string name="se_log_crypt_sub">Per-line random salt and a stream cipher, unreadable outside the app</string>
+    <string name="se_log_stat">Log storage</string>
+    <string name="se_log_stat_none">No log files yet</string>
+    <string name="se_log_stat_v">%1$d files · %2$s</string>
+    <string name="se_log_view">View today\'s log</string>
+    <string name="se_log_wipe">Wipe all logs</string>
+    <string name="se_log_wipe_ok">Cleared %1$d log files</string>
+    <string name="se_log_none">No logs for today</string>
+    <string name="se_backup_ok">Restored %1$s</string>
+    <string name="se_custom">Custom</string>
+    <string name="se_backup_unit">days</string>
+    <string name="se_run_hist">Run history</string>
+    <string name="se_run_hist_sub">Latest result of every task and workflow</string>
+    <string name="se_run_none">No runs yet</string>
+    <string name="se_run_ok">ok</string>
+    <string name="se_run_fail">failed</string>
+    <string name="se_run_clear">Clear history</string>
 </resources>

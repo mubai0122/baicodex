@@ -85,10 +85,13 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.OnAccent
+import b.ai.ui.theme.StatBarPink
+import b.ai.ui.theme.StatBarBlue
 
 //柱状图与方格图共用的两色渐变：淡蓝 → 淡粉
-private val ToneBlue = Color(0xFF9FC3FF)
-private val TonePink = Color(0xFFFFB3CC)
+private val ToneBlue = StatBarBlue
+private val TonePink = StatBarPink
 
 /** token 数折成 1.2k / 3.40M，太长的数字在窄屏放不下 */
 private fun tk(v: Long): String = when {
@@ -669,7 +672,7 @@ private fun MonthGrid(items: List<DayUse>, pick: DayUse?, onPick: (DayUse) -> Un
                         Text(
                             d.day.takeLast(2),
                             fontSize = 9.sp,
-                            color = if (d.total > 0) Color.White else TextSecondary
+                            color = if (d.total > 0) OnAccent else TextSecondary
                         )
                     }
                 }

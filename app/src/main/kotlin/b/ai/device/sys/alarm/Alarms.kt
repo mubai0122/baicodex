@@ -230,6 +230,33 @@ object Alarms {
         runCatching { c.getSystemService(NotificationManager::class.java).notify(t.id.hashCode(), n) }
     } //到点通知：点开直接把内容填进输入框
 
+    /** 定时任务跑完：把最终回复也弹出来，点开直接回到 App（结果同时写进任务历史） */
+    fun notifyTaskDone(id: String, t: Task?, ok: Boolean, text: String) {
+        val c = b.ai.App.self
+        ensureChannel(c)
+        val open = Intent(c, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(EXTRA_ID, id)
+        val pi = PendingIntent.getActivity(
+            c,
+            id.hashCode() + 11,
+            open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val title = (if (ok) "定时任务完成：" else "定时任务失败：") +
+            (t?.prompt?.replace("\n", " ")?.take(16) ?: "任务")
+        val n = NotificationCompat.Builder(c, CH)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(text.replace("\n", " ").take(80))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text.take(1500)))
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        runCatching { c.getSystemService(NotificationManager::class.java).notify(id.hashCode(), n) }
+    } //任务完成通知
+
     fun openExactAlarmSettings(c: Context) {
         if (Build.VERSION.SDK_INT < 31) return
         runCatching {

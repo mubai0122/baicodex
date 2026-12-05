@@ -57,8 +57,8 @@ android {
         applicationId = "b.ai"
         minSdk = 24
         targetSdk = 37
-        versionCode = 82
-        versionName = "3.1.0"
+        versionCode = 83
+        versionName = "3.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BAI_HOST", "\"$baiHost\"")

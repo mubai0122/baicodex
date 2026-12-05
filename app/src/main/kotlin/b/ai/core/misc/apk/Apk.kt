@@ -62,7 +62,7 @@ object Apk {
         }
     } //对外入口：action 分发
 
-    //---------------------------------------------------------- 概览
+    // Overview
 
     private fun info(z: ZipFile, f: File): String {
         val els = manifest(z)
@@ -145,7 +145,7 @@ object Apk {
 
     private fun attr(el: El?, key: String): String = el?.a?.get(key).orEmpty()
 
-    //---------------------------------------------------------- 签名
+    // Signatures
 
     private fun sign(z: ZipFile, f: File): String {
         val sb = StringBuilder()
@@ -262,7 +262,7 @@ object Apk {
 
     private fun day(t: Date): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(t)
 
-    //---------------------------------------------------------- 权限 / 组件
+    // Permissions and components
 
     private fun perms(z: ZipFile): String {
         val els = manifest(z)
@@ -311,7 +311,7 @@ object Apk {
         return sb.toString().trim()
     } //组件清单
 
-    //---------------------------------------------------------- dex
+    // dex
 
     private fun dexEntries(z: ZipFile): List<ZipEntry> = Collections.list(z.entries())
         .filter { it.name.matches(Regex("""classes\d*\.dex""")) }
@@ -404,7 +404,7 @@ object Apk {
         return out
     } //dex 字符串表
 
-    //---------------------------------------------------------- 文件列表
+    // File list
 
     /** lib/**/*.so 里的可打印字符串：关键字过滤 + 去重，等价于 strings 命令但纯 Java 实现 */
     private fun soStrings(z: ZipFile, keyword: String, limit: Int): String {
@@ -516,7 +516,7 @@ object Apk {
         else -> "$n B"
     }
 
-    //---------------------------------------------------------- AXML
+    // AXML
 
     private class El(val tag: String, val a: Map<String, String>)
 

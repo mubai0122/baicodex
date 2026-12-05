@@ -259,6 +259,7 @@ import b.ai.ui.theme.FontStore
 import b.ai.ui.theme.LocalAiFont
 import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
+import b.ai.ui.theme.OnAccent
 
 /** 数据保障开关：开启走强制警告 +15s 冷静期，开启后只能强制清空，没有回退 */
 @Composable
@@ -676,7 +677,7 @@ internal fun McpDialog(
                 DialogButton(stringResource(R.string.se_143), DangerRed, DangerRedSoft) { onDelete() }
             }
             DialogButton(stringResource(R.string.se_142), TextSecondary, SurfaceMuted) { onClose() }
-            DialogButton(stringResource(R.string.se_264), androidx.compose.ui.graphics.Color.White, AccentBlue) {
+            DialogButton(stringResource(R.string.se_264), OnAccent, AccentBlue) {
                 if (url.isBlank()) {
                     tipOk = false
                     tip = ctx.getString(R.string.mcp_need_url)
@@ -813,7 +814,7 @@ internal fun SkillDialog(
             Text(
                 stringResource(R.string.se_264),
                 fontSize = 12.sp,
-                color = androidx.compose.ui.graphics.Color.White,
+                color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)

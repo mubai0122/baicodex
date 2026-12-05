@@ -262,6 +262,7 @@ import b.ai.ui.theme.FontStore
 import b.ai.ui.theme.LocalAiFont
 import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
+import b.ai.ui.theme.OnAccent
 
 @Composable
 internal fun PersonaRow(p: Persona, selected: Boolean, onSelect: () -> Unit, onEdit: () -> Unit) {
@@ -443,7 +444,7 @@ internal fun PersonaDialog(
             Text(
                 stringResource(R.string.se_264),
                 fontSize = 12.sp,
-                color = androidx.compose.ui.graphics.Color.White,
+                color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)
@@ -694,16 +695,16 @@ internal fun FollowBlock(visible: Boolean, content: @Composable () -> Unit) {
     }
 } //跟随项展开
 
-/**
- * miuix 风格滑杆：标题 + 右侧当前值 + 26dp 粗轨道 + **完整包裹轨道的白色圆形滑块**。
- *
- * 几何口径（三条必须一致，否则视觉上歪）：
- * 1. 轨道高 26dp，滑块直径 32dp —— 滑块比轨道大 6dp，上下各包出 3dp，轨道从滑块中间穿过；
- * 2. 滑块中心 x = 半滑块宽 + frac × (总宽 − 滑块宽)：两端各留半个滑块，首尾一定能取到极值；
- * 3. 已填充段**画到滑块中心**为止，不是画到 width×frac —— 后者比分界点少半个滑块，看起来像脱节。
- * 4. 手指 x → 值：先用 (x − 半滑块宽)/(总宽 − 滑块宽) 求比例，再按 step 吸附。
- * 触控高度 44dp（Material 最小可点区），Canvas 与滑块都在其中垂直居中。
- */
+// miuix style slider: label + current value on the right, a thick track and a white round thumb
+// that fully wraps the track.
+//
+// Geometry rules (all three must agree or the visual breaks):
+// 1. Track height is configurable (12dp by default, 8..22dp, Cfg.sliderTrackH); thumb diameter is
+//    track + 6dp, i.e. it wraps the track with 3dp overhang on both sides.
+// 2. Thumb center x = halfThumb + frac * (totalWidth - thumbWidth), so both ends reach the extremes.
+// 3. The filled segment is drawn up to the thumb center, not to width * frac.
+// 4. Finger x to value: ratio = (x - halfThumb) / (totalWidth - thumbWidth), then snap by step.
+// Touch height is 44dp (Material minimum), Canvas and thumb are vertically centered inside.
 @Composable
 internal fun GlassSlider(
     label: String,
@@ -729,8 +730,8 @@ internal fun GlassSlider(
     val activeColor = if (Cfg.sliderAccent) AccentBlue else SurfaceWhite.copy(alpha = 0.92f)
     val edgeColor = if (Cfg.sliderAccent) AccentBlue else BorderGray
     var width by remember { mutableIntStateOf(0) }
-    //轨道高度可配：圆点直径 = 轨道 + 6dp，行高跟着撑开，避免圆点被裁
-    //compact 给悬浮窗这类窄条容器用：轨道/滑块等比收 30%，行高压到 32dp，配色与绘制逻辑完全同一套
+    // Track height is configurable: thumb diameter = track + 6dp and the row grows with it.
+    // compact is for narrow hosts (floating windows): track/thumb shrink to 70%, row height pinned at 32dp.
     val trackH = if (compact) (Cfg.sliderTrackH * 7 / 10).coerceAtLeast(8) else Cfg.sliderTrackH
     val track = trackH.dp
     val thumb = (trackH + 6).dp

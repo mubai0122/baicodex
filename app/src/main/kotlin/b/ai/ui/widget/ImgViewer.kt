@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import b.ai.R
 import b.ai.core.media.img.Images
+import b.ai.ui.theme.ScrimBlack
 
 /** 图片查看器的全局开关：气泡里的图点一下把路径塞进来，挂载点在 ChatScreen 的根弹窗层 */
 object ImgView {
@@ -89,7 +90,7 @@ fun ImgViewerDialog(path: String, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(ScrimBlack)
             .onSizeChanged { box = it }
             //手势：捏合缩放 + 拖动平移 + 单击退出，一个 awaitEachGesture 里按有无位移区分
             .pointerInput(path, box) {

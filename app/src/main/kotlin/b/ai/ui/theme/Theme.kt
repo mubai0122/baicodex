@@ -57,11 +57,11 @@ fun BaiTheme(content: @Composable () -> Unit) {
     val scheme = if (dark) {
         darkColorScheme(
             primary = AccentBlue,
-            onPrimary = Color(0xFF0B0E13),
+            onPrimary = DeepBackdrop,
             primaryContainer = AccentBlueSoft,
             onPrimaryContainer = AccentBlue,
             secondary = TextSecondary,
-            onSecondary = Color(0xFF0B0E13),
+            onSecondary = DeepBackdrop,
             background = BgGray,
             onBackground = TextPrimary,
             surface = SurfaceWhite,
@@ -71,7 +71,7 @@ fun BaiTheme(content: @Composable () -> Unit) {
             outline = BorderGray,
             outlineVariant = BorderGray,
             error = DangerRed,
-            onError = Color(0xFF0B0E13),
+            onError = DeepBackdrop,
             errorContainer = DangerRedSoft,
             onErrorContainer = DangerRed
         )

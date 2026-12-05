@@ -30,9 +30,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import b.ai.ui.theme.TintGradient
 import kotlin.math.min
+import b.ai.ui.theme.EdgeGlowPink
+import b.ai.ui.theme.GlowMint
 
 /** 默认光效色：淡青 → 淡粉；有主题渐变时直接走主题色 */
-private val GlowColors = listOf(Color(0xFF9AE6E0), Color(0xFFF7C9DD))
+private val GlowColors = listOf(GlowMint, EdgeGlowPink)
 
 /**
  * 语音边框光效：progress 0→1 时从顶部中点（屏幕左右 1/2 处）出发，

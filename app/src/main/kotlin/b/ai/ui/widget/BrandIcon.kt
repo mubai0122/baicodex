@@ -45,6 +45,7 @@ import b.ai.ui.theme.AccentBlueSoft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import b.ai.ui.theme.OnAccent
 
 /** 本地推理没有官网、抓不到 favicon：按伪厂商 id 或本机 base_url 判定，画固定图标 */
 private fun localModel(id: String, baseUrl: String): Boolean {
@@ -103,7 +104,7 @@ internal fun BrandIcon(
             Text(
                 name.trim().take(1).uppercase().ifBlank { "?" },
                 fontSize = (side.value * 0.62f).sp,
-                color = Color.White,
+                color = OnAccent,
                 fontWeight = FontWeight.Bold
             )
         }

@@ -72,7 +72,7 @@ object SessionIo {
         return f to "已导出 ${data.size} 个会话：${f.absolutePath}"
     } //按格式导出
 
-    // ------------------------------------------------------------ 各格式渲染
+    // Per-format rendering
 
     private fun md(data: List<Triple<String, String, List<ChatMsg>>>): String {
         val sb = StringBuilder()
@@ -188,7 +188,7 @@ object SessionIo {
         return if (need) "\"" + s.replace("\"", "\"\"") + "\"" else s
     } //CSV 字段转义
 
-    // ---------------------------------------------------------------- 导入
+    // Import
 
     /** 导入：每个会话新建一条，按顺序逐条追加，标题加「（导入）」后缀便于区分 */
     fun import(file: File): String {

@@ -60,6 +60,7 @@ import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.theme.OnAccent
 /** 公告弹窗的全局状态：启动拉取后写这里，由根弹窗层统一渲染 */
 object AnnounceUi {
     var cur by mutableStateOf<Announce.Item?>(null)
@@ -146,7 +147,7 @@ fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
                     b.text,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (i == 0) Color.White else TextPrimary
+                    color = if (i == 0) OnAccent else TextPrimary
                 )
             }
             Spacer(Modifier.height(8.dp))

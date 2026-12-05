@@ -29,6 +29,15 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.platformDynamicColors
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
+import b.ai.ui.theme.ScrimBlack
+import b.ai.ui.theme.AccentPresetYellow
+import b.ai.ui.theme.AccentPresetTeal
+import b.ai.ui.theme.AccentPresetRed
+import b.ai.ui.theme.AccentPresetPurple
+import b.ai.ui.theme.AccentPresetPink
+import b.ai.ui.theme.AccentPresetOrange
+import b.ai.ui.theme.AccentPresetGreen
+import b.ai.ui.theme.AccentPresetBlue
 
 @Composable
 fun AgentAppTheme(
@@ -88,8 +97,8 @@ fun AgentAppTheme(
         val themedColors = remember(baseColors, pureBlack) {
             if (pureBlack) {
                 baseColors.copy(
-                    background = Color.Black,
-                    surface = Color.Black,
+                    background = ScrimBlack,
+                    surface = ScrimBlack,
                 )
             } else {
                 baseColors
@@ -181,12 +190,12 @@ private fun AppearancePaletteStyle.toMiuixPaletteStyle(): ThemePaletteStyle = wh
 }
 
 private fun AppearanceAccentColor.seedColor(): Color = when (this) {
-    AppearanceAccentColor.SYSTEM, AppearanceAccentColor.BLUE -> Color(0xFF4285F4)
-    AppearanceAccentColor.PURPLE -> Color(0xFF7C4DFF)
-    AppearanceAccentColor.PINK -> Color(0xFFE91E63)
-    AppearanceAccentColor.RED -> Color(0xFFEA4335)
-    AppearanceAccentColor.ORANGE -> Color(0xFFFF5722)
-    AppearanceAccentColor.YELLOW -> Color(0xFFFBBC04)
-    AppearanceAccentColor.GREEN -> Color(0xFF34A853)
-    AppearanceAccentColor.TEAL -> Color(0xFF00BCD4)
+    AppearanceAccentColor.SYSTEM, AppearanceAccentColor.BLUE -> AccentPresetBlue
+    AppearanceAccentColor.PURPLE -> AccentPresetPurple
+    AppearanceAccentColor.PINK -> AccentPresetPink
+    AppearanceAccentColor.RED -> AccentPresetRed
+    AppearanceAccentColor.ORANGE -> AccentPresetOrange
+    AppearanceAccentColor.YELLOW -> AccentPresetYellow
+    AppearanceAccentColor.GREEN -> AccentPresetGreen
+    AppearanceAccentColor.TEAL -> AccentPresetTeal
 }

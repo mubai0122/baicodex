@@ -63,6 +63,7 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import b.ai.ui.theme.OnAccent
 
 /** 用户协议：正文与版本号都由服务端下发，拉不到就退回内置 assets（中文一份、英文一份，其余语言吃英文） */
 object Tos {
@@ -142,7 +143,7 @@ fun TosBody(
                     .size(18.dp)
                     .liquidBg(RoundedCornerShape(5.dp), tint = if (checked) AccentBlue else SurfaceMuted),
                 contentAlignment = Alignment.Center
-            ) { if (checked) IcTick(Color.White, 11.dp) }
+            ) { if (checked) IcTick(OnAccent, 11.dp) }
             Spacer(Modifier.width(9.dp))
             Text(stringResource(R.string.tos_read), fontSize = 12.sp, color = TextPrimary)
         }
