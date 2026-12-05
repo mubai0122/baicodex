@@ -962,22 +962,7 @@ fun ChatScreen(
         //塞在 Column 里会被输入栏整块盖住，加 padding 又会把面板顶出屏幕底边
 
         //左下角 chip 的文案已提前到函数顶层算好（输入栏现在在采样层外面）
-        //发送队列：发送中又敲进去的内容排在这儿，上一轮收工按序自动发
-        if (Agent.queue.isNotEmpty()) {
-            QueueBar(
-                items = Agent.queue,
-                onEdit = { id ->
-                    //取回编辑：从队列摘掉，正文与附件原样放回输入区
-                    Agent.pullQueued(id)?.let { q ->
-                        input = q.text
-                        pendingImgs = pendingImgs + q.images.filterNot { it in pendingImgs }
-                        pendingFiles = pendingFiles + q.files.filterNot { it in pendingFiles }
-                    }
-                },
-                onSendNow = { Agent.promoteQueued(it) },
-                onDrop = { Agent.dropQueued(it) }
-            )
-        }
+        //发送队列已挪到输入栏浮层里（贴在输入框正上方），这里不再挂——挂在这里会被输入栏盖住点不到
         //输入栏已经挪到采样层外面（见本 Column 之后），这里不再放输入框
     }
 
@@ -1017,13 +1002,31 @@ fun ChatScreen(
                 }
             }
     ) {
-    //运行状态行贴在输入框正上方：放在浮层里能用 offset 抬高，不影响浮层测量（不会改 inputH 引起列表跳动），
-    //而且跟着键盘位移一起上移，打字时也看得见。终止不在这里给——发送键忙且无内容时就是终止键
-    RunStatusLine(
+    //发送队列 + 运行状态行：都贴在输入框正上方（以前挂在页面 Column 尾部，被输入栏整块盖住点不到）。
+    //用 offset 抬高，浮层测量不受影响；队列条目变多时这一列变高，Box 尺寸跟着长，列表留白自动重算
+    Column(
         Modifier
             .align(Alignment.BottomStart)
             .offset(y = -(inputBarDp + 2.dp))
-    )
+    ) {
+        //发送队列排在状态行上面：队列是用户要操作的东西，离输入框越近越顺手
+        if (Agent.queue.isNotEmpty()) {
+            QueueBar(
+                items = Agent.queue,
+                onEdit = { id ->
+                    //取回编辑：从队列摘掉，正文与附件原样放回输入区
+                    Agent.pullQueued(id)?.let { q ->
+                        input = q.text
+                        pendingImgs = pendingImgs + q.images.filterNot { it in pendingImgs }
+                        pendingFiles = pendingFiles + q.files.filterNot { it in pendingFiles }
+                    }
+                },
+                onSendNow = { Agent.promoteQueued(it) },
+                onDrop = { Agent.dropQueued(it) }
+            )
+        }//发送队列
+        RunStatusLine()
+    }//队列 + 状态行
     InputBar(
         input = input,
         hint = hint,
