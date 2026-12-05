@@ -124,6 +124,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Animatable
 import kotlin.math.roundToInt
+import b.ai.ui.theme.OnAccent
 
 /** 输入区面板外壳：固定实色卡 + 阴影，不跟随液态玻璃开关；宽与位置全交给外面那层槽位，自己不缩边 */
 @Composable
@@ -796,7 +797,7 @@ private fun ChargeSlider(
     //燃烧只在最高档：最后一格到手就点火，跟着手指走，不等松手
     val burning = (ratio * span).roundToInt() >= count - 1
     val deepColor = if (burning) lerp(ChargeDeep, ChargeCore, deepT) else ChargeDeep
-    val coreColor = if (burning) lerp(ChargeCore, Color.White, coreT) else ChargeCore
+    val coreColor = if (burning) lerp(ChargeCore, OnAccent, coreT) else ChargeCore
     Column(modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.35f)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.ip_strength), fontSize = 10.sp, color = TextSecondary)
@@ -856,7 +857,7 @@ private fun ChargeSlider(
                         scaleX = pressScale
                         scaleY = pressScale
                     }
-                    .background(Color.White, CircleShape)
+                    .background(OnAccent, CircleShape)
                     .border(2.dp, if (burning) deepColor else AccentBlue, CircleShape)
             )
         }
@@ -892,7 +893,7 @@ private fun DrawScope.drawCharge(ratio: Float, burning: Boolean, deep: Color, co
         val left = padX + i * (cellW + gap)
         if (left < padX + filledW) continue
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.72f),
+            color = OnAccent.copy(alpha = 0.72f),
             topLeft = Offset(left, padY),
             size = Size(cellW, cellH),
             cornerRadius = tick

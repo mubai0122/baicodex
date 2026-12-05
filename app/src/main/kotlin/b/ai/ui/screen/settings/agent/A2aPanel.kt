@@ -78,6 +78,7 @@ import b.ai.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import b.ai.ui.theme.OnAccent
 
 @Composable
 fun A2aPanel(onClose: () -> Unit) {
@@ -251,7 +252,7 @@ fun A2aPanel(onClose: () -> Unit) {
             Text(
                 stringResource(R.string.tx_3776a3b6),
                 fontSize = 13.sp,
-                color = Color.White,
+                color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()

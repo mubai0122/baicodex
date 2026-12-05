@@ -99,12 +99,18 @@ object Triggers {
         save()
     } //开关
 
-    /** 命中规则：应用可以按包名或显示名匹配，关键词留空表示该应用任何通知都触发 */
-    fun match(pkg: String, app: String, title: String, now: Long = System.currentTimeMillis()): NoteTrigger? {
+    /** 命中规则：应用可按包名或显示名匹配，关键词同时看标题与正文，留空表示该应用任何通知都触发 */
+    fun match(
+        pkg: String,
+        app: String,
+        title: String,
+        body: String = "",
+        now: Long = System.currentTimeMillis(),
+    ): NoteTrigger? {
         val hit = cache.value.firstOrNull { t ->
             t.on && t.prompt.isNotBlank() &&
                 (t.app.isBlank() || t.app.equals(pkg, true) || app.contains(t.app, true)) &&
-                (t.keyword.isBlank() || title.contains(t.keyword, true))
+                (t.keyword.isBlank() || title.contains(t.keyword, true) || body.contains(t.keyword, true))
         } ?: return null
         if (now - hit.lastAt < GAP) return null
         cache.value = cache.value.map { if (it.id == hit.id) it.copy(lastAt = now) else it }

@@ -99,6 +99,7 @@ object Schedules {
     fun remove(id: String) {
         cache.value = cache.value.filterNot { it.id == id }
         save()
+        Runs.clear(Runs.TASK, id)
     } //删除
 
     fun toggle(id: String, on: Boolean) {

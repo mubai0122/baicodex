@@ -81,6 +81,11 @@ import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.WarnAmber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import b.ai.ui.theme.OnAccent
+import b.ai.ui.theme.ArtShadow
+import b.ai.ui.theme.ArtLineSoft
+import b.ai.ui.theme.ArtLine
+import b.ai.ui.theme.ArtCardBg
 
 /** 屏幕操作演示动画：手指移到按钮、点下去、涟漪扩散、按钮亮一下，纯 Canvas 画，不带任何素材成本 */
 @Composable
@@ -98,15 +103,15 @@ fun A11yDemo(modifier: Modifier = Modifier) {
         val pad = 12.dp.toPx()
         val card = Size(size.width - pad * 2, size.height - pad * 2)
         //底下那层「手机界面」：白卡 + 三根灰条 + 一个按钮占位
-        drawRoundRect(Color(0xFFF7F8FA), Offset(pad, pad), card, CornerRadius(16.dp.toPx()))
+        drawRoundRect(ArtCardBg, Offset(pad, pad), card, CornerRadius(16.dp.toPx()))
         val barW = card.width * 0.46f
         val barH = 9.dp.toPx()
         drawRoundRect(
-            Color(0xFFE2E5EA), Offset(pad + 16.dp.toPx(), pad + 18.dp.toPx()), Size(barW, barH),
+            ArtLine, Offset(pad + 16.dp.toPx(), pad + 18.dp.toPx()), Size(barW, barH),
             CornerRadius(barH / 2)
         )
         drawRoundRect(
-            Color(0xFFE9ECF1), Offset(pad + 16.dp.toPx(), pad + 38.dp.toPx()), Size(barW * 0.7f, barH),
+            ArtLineSoft, Offset(pad + 16.dp.toPx(), pad + 38.dp.toPx()), Size(barW * 0.7f, barH),
             CornerRadius(barH / 2)
         )
         //目标按钮：被点中时换成主题蓝
@@ -129,10 +134,10 @@ fun A11yDemo(modifier: Modifier = Modifier) {
         //手指：从右下角滑到按钮上
         val fx = size.width * 0.76f + (cx - size.width * 0.76f) * move
         val fy = size.height * 0.9f + (cy - size.height * 0.9f) * move
-        drawCircle(Color(0xFF2B2F36).copy(alpha = 0.18f), 17.dp.toPx(), Offset(fx + 2f, fy + 3f))
-        drawCircle(Color.White, 16.dp.toPx(), Offset(fx, fy))
+        drawCircle(ArtShadow.copy(alpha = 0.18f), 17.dp.toPx(), Offset(fx + 2f, fy + 3f))
+        drawCircle(OnAccent, 16.dp.toPx(), Offset(fx, fy))
         drawCircle(AccentBlue, 11.dp.toPx(), Offset(fx, fy))
-        drawCircle(Color.White.copy(alpha = 0.9f), 4.dp.toPx(), Offset(fx, fy))
+        drawCircle(OnAccent.copy(alpha = 0.9f), 4.dp.toPx(), Offset(fx, fy))
     }
 } //屏幕操作动画
 

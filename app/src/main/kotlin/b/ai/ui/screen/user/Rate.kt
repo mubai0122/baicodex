@@ -58,6 +58,7 @@ import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.theme.OnAccent
 
 /** 评价调研：累计前台用满 2 小时问一次要不要去点 star，只弹一次，设置里可以彻底关掉 */
 object Rate {
@@ -130,7 +131,7 @@ fun StarDialog(manual: Boolean = false, onClose: (never: Boolean) -> Unit) {
                     .size(16.dp)
                     .liquidBg(RoundedCornerShape(5.dp), tint = if (never) DangerRed else SurfaceMuted),
                 contentAlignment = Alignment.Center
-            ) { if (never) IcTick(Color.White, 10.dp) }
+            ) { if (never) IcTick(OnAccent, 10.dp) }
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.star_off), fontSize = 11.sp, color = TextSecondary)
         }
@@ -150,7 +151,7 @@ fun StarDialog(manual: Boolean = false, onClose: (never: Boolean) -> Unit) {
             Text(
                 stringResource(R.string.star_go),
                 fontSize = 12.sp,
-                color = Color.White,
+                color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)

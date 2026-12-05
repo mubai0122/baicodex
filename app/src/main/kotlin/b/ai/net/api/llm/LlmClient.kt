@@ -152,7 +152,8 @@ class LlmClient(
             if (defs.length() > 0) body.put("tools", defs).put("tool_choice", "auto")
         }
         //原生 search：勾了才声明各家自己的联网工具，服务端检索完把结果注入上下文
-        NativeSearch.inject(body, Cfg.providerId, Cfg.baseUrl)
+        //带上 model：聚合网关（Vbai）要靠模型名决定用哪家厂商的联网声明
+        NativeSearch.inject(body, Cfg.providerId, Cfg.baseUrl, model)
         //创造性参数（temperature / top_p / top_k）按「模型能力」开关整体下发或整体不发：
         //有厂商不认这几个字段，发了直接 HTTP 400
         if (Cfg.modelCreative) temperature?.let { body.put("temperature", it) }
@@ -162,7 +163,8 @@ class LlmClient(
         //思考与原生联网搜索互斥：本轮实际带上了服务端联网工具时，思考一律不发（工具与思考同时下发多数厂商会报错）
         val searchOn = NativeSearch.on(
             Cfg.providerId,
-            Cfg.baseUrl
+            Cfg.baseUrl,
+            model
         )
         //思考强度：只看思考开关，最大模式不再强开思考（最大模式只管 max_tokens）
         //先让规则表说话：命中规则的模型按规则写（各家字段不同，用户可在设置里改）

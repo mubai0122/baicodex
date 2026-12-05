@@ -316,9 +316,10 @@ object Agent {
      */
     internal suspend fun guardTool(
         name: String,
+        args: JSONObject? = null,
         block: suspend () -> ToolOutcome
     ): Result<ToolOutcome>? =
-        owner()?.guardTool(name, block) ?: runCatching { block() }
+        owner()?.guardTool(name, args, block) ?: runCatching { block() }
 
 
     internal suspend fun confirmFromSub(name: String, args: JSONObject, callId: String): Boolean =
@@ -985,6 +986,11 @@ object Agent {
         runSid = null
         be = null
         runHistory = emptyList()
+        //Scheduled-task turn: land the final reply in the task history (and post a完成通知).
+        runCatching {
+            val last = messages.lastOrNull { it.role == "assistant" }
+            b.ai.core.task.alarm.PendingRun.collect(last?.content.orEmpty(), last?.isError != true)
+        }
         if (isFront()) b.ai.device.sys.host.Capsule.end()
         clearTools()
         //用户主动停手：只撤自己的任务通知；后台会话停手不能把前台那条一起撤掉
@@ -1617,7 +1623,8 @@ object Agent {
                         busySince = System.currentTimeMillis()
                         val tExec = System.currentTimeMillis()
                         //子智能体可能长时间跑：同样受工具超时保护，别把主循环挂死
-                        val gr = guardTool(c.name) {
+                        val secSub = Tools.timeoutFor(args)
+                        val gr = guardTool(c.name, args) {
                             inCtx {
                                 SubAgents.run(
                                     tasks, qa.optInt("rounds", SubAgents.DEFAULT_ROUNDS),
@@ -1630,7 +1637,7 @@ object Agent {
                         busySince = System.currentTimeMillis()
                         val subText = gr?.getOrNull()
                             ?: (gr?.exceptionOrNull()?.let { "子智能体执行异常：" + (it.message ?: "未知错误") }
-                                ?: timeoutText(c.name))
+                                ?: timeoutText(c.name, secSub))
                         appendToolMsg(
                             c, subText, Route.SANDBOX, gr?.getOrNull() == null,
                             System.currentTimeMillis() - tExec
@@ -1649,7 +1656,8 @@ object Agent {
                         busySince = System.currentTimeMillis()
                         val tExec = System.currentTimeMillis()
                         //工作流同样受超时保护：多步串行时一步卡住不能把整轮挂死
-                        val gRes = guardTool(c.name) {
+                        val secFlow = Tools.timeoutFor(args)
+                        val gRes = guardTool(c.name, args) {
                             inCtx {
                                 FlowRunner.run(
                                     flow,
@@ -1663,11 +1671,14 @@ object Agent {
                             status = host.getString(R.string.ag_think_again)
                             busySince = System.currentTimeMillis()
                             val why = gRes?.exceptionOrNull()?.let { "工作流执行异常：" + (it.message ?: "未知错误") }
-                                ?: timeoutText(c.name)
+                                ?: timeoutText(c.name, secFlow)
                             appendToolMsg(c, why, Route.SANDBOX, true, System.currentTimeMillis() - tExec)
                             return
                         }
-                        if (flow.id.isNotBlank()) Flows.mark(flow.id, out.ok, out.text)
+                        if (flow.id.isNotBlank()) {
+                            runCatching { b.ai.core.task.alarm.Runs.add(b.ai.core.task.alarm.Runs.FLOW, flow.id, out.ok, flow.name, out.text) }
+                            Flows.mark(flow.id, out.ok, out.text)
+                        }
                         status = host.getString(R.string.ag_think_again)
                         busySince = System.currentTimeMillis()
                         appendToolMsg(c, out.text, Route.SANDBOX, !out.ok, System.currentTimeMillis() - tExec)
@@ -1710,14 +1721,17 @@ object Agent {
                         if (isFront()) b.ai.device.sys.host.Capsule.show(host.getString(R.string.ag_capsule_fmt, Tools.label(c.name)))
                     }
                     val tTool = System.currentTimeMillis()
+                    val secTool = Tools.timeoutFor(args)
                     val gr = try {
                         //超时看门狗：写文件 / shell 这类阻塞工具卡死时不能把整轮拖住
-                        guardTool(c.name) { inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, args) } } }
+                        guardTool(c.name, args) {
+                            inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, Tools.stripTimeout(args)) } }
+                        }
                     } finally {
                         if (isFront()) b.ai.device.sys.host.Capsule.hide()
                     }
                     val out = when {
-                        gr == null -> ToolOutcome(false, timeoutText(c.name), Route.SANDBOX)  //超时
+                        gr == null -> ToolOutcome(false, timeoutText(c.name, secTool), Route.SANDBOX)  //超时
                         gr.isSuccess -> gr.getOrThrow()
                         else -> ToolOutcome(
                             false,
@@ -1838,9 +1852,12 @@ object Agent {
         val args = parseArgs(c) ?: return ToolOut(badArgsText(c), Route.SANDBOX, false, 0)
         val t0 = System.currentTimeMillis()
         //超时看门狗：卡死的工具到点直接放弃等待，判失败继续走
-        val r = guardTool(c.name) { inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, args) } } }
+        val secOne = Tools.timeoutFor(args)
+        val r = guardTool(c.name, args) {
+            inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, Tools.stripTimeout(args)) } }
+        }
         val ms = System.currentTimeMillis() - t0
-        if (r == null) return ToolOut(timeoutText(c.name), Route.SANDBOX, false, ms)  //超时
+        if (r == null) return ToolOut(timeoutText(c.name, secOne), Route.SANDBOX, false, ms)  //超时
         val o = r.getOrNull()
             ?: return ToolOut(
                 "工具执行异常：" + (r.exceptionOrNull()?.message ?: "未知错误"),
@@ -2029,8 +2046,8 @@ object Agent {
      * 丢进游离作用域跑，到点直接放弃等待（那条线程自己跑完，结果丢弃），让这轮对话能继续。
      * 返回 null 表示超时。Cfg.toolTimeoutSec = 0 表示不限（老行为）。
      */
-    internal suspend fun <T> guardTool(tag: String, block: suspend () -> T): Result<T>? {
-        val sec = Cfg.toolTimeoutSec
+    internal suspend fun <T> guardTool(tag: String, args: JSONObject? = null, block: suspend () -> T): Result<T>? {
+        val sec = Tools.timeoutFor(args)
         if (sec <= 0) return runCatching { block() }
         //结果槽用 Result 装：这样「超时」与「工具抛异常」能区分开，不会把异常当成超时
         val box = CompletableDeferred<Result<T>>()
@@ -2043,8 +2060,8 @@ object Agent {
     } //工具执行超时保护
 
     /** 超时回灌文案：既告诉用户，也让模型下一轮知道这次没执行完 */
-    internal fun timeoutText(name: String): String =
-        "工具执行超时：「" + Tools.label(name) + "」超过 " + Cfg.toolTimeoutSec +
+    internal fun timeoutText(name: String, sec: Int = Cfg.toolTimeoutSec): String =
+        "工具执行超时：「" + Tools.label(name) + "」超过 " + sec +
             " 秒没有返回，已放弃等待并判为失败，本次没有产生任何结果。" +
             "如需长时间任务，可到 设置 → 扩展 → 工具权限 里调大「工具执行超时」后重试。"
 

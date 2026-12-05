@@ -263,6 +263,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.OnAccent
 
 /** 粘贴超长文本：自动转存成文件并直接挂成待发送附件，输入框里不留任何文字 */
 internal fun pasteGuard(old: String, v: String, onFile: (String) -> Unit): String {
@@ -381,7 +382,7 @@ internal fun FullInputDialog(
                 Text(
                     if (Agent.busy) "…" else stringResource(R.string.cs_send),
                     fontSize = 14.sp,
-                    color = if (canSend) Color.White else TextSecondary
+                    color = if (canSend) OnAccent else TextSecondary
                 )
             }
         }

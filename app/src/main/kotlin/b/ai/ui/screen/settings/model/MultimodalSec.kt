@@ -324,14 +324,3 @@ private fun MmSearchBox() {
         }
     }
 } //联网检索卡片
-
-/**
- * 搜索平台的旧位置（扩展 → 接入）留一行指引：真正可编辑的地方已经搬到模型 → 多模态。
- * 只提示不跳转，避免跨底栏分类压栈导致底栏高亮与页面不一致。
- */
-@Composable
-internal fun MmMovedHint() {
-    Column(Modifier.fillMaxWidth()) {
-        androidx.compose.material3.Text(stringResource(R.string.se_mm_moved), fontSize = 12.sp, color = TextSecondary)
-    }
-} //搬迁指引

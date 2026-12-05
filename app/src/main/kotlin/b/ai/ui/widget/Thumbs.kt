@@ -54,6 +54,8 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.ScrimBlack
+import b.ai.ui.theme.OnAccent
 
 /**图片缩略图排：输入框、全屏输入共用一条。onRemove非空带删除角标，onOpen非空能点开；宽了横向滑 */
 @Composable
@@ -107,7 +109,7 @@ fun ImgThumbs(
                             .tap { onRemove(p) },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("×", fontSize = 11.sp, color = Color.White)
+                        Text("×", fontSize = 11.sp, color = OnAccent)
                     }
                 }
             }
@@ -236,10 +238,10 @@ fun ImgFull(
                                 .align(Alignment.BottomEnd)
                                 .padding(6.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color.Black.copy(alpha = 0.45f))
+                                .background(ScrimBlack.copy(alpha = 0.45f))
                                 .padding(horizontal = 5.dp, vertical = 2.dp)
                         ) {
-                            Text(stringResource(R.string.th_long), fontSize = 9.sp, color = Color.White)
+                            Text(stringResource(R.string.th_long), fontSize = 9.sp, color = OnAccent)
                         }
                     }
                 } else {

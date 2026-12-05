@@ -259,6 +259,7 @@ import b.ai.ui.theme.FontStore
 import b.ai.ui.theme.LocalAiFont
 import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
+import b.ai.ui.theme.OnAccent
 
 //模型分类：拆成一个个 item，LazyColumn 只组合看得见的那几张卡
 internal fun LazyListScope.modelCfgSec(onOpenMemory: () -> Unit) {
@@ -313,6 +314,21 @@ internal fun LazyListScope.modelCfgSec(onOpenMemory: () -> Unit) {
                     if (!on && Cfg.nativeSearchOn) Cfg.nativeSearchOn = false
                     Profiles.capture()
                 }
+            }
+            //自定义联网声明：厂商没内置规则、或者内置规则过时了，直接在这里填 JSON，不再等发版
+            if (Cfg.modelNativeSearch) {
+                Spacer(Modifier.height(6.dp))
+                Field(
+                    label = stringResource(R.string.ns_custom_label),
+                    value = Cfg.nativeSearchTool,
+                    onValueChange = { Cfg.nativeSearchTool = it },
+                    placeholder = "{\"tool_choice\":\"auto\",\"type\":\"web_search\",\"force_search\":true}",
+                    secret = false,
+                    singleLine = false,
+                    minLines = 2
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.ns_custom_tip), fontSize = 10.sp, color = TextSecondary)
             }
             Spacer(Modifier.height(8.dp))
             //创造性采样参数开关：有的厂商/中转不认 temperature / top_p / top_k，一发就是 HTTP 400
@@ -925,7 +941,7 @@ internal fun ThinkRuleDialog(
             Text(
                 stringResource(R.string.tx_be5fbbe3),
                 fontSize = 12.sp,
-                color = androidx.compose.ui.graphics.Color.White,
+                color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)

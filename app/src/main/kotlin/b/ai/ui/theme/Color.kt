@@ -21,13 +21,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import b.ai.core.cfg.app.Cfg
 
-/** 当前是否深色：由 BaiTheme 按「跟随系统 / 浅色 / 深色」写进来，下面所有颜色 getter 跟着变 */
 internal var DarkColors by mutableStateOf(false)
 
-/** 当前色系：同样由 BaiTheme 写进来（0 默认蓝，1 冰川，2 春野，3 紫罗兰，4 珊瑚，5 石墨，6 玫红，7 青柠） */
 internal var ThemeTint by mutableStateOf(0)
 
-/** 一套色系：浅色强调 / 深色强调 / 渐变起止（0 表示这套是纯色，不铺渐变） */
 private data class Tint(
     val light: Long,
     val dark: Long,
@@ -46,7 +43,6 @@ private val Tints = listOf(
     Tint(0xFF2FA37B, 0xFF7FDDBB)
 )
 
-/** 由种色推导的一套色系：浅色强调压暗保证白底可读，深色强调提亮保证黑底可读，渐变取色相 ±28° */
 private fun tintOf(seed: Int): Tint {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(seed, hsv)
@@ -112,8 +108,6 @@ private val LDangerSoft = Color(0xFFFDECEA)
 private val LWarn = Color(0xFFB57614)
 private val LWarnSoft = Color(0xFFFDF4E3)
 private val LOk = Color(0xFF2E7D4F)
-
-//深色：底色压到近黑，卡片抬一层，强调色提亮保证对比度够
 private val DBg = Color(0xFF0F1115)
 private val DSurface = Color(0xFF191C21)
 private val DSurfaceMuted = Color(0xFF23272D)
@@ -131,6 +125,9 @@ private val DOk = Color(0xFF6FC894)
 val BgGray: Color
     get() = if (DarkColors) lerp(DBg, Color(tint.dark), 0.05f) else lerp(LBg, Color(tint.light), 0.04f)
 val SurfaceWhite: Color get() = if (DarkColors) DSurface else LSurface
+val SurfaceCard: Color
+    get() = if (DarkColors) lerp(DSurface, Color(tint.dark), 0.10f)
+    else lerp(LSurface, Color(tint.light), 0.07f)
 val SurfaceMuted: Color get() = if (DarkColors) DSurfaceMuted else LSurfaceMuted
 val BorderGray: Color get() = if (DarkColors) DBorder else LBorder
 val TextPrimary: Color get() = if (DarkColors) DText else LText
@@ -143,3 +140,67 @@ val DangerRedSoft: Color get() = if (DarkColors) DDangerSoft else LDangerSoft
 val WarnAmber: Color get() = if (DarkColors) DWarn else LWarn
 val WarnAmberSoft: Color get() = if (DarkColors) DWarnSoft else LWarnSoft
 val OkGreen: Color get() = if (DarkColors) DOk else LOk
+
+// Everything below is the ONLY place where a raw color literal is allowed.
+// UI code must reference these names instead of Color.White / Color.Black / Color(0x...).
+
+// Foreground white drawn on top of accent fills (button labels, icons, check marks).
+val OnAccent: Color get() = Color.White
+// Physical glass highlights: edge strokes, press bloom, soft light gradients.
+val GlassGlow: Color get() = Color.White
+// Scrims, drop shadows and full-screen black backdrops.
+val ScrimBlack: Color get() = Color.Black
+
+// One-off art colors used by individual screens (kept named, never inlined).
+val GlassEdgeWhite: Color get() = Color(0x4DFFFFFF)      // hairline stroke on glass edges
+val GlassTintIce: Color get() = Color(0xFFE9F1FF)        // cold tint for glass faces
+val GlassTintRose: Color get() = Color(0xFFFDEEF4)       // warm tint for glass faces
+val HairLineWhite: Color get() = Color(0x22FFFFFF)       // dividers on dark glass
+val HairLineBlack: Color get() = Color(0x16000000)       // dividers on light glass
+val PetBubbleDark: Color get() = Color(0xF21B1F26)       // pet speech bubble, dark mode
+val StatBarBlue: Color get() = Color(0xFF9FC3FF)         // statistics bar, cool
+val StatBarPink: Color get() = Color(0xFFFFB3CC)         // statistics bar, warm
+val CodeBlockBg: Color get() = Color(0xFFF3F4F6)         // markdown code block, light
+val MdPreviewBg: Color get() = Color(0xFFF7F8FA)         // markdown preview page
+val MdScrim: Color get() = Color(0x14000000)             // markdown preview dim
+val MdInk: Color get() = Color(0xFF1A1B1E)               // markdown preview ink
+val MathWatermark: Color get() = Color(0x112B2B2B)       // math block watermark
+val IconStrokeLight: Color get() = Color(0xFFEEF2F9)     // thin icon stroke, light
+val BrandMint: Color get() = Color(0xFF79DCCF)           // brand accent, mint
+val BrandCoral: Color get() = Color(0xFFFF6A6A)          // brand accent, coral
+val BrandAzure: Color get() = Color(0xFF3B82F6)          // brand accent, azure
+val EdgeGlowPink: Color get() = Color(0xFFF7C9DD)        // edge glow, pink
+val SheetFlash: Color get() = Color(0xF2FFFFFF)          // sheet flash background
+val DeepBackdrop: Color get() = Color(0xFF0B0E13)        // window backdrop, deepest
+
+// Illustration palette for the accessibility guide (a fake settings page drawing).
+val ArtCardBg: Color get() = Color(0xFFF7F8FA)
+val ArtLine: Color get() = Color(0xFFE2E5EA)
+val ArtLineSoft: Color get() = Color(0xFFE9ECF1)
+val ArtShadow: Color get() = Color(0xFF2B2F36)
+
+// ARGB ints for the same hairlines, needed where the API takes an Int (android.graphics.Paint).
+const val HairLineWhiteArgb: Int = 0x22FFFFFF
+const val HairLineBlackArgb: Int = 0x16000000
+
+// Additional named art colors, referenced by screens instead of inline literals.
+val SheetGlassDark: Color get() = Color(0xF21B1F26)      // sheet glass face, dark
+val GlassFaceDarkIce: Color get() = Color(0xFF18223A)    // glass face gradient, dark cold
+val GlassFaceDarkRose: Color get() = Color(0xFF2B1E33)   // glass face gradient, dark warm
+val GlassVertexScrim: Color get() = Color(0x66000000)    // glass vertex dim
+val GlowMint: Color get() = Color(0xFF9AE6E0)            // edge glow mint
+val IconGradBlue: Color get() = Color(0xFF8FB4FF)        // icon gradient start, blue
+val IconGradOrange: Color get() = Color(0xFFFF9A62)      // icon gradient start, orange
+val CodeBgDark: Color get() = Color(0xFF23272F)          // markdown code block, dark
+val MdPreviewBgDark: Color get() = Color(0xFF141518)     // markdown preview page, dark
+val MdScrimDark: Color get() = Color(0x33FFFFFF)         // markdown preview dim, dark
+
+// User-selectable accent presets (miuix appearance color options).
+val AccentPresetBlue: Color get() = Color(0xFF4285F4)
+val AccentPresetPurple: Color get() = Color(0xFF7C4DFF)
+val AccentPresetPink: Color get() = Color(0xFFE91E63)
+val AccentPresetRed: Color get() = Color(0xFFEA4335)
+val AccentPresetOrange: Color get() = Color(0xFFFF5722)
+val AccentPresetYellow: Color get() = Color(0xFFFBBC04)
+val AccentPresetGreen: Color get() = Color(0xFF34A853)
+val AccentPresetTeal: Color get() = Color(0xFF00BCD4)

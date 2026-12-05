@@ -260,6 +260,7 @@ import b.ai.ui.theme.LocalAiFont
 import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
+import b.ai.ui.theme.OnAccent
 
 //扩展分类：一张卡一个 item，没滚到的卡不组合（工具权限那张卡最重，几十个下拉）
 internal fun LazyListScope.extAutoSec(
@@ -460,6 +461,8 @@ internal fun LazyListScope.extAutoSec(
             }
         }
     }
+    //Run history: what each task / flow produced last time, in case the notification is gone.
+    autoHistorySec()
     //任务通知与灵动岛：原挂在「外观」页，本质是任务通知的显示策略，跟自动化放一起
     item {
         Spacer(Modifier.height(14.dp))
@@ -595,12 +598,6 @@ internal fun LazyListScope.extLinkSec(
                 GhostButton(stringResource(R.string.tx_231fdea9)) { onOpenA2a() }
             }
         }
-    }
-    item {
-        Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_046), stringResource(R.string.se2_search_sub))
-        //搜索平台已整体搬去「模型 →多模态 →联网检索」，这里只留一行指引，不再重复维护第二份输入框
-        SeCard { MmMovedHint() }
     }
     item {
         Spacer(Modifier.height(14.dp))
@@ -785,7 +782,7 @@ internal fun PermAllCard() {
                     stringResource(res),
                     fontSize = 13.sp,
                     fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
-                    color = if (on) Color.White else TextPrimary
+                    color = if (on) OnAccent else TextPrimary
                 )
             }
         }
@@ -810,8 +807,35 @@ internal fun LazyListScope.extToolSec() {
                 isSelected = { Cfg.toolTimeoutSec == it },
                 onSelect = { Cfg.toolTimeoutSec = it }
             )
+            // Unlimited means "always follow the model", so the switch is only meaningful with a limit.
+            FollowBlock(Cfg.toolTimeoutSec > 0) {
+                val haptic = switchHaptic()
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.se_tool_follow_ai),
+                            fontSize = 13.5.sp,
+                            color = TextPrimary
+                        )
+                        Text(
+                            stringResource(R.string.se_tool_follow_ai_sub),
+                            fontSize = 10.5.sp,
+                            color = TextSecondary
+                        )
+                    }
+                    SeSwitch(
+                        checked = Cfg.toolTimeoutFollowAi,
+                        onCheckedChange = { haptic(); Cfg.toolTimeoutFollowAi = it }
+                    )
+                }
+            }
         }
     }
+    //Tool preferences (auto backup) sit between the timeout block and the global card.
+    toolPrefSec()
     //全局主控永远排在最前：一次点击就能定全站，再往下才是逐工具细调
     item {
         SectionTitle(stringResource(R.string.se_050), stringResource(R.string.se_235))

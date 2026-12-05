@@ -109,6 +109,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -181,6 +182,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -191,6 +193,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -253,6 +257,7 @@ import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.LocalUserFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -273,7 +278,6 @@ import kotlin.math.roundToInt
 import androidx.compose.runtime.CompositionLocalProvider
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-//OS4 玻璃按钮要 miuix 的 Backdrop：两个库同名，这里起别名避免冲突
 import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixBackdrop
 import b.ai.ui.app.AgentAppTheme
@@ -361,17 +365,88 @@ fun ChatScreen(
     var inputTopY by remember { mutableIntStateOf(0) }
     //输入框玻璃卡片本体的屏幕矩形：由 InputBar 实测上报，裁剪边界与圆角都以它为准
     var inputCardRect by remember { mutableStateOf(Rect.Zero) }
+    //键盘上移量（px）：输入栏不再走 imePadding（布局阶段），改成整块搬到绘制层做平移
+    val imeLift = remember { Animatable(0f) }
+    //输入栏静止时底部与屏幕底之间的间隙（px）：就是导航条/手势条那一段。
+    //注意不能用 WindowInsets.navigationBars 取——在本层级它已被上层消费，getBottom 读到的是 0
+    //（实测日志：ime 1072 时输入栏只上移 1072，底部残留 98px 空缝，正是这段没减掉）。
+    //所以直接实测：静止底边离屏幕底多远，键盘弹起后就吃掉多远
+    var bottomGapPx by remember { mutableIntStateOf(0) }
+    //键盘原始 inset（立即更新，不等落地）：只用来判断「现在键盘到底在不在」，
+    //不能用 imeLayoutPx 判断——它要等 340ms 才落地，这 340ms 里输入栏其实已经上移了，
+    //拿它当「键盘已收起」的判据会把上移后的卡片底边误当成静止底边（视口被压成 113dp，正文全被裁掉）
+    var imeRawPx by remember { mutableIntStateOf(0) }
+    //键盘位移「已停稳」标志（true = 没有位移动画在跑）：只在起停各翻一次，
+    //供布局回调判断能不能采样——布局回调里每帧写 state 会让整条输入栏（含文本测量）每帧重测
+    var imeSettled by remember { mutableStateOf(true) }
+    //布局回调挂在 Unit key 上不会随参数重建，必须用 rememberUpdatedState 拿最新值
+    val imeSettledRef = rememberUpdatedState(imeSettled)
+    //抽屉把正文整体推开的距离（px）：只在回调里读，不订阅动画
+    val drawerShiftPx = b.ai.ui.overlay.LocalDrawerShift.current
+    //窗口级导航条高度（px）：Compose 的 WindowInsets.navigationBars 在本层级被上层消费后读到 0，
+    //所以直接问 window 要原始 insets。只在键盘收起时刷新，避免键盘态把它冲成 0
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    var winNavPx by remember { mutableIntStateOf(0) }
+    //诊断输出：logcat 被自家 Provider 的对话日志刷爆了，改写到 cache 目录，排查完整块删掉
+    val diagCtx = androidx.compose.ui.platform.LocalContext.current
+    val diagFile = remember(diagCtx) { java.io.File(diagCtx.cacheDir, "chatview.log") }
+    val diag = remember(diagFile) { b.ai.ui.screen.chat.main.DiagLog(diagFile) }
+    LaunchedEffect(Unit) {
+        //上一次上报的值与时间戳：用来判断系统是「逐帧上报动画」还是「只报终值突变」
+        var lastPx = -1
+        var lastAt = 0L
+        snapshotFlow { Ime.inset }.collect { px ->
+            //诊断：记录系统上报的原始值，排查键盘弹起后正文消失时要用（排查完可删）
+            android.util.Log.d("ChatView", "ime.inset=$px fallback=${Ime.fallback}")
+            diag.line("ime.inset=$px fallback=${Ime.fallback}")
+            imeRawPx = px
+            //位移开始前先把「停稳」放掉，动画结束后再置真（只在两次翻转时写状态）
+            if (imeSettled) imeSettled = false
+            val now = System.nanoTime()
+            val gapMs = if (lastAt == 0L) Long.MAX_VALUE else (now - lastAt) / 1_000_000L
+            //两次上报间隔 <70ms ⇒ 系统正逐帧推进键盘动画，直接 snapTo 跟着走，叠缓动会慢半拍；
+            //间隔很大 ⇒ ROM 只报一次终值（本机实测就是这种），这时候 snapTo 会让输入栏先于键盘瞬移到顶，
+            //必须自己补一段和键盘持平的 tween，两段动画才咬得住
+            val perFrame = gapMs < 70L && px != lastPx
+            lastPx = px
+            lastAt = now
+            //上移量 = ime - 底部间隙（键盘吃掉导航条那一段），否则会多留一条 nav 高的空缝
+            val target = (px - bottomGapPx).coerceAtLeast(0).toFloat()
+            if (px > 0 && Ime.fallback == 0 && perFrame) imeLift.snapTo(target)
+            else imeLift.animateTo(
+                target,
+                tween(if (px > 0) 300 else 220, easing = LinearOutSlowInEasing)
+            )
+            //位移动画收尾：布局回调从这里之后才允许重新采样（卡片矩形、输入栏顶边）
+            imeSettled = true
+        }
+    }//键盘上移量
+    //键盘的「布局落地值」：动画期间布局一律不动（否则 LazyColumn 每帧重排，就是原来的卡顿来源），
+    //等位移动画停稳后再一次性把列表视口缩到位——这一步必须做，不然列表的滚动范围还是整屏，
+    //最后几条消息会被键盘永远压在下面，滚不上来
+    var imeLayoutPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { Ime.inset }.collectLatest { px ->
+            if (px == imeLayoutPx) return@collectLatest
+            //等位移动画（300ms）停稳后再落地；这里等 380ms 留一段余量
+            delay(380)
+            imeLayoutPx = px
+            diag.line("settle imeLayout=$px")
+        }
+    }//键盘布局落地值
     //顶栏高度：顶栏从布局里拿出来浮在内容上以后，列表要靠它算顶部内边距，测到一次就固定
     var topBarH by remember { mutableIntStateOf(0) }
     //聊天页玻璃采样源：列表与输入栏整片画进这张纹理，顶栏玻璃从中取样（渐进模糊）
-    val chatBackdrop = rememberChatBackdrop(BgGray)
+    val chatBackdrop = rememberChatBackdrop()
     //顶层承载器：输入栏的玻璃弹窗要提到页面根层渲染，被输入区裁剪或遮挡都算错（做法）
     val topLayer = remember { TopLayerState() }
-    //顶栏按钮的采样源：参考实现的 GlassIconButton 用的是 miuix 自己的 Backdrop 体系，这里单独记一张同内容纹理
-    val glassBtnBackdrop = rememberMiuixBackdrop {
-        drawRect(BgGray)
-        drawContent()
-    }
+//顶栏按钮的采样源：参考实现的 GlassIconButton 用的是 miuix 自己的 Backdrop 体系，这里单独记一张同内容纹理
+     //同样要画 drawPageBg()：只垫 BgGray 的话，浅色主题下这颗玻璃钮采到的是近白灰，看着就是块白
+     val bgDensity = LocalDensity.current
+     val glassBtnBackdrop = rememberMiuixBackdrop {
+         drawPageBg(bgDensity)
+         drawContent()
+     }
     //附件分类：同一个选择器按这里的 mime 与标签区分图片 / 音频 / 视频 / 音乐
     var attachKind by remember { mutableStateOf(ctx.getString(R.string.cs_attach)) }
     var pendingImgs by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -408,20 +483,48 @@ fun ChatScreen(
     }
     //输入区高度：输入栏必须放在采样层外面（玻璃采样自己所在的子树 = RenderNode 自引用，会直接栈溢出崩 RenderThread）
     val inputBarDp = with(den) { inputH.toDp() }
-    //不上报 ime 的 ROM（鸿蒙 4 这类）靠 fallback 补高度；官方上报时它恒为 0
-    val fb = with(den) { Ime.fallback.toDp() }
+    //不上报 ime 的 ROM（鸿蒙 4 这类）的键盘高度已经并进 Ime.inset，
+    //输入栏与列表统一读它，这里不再单独算一份 fallback 留白
     //左下角 chip 显示当前配置名；没配过就退回模型名（输入栏已移出 Column，这里提前算）
     val modelLabel = Profiles.list.firstOrNull { it.id == Cfg.profileId }?.label
         ?: Cfg.model.ifBlank { stringResource(R.string.cs_pick_model) }
-    //列表视口高度 = 输入框卡片本体的底边（InputBar 实测上报），再按底部圆角裁掉越界内容。
-    //不碰 WindowInsets（这台机器取到的是 0）；键盘弹起时输入栏整体上移，这里自动跟着缩。
-    //还没测量到之前用根高兜底，下一帧就正
+    //列表视口底边 = 输入框卡片本体的底边（InputBar 实测上报），再按底部圆角裁掉越界内容。
+    //关键：这里只认「键盘收起时的静止底边」。
+    //InputBar 的 boundsInRoot 会带上键盘位移，键盘一动这个值每帧都变，
+    //拿它算视口 = LazyColumn 每帧重新布局（卡），而且会和底部留白里的键盘高度重复计算，
+    //最后把整屏内容顶出可视区（就是「点输入框后正文变纯色」那个 bug）
+    var cardBottomIdle by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(inputCardRect.bottom, imeSettled, rootBottom, winNavPx) {
+        //只在「键盘不在且位移已停稳」时记录静止底边。
+        //判据不能用 380ms 后才落地的 imeLayoutPx：键盘刚弹起、输入栏已经上移的那段时间里，
+        //会把上移后的底边当成静止底边写进来
+        //兜底：静止底边必须落在屏幕下半部分，否则说明采到的是「上移后」的矩形，直接丢弃
+        if (imeSettled && imeRawPx == 0 && inputCardRect.bottom > 0f &&
+            inputCardRect.bottom >= rootBottom * 0.5f
+        ) {
+            cardBottomIdle = inputCardRect.bottom
+            //顺手量出底部间隙（导航条/手势条高度）：键盘弹起时要把它从位移里减掉，
+            //不然输入栏会停在键盘顶上方整整这一段的位置
+            val gap = (rootBottom - inputCardRect.bottom).roundToInt()
+            //合理性检查：把「带位移的矩形」误当静止矩形时，算出来的会是整段键盘高度，
+            //所以只接受小于屏高 1/8 的值，否则退回窗口级导航条高度
+            bottomGapPx = if (gap in 0..(rootBottom / 8)) gap else winNavPx
+        }
+    }//静止底边 + 底部间隙
+    //窗口级 insets 采样：键盘收起时才刷新，键盘在场时报的导航条语义不同（有些 ROM 会直接报 0）
+    LaunchedEffect(rootView, imeRawPx) {
+        if (imeRawPx != 0) return@LaunchedEffect
+        val vi = androidx.core.view.ViewCompat.getRootWindowInsets(rootView)
+        val nav = vi?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        if (nav != winNavPx) winNavPx = nav
+    }//窗口级导航条
     val listViewportDp = with(den) {
-        //优先用卡片本体矩形；还没测到就退回浮层底边，再退回整屏
-        val bottomPx = inputCardRect.bottom.takeIf { it > 0f }
+        //优先用静止底边；还没测到就退回实测矩形 / 浮层底边 / 整屏
+        val bottomPx = cardBottomIdle.takeIf { it > 0f }
+            ?: inputCardRect.bottom.takeIf { it > 0f }
             ?: (inputTopY + inputH).takeIf { it > 0 }?.toFloat()
             ?: rootBottom.toFloat()
-        (bottomPx - rootTop).toDp()
+        (bottomPx - rootTop).coerceAtLeast(0f).toDp()
     }
     //裁剪容器左右内缩＝卡片左右边到页面左右边的距离：内缩后圆角与卡片圆角完全重合，
     //否则裁剪的圆角画在卡片外侧，会把卡片自己的圆角弧切掉，看着就成了直角
@@ -433,6 +536,26 @@ fun ChatScreen(
     }
     //输入框卡片圆角：必须与 InputBar 里的 radius 保持一致，裁剪形状才对得上卡片的圆角
     val inputRadius = if (Cfg.uiMinimalInput) 20.dp else 24.dp
+    //诊断：键盘状态一变，就连续采 60 帧把视口/列表落点/帧间隔写文件（排查完删）
+    LaunchedEffect(imeLayoutPx) {
+        var last = 0L
+        //先收集再一次性落盘：每帧同步写文件本身就会拖慢帧率，测不出真实数值
+        val sb = StringBuilder()
+        repeat(60) {
+            val t = withFrameNanos { it }
+            //帧间隔（ms）：120Hz 满帧是 8.3，掉到 16.6 就是掉一半
+            val dt = if (last == 0L) 0L else (t - last) / 1_000_000L
+            last = t
+            sb.append(
+                "frame dt=${dt}ms vp=${listViewportDp} ideBottom=${cardBottomIdle.toInt()} imeLayout=$imeLayoutPx " +
+                    "inputBar=$inputBarDp card=${inputCardRect.top.toInt()}/${inputCardRect.bottom.toInt()} " +
+                    "root=$rootTop..$rootBottom n=${listState.layoutInfo.totalItemsCount} " +
+                    "first=${listState.firstVisibleItemIndex} off=${listState.firstVisibleItemScrollOffset} " +
+                    "imeLift=${imeLift.value.toInt()} gap=$bottomGapPx\n"
+            )
+        }
+        diag.line(sb.toString())
+    }//诊断采样
     //浮层底边与卡片底边之间的空隙（导航条避让 + 兜底高度，键盘弹起时为 0 附近）
     val inputGapDp = with(den) {
         ((inputTopY + inputH) - inputCardRect.bottom.roundToInt()).coerceAtLeast(0).toDp()
@@ -448,13 +571,17 @@ fun ChatScreen(
     }
     //是否跟随贴底：滚动停下来时按落点决定（落到底部就继续跟，翻到上面就停跟）；
     //发送消息、点「回到底部」都会把它强制拉回 true
+    //键盘停稳后只把「底部留白」补上去，不缩视口、不自动贴底：
+    //视口一缩或强行滚到底，都会让正文看着被键盘「带着往上走」，用户明确不要这个
     var follow by remember(Agent.sessionId) { mutableStateOf(true) }
     //底部面板的采样源：录制整页内容；面板自己浮在页面外，不会采到自己
     val (pageTop, pageBottom) = backdropPageInset()
+    //录制块里只认组合期拿到的 Density（见 drawPageBg 注释）
+    val pageDensity = LocalDensity.current
     val pageBackdrop = rememberLayerBackdrop {
         drawRect(BgGray)
         //采样层必须含真背景：只垫纯色的话，玻璃在没内容的地方采到的就是一块灰白
-        drawPageBg(offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
+        drawPageBg(pageDensity, offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
         drawContent()
     }
     //卡片玻璃的采样源：纯背景一层，不能含消息卡自己，否则采到上一帧的自己
@@ -706,12 +833,28 @@ fun ChatScreen(
                         //既挡住卡片圆角外侧漏出的消息，又不会把卡片自己的圆角切成直角
                         .padding(start = cardInsetStartDp, end = cardInsetEndDp)
                         .clip(RoundedCornerShape(bottomStart = inputRadius, bottomEnd = inputRadius))
+                        //注意：这里不要再做「绘制阶段裁剪」。裁剪会让键盘动画刚起的那几百毫秒里，
+                        //列表底部被裁掉一整条键盘高度，而键盘窗口还没画完，看起来就是正文被吞了一块。
+                        //视口高度改由 imeLayoutPx 在动画停稳后一次性缩到位（见 listViewportDp）
                 ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     state = listState,
-                    //底部留出输入区高度（含一点余量）：消息滚到输入框背后，玻璃才有东西可模糊
-                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = topPad + 4.dp, bottom = 14.dp + inputBarDp),
+                    //底部留白 = 输入区高度 + 键盘高度（停稳后各更新一次，动画期间不变）。
+                    //数学关系：最后一条的底边 = 视口底边 - 留白 = 输入栏上移后的顶边，
+                    //正好露在输入框上面。视口底边必须用「静止底边」（见 listViewportDp），
+                    //否则键盘高度会被算两遍，内容直接被顶出屏幕
+                    contentPadding = PaddingValues(
+                        start = 14.dp,
+                        end = 14.dp,
+                        top = topPad + 4.dp,
+                        bottom = 14.dp + inputBarDp + with(den) {
+                            //留白里的键盘高度必须同样是 ime - 底部间隙：输入栏实际只上移了这么多，
+                            //按原始 ime 留白会让最后一条离输入框多出一整条导航条的距离
+                            //防御：任何 ROM 报出离谱的 ime 值都不许吃掉整屏
+                            (imeLayoutPx - bottomGapPx).coerceIn(0, (rootBottom - rootTop).coerceAtLeast(0)).toDp()
+                        }
+                    ),
                     //无卡片样式下各段（我的消息 / AI 首条回复 / 思考 / 正文）之间没有卡片边界，
                     //靠这行间距把段与段分开，避免整轮糊成一块；其余样式维持原 8dp
                     verticalArrangement = Arrangement.spacedBy(if (Cfg.chatCardStyle == 2) 12.dp else 8.dp)
@@ -890,12 +1033,26 @@ fun ChatScreen(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            //导航条避让：输入栏已经不在 Column（systemBars padding）里，这里自己补
+            //导航条避让：输入栏已经不在 Column（systemBars padding）里，这里自己补。
+            //这里不再单独补 Ime.fallback：键盘避让统一由上面的 graphicsLayer 位移承担，
+            //fallback 的值本来就等于 Ime.inset（不上报的 ROM 两者同源），再垫一层留白就是双份
             .navigationBarsPadding()
-            .padding(bottom = fb)
-            .imePadding()
+            //键盘位移改走绘制层：以前用 imePadding，键盘动画每秒几十帧都在改内边距，
+            //整条输入栏连同整页都要重排一次；现在布局固定贴底，只改 graphicsLayer 的 translationY，
+            //进度在绘制 lambda 里读 Animatable，不触发重组也不触发 measure/layout
+            // No counter-translation against the drawer shift: giving the composer its own layer clips
+            // the sampling padding that glass extends beyond its bounds (a white sliver on the left edge),
+            // and it samples the same page backdrop layer, so it must move with the parent.
+            .graphicsLayer { translationY = -imeLift.value }
             .onSizeChanged { inputH = it.height }
             .onGloballyPositioned {
+                //位移没停稳就不采样：布局回调里读动画值会让本节点每帧重新测量，
+                //连整条输入栏（含 BasicTextField 文本测量）一起拖下水，120Hz 直接掉帧
+                if (!imeSettledRef.value) return@onGloballyPositioned
+                //抽屉把整页推开了：此时 boundsInRoot 含整层平移，采进来顶边会凭空多出「面板宽度」，
+                //静默丢掉这次采样，等抽屉收完再采
+                if (drawerShiftPx() > 0.5f) return@onGloballyPositioned
+                //位移为 0 时 boundsInRoot 就是静止坐标，不需要再减位移
                 val y = it.boundsInRoot().top.roundToInt()
                 //布局量变化才打一行，方便排查「视口高度算错」这类问题
                 if (y != inputTopY) {
@@ -949,8 +1106,15 @@ fun ChatScreen(
         //输入框的玻璃采样源：和顶栏共用聊天页那一张，滚动时背景跟着动
         glassBackdrop = chatBackdrop,
         topLayer = topLayer,
-        //只有值变了才写，防止布局回调→重组→布局的抖动
-        onCardBounds = { r -> if (r != inputCardRect) inputCardRect = r },
+        //只有值变了才写，防止布局回调→重组→布局的抖动。
+        //静止态下 boundsInRoot 不含位移，直接就是「静止矩形」；动画期间 InputBar 内部已跳过上报
+        onCardBounds = { r ->
+            if (r != inputCardRect) inputCardRect = r
+        },
+        //位移动画期间不要采卡片矩形：否则整条输入栏每帧重测。
+        //必须是「键盘已收起 + 位移已停稳」才采——键盘弹起后即便动画停稳，boundsInRoot 仍带着位移，
+        //采进来会把底部间隙算成整段键盘高度（实测污染成 1072，输入栏就再也不上移了）
+        imeIdle = imeSettled && imeRawPx == 0,
         onSend = { sendNow() }
     )
     //回到底部：挂在与输入栏同一个浮层里（BoxScope），再上移一颗按钮高度浮到输入栏上方。
@@ -977,11 +1141,13 @@ fun ChatScreen(
     //Popup 是独立窗口，位置只由我们自己给的 offset 决定，最稳。
     if (!panelOpen) {
         val denP = LocalDensity.current
-        //面板底边贴输入栏上沿：按输入栏实测的 root 顶部算，键盘弹起时它自己跟着上移
+        //面板底边贴输入栏上沿：按输入栏实测的 root 顶部算。
+        //Popup 是独立窗口，不跟输入栏的 graphicsLayer 位移走，所以这里要自己减掉键盘上移量；
+        //而且只在面板真要弹出来时才读 imeLift，否则键盘动画每帧都会把整页重组一遍
         val gapPx = with(denP) { 6.dp.roundToPx() }
-        val upY = -((rootBottom - inputTopY) + gapPx)
         val mi = mentionOf(input)
         if (mi != null) {
+            val upY = -((rootBottom - inputTopY - imeLift.value.roundToInt()) + gapPx)
             Popup(
                 alignment = Alignment.BottomCenter,
                 offset = IntOffset(0, upY),
@@ -995,6 +1161,7 @@ fun ChatScreen(
         //输入框以 / 开头：弹快捷指令，点一条当场执行并把结果写进占位提示
         val si = slashToken(input)
         if (si != null) {
+            val upY = -((rootBottom - inputTopY - imeLift.value.roundToInt()) + gapPx)
             Popup(
                 alignment = Alignment.BottomCenter,
                 offset = IntOffset(0, upY),

@@ -59,6 +59,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -95,9 +96,11 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import java.io.File
+import b.ai.ui.theme.OkGreen
+import b.ai.ui.theme.DangerRed
 
-private val PetPeakRed = Color(0xFFD0342C)
-private val PetOffGreen = Color(0xFF2E7D4F)
+private val PetPeakRed = DangerRed
+private val PetOffGreen = OkGreen
 
 /** 桌宠自己的底栏分类：外观 / 动效 / 台词 / 行为 / 权限，图标用 emoji 免图标依赖 */
 private val PetTabs = listOf(
@@ -201,10 +204,12 @@ fun PetScreen(backProgress: Float = 0f, onBack: () -> Unit) {
 
     //页面层：底栏的玻璃就采样这一层
     val (pageTop, pageBottom) = backdropPageInset()
+    //录制块里只认组合期拿到的 Density（drawPageBg 不再读 DrawScope.density）
+    val bgDensity = LocalDensity.current
     val pageBackdrop = rememberLayerBackdrop {
         drawRect(BgGray)
         //采样层必须含真背景：只垫纯色的话，底栏玻璃在没内容的地方采到的就是一块灰白
-        drawPageBg(offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
+        drawPageBg(bgDensity, offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
         drawContent()
     }
     //卡片玻璃的采样源：纯背景一层，不含卡片自己，否则卡片会采到上一帧的自己

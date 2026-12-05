@@ -13,7 +13,9 @@
  */
 
 package b.ai.agent.tool
+import b.ai.core.data.backup.Backups
 import b.ai.core.data.db.Repo
+import b.ai.core.data.log.Logs
 import b.ai.core.data.io.Layout
 import b.ai.device.shell.root.Root
 import b.ai.net.api.llm.text
@@ -69,6 +71,7 @@ import b.ai.net.search.Bing
 import b.ai.net.search.Bocha
 import b.ai.net.search.Brave
 import b.ai.net.search.GoogleCse
+import b.ai.net.search.HtmlEngines
 import b.ai.net.search.Rail
 import b.ai.net.search.Searxng
 import b.ai.net.search.Serper
@@ -1543,12 +1546,50 @@ object Tools {
                 Log.w("Tools", "工具定义重名，已丢弃后一条：$n")
                 continue
             }
-            if (allowed(n)) out.put(o)
+            if (allowed(n)) out.put(withTimeoutKnob(o))
         }
         return out
     } //OpenAI tools 定义
 
-    fun execute(name: String, args: JSONObject): ToolOutcome = when (name) {
+    // Optional per-call timeout knob. The model may pass it, but it is stripped before the tool runs.
+    const val TIMEOUT_KEY = "timeout_sec"
+
+    // Effective timeout in seconds for one call; 0 means no limit.
+    // Unlimited config -> always follow the model. Follow flag on -> model wins, otherwise the default.
+    fun timeoutFor(args: JSONObject?): Int {
+        val ai = args?.optInt(TIMEOUT_KEY, 0) ?: 0
+        val aiSec = if (ai > 0) ai.coerceIn(1, 86400) else 0
+        val base = Cfg.toolTimeoutSec
+        return when {
+            base <= 0 -> aiSec
+            !Cfg.toolTimeoutFollowAi -> base
+            aiSec > 0 -> aiSec
+            else -> base
+        }
+    }//effective timeout
+
+    // Copy of args without the transport-level timeout knob.
+    fun stripTimeout(args: JSONObject): JSONObject =
+        if (!args.has(TIMEOUT_KEY)) args
+        else JSONObject(args.toString()).apply { remove(TIMEOUT_KEY) }//strip knob
+
+    // Inject the optional timeout knob into one tool definition (idempotent).
+    private fun withTimeoutKnob(o: JSONObject): JSONObject {
+        val props = o.optJSONObject("function")
+            ?.optJSONObject("parameters")
+            ?.optJSONObject("properties") ?: return o
+        if (props.has(TIMEOUT_KEY)) return o
+        props.put(
+            TIMEOUT_KEY,
+            JSONObject().put("type", "integer")
+                .put("description", "本次调用允许的最长执行秒数，不填则跟随设置里的默认值")
+        )
+        return o
+    }//inject knob
+
+    fun execute(name: String, args: JSONObject): ToolOutcome {
+        Logs.i("Tool", name + " " + args.toString().take(400))
+        return when (name) {
         READ -> {
             //mode=outline：只回声明行，大文件先看骨架
             if (args.optString("mode").trim().lowercase() == "outline") {
@@ -1560,10 +1601,18 @@ object Tools {
                 ).toOutcome().governed()
             }
         }
-        WRITE -> FileOps.write(
-            args.optString("path"), args.optString("content"), args.optBoolean("append", false)
-        ).toOutcome().governed()
+        WRITE -> {
+            val p = args.optString("path")
+            // Only appends can clobber existing content; a plain new file has nothing to back up.
+            if (args.optBoolean("append", false)) {
+                val before = FileOps.snapshot(p)
+                Backups.onEdit(p, before, before?.plus(args.optString("content")))
+            }
+            FileOps.write(p, args.optString("content"), args.optBoolean("append", false)).toOutcome().governed()
+        }
         EDIT -> {
+            // Snapshot before touching the file so the change can be undone from the backup list.
+            runCatching { Backups.onEdit(args.optString("path"), FileOps.snapshot(args.optString("path")), null) }
             //mode=insert / delete 走按行号那套，其余仍是 old→new 的整段替换
             val mode = args.optString("mode").trim().lowercase()
             if (mode == "insert" || mode == "delete") {
@@ -1576,7 +1625,11 @@ object Tools {
             }
         }
         MAKE_DIR -> FileOps.mkdir(args.optString("path")).toOutcome().governed()
-        DELETE -> FileOps.delete(args.optString("path")).toOutcome().governed()
+        DELETE -> {
+            val p = args.optString("path")
+            runCatching { Backups.onDelete(p, FileOps.snapshot(p)) }
+            FileOps.delete(p).toOutcome().governed()
+        }
         SHELL -> execShell(
             args.optString("command"),
             args.optString("path"),
@@ -1653,7 +1706,8 @@ object Tools {
         else -> SkillPacks.find(name)?.let { skillExec(it, args) }?.governed()
             ?: jsTool(name, args)
             ?: mcpCall(name, args).governed()
-    } //执行单个工具
+        } //single tool dispatch
+    }//execute
     /** 重构四件套分发：ws 留空就用当前工作区，结果里带着 .docs 落地文件说明 */
     private fun refactorTool(name: String, args: JSONObject): ToolOutcome {
         val ws = args.optString("ws").trim()
@@ -2326,7 +2380,7 @@ object Tools {
         val query = args.optString("query").trim()
         if (query.isEmpty()) return ToolOutcome(false, "搜索词为空（action=search 需要 query）", Route.SANDBOX)
         val n = args.optInt("max_results", 5).coerceIn(1, 10)
-        val r = when (provider.id) {
+        var r = when (provider.id) {
             "tavily" -> Tavily.search(
                 key = Cfg.searchCfg("tavily", "key"),
                 query = query,
@@ -2351,8 +2405,38 @@ object Tools {
                 query = query,
                 maxResults = n
             )
-            //新增平台在这里加分支，同时在 core/Search.kt 的 providers 里登记
+            "baidu" -> HtmlEngines.baidu(query, n)
+            "sogou" -> HtmlEngines.sogou(query, n)
+            "so360" -> HtmlEngines.so360(query, n)
+            "ddg" -> HtmlEngines.ddg(query, n)
+            "jina" -> HtmlEngines.jina(Cfg.searchCfg("jina", "key"), query)
+            "exa" -> HtmlEngines.exa(Cfg.searchCfg("exa", "key"), query, n)
+            //新增平台在这里加分支，同时在 net/search/Search.kt 的 providers 里登记
             else -> "搜索失败：平台 ${provider.id} 还没接入"
+        }
+        //选中的平台挂了（限流 / 验证码 / Key 失效）就换免 Key 的备选再试一次
+        if (r.startsWith("没搜到结果") || r.startsWith("搜索失败")) {
+            val first = r
+            val backup = listOf(
+                "bing" to { HtmlEngines.bingWeb(query, n) },
+                "baidu" to { HtmlEngines.baidu(query, n) },
+                "so360" to { HtmlEngines.so360(query, n) },
+                "ddg" to { HtmlEngines.ddg(query, n) }
+            )
+            for ((id, run) in backup) {
+                if (id == provider.id) continue
+                val alt = runCatching(run).getOrElse { continue }
+                if (!alt.startsWith("没搜到结果") && !alt.startsWith("搜索失败")) {
+                    return ToolOutcome(
+                        true,
+                        alt + "\n\n（以上结果来自备用引擎 " + Search.byId(id)?.label.orEmpty() +
+                            "：" + provider.label + " 本次失败：" + first.take(120) + "）",
+                        Route.SANDBOX
+                    )
+                }
+            }
+            //全都失败：把首选平台的原始错误原样带回去，便于用户判断是 Key 还是网络
+            return ToolOutcome(false, first, Route.SANDBOX)
         }
         return ToolOutcome(!r.startsWith("未配置") && !r.startsWith("搜索失败"), r, Route.SANDBOX)
     } //联网搜索 / 抓取 / 下载

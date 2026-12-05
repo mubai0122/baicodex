@@ -72,6 +72,8 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import b.ai.ui.theme.OnAccent
+import b.ai.ui.theme.PetBubbleDark
 
 /** 首次进入的桌宠引导：图 + 两句说明 + 去设置，看过写 petSeen */
 @Composable
@@ -206,12 +208,12 @@ private fun PetInAppBody(modifier: Modifier = Modifier) {
                 say,
                 fontSize = Cfg.petFont.sp,
                 fontWeight = if (Cfg.petFontBold) FontWeight.Bold else FontWeight.Normal,
-                color = if (Cfg.petBubbleDark) Color.White else TextPrimary,
+                color = if (Cfg.petBubbleDark) OnAccent else TextPrimary,
                 modifier = Modifier
                     .padding(bottom = 4.dp)
                     .widthIn(max = Cfg.petBubbleW.dp)
                     .background(
-                        if (Cfg.petBubbleDark) Color(0xF21B1F26) else SurfaceWhite,
+                        if (Cfg.petBubbleDark) PetBubbleDark else SurfaceWhite,
                         RoundedCornerShape(Cfg.petBubbleR.dp)
                     )
                     .border(

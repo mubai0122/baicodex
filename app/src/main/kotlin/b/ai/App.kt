@@ -187,6 +187,11 @@ class App : Application() {
             runCatching { if (b.ai.net.lan.LanCfg.load().on) b.ai.net.lan.Lan.start() }
             //日志仓自检：建 baicode/logs 并清掉七天前的文件（当前没有埋点，只为以后 debug 备着）
             runCatching { b.ai.core.data.log.Logs.start() }
+            //Backup retention: drop expired snapshots for both edit and delete kinds.
+            runCatching {
+                b.ai.core.data.backup.Backups.purge(b.ai.core.data.backup.Backups.KIND_EDIT)
+                b.ai.core.data.backup.Backups.purge(b.ai.core.data.backup.Backups.KIND_DEL)
+            }
             //进 App 自动查一次余额：低于阈值就发通知（开关关着直接跳过）
             runCatching { b.ai.core.pet.balance.BalWatch.boot() }
         }, "boot-init").apply { isDaemon = true }.start()

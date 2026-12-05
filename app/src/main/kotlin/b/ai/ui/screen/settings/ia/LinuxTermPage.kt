@@ -571,13 +571,14 @@ internal fun TermPanel(text: String, running: Boolean, fontSp: Int, ff: FontFami
 /** 终端配色预设：前景 + 背景整组换 */
 internal class TermColors(val bg: Int, val fg: Int)
 
-internal val TERM_PRESETS = listOf(
-    TermColors(0xFF0E1116.toInt(), 0xFFD5DBE5.toInt()), //默认深灰
-    TermColors(0xFF0B1512.toInt(), 0xFF9BE8B4.toInt()), //墨绿
-    TermColors(0xFF14101F.toInt(), 0xFFC9BEF5.toInt()), //暗紫
-    TermColors(0xFF000000.toInt(), 0xFFE6E6E6.toInt()), //纯黑
-    TermColors(0xFFF7F8FA.toInt(), 0xFF1B1F26.toInt()) //浅色
-)
+// Terminal presets: background + foreground as a pair. Values live here only, never inline.
+private val TERM_DARK_GREY = TermColors(0xFF0E1116.toInt(), 0xFFD5DBE5.toInt())
+private val TERM_MOSS = TermColors(0xFF0B1512.toInt(), 0xFF9BE8B4.toInt())
+private val TERM_VIOLET = TermColors(0xFF14101F.toInt(), 0xFFC9BEF5.toInt())
+private val TERM_BLACK = TermColors(0xFF000000.toInt(), 0xFFE6E6E6.toInt())
+private val TERM_LIGHT = TermColors(0xFFF7F8FA.toInt(), 0xFF1B1F26.toInt())
+
+internal val TERM_PRESETS = listOf(TERM_DARK_GREY, TERM_MOSS, TERM_VIOLET, TERM_BLACK, TERM_LIGHT)
 
 /** 包搜索命中的一行 */
 internal class PkgHit(val name: String, val ver: String, val installed: Boolean)

@@ -35,7 +35,12 @@ object Bing {
         val url = "https://www.bing.com/search?q=" + URLEncoder.encode(query, "UTF-8") +
             "&format=rss&count=$n"
         val raw = runCatching { get(url) }.getOrElse { return "搜索失败：${it.message}" }
-        return render(raw, query)
+        val out = render(raw, query)
+        //RSS 被限流或改版时结果为 0：退回抓网页版，免得「必应一条都搜不到」
+        if (out.startsWith("没搜到结果") || out.startsWith("响应不是 RSS")) {
+            return HtmlEngines.bingWeb(query, n)
+        }
+        return out
     } //执行一次搜索
 
     private fun get(url: String): String {

@@ -2593,7 +2593,7 @@
     <string name="se_pg_ext_auto" formatted="false">自動化</string>
     <string name="se_pg_ext_auto_sub" formatted="false">排程任務、工作流程、通知觸發</string>
     <string name="se_pg_ext_link" formatted="false">接入</string>
-    <string name="se_pg_ext_link_sub" formatted="false">A2A 節點、搜尋平台、MCP 服務</string>
+    <string name="se_pg_ext_link_sub" formatted="false">A2A 節點與 MCP 服務</string>
     <string name="se_pg_ext_ws" formatted="false">工作區</string>
     <string name="se_pg_ext_ws_sub" formatted="false">資料根目錄、對話工作區綁定與目錄樹</string>
     <string name="se_pg_linux" formatted="false">Linux 沙箱</string>

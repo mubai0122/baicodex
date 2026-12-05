@@ -73,6 +73,7 @@ import b.ai.ui.theme.TextSecondary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import b.ai.ui.theme.OnAccent
 
 @Composable
 fun TriggerDialog(onClose: () -> Unit) {
@@ -161,7 +162,7 @@ fun TriggerDialog(onClose: () -> Unit) {
             Text(
                 stringResource(R.string.ntg_save),
                 fontSize = 13.sp,
-                color = Color.White,
+                color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()

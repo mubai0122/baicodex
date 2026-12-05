@@ -137,7 +137,13 @@ object Device {
         val fmt = SimpleDateFormat("HH:mm", Locale.US)
         val sb = StringBuilder("今天共 $total 条" + if (kw.isEmpty()) "" else "，来自「$kw」的 ${rows.size} 条")
         sb.append("：\n")
-        for (r in rows) sb.append(fmt.format(Date(r.at))).append("  ").append(r.app).append("·").append(r.title).append('\n')
+        for (r in rows) {
+            sb.append(fmt.format(Date(r.at))).append("  ").append(r.app).append("·").append(r.title)
+            //正文另起一行缩进两格，标题一条、详情一条，读起来不混
+            val b = r.body.replace(Regex("\\s+"), " ").trim()
+            if (b.isNotEmpty()) sb.append('\n').append("  ").append(b)
+            sb.append('\n')
+        }
         return sb.toString().trimEnd()
     } //读今日通知
 } //系统交互

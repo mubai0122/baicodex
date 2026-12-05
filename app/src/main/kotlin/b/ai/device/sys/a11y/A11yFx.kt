@@ -12,10 +12,11 @@
  * (at your option) any later version.
  */
 
+package b.ai.device.sys.a11y
+
 // 操作反馈层：模型在屏幕上点 / 长按 / 滑动时，用一层「摸不到」的透明窗画涟漪与轨迹。
 // 窗口走无障碍窗层级（TYPE_ACCESSIBILITY_OVERLAY），不需要悬浮窗权限；
 // 全程只画不点（FLAG_NOT_TOUCHABLE），不会抢走手势，也不影响被操作的 app。
-package b.ai.device.sys.a11y
 
 import android.content.Context
 import android.graphics.Canvas
@@ -31,6 +32,10 @@ import android.view.WindowManager
 import androidx.compose.ui.graphics.toArgb
 import kotlin.math.max
 import kotlin.math.min
+
+// Fallback accent + the highlight white used by the touch ripples (ARGB ints, paint level).
+private const val ACCENT_FALLBACK: Int = 0xFF2F6BFF.toInt()
+private const val FX_WHITE: Int = 0xFFFFFFFF.toInt()
 
 object A11yFx {
     private val main = Handler(Looper.getMainLooper())
@@ -140,8 +145,8 @@ object A11yFx {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
 
         /** 主色取自主题强调色，保证和 App 内观感一致 */
-        private val accent: Int = runCatching { b.ai.ui.theme.AccentBlue.toArgb() }.getOrDefault(0xFF2F6BFF.toInt())
-        private val white = 0xFFFFFFFF.toInt()
+        private val accent: Int = runCatching { b.ai.ui.theme.AccentBlue.toArgb() }.getOrDefault(ACCENT_FALLBACK)
+        private val white = FX_WHITE
 
         private fun dp(v: Float): Float = v * density
 

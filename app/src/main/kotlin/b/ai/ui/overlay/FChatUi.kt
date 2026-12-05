@@ -74,6 +74,7 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.theme.OnAccent
 
 /**
  * 悬浮聊天窗的内容：标题栏（拖它移动整窗）+ 消息（Markdown）+ 输入区 + 预览调节。
@@ -165,7 +166,7 @@ fun FChatUi(onClose: () -> Unit) {
                             Text(
                                 m.content,
                                 fontSize = fs,
-                                color = Color.White,
+                                color = OnAccent,
                                 modifier = Modifier
                                     .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
@@ -215,8 +216,8 @@ fun FChatUi(onClose: () -> Unit) {
                     },
                 contentAlignment = Alignment.Center
             ) {
-                if (Agent.busy) IcStop4(Color.White, side = 12.dp)
-                else IcSend(if (canSend) Color.White else TextSecondary, side = 14.dp)
+                if (Agent.busy) IcStop4(OnAccent, side = 12.dp)
+                else IcSend(if (canSend) OnAccent else TextSecondary, side = 14.dp)
             }
         }
     }

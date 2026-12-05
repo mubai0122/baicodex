@@ -90,6 +90,7 @@ import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.OnAccent
 
 /** 无原生涟漪的点击：卡片、胶囊、抽屉行一律用它 */
 fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
@@ -197,9 +198,9 @@ fun PrimaryButton(text: String, enabled: Boolean = true, modifier: Modifier = Mo
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = AccentBlue,
-            contentColor = Color.White,
+            contentColor = OnAccent,
             disabledContainerColor = AccentBlue.copy(alpha = 0.35f),
-            disabledContentColor = Color.White
+            disabledContentColor = OnAccent
         )
     ) { Text(text, fontSize = 14.sp) }
 }
@@ -240,7 +241,7 @@ fun CircleArrowButton(
             .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        IcArrowRight(Color.White, side = size * 0.42f, stroke = 2.2.dp)
+        IcArrowRight(OnAccent, side = size * 0.42f, stroke = 2.2.dp)
     }
 } //圆形箭头按钮
 

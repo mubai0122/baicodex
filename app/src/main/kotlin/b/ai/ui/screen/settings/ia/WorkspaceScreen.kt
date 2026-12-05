@@ -58,6 +58,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -144,10 +145,12 @@ internal fun WorkspaceScreen(backProgress: Float = 0f, onBack: () -> Unit) {
     BackHandler(enabled = picking) { picking = false }
 
     val (pageTop, pageBottom) = backdropPageInset()
+    //录制块里只认组合期拿到的 Density（drawPageBg 不再读 DrawScope.density）
+    val bgDensity = LocalDensity.current
     val pageBackdrop = rememberLayerBackdrop {
         drawRect(BgGray)
         //采样层必须含真背景，否则底栏玻璃在没内容的地方采到一块灰白
-        drawPageBg(offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
+        drawPageBg(bgDensity, offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
         drawContent()
     }
     val cardBackdrop = rememberLayerBackdrop {

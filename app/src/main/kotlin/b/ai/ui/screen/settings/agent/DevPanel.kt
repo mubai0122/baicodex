@@ -1,3 +1,4 @@
+
 /*
  * Project:    Baicodex
  * Author:     by 沐白/Baix
@@ -22,6 +23,7 @@
  *    每新增一个功能就在这里加一条测试项，不再把按钮铺在设置页上。
  */
 package b.ai.ui.screen.settings.agent
+
 import b.ai.ui.screen.settings.about.*
 import b.ai.ui.screen.settings.agent.*
 import b.ai.ui.screen.settings.core.*
@@ -91,6 +93,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+
+// Opaque black used by the math renderer self-test bitmaps.
+private const val MATH_TEST_INK: Int = 0xFF000000.toInt()
 
 /**
  * 开发者模式的解锁计数。
@@ -755,7 +760,7 @@ internal fun nativeSearchDump(): String {
         cases.forEach { (id, url) ->
             val body = JSONObject()
             NativeSearch.inject(body, id, url)
-            val kind = NativeSearch.kindOf(id, url)
+            val kind = NativeSearch.ruleOf(id, url)?.id ?: "none / 自定义声明"
             sb.appendLine("$id @ $url")
             sb.appendLine("  kind=$kind body=${body.toString()}")
         }
@@ -1165,11 +1170,11 @@ private fun mathDump(): String = buildString {
     val segs2 = b.ai.ui.widget.MathKit.splitInline("比值 \\(a/b\\) 结束")
     chk("行内 \\(…\\)", segs2.count { it is b.ai.ui.widget.MathKit.Seg.Tex } == 1)
     //6) JLaTeXMath 真的能出图（行内公式与「JLaTeXMath 引擎」都靠它）
-    val bmp = b.ai.ui.widget.MathKit.bitmap(ctx, "\\frac{1}{2}", 32f, 0xFF000000.toInt())
+    val bmp = b.ai.ui.widget.MathKit.bitmap(ctx, "\\frac{1}{2}", 32f, MATH_TEST_INK)
     chk("JLaTeXMath 渲染 \\frac{1}{2}", bmp != null && bmp.width > 0 && bmp.height > 0,
         if (bmp == null) "出图为空（会退回源码）" else bmp.width.toString() + "x" + bmp.height)
     //7) 非法命令不能崩，只该退回源码
-    val bad = b.ai.ui.widget.MathKit.bitmap(ctx, "\\notARealCommand{", 32f, 0xFF000000.toInt())
+    val bad = b.ai.ui.widget.MathKit.bitmap(ctx, "\\notARealCommand{", 32f, MATH_TEST_INK)
     chk("非法公式不崩", true, if (bad == null) "返回空 → 界面显示源码" else "仍出图 " + bad.width + "x" + bad.height)
     appendLine()
     append("说明：块级公式按「设置 → 个性化 → Markdown 排版 → 数学公式渲染引擎」选 KaTeX / JLaTeXMath；")

@@ -75,6 +75,7 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import b.ai.ui.theme.OnAccent
 
 /** 一键激活弹窗的开关：挂在根弹窗层，任意页面都能唤起 */
 object A11yAuto {
@@ -153,7 +154,7 @@ fun A11yAutoDialog(onClose: () -> Unit) {
                         if (autoRun) {
                             Icon(
                                 Icons.Filled.Check, null,
-                                tint = Color.White, modifier = Modifier.size(14.dp)
+                                tint = OnAccent, modifier = Modifier.size(14.dp)
                             )
                         }
                     }

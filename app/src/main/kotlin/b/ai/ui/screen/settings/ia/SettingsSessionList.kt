@@ -240,7 +240,7 @@ fun LazyListScope.sessionListSec() {
                 Text("正在处理…", fontSize = 11.sp, color = TextSecondary)
             }
 
-            // ---------- 导入 ----------
+            // Import
             Spacer(Modifier.height(10.dp))
             Box(
                 Modifier

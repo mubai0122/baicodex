@@ -262,6 +262,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.OnAccent
 
 @Composable
 internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit) {
@@ -378,7 +379,7 @@ internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit) {
                 Text(
                     stringResource(R.string.cs_close),
                     fontSize = 12.sp,
-                    color = Color.White,
+                    color = OnAccent,
                     maxLines = 1
                 )
             }

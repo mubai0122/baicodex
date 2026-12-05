@@ -14,6 +14,7 @@
 
 package b.ai.core.data.log
 
+import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.io.Paths
 import java.io.File
 import java.security.MessageDigest
@@ -35,8 +36,7 @@ import android.util.Base64
  * 密文 = 明文第 n 字节 ⊕ SHA-256(种子 ‖ 盐 ‖ 块号)[n % 32]，再做一次 rol3 位轮转。
  */
 object Logs {
-    /** 保留天数：写盘时顺带删掉更早的文件 */
-    const val KEEP = 7
+    // Retention comes from Cfg.logKeepDays at purge time: 0 keeps files forever.
     /** 日志子目录名，落在 Paths 根下 → /sdcard/baicode/logs */
     const val SUBDIR = "logs"
     /** 密钥种子：与加密库、备份密钥都不共用，日志丢了不影响用户数据 */
@@ -79,6 +79,7 @@ object Logs {
 
     /** 入队：调用线程只做一次字符串拼接，超过上限的行先截断 */
     private fun put(level: String, tag: String, msg: String) {
+        if (!Cfg.logOn) return
         val t = System.currentTimeMillis()
         val body = if (msg.length > MAX_LINE) msg.take(MAX_LINE) + "…(截断)" else msg
         val line = "${fmt.format(Date(t))} $level/$tag: $body"
@@ -99,7 +100,9 @@ object Logs {
 
     /** 删掉超过保留天数的文件：日期在文件名里，字符串比较就够 */
     fun purge() {
-        val edge = dayFmt.format(Date(System.currentTimeMillis() - (KEEP - 1) * 86_400_000L))
+        val keep = Cfg.logKeepDays
+        if (keep <= 0) return
+        val edge = dayFmt.format(Date(System.currentTimeMillis() - (keep - 1) * 86_400_000L))
         root().listFiles()?.forEach { f ->
             if (!f.isFile || !f.name.endsWith(".log")) return@forEach
             val d = f.name.removeSuffix(".log")

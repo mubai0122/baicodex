@@ -77,9 +77,11 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.CodeBlockBg
+import b.ai.ui.theme.CodeBgDark
 
 //代码块底色：深色模式下不能还是浅灰，否则整块糊成一片
-private val CodeBg get() = if (DarkColors) Color(0xFF23272F) else Color(0xFFF3F4F6)
+private val CodeBg get() = if (DarkColors) CodeBgDark else CodeBlockBg
 
 /**Markdown 的一个块：标题 / 段落 / 列表 / 引用 / 代码 / 分割线 */
 private sealed interface MdBlock {

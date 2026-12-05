@@ -81,6 +81,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.OnAccent
 
 /** 更新弹窗的全局状态：启动时静默检查与设置里手动检查都写这里，由根弹窗层统一渲染 */
 object UpdateUi {
@@ -357,7 +358,7 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                             else -> ctx.getString(R.string.up_dl_install)
                         },
                         fontSize = 12.sp,
-                        color = Color.White,
+                        color = OnAccent,
                         textAlign = TextAlign.Center,
                         maxLines = 1, //单行：宁可省略也不能把按钮撑高
                         softWrap = false,
@@ -373,7 +374,7 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                 jump.isNotBlank() -> Text(
                     ctx.getString(R.string.up_open_page),
                     fontSize = 12.sp,
-                    color = Color.White,
+                    color = OnAccent,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,
@@ -387,7 +388,7 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                 force -> Text(
                     ctx.getString(R.string.up_exit),
                     fontSize = 12.sp,
-                    color = Color.White,
+                    color = OnAccent,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,

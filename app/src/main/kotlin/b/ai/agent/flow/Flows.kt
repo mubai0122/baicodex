@@ -15,6 +15,7 @@
 package b.ai.agent.flow
 
 import android.content.Context
+import b.ai.core.task.alarm.Runs
 import b.ai.core.cfg.io.Prefs
 import androidx.compose.runtime.mutableStateOf
 import org.json.JSONArray
@@ -163,6 +164,7 @@ object Flows {
     fun remove(id: String) {
         cache.value = cache.value.filterNot { it.id == id }
         save()
+        Runs.clear(Runs.FLOW, id)
     } //删除
 
     fun toggle(id: String, on: Boolean) {

@@ -76,6 +76,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import b.ai.ui.theme.OnAccent
 
 private fun mix(a: Float, b: Float, f: Float): Float = a + (b - a) * f
 
@@ -161,7 +162,7 @@ fun GuardDemo(modifier: Modifier = Modifier) {
                 if (head > 0.86f) {
                     val g = (head - 0.86f) / 0.14f
                     drawCircle(
-                        color = Color.White.copy(alpha = 0.55f * (1f - g)),
+                        color = OnAccent.copy(alpha = 0.55f * (1f - g)),
                         radius = (6f + 12f * g).dp.toPx(),
                         center = c
                     )
@@ -197,7 +198,7 @@ fun GuardDemo(modifier: Modifier = Modifier) {
                 size = Size(bw, bh),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx(), 3.dp.toPx())
             )
-            drawCircle(Color.White.copy(alpha = 0.9f), radius = r3 * 0.09f, center = Offset(c.x, c.y + r3 * 0.22f))
+            drawCircle(OnAccent.copy(alpha = 0.9f), radius = r3 * 0.09f, center = Offset(c.x, c.y + r3 * 0.22f))
         }
 
         Spacer(Modifier.width(14.dp))
@@ -235,7 +236,7 @@ private fun LayerLine(no: String, title: String, body: String, alpha: Float, acc
             Text(
                 no,
                 fontSize = 10.sp,
-                color = Color.White.copy(alpha = alpha),
+                color = OnAccent.copy(alpha = alpha),
                 modifier = Modifier.align(Alignment.Center)
             )
         }
@@ -265,7 +266,7 @@ private fun RowScope.HoldButton(
     val ready = left <= 0
     //倒计时态原来是白字压浅灰底，alpha 0.55 的白基本看不见：改成深灰字 + 极淡底，读得清也不刺眼
     val tint = if (ready) (if (danger) DangerRed else AccentBlue) else TextSecondary.copy(alpha = 0.10f)
-    val fg = if (ready) Color.White else TextSecondary
+    val fg = if (ready) OnAccent else TextSecondary
     Text(
         if (ready) label else waitLabel(left),
         fontSize = 12.sp,
@@ -443,7 +444,7 @@ private fun GuardStep(no: Int, titleRes: Int, bodyRes: Int, step: Int) {
             Text(
                 if (done) "✓" else no.toString(),
                 fontSize = 9.sp,
-                color = if (done || now) Color.White else TextSecondary
+                color = if (done || now) OnAccent else TextSecondary
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -488,7 +489,7 @@ private fun GuardRing(step: Int) {
         )
         rotate(spin, c) {
             drawArc(
-                color = Color.White.copy(alpha = 0.75f),
+                color = OnAccent.copy(alpha = 0.75f),
                 startAngle = -90f,
                 sweepAngle = 36f,
                 useCenter = false,

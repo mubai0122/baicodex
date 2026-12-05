@@ -79,6 +79,44 @@ object Search {
             fields = listOf(KeyField("key", "API Key", "sk-..."))
         ),
         SearchProvider(
+            id = "baidu",
+            label = "百度（免 Key）",
+            hint = "直接读百度网页结果，中文和国内站点覆盖最好；高频请求会弹安全验证，建议低频使用。" +
+                "结果链接是百度站内跳转地址，模型要看正文请配合 extract。",
+            fields = emptyList()
+        ),
+        SearchProvider(
+            id = "sogou",
+            label = "搜狗（免 Key）",
+            hint = "读搜狗网页结果，微信公号与知乎内容覆盖不错；同样可能触发验证码，低频使用。",
+            fields = emptyList()
+        ),
+        SearchProvider(
+            id = "so360",
+            label = "360 搜索（免 Key）",
+            hint = "读 360 搜索网页结果，国内站点索引较全，作为百度的备份很合适。",
+            fields = emptyList()
+        ),
+        SearchProvider(
+            id = "ddg",
+            label = "DuckDuckGo（免 Key）",
+            hint = "DuckDuckGo 的 html 版：境外站点覆盖好、不需要 Key；国内网络需要自备代理。",
+            fields = emptyList()
+        ),
+        SearchProvider(
+            id = "jina",
+            label = "Jina Reader（免 Key）",
+            hint = "s.jina.ai：返回已清洗过的正文摘要，适合「要内容不要链接」的查询；免 Key 有限流，" +
+                "填 Key 可提额（可留空）。",
+            fields = emptyList()
+        ),
+        SearchProvider(
+            id = "exa",
+            label = "Exa",
+            hint = "Exa API：语义检索，返回段落级正文，适合找论文与技术资料；控制台申请 Key 后填入。",
+            fields = listOf(KeyField("key", "API Key", "exa-..."))
+        ),
+        SearchProvider(
             id = "searxng",
             label = "SearXNG（自建）",
             hint = "自建实例聚合：一个实例同时出 Google / Bing / 百度 / 搜狗 的结果，不需要 Key。" +

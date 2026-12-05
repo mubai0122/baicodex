@@ -110,6 +110,8 @@ val SePages = listOf(
     //dsh 插件：列出本机 dsh profile 里真实装载的插件行，可开关（写 cordis.patch.yml）
     SePage("ext_dsh_plug", R.string.se_pg_dsh_plug, R.string.se_pg_dsh_plug_sub, 3),
     SePage("ext_hub", R.string.se_hub, R.string.se_hub_sub, 3),
+    //System log: tool calls and errors are written per day and stored encrypted.
+    SePage("ext_log", R.string.se_pg_log, R.string.se_pg_log_sub, 3),
     //生态与专区下的各专区：不列在扩展分类页上，只在 ext_hub 里列
     SePage("ext_mi", R.string.se_hub_mi, R.string.se_pg_mi_sub, 3, parent = "ext_hub"),
     SePage("ext_mi_login", R.string.se_pg_mi_login, R.string.se_pg_mi_login_sub, 3, parent = "ext_mi"),

@@ -88,6 +88,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import b.ai.ui.theme.ScrimBlack
+import b.ai.ui.theme.OnAccent
 
 /** 按下时胶囊横向额外长大的比例：高度 62->86 就是 0.387 倍，宽度照同一比例走 */
 private const val PILL_GROW = 0.387f
@@ -127,10 +129,11 @@ fun FloatTabBar(
     //这一位移只在布局阶段被读，改它只重摆位置，不触发重组
     var panelPx by remember { mutableFloatStateOf(0f) }
     //降档用的极淡白：只提亮一点，不发白
-    val thin = if (DarkColors) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.16f)
+    val thin = if (DarkColors) OnAccent.copy(alpha = 0.06f) else OnAccent.copy(alpha = 0.16f)
     //底栏只看"有没有整屏弹窗"：滑动中也必须是真玻璃，一降档整条栏就白一下再变回来
     //模糊和折射都关了就没有可跑的 effect，这时整条栏走极淡白，省掉三层离屏
-    val soft = glassOn && !GlassPerf.dialog && (Cfg.glassBlur > 0 || Cfg.glassLens > 0)
+    //设备跑不动真玻璃（API<31）时整条栏走极淡白，别让 drawBackdrop 把栏体和图标一起吞掉
+    val soft = glassOn && GlassPerf.device && !GlassPerf.dialog && (Cfg.glassBlur > 0 || Cfg.glassLens > 0)
     //选中变化时胶囊弹到目标位置，阻尼 0.75 收尾不抖
     LaunchedEffect(selected) { offset.animateTo(selected.toFloat(), spring(0.75f, 400f)) }
     //按下就鼓、松手就落：响应要快，别等拖动阈值
@@ -202,8 +205,8 @@ fun FloatTabBar(
                     else Modifier
                         .shadow(
                             16.dp, CircleShape,
-                            ambientColor = Color.Black.copy(alpha = 0.08f),
-                            spotColor = Color.Black.copy(alpha = 0.14f)
+                            ambientColor = ScrimBlack.copy(alpha = 0.08f),
+                            spotColor = ScrimBlack.copy(alpha = 0.14f)
                         )
                         .border(1.dp, BorderGray, CircleShape)
                 )
@@ -251,11 +254,11 @@ fun FloatTabBar(
                                 },
                                 onDrawSurface = {
                                     drawRect(
-                                        color = if (DarkColors) Color.White.copy(alpha = 0.10f)
-                                        else Color.Black.copy(alpha = 0.10f),
+                                        color = if (DarkColors) OnAccent.copy(alpha = 0.10f)
+                                        else ScrimBlack.copy(alpha = 0.10f),
                                         alpha = 1f - p
                                     )
-                                    drawRect(Color.Black.copy(alpha = 0.03f * p))
+                                    drawRect(ScrimBlack.copy(alpha = 0.03f * p))
                                 }
                             )
                         } else {

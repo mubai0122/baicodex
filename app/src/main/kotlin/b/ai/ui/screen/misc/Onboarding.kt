@@ -103,6 +103,7 @@ import b.ai.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import b.ai.ui.theme.OnAccent
 
 /** 引导流程：语言 → 工作方式 → 权限检查（含零宽弹窗）→ 工作流 → 装环境（可跳过）→ API key（可跳过）→ 用户协议 */
 @Composable
@@ -303,7 +304,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                                     .size(15.dp)
                                     .liquidBg(RoundedCornerShape(5.dp), tint = if (Cfg.noRate) AccentBlue else SurfaceMuted),
                                 contentAlignment = Alignment.Center
-                            ) { if (Cfg.noRate) IcTick(Color.White, 9.dp) }
+                            ) { if (Cfg.noRate) IcTick(OnAccent, 9.dp) }
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.rate_off), fontSize = 10.sp, color = TextSecondary)
                         }

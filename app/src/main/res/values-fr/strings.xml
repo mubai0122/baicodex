@@ -2592,7 +2592,7 @@
     <string name="se_pg_ext_auto" formatted="false">Automatisation</string>
     <string name="se_pg_ext_auto_sub" formatted="false">Tâches planifiées, workflows, déclencheurs de notification</string>
     <string name="se_pg_ext_link" formatted="false">Intégrations</string>
-    <string name="se_pg_ext_link_sub" formatted="false">Nœuds A2A, plateformes de recherche, services MCP</string>
+    <string name="se_pg_ext_link_sub" formatted="false">Nœuds A2A et services MCP</string>
     <string name="se_pg_ext_ws" formatted="false">Espace de travail</string>
     <string name="se_pg_ext_ws_sub" formatted="false">Racine des données, liaison de l\'espace de travail et arborescence</string>
     <string name="se_pg_linux" formatted="false">Bac à sable Linux</string>

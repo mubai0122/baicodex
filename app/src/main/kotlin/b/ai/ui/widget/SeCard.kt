@@ -28,12 +28,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import b.ai.core.cfg.app.Cfg
 import b.ai.ui.theme.AccentBlue
-import b.ai.ui.theme.SurfaceWhite
+import b.ai.ui.theme.SurfaceCard
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SwitchColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import b.ai.ui.theme.OnAccent
 
 /**
  * 设置页卡片：始终是 miuix 实色 Card，不吃「液态玻璃卡片」开关。
@@ -51,7 +52,9 @@ fun SeCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = corner,
         insideMargin = insideMargin,
-        colors = CardDefaults.defaultColors(color = SurfaceWhite)
+        // Card face uses SurfaceCard: white/black mixed with the current tint, so switching the
+        // theme recolors every card. Never hardcode pure white here.
+        colors = CardDefaults.defaultColors(color = SurfaceCard)
     ) { content() } //实色卡片：首尾两行与卡片边缘的关系由 insideMargin 决定
 } //设置页实体卡片
 
@@ -87,7 +90,7 @@ fun SeSwitch(
 object SeSwitchDefaults {
     @Composable
     fun colors(
-        checkedThumbColor: Color = SurfaceWhite,
+        checkedThumbColor: Color = OnAccent,
         checkedTrackColor: Color = AccentBlue
     ): SwitchColors = top.yukonga.miuix.kmp.basic.SwitchDefaults.switchColors(
         checkedThumbColor = checkedThumbColor,

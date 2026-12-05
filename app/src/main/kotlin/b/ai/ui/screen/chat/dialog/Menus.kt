@@ -262,6 +262,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.OnAccent
 
 internal fun prettyJson(raw: String): String =
     runCatching { JSONObject(raw).toString(2) }.getOrDefault(raw)
@@ -528,7 +529,7 @@ internal fun PromptDialog(
             Text(
                 confirm,
                 fontSize = 12.sp,
-                color = Color.White,
+                color = OnAccent,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier
                     .weight(1f)
@@ -564,7 +565,7 @@ internal fun ErrChip(text: String, primary: Boolean = false, onClick: () -> Unit
     Text(
         text,
         fontSize = 11.sp,
-        color = if (primary) Color.White else TextPrimary,
+        color = if (primary) OnAccent else TextPrimary,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         modifier = Modifier
             .liquidBg(RoundedCornerShape(9.dp), tint = if (primary) AccentBlue else SurfaceMuted)

@@ -77,6 +77,7 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.ui.theme.OnAccent
 
 /** 通知点开时要自动填进输入框的内容：由 MainActivity 写入，ChatScreen 取走 */
 object IntentInbox {
@@ -160,7 +161,7 @@ fun TaskDialog(onClose: () -> Unit) {
             Text(
                 stringResource(R.string.tk_save),
                 fontSize = 13.sp,
-                color = Color.White,
+                color = OnAccent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()

@@ -228,6 +228,43 @@ object FileOps {
     } //分页抬头与行号正文
 
 
+    // Raw text of a file for the backup engine; null when unreadable or too large.
+    fun snapshot(rawPath: String): String? {
+        val path = Workspace.resolve(rawPath)
+        return readAll(path, Router.route(path))
+    }//snapshot text
+
+    // Force write: same four routes as write(), but overwrites an existing target (restore path).
+    fun writeForce(rawPath: String, content: String): Out {
+        val path = Workspace.resolve(rawPath)
+        val route = Router.route(path)
+        return when (route) {
+            Route.SANDBOX, Route.ALL_FILES -> writeJava(path, File(path), content, route, false)
+            Route.ZERO_WIDTH -> writeJava(path, File(Router.map(path)), content, route, false)
+            Route.ROOT -> {
+                val dir = path.substringBeforeLast('/', "/")
+                exec(route, "mkdir -p ${q(dir)}")
+                val tmp = File(App.self.cacheDir, "bai-wf-${System.currentTimeMillis()}.tmp")
+                val wrote = runCatching { tmp.writeText(content) }.isSuccess
+                if (!wrote) return Out(false, "[root] 临时文件写入失败: ${tmp.absolutePath}", route)
+                val r = exec(route, "cp -f ${q(tmp.absolutePath)} ${q(path)}; rm -f ${q(tmp.absolutePath)}")
+                if (r.ok) Out(true, "[root] 已恢复 $path（${content.length} 字符）", route)
+                else Out(false, "[root] 恢复失败(${r.code}): ${r.out}", route)
+            }
+            Route.SHIZUKU -> {
+                val dir = path.substringBeforeLast('/', "/")
+                exec(route, "mkdir -p ${q(dir)}")
+                val b64 = Base64.encodeToString(content.toByteArray(), Base64.NO_WRAP)
+                if (b64.length > 700_000) {
+                    return Out(false, "[Shizuku] 内容太大（${content.length} 字符），无法通过 Binder 恢复", route)
+                }
+                val r = exec(route, "base64 -d > ${q(path)}", b64)
+                if (r.ok) Out(true, "[Shizuku] 已恢复 $path（${content.length} 字符）", route)
+                else Out(false, "[Shizuku] 恢复失败(${r.code}): ${r.out}", route)
+            }
+        }
+    }//force write
+
     /**
      * 写文件：默认只用于**新建**（目标已存在直接拒绝，避免模型悄悄毁掉旧内容）。
      * append=true 时改成「追加」：目标存在就把内容接到末尾，不存在等于新建。

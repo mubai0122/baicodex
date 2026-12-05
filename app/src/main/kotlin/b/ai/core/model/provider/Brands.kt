@@ -28,7 +28,11 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.URI
 
+// Grey used to lift monochrome brand icons so they stay visible on dark backgrounds.
+private const val INK_LIFTED_GREY: Int = 0x00E4E6EA
+
 /** 厂商图标：按 base_url 的域名自动抓官网 favicon，抓不到就返回 null 让界面退化成首字母徽章 */
+
 object Brands {
 
     /** 图标只显示十几 dp，存 96 够清晰又不占内存 */
@@ -325,7 +329,7 @@ object Brands {
         for (i in px.indices) {
             val a = (px[i] ushr 24) and 0xFF
             if (a < 8) continue
-            px[i] = (a shl 24) or 0x00E4E6EA //保留原 alpha，只把颜色换成浅灰
+            px[i] = (a shl 24) or INK_LIFTED_GREY //保留原 alpha，只把颜色换成浅灰
         }
         bmp.setPixels(px, 0, w, 0, 0, w, h)
         return bmp
