@@ -582,6 +582,8 @@
     <string name="se_090">上下文与压缩</string>
     <string name="se_091">超出预算时把早期对话压成摘要，避免整段历史反复上送</string>
     <string name="se_092">自动压缩</string>
+    <string name="se_ctx_bg">后台压缩</string>
+    <string name="se_ctx_bg_note">压缩时照常对话：完成前用完整上下文，完成后自动切成摘要＋最近条数，不占用发送时间</string>
     <string name="se_094">模型窗口（总上下文 token）</string>
     <string name="se_097">按总上下文窗口的百分比折算字符数触发压缩；调低压得更勤、更省 token，调高更保记忆。</string>
     <string name="se_098">压缩后保留最近条数</string>

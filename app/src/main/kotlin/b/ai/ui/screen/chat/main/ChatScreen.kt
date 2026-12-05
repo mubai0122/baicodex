@@ -247,8 +247,6 @@ import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.BorderGray
-import b.ai.ui.theme.DangerRed
-import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
@@ -953,52 +951,10 @@ fun ChatScreen(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }
-        }
-        //阶段文案 + 秒表：请求模型时一直有东西在动，不会看起来卡死
-        var tick by remember { mutableStateOf(0L) }
-        LaunchedEffect(Agent.busy, Agent.busySince) {
-            while (Agent.busy && Agent.busySince > 0L) {
-                tick = System.currentTimeMillis()
-                kotlinx.coroutines.delay(500)
-            }
-            tick = 0L
-        }
-        //只有真在跑才挂状态行；停手后不再留一行「已停止」杵在左下角
-        val showStatus = Agent.busy
-        if (showStatus && Agent.status.isNotBlank()) {
-            val el = if (Agent.busy && Agent.busySince > 0L && tick > 0L) {
-                ((tick - Agent.busySince) / 1000L).coerceAtLeast(0L)
-            } else 0L
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val live = buildString {
-                append(Agent.status)
-                if (el > 0) append(" · ${el}s")
-                if (Agent.streamText.isNotEmpty()) append(" · " + stringResource(R.string.cs_chars_unit, Agent.streamText.length))
-            }
-            Text(
-                    live,
-                    fontSize = 11.sp,
-                    color = TextSecondary
-                )
-                Spacer(Modifier.weight(1f))
-                if (Agent.busy) {
-                    Text(
-                        stringResource(R.string.cs_stop),
-                        fontSize = 11.sp,
-                        color = DangerRed,
-                        modifier = Modifier
-                            .background(DangerRedSoft, RoundedCornerShape(8.dp))
-                            .tap { Agent.stop() }
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            }
-        }
+        }//dsh 标记
+        //运行状态行（阶段文案 + 秒表 + 已收字数）已挪到输入栏浮层里，贴在输入框正上方，
+        //跟着键盘一起上移；终止统一由发送键承担（忙且输入区为空时它就是终止键），这里不再重复给按钮
+
         //输入区上方：+ / 三条横线的内联面板不再挤在 Column 里，改成页面外浮层（见 Column 之后），才能采到真背景
 
 
@@ -1061,6 +1017,13 @@ fun ChatScreen(
                 }
             }
     ) {
+    //运行状态行贴在输入框正上方：放在浮层里能用 offset 抬高，不影响浮层测量（不会改 inputH 引起列表跳动），
+    //而且跟着键盘位移一起上移，打字时也看得见。终止不在这里给——发送键忙且无内容时就是终止键
+    RunStatusLine(
+        Modifier
+            .align(Alignment.BottomStart)
+            .offset(y = -(inputBarDp + 2.dp))
+    )
     InputBar(
         input = input,
         hint = hint,
@@ -1536,3 +1499,40 @@ fun ChatScreen(
     }
     }//根内容层
 } //聊天界面
+/**
+ * 运行状态行：阶段文案 + 秒表 + 已收字数，贴在输入框正上方。
+ * 只有真在跑才渲染（停手后不留「已停止」杵在那儿）；终止统一走发送键，这里不给按钮。
+ * 自带计时器：每秒两跳刷新秒数，外壳重组不会打断它。
+ */
+@Composable
+private fun RunStatusLine(modifier: Modifier = Modifier) {
+    if (!Agent.busy || Agent.status.isBlank()) return
+    var tick by remember { mutableStateOf(0L) }
+    LaunchedEffect(Agent.busy, Agent.busySince) {
+        while (Agent.busy && Agent.busySince > 0L) {
+            tick = System.currentTimeMillis()
+            kotlinx.coroutines.delay(500)
+        }
+        tick = 0L
+    }
+    val el = if (Agent.busySince > 0L && tick > 0L) {
+        ((tick - Agent.busySince) / 1000L).coerceAtLeast(0L)
+    } else 0L
+    val live = buildString {
+        append(Agent.status)
+        if (el > 0) append(" \u00b7 ${el}s")
+        if (Agent.streamText.isNotEmpty()) append(" \u00b7 " + stringResource(R.string.cs_chars_unit, Agent.streamText.length))
+    }
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            live,
+            fontSize = 11.sp,
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+} //运行状态行（无停止按钮）

@@ -571,6 +571,8 @@
     <string name="se_090">Context and compression</string>
     <string name="se_091">When over budget, early turns are summarized instead of resending the whole history</string>
     <string name="se_092">Auto compress</string>
+    <string name="se_ctx_bg">Background compress</string>
+    <string name="se_ctx_bg_note">Keep chatting while it compresses: full context until the summary lands, then summary plus the latest N messages; sending is never blocked</string>
     <string name="se_094">Model window (total context tokens)</string>
     <string name="se_097">Compression triggers on a share of the context window converted to characters; lower compresses more often and saves tokens, higher keeps more memory.</string>
     <string name="se_098">Messages kept after compression</string>

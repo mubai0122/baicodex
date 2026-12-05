@@ -719,6 +719,10 @@ object Agent {
     private var runSid: String? = null
     private var runHistory: List<ChatMsg> = emptyList()
     private var budgetScale = 1f
+    /** 后台压缩任务：同一会话同时只允许一个，压缩期间前台照常收发 */
+    private var bgCompact: Job? = null
+    /** 压缩互斥：手动 / 重总结 / 后台压缩撞车会写出两份摘要，这里整段串起来 */
+    private val compactLock = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val chunks = MutableStateFlow("" to "")
     private val sContent = StringBuilder()
@@ -1402,7 +1406,12 @@ object Agent {
         //任务通知：有灵动岛就挂岛，没有就是一条常驻通知；开关关掉时 Island 内部直接返回
         //后台会话不抢岛：同一块全局 UI 只归前台会话
         if (isFront()) runCatching { Island.taskStart(curTitle(), host.getString(R.string.island_running)) }
-        compact(false)
+        // 自动压缩：默认在请求前同步压完（这一轮就用瘦身后的历史）；
+        // 开了「后台压缩」就丢后台跑，本轮与压缩完成前的每一轮照常用完整历史，
+        // 摘要落库后 buildPayload 里的 boundOf 自然把旧消息滤掉 → 变成「摘要 + 保留条数」
+        if (Cfg.ctxAuto) {
+            if (Cfg.ctxBg) compactInBackground() else compact(false)
+        }
         //无限轮：模型给完最终答案（本轮无工具调用）或用户点停止才退出
         while (ctx.isActive) {
             //代际变了（停手或已开新一轮）就立刻退，别把这一轮的结果写回去
@@ -2369,6 +2378,9 @@ object Agent {
 
     fun compactNow() {
         if (busy) return
+        //手动压缩优先：先掐掉可能正在跑的后台压缩，否则抢不到互斥锁会直接报「未压缩」
+        bgCompact?.cancel()
+        bgCompact = null
         scope.launch {
             busy = true
             status = host.getString(R.string.ag_compress_run)
@@ -2381,9 +2393,26 @@ object Agent {
         }
     } //手动触发一次总结
 
-    private suspend fun compact(force: Boolean, note: String? = null): Boolean {
+    /**
+     * 后台压缩：把自动压缩丢到后台协程，不阻塞这一轮请求，压缩期间用户照常发消息。
+     * 触发判定与前台压缩完全同源（都走 compact(false)），只是把等待挪走；
+     * @param quiet 后台模式下不抢前台状态栏文案（正在请求模型时更不该被压缩进度盖掉）
+     */
+    private fun compactInBackground() {
+        //同一会话同一时间只跑一个后台压缩，压缩完成前不重复起协程
+        if (bgCompact?.isActive == true) return
+        bgCompact = scope.launch {
+            //后台压缩失败一律静默：不能让压缩异常跳进聊天记录
+            runCatching { compact(false, quiet = true) }
+        }
+    } //后台压缩入口
+
+    private suspend fun compact(force: Boolean, note: String? = null, quiet: Boolean = false): Boolean {
         val sid = runSid ?: sessionId ?: return false
         if (!force && !Cfg.ctxAuto) return false
+        //手动压缩 / 重总结 / 后台压缩互斥：撞车会各写一份摘要，历史直接乱
+        if (!compactLock.tryLock()) return false
+        try {
         val list = withContext(Dispatchers.IO) { Repo.messages(sid) }
         if (list.isEmpty()) return false
         val bound = boundOf(list)
@@ -2415,14 +2444,17 @@ object Agent {
         //二次压缩要把上一次的摘要带进去，否则最早那段历史直接被忘掉
         //历史特别长时由 summarize() 按块分趟合并，不再 take(n) 一刀切断后半段
         //用量那一行由程序数好摆在最后，让模型照抄进【用量】段（只喂最后一趟）
-        val text = summarize(old, prev, note, statPart(old)) ?: return false
+        val text = summarize(old, prev, note, statPart(old), quiet) ?: return false
         //正文进加密桶，库里只留覆盖范围标记；桶不可用时 Sums 自己降级成明文入库
         val marker = "[[upto:${old.last().id}]]"
         val saved = withContext(Dispatchers.IO) { Sums.put(sid, marker, text) }
         appendLocal(ChatMsg(role = "summary", content = saved))
         budgetScale = (budgetScale + 0.5f).coerceAtMost(3f)
-        status = host.getString(R.string.ag_think_again)
+        say(host.getString(R.string.ag_think_again), quiet)
         return true
+        } finally {
+            compactLock.unlock()
+        }
     } //超预算或条数到线时压成摘要
 
     /** 本段对话的工具用量：轮数、总次数、最常用的几个、技能激活次数，全由程序数，AI 只许照抄 */
@@ -2501,7 +2533,21 @@ object Agent {
      * @param note 用户附加要求，只作用于最后一趟
      * @param stat 程序算好的用量行，只喂最后一趟，避免模型自己编数字
      */
-    private suspend fun summarize(body: List<ChatMsg>, prev: String?, note: String?, stat: String): String? {
+    /** 状态栏文案：后台压缩（quiet）时若前台正在跑，一律不写，别让压缩进度盖掉「正在请求模型」 */
+    private fun say(t: String, quiet: Boolean) {
+        if (quiet && busy) return
+        status = t
+    } //状态文案（后台压缩静默）
+
+    /**
+     * 跑一次（可能是多趟的）摘要，返回最终摘要正文；任何一趟失败都返回 null（不存半份）。
+     * @param body 待压缩的历史
+     * @param prev 上一次的摘要，作为第一趟的「此前摘要」起点
+     * @param note 用户附加要求，只作用于最后一趟
+     * @param stat 程序算好的用量行，只喂最后一趟，避免模型自己编数字
+     * @param quiet 后台压缩：不抢前台状态栏文案
+     */
+    private suspend fun summarize(body: List<ChatMsg>, prev: String?, note: String?, stat: String, quiet: Boolean = false): String? {
         val parts = renderParts(body)
         if (parts.isEmpty()) return null
         val sysBase = summaryText()
@@ -2511,8 +2557,11 @@ object Agent {
         for ((i, part) in parts.withIndex()) {
             val isLast = i == parts.lastIndex
             //多趟时把「第几趟」写进状态，界面上能看出还在压而不是卡死
-            status = if (parts.size <= 1) host.getString(R.string.ag_compress_run)
-            else host.getString(R.string.ag_compress_run) + "（${i + 1}/${parts.size}）"
+            say(
+                if (parts.size <= 1) host.getString(R.string.ag_compress_run)
+                else host.getString(R.string.ag_compress_run) + "（${i + 1}/${parts.size}）",
+                quiet
+            )
             val head = roll?.takeIf { it.isNotBlank() }?.let { "此前摘要：$it\n" }.orEmpty()
             val input = if (isLast && stat.isNotBlank()) head + part + "\n\n" + stat else head + part
             val sys = if (isLast) sysBase + extraBlock(note) else sysBase + "\n\n" + mergeNote(i + 1, parts.size)
@@ -2562,6 +2611,9 @@ object Agent {
             status = host.getString(R.string.ag_compress_busy)
             return
         }
+        //重总结同样优先于后台压缩，先掐掉再抢锁
+        bgCompact?.cancel()
+        bgCompact = null
         scope.launch {
             busy = true
             status = host.getString(R.string.ag_compress_run)

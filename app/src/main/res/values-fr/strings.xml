@@ -571,6 +571,8 @@
     <string name="se_090">Contexte et compression</string>
     <string name="se_091">Au-delà du budget, les premiers échanges sont résumés au lieu d\'être renvoyés en entier</string>
     <string name="se_092">Compression automatique</string>
+    <string name="se_ctx_bg">Compression en arriere-plan</string>
+    <string name="se_ctx_bg_note">Continuez a discuter pendant la compression : contexte complet jusqu au resume, puis resume plus les N derniers messages ; envoi jamais bloque</string>
     <string name="se_094">Fenêtre du modèle (tokens de contexte totaux)</string>
     <string name="se_097">Le seuil est un pourcentage de la fenêtre converti en caractères ; plus bas compresse plus souvent et économise des tokens, plus haut garde plus de mémoire.</string>
     <string name="se_098">Messages conservés après compression</string>

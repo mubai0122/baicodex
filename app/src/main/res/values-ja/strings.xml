@@ -571,6 +571,8 @@
     <string name="se_090">コンテキストと圧縮</string>
     <string name="se_091">予算超過時は過去の会話を要約し、履歴全体の再送を避けます</string>
     <string name="se_092">自動圧縮</string>
+    <string name="se_ctx_bg">バックグラウンド圧縮</string>
+    <string name="se_ctx_bg_note">圧縮中も会話できます：要約が完成するまでは全文脈、完成後は要約＋直近N件に切り替わり、送信は待たされません</string>
     <string name="se_094">モデルのウィンドウ（総コンテキスト token）</string>
     <string name="se_097">コンテキストウィンドウの割合を文字数に換算して圧縮します。低くすると頻繁に圧縮して token を節約、高くすると記憶を保ちます。</string>
     <string name="se_098">圧縮後に残す件数</string>
