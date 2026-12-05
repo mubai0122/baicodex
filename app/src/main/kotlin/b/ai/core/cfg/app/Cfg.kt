@@ -406,7 +406,23 @@ object Cfg {
         mem("think_rules", "").value = p.getString("think_rules", "")!!
         mem("top_k", 0).value = p.getInt("top_k", 0)
         mem("top_p", -1f).value = p.getFloat("top_p", -1f)
-    }
+        //回读补齐：以下 14 项此前只有 setter 往 sp 里写、init 里从不读，导致改完重启回默认。
+        //默认值与各自 getter 内联的默认值必须逐字一致，否则旧存档缺 key 时行为会变。
+        mem("ctx_mode", CTX_MODE_BOTH).value = p.getInt("ctx_mode", CTX_MODE_BOTH).coerceIn(CTX_MODE_BOTH, CTX_MODE_COUNT)
+        mem("native_search_on", false).value = p.getBoolean("native_search_on", false)
+        mem("native_search_tool", "").value = p.getString("native_search_tool", "").orEmpty()
+        mem("tool_timeout_sec", 180).value = p.getInt("tool_timeout_sec", 180).coerceIn(0, 3600)
+        mem("tool_timeout_follow_ai", true).value = p.getBoolean("tool_timeout_follow_ai", true)
+        mem("backup_edit_on", true).value = p.getBoolean("backup_edit_on", true)
+        mem("backup_edit_days", 0).value = p.getInt("backup_edit_days", 0).coerceIn(0, 3650)
+        mem("backup_delete_on", true).value = p.getBoolean("backup_delete_on", true)
+        mem("backup_delete_days", 0).value = p.getInt("backup_delete_days", 0).coerceIn(0, 3650)
+        mem("log_on", true).value = p.getBoolean("log_on", true)
+        mem("log_days", 0).value = p.getInt("log_days", 0).coerceIn(0, 3650)
+        mem("md_math", 1).value = p.getInt("md_math", 1).coerceIn(0, 2)
+        mem("haptic_switch", true).value = p.getBoolean("haptic_switch", true)
+        mem("attach_copy_max", 16).value = p.getInt("attach_copy_max", 16)
+    } //init
 
     private fun put(k: String, v: Any?) {
         val e = sp?.edit() ?: return
