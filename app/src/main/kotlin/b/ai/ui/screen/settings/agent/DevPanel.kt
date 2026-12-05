@@ -1219,6 +1219,7 @@ internal fun ctxCompactDump(): String {
     } //模式显示名
     val floor = Cfg.ctxTokenBudget / 4
     sb.appendLine("自动压缩 ctxAuto = ${Cfg.ctxAuto}")
+    sb.appendLine("后台压缩 ctxBg = ${Cfg.ctxBg}")
     sb.appendLine("触发方式 ctxMode = $mode（${Cfg.ctxMode}）")
     sb.appendLine("窗口 ctxWin = ${Cfg.ctxWin} token / 阈值 ctxPct = ${Cfg.ctxPct}%")
     sb.appendLine("预算 ctxTokenBudget = ${Cfg.ctxTokenBudget} token")
