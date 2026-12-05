@@ -42,6 +42,7 @@ import b.ai.ui.screen.settings.core.SeNav
 import b.ai.ui.screen.settings.core.sePage
 
 import b.ai.ui.widget.AvatarView
+import b.ai.ui.widget.PlainPopup
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.FileChips
 import b.ai.ui.widget.GhostButton
@@ -1462,34 +1463,13 @@ fun ChatScreen(
                         }
                     ) {
                         //正文只在展开时组合：关掉后列表与滚动都不参与重组
-                        if (showPersona) {
-                            Column(
-                                Modifier
-                                    .padding(horizontal = 14.dp, vertical = 12.dp)
-                                    .heightIn(max = 400.dp)
-                                    .verticalScroll(rememberScrollState())
-                            ) {
-                                //默认角色排最前：不挂任何智能体时的裸跑状态
-                                ChoiceRow(
-                                    stringResource(R.string.cs_default_persona),
-                                    stringResource(R.string.cs_persona_none),
-                                    Cfg.personaId.isBlank()
-                                ) {
-                                    Agent.setPersona("")
-                                    showPersona = false
-                                }
-                                Personas.list.forEach { p ->
-                                    ChoiceRow(
-                                        Personas.displayName(p).ifBlank { stringResource(R.string.cs_persona_unnamed) },
-                                        Personas.brief(p),
-                                        Cfg.personaId == p.id
-                                    ) {
-                                        Agent.setPersona(p.id)
-                                        showPersona = false
-                                    }
-                                }
-                            }
-                        }
+                        if (showPersona) PersonaListBody { showPersona = false }
+                    }
+                } else {
+                    //无玻璃兜底：SDK_INT < 33（安卓12及以下）没有 backdrop，上面整块玻璃弹窗不会组合，
+                    //以前点顶栏「头像 + 名字」毫无反应，这里用系统 Dialog 顶上
+                    PlainPopup(show = showPersona, onDismiss = { showPersona = false }) {
+                        PersonaListBody { showPersona = false }
                     }
                 }
             }
@@ -1539,3 +1519,37 @@ private fun RunStatusLine(modifier: Modifier = Modifier) {
         )
     }
 } //运行状态行（无停止按钮）
+/**
+ * 智能体列表正文：顶栏玻璃弹窗与无玻璃兜底弹窗共用同一份。
+ * 抽出来的原因：SDK_INT < 33（安卓12及以下）拿不到 backdrop，玻璃弹窗整块不组合，
+ * 正文写在里面就等于功能直接消失；这里两处都调它，样式/行为一致。
+ */
+@Composable
+private fun PersonaListBody(onPicked: () -> Unit) {
+    Column(
+        Modifier
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .heightIn(max = 400.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        //默认角色排最前：不挂任何智能体时的裸跑状态
+        ChoiceRow(
+            stringResource(R.string.cs_default_persona),
+            stringResource(R.string.cs_persona_none),
+            Cfg.personaId.isBlank()
+        ) {
+            Agent.setPersona("")
+            onPicked()
+        }
+        Personas.list.forEach { p ->
+            ChoiceRow(
+                Personas.displayName(p).ifBlank { stringResource(R.string.cs_persona_unnamed) },
+                Personas.brief(p),
+                Cfg.personaId == p.id
+            ) {
+                Agent.setPersona(p.id)
+                onPicked()
+            }
+        }
+    }
+} //智能体列表正文
