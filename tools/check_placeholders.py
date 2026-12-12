@@ -32,6 +32,7 @@ for locale in [
     'values-fr/strings.xml',
     'values-ja/strings.xml',
     'values-zh-rTW/strings.xml',
+    'values-ru/strings.xml',
 ]:
     target = load(locale)
     bad = []
