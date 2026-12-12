@@ -25,7 +25,8 @@ object Lang {
         "zh-TW" to "繁體中文",
         "en" to "English",
         "ja" to "日本語",
-        "fr" to "Français"
+        "fr" to "Français",
+        "ru" to "Русский"
     )
 
     val codes = options.map { it.first }.filter { it.isNotEmpty() }
@@ -52,6 +53,7 @@ object Lang {
             tag.startsWith("en") -> "en"
             tag.startsWith("ja") -> "ja"
             tag.startsWith("fr") -> "fr"
+            tag.startsWith("ru") -> "ru"
             else -> "zh-CN"
         }
     } //系统语言映射
