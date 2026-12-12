@@ -21,7 +21,7 @@ Baicodex — Android-приложение (ИИ-агент): Kotlin/Compose UI, 
 | `app/src/main/rust/` | Rust-ядро, отдельный Cargo-проект |
 | `windows/` | Desktop-клиент (Kotlin/Compose, WebView2) |
 | `installer/`, `tools/` | Установщик и служебные Python-скрипты (i18n, релизы) |
-| `gradle/` | Version catalog, seeds; `prompt.gradle.kts` и `local.properties` в git не входят |
+| `gradle/` | Version catalog, seeds; `prompt.gradle.kts` и `local.properties` локальные и в git не входят |
 
 ## Сборка и запуск
 
@@ -48,8 +48,10 @@ Windows-клиент собирается отдельно из `windows/` (см
 
 ## Секреты и генерируемые файлы
 
-- `local.properties`, `gradle/prompt.gradle.kts`, `gradle/seeds.gradle.kts`,
-  `app/obfuscation_dict.txt` — не коммитить и не переписывать без явной задачи.
+- `local.properties` и `gradle/prompt.gradle.kts` — локальные файлы, в git не
+  входят; не коммитить.
+- `gradle/seeds.gradle.kts` и `app/obfuscation_dict.txt` — отслеживаемые файлы
+  сборки; не переписывать без явной задачи.
 - Таблицы промптов генерируются в `app/build/generated/promptTables/`; исходник —
   `gradle/prompt.gradle.kts` (вне git). Не редактировать сгенерированный Kotlin.
 - `build/`, `.gradle/`, `.tmp/`, `.work/`, `*.apk`, `*.aab` — артефакты, в PR не
