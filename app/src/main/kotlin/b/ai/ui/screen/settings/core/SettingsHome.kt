@@ -61,6 +61,7 @@ import b.ai.ui.widget.SeDivider
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import b.ai.App
 
 /**
  * 分类页：底栏点进来看到的第一屏，只列子页入口。
@@ -120,7 +121,7 @@ fun LocatePill(label: String, onClose: () -> Unit) {
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            "定位：" + label,
+            App.self.getString(R.string.b4_locating) + label,
             fontSize = 11.sp,
             color = AccentBlue,
             maxLines = 1,

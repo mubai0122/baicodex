@@ -44,9 +44,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -94,12 +96,24 @@ fun GuardDemo(modifier: Modifier = Modifier) {
         infiniteRepeatable(tween(3800, easing = LinearEasing), RepeatMode.Restart),
         label = "flow"
     )
-    //三圈点阵的慢速自转，三圈方向不同，看起来才不是三张同心静态图
-    val spin by t.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart),
-        label = "spin"
-    )
+    // Slow ring rotation, three rings turning in different directions so it does not
+    // read as three static concentric circles. One turn takes 14s (~0.43 deg per
+    // frame at 60fps), so driving it with the frame clock buys nothing visible.
+    // Sample it at ~15fps instead and derive the phase from absolute elapsed time,
+    // which keeps the 14s period exact despite the throttling.
+    val spinState = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        var start = 0L
+        var last = 0L
+        while (true) {
+            val now = withFrameNanos { it }
+            if (start == 0L) start = now
+            if (now - last >= 66_000_000L) {
+                last = now
+                spinState.floatValue = ((now - start) / 14_000_000_000f) % 1f
+            }
+        }
+    }//spin 节流
     //中心锁的光晕呼吸
     val breath by t.animateFloat(
         0.82f, 1f,
@@ -109,6 +123,9 @@ fun GuardDemo(modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size(148.dp)) {
             val c = Offset(size.width / 2f, size.height / 2f)
+            // Read the throttled phase inside the draw lambda only, so the 15fps
+            // update repaints the Canvas without recomposing the composable.
+            val spin = spinState.floatValue
             val unit = min(size.width, size.height) / 2f
             val r1 = unit * 0.92f //设备密钥
             val r2 = unit * 0.63f //组合密钥

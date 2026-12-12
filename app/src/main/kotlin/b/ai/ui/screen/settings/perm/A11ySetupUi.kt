@@ -29,11 +29,15 @@ import b.ai.device.sys.a11y.AutoA11y
 import b.ai.net.api.llm.text
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +61,7 @@ import b.ai.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import b.ai.App
 
 /** 独立无障碍激活流程的开关：系统里开着也照样跑一遍，只认「流程走没走过」 */
 object A11ySetup {
@@ -83,66 +88,73 @@ fun A11ySetupDialog(onDone: () -> Unit) {
         }
     }
     ScrimCard(onDismiss = onDone) {
-        if (step == 0) {
-            Text(stringResource(R.string.tx_bf4a564e), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(R.string.tx_cf7ceff5),
-                fontSize = 12.sp,
-                color = TextSecondary
-            )
-            Spacer(Modifier.height(10.dp))
-            A11yDemo()
-            Spacer(Modifier.height(10.dp))
-            if (canAuto && !on) {
-                A11yAutoHint()
-            } else {
-                Text(stringResource(R.string.tx_bad2f54e), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                StepLine(1, "点下面「去开启」，跳到系统的无障碍页面")
-                StepLine(2, "点「已下载的服务」→「Baicodex 屏幕操作」")
-                StepLine(3, "打开开关，弹窗里选「允许」")
-                StepLine(4, "开关是灰的：设置 → 应用 → Baicodex → 右上角 ⋮ → 允许受限设置，再回来开")
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                if (on) stringResource(R.string.tx_d1849aef) else stringResource(R.string.tx_0fa57e4a),
-                fontSize = 12.sp,
-                color = if (on) OkGreen else TextSecondary
-            )
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                GhostButton(stringResource(R.string.tx_87e4d9ef)) { onDone() }
-                Spacer(Modifier.width(10.dp))
-                when {
-                    on -> PrimaryButton(stringResource(R.string.tx_38ce27d8), enabled = true) { step = 1 }
-                    canAuto -> PrimaryButton(stringResource(R.string.se_348), enabled = true) { A11yAuto.open.value = true }
-                    else -> PrimaryButton(stringResource(R.string.tx_5e213ddb), enabled = true) { Perms.openA11y(ctx) }
-                }
-            }
-        } else {
-            Text(stringResource(R.string.tx_1ed34876), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                if (on) stringResource(R.string.tx_3a7b8b88) else stringResource(R.string.tx_be58e065),
-                fontSize = 12.sp,
-                color = if (on) OkGreen else DangerRed
-            )
-            Spacer(Modifier.height(10.dp))
-            if (!on) {
-                StepLine(1, "点下面「去开启」，跳到系统的无障碍页面")
-                StepLine(2, "点「已下载的服务」→「Baicodex 屏幕操作」")
-                StepLine(3, "打开开关，弹窗里选「允许」")
-                StepLine(4, "开关是灰的：设置 → 应用 → Baicodex → 右上角 ⋮ → 允许受限设置，再回来开")
+        //内容区限高自滚：文案 + 演示 + 四步教程在小屏上会超过卡片高度，原来会把底部按钮挤出卡片
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 380.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            if (step == 0) {
+                Text(stringResource(R.string.tx_bf4a564e), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(R.string.tx_cf7ceff5),
+                    fontSize = 12.sp,
+                    color = TextSecondary
+                )
                 Spacer(Modifier.height(10.dp))
-            }
-            Text(stringResource(R.string.tx_8b920852), fontSize = 11.sp, color = TextSecondary)
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                if (!on) {
-                    GhostButton(stringResource(R.string.tx_5e213ddb)) { Perms.openA11y(ctx) }
-                    Spacer(Modifier.width(10.dp))
+                A11yDemo()
+                Spacer(Modifier.height(10.dp))
+                if (canAuto && !on) {
+                    A11yAutoHint()
+                } else {
+                    Text(stringResource(R.string.tx_bad2f54e), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                    StepLine(1, stringResource(R.string.b4_a11y_step1))
+                    StepLine(2, stringResource(R.string.b4_a11y_step2))
+                    StepLine(3, stringResource(R.string.b4_a11y_step3))
+                    StepLine(4, stringResource(R.string.b4_a11y_grey))
                 }
-                PrimaryButton("完成", enabled = true) { onDone() }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    if (on) stringResource(R.string.tx_d1849aef) else stringResource(R.string.tx_0fa57e4a),
+                    fontSize = 12.sp,
+                    color = if (on) OkGreen else TextSecondary
+                )
+            } else {
+                Text(stringResource(R.string.tx_1ed34876), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (on) stringResource(R.string.tx_3a7b8b88) else stringResource(R.string.tx_be58e065),
+                    fontSize = 12.sp,
+                    color = if (on) OkGreen else DangerRed
+                )
+                Spacer(Modifier.height(10.dp))
+                if (!on) {
+                    StepLine(1, App.self.getString(R.string.b4_a11y_step1))
+                    StepLine(2, App.self.getString(R.string.b4_a11y_step2))
+                    StepLine(3, App.self.getString(R.string.b4_a11y_step3))
+                    StepLine(4, App.self.getString(R.string.b4_a11y_grey))
+                    Spacer(Modifier.height(10.dp))
+                }
+                Text(stringResource(R.string.tx_8b920852), fontSize = 11.sp, color = TextSecondary)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        //按钮行固定在卡片底部：两个按钮平分宽度，文字再长也不会被挤成两行
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (step == 0) {
+                GhostButton(stringResource(R.string.tx_87e4d9ef), modifier = Modifier.weight(1f)) { onDone() }
+                when {
+                    on -> PrimaryButton(stringResource(R.string.tx_38ce27d8), enabled = true, modifier = Modifier.weight(1f)) { step = 1 }
+                    canAuto -> PrimaryButton(stringResource(R.string.se_348), enabled = true, modifier = Modifier.weight(1f)) { A11yAuto.open.value = true }
+                    else -> PrimaryButton(stringResource(R.string.tx_5e213ddb), enabled = true, modifier = Modifier.weight(1f)) { Perms.openA11y(ctx) }
+                }
+            } else {
+                if (!on) {
+                    GhostButton(stringResource(R.string.tx_5e213ddb), modifier = Modifier.weight(1f)) { Perms.openA11y(ctx) }
+                }
+                PrimaryButton(stringResource(R.string.mdl_done), enabled = true, modifier = Modifier.weight(1f)) { onDone() }
             }
         }
     }

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_ui_provider_url_vertex_invalid">URL de point de terminaison Vertex AI invalide.</string>
+    <string name="new_ui_provider_url_vertex_https">Le point de terminaison Vertex AI doit utiliser HTTPS, sauf pour les adresses de débogage locales.</string>
+    <string name="new_ui_provider_url_vertex_clean">L\'URL Vertex AI ne doit pas contenir de paramètres de requête, de fragments ni d\'identifiants.</string>
+    <string name="new_ui_provider_url_vertex_project_invalid">ID ou numéro de projet Vertex AI invalide.</string>
+    <string name="new_ui_provider_url_vertex_location_invalid">Région (Location) Vertex AI invalide.</string>
+    <string name="new_ui_provider_url_vertex_official_path">Le point de terminaison Vertex AI officiel doit être l\'URL racine de l\'API ou un chemin projet/région.</string>
+    <string name="new_ui_provider_url_vertex_project_required">Gemini 4 nécessite un projet Vertex AI standard. Saisissez un ID ou un numéro de projet.</string>
+    <string name="new_ui_provider_url_vertex_mismatch">Le projet et la région dans l\'URL Vertex AI doivent correspondre à la configuration.</string>
+    <string name="new_ui_provider_url_vertex_gemini4_only">Le chat Vertex AI prend uniquement en charge les modèles de la série Gemini 4.</string>
+
+    <string name="new_ui_provider_err_vertex_thinking_unsupported">Le modèle Vertex AI actuel ne prend pas en charge ce niveau de réflexion. Choisissez Par défaut ou un niveau compatible.</string>
+    <string name="new_ui_provider_err_vertex_tool_call_id_missing">L\'appel d\'outil Vertex AI ne contient pas d\'identifiant d\'appel Baicodex.</string>
+    <string name="new_ui_provider_err_vertex_input_type_unsupported">Vertex AI Gemini ne prend pas en charge ce type de contenu en entrée.</string>
+    <string name="new_ui_provider_err_gemini_image_source">L\'image envoyée à Gemini doit être encodée en Base64 ou accessible via une URL d\'image.</string>
+    <string name="new_ui_provider_err_gemini_image_http_source">L\'image envoyée à Gemini doit être encodée en Base64 ou utiliser une URL HTTP.</string>
+    <string name="new_ui_provider_err_gemini_image_url_invalid">URL d\'image Gemini invalide.</string>
+    <string name="new_ui_provider_err_gemini_image_mime_unknown">Impossible d\'identifier le type média de l\'URL d\'image Gemini.</string>
+    <string name="new_ui_provider_err_gemini_input_type_unsupported">Gemini ne prend pas en charge ce type de contenu en entrée.</string>
+    <string name="new_ui_provider_err_vertex_stream_failed">Échec du flux de réponse Vertex AI Gemini.</string>
+    <string name="new_ui_provider_err_vertex_blocked">Vertex AI a bloqué cette requête ou cette réponse.</string>
+    <string name="new_ui_provider_err_vertex_output_limit">Vertex AI a atteint la limite de sortie par réponse avant de terminer. Réduisez la tâche ou le niveau de réflexion et réessayez.</string>
+    <string name="new_ui_provider_err_vertex_incomplete">La réponse Vertex AI s\'est interrompue avant d\'atteindre un état final complet.</string>
+    <string name="new_ui_provider_err_vertex_invalid_tool_call">Vertex AI a renvoyé un appel d\'outil incomplet ou invalide.</string>
+    <string name="new_ui_provider_err_vertex_stream_invalid">Le format du flux Vertex AI est invalide ou dépasse la limite de capacité.</string>
+
+    <string name="new_ui_provider_err_gemini_thinking_off_unsupported">Le modèle Gemini actuel ne permet pas de désactiver la réflexion. Choisissez Par défaut ou un niveau compatible.</string>
+    <string name="new_ui_provider_err_gemini_interactions_effort_unsupported">Le protocole Gemini Interactions ne prend pas en charge le niveau de réflexion sélectionné.</string>
+    <string name="new_ui_provider_err_gemini_incomplete">La réponse Gemini s\'est interrompue avant d\'atteindre un état final complet.</string>
+    <string name="new_ui_provider_err_gemini_missing_completed">L\'événement de fin est absent de la réponse Gemini.</string>
+    <string name="new_ui_provider_err_gemini_stream_failed">Échec du flux de réponse Gemini.</string>
+    <string name="new_ui_provider_err_gemini_request_failed">La requête Gemini n\'a pas abouti.</string>
+    <string name="new_ui_provider_err_gemini_output_limit">La réponse Gemini est incomplète (limite de sortie ou budget d\'exécution atteint). Ajustez la limite ou le niveau de réflexion et réessayez.</string>
+    <string name="new_ui_provider_err_gemini_step_incomplete">Les étapes de sortie Gemini ne se sont pas terminées complètement.</string>
+    <string name="new_ui_provider_err_gemini_tool_call_incomplete">L\'appel d\'outil Gemini n\'a pas d\'état final exécutable.</string>
+    <string name="new_ui_provider_err_gemini_search_incomplete">L\'étape de recherche Gemini ne s\'est pas terminée complètement.</string>
+    <string name="new_ui_provider_err_gemini_unsupported_output">Gemini a renvoyé un type de sortie non pris en charge.</string>
+    <string name="new_ui_provider_err_gemini_stream_invalid">Le format du flux Gemini est invalide ou dépasse la limite de capacité.</string>
+
+    <string name="new_ui_provider_err_not_responses_api">Le fournisseur actuel n\'est pas configuré pour l\'API Responses.</string>
+    <string name="new_ui_provider_err_not_chat_completions_api">Le fournisseur actuel n\'est pas configuré pour l\'API Chat Completions.</string>
+    <string name="new_ui_provider_err_no_response_stream">L\'API du modèle n\'a renvoyé aucun flux de réponse.</string>
+    <string name="new_ui_provider_err_codex_terminal_status">L\'événement final Codex ne contient pas de statut valide.</string>
+    <string name="new_ui_provider_err_no_sse_chunk">L\'API du modèle n\'a renvoyé aucun fragment SSE.</string>
+    <string name="new_ui_provider_err_responses_no_terminal">Le flux SSE Responses ne contient pas d\'événement final valide.</string>
+    <string name="new_ui_provider_err_sse_ended_error">Le flux SSE de l\'API du modèle s\'est terminé sur une erreur.</string>
+    <string name="new_ui_provider_err_sse_not_ended">Le flux SSE de l\'API du modèle ne s\'est pas terminé normalement.</string>
+    <string name="new_ui_provider_err_no_error_message">Aucun message d\'erreur fourni</string>
+    <string name="new_ui_provider_err_sse_error_detail">Erreur SSE de l\'API du modèle%1$s : %2$s</string>
+    <string name="new_ui_provider_err_responses_failed">Échec de la requête API Responses : %1$s</string>
+
+    <string name="new_ui_provider_hosted_tool_web_search">Recherche web</string>
+    <string name="new_ui_provider_hosted_tool_file_search">Recherche de fichiers</string>
+    <string name="new_ui_provider_hosted_tool_code_interpreter">Exécution de code</string>
+    <string name="new_ui_provider_hosted_tool_computer">Contrôle de l\'ordinateur</string>
+    <string name="new_ui_provider_hosted_tool_image_generation">Génération d\'images</string>
+    <string name="new_ui_provider_hosted_tool_mcp">Outil MCP</string>
+
+    <string name="new_ui_provider_err_anthropic_stream_not_ended">Le flux SSE Anthropic ne s\'est pas terminé normalement.</string>
+    <string name="new_ui_provider_err_anthropic_block_not_ended">Un bloc de contenu SSE Anthropic ne s\'est pas terminé normalement.</string>
+    <string name="new_ui_provider_err_anthropic_missing_signature">Une signature de réflexion manque dans le tour d\'outil SSE Anthropic.</string>
+    <string name="new_ui_provider_err_anthropic_sse_error">Le flux SSE Anthropic a renvoyé une erreur.</string>
+
+    <string name="new_ui_provider_param_field">champ %1$s</string>
+    <string name="new_ui_provider_param_custom_field">&lt;champ personnalisé&gt;</string>
+    <string name="new_ui_provider_param_separator"> ; </string>
+</resources>

@@ -15,9 +15,12 @@
 package b.ai.ui.overlay
 import b.ai.ui.glass.drawPageBg
 import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.user.GhCardBody
 import b.ai.ui.screen.user.GhFace
+import b.ai.ui.screen.user.GhUi
 import b.ai.ui.widget.IcClose
 import b.ai.ui.widget.IcCode
+import b.ai.ui.widget.IcMoreDots
 import b.ai.ui.widget.IcSearch
 import b.ai.ui.widget.tap
 import b.ai.ui.widget.tapLong
@@ -26,10 +29,18 @@ import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,14 +48,22 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -62,6 +81,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +90,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -95,6 +116,7 @@ import b.ai.ui.theme.BorderGray
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.DarkColors
+import b.ai.ui.theme.SurfaceCard
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
@@ -134,6 +156,8 @@ fun DrawerPanel(
     var toast by remember { mutableStateOf("") }
     //非空 = 多选模式：长按任意会话进来，集合里就是被选中的会话 id
     var sel by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // The account card docks next to the avatar instead of opening a centred dialog
+    var accOpen by remember { mutableStateOf(false) }
 
     //搜索命中在 IO 线程算，主线程只做过滤渲染
     LaunchedEffect(q) {
@@ -185,36 +209,14 @@ val bgDensity = LocalDensity.current
             ) {
                 Text("Baicodex", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
                 Spacer(Modifier.weight(1f))
-                //账号入口：已登录显示 GitHub 头像，未登录是「登录」卡片
-                if (GitHubLogin.logged) {
-                    Box(Modifier.size(34.dp).tap { onOpenAccount() }) {
-                        GhFace(34.dp)
-                    }
-                } else {
-                    Text(
-                        "登录",
-                        fontSize = 11.sp,
-                        color = AccentBlue,
-                        modifier = Modifier
-                            .squircleSurface(color = AccentBlueSoft, cornerRadius = 12.dp)
-                            .squircleBorder(
-                                width = 0.5.dp,
-                                color = MiuixTheme.colorScheme.outline.copy(alpha = 0.4f),
-                                cornerRadius = 12.dp
-                            )
-                            .tap { onOpenAccount() }
-                            .padding(horizontal = 11.dp, vertical = 6.dp)
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
                 //工作区 / 关闭：统一成 miuix 圆角方卡（按钮跟着加大，才压得住加大后的头部高度）
                 Box(
                     Modifier
                         .size(34.dp)
-                        .squircleSurface(color = MiuixTheme.colorScheme.surface, cornerRadius = 12.dp)
+                        .squircleSurface(color = SurfaceCard, cornerRadius = 12.dp)
                         .squircleBorder(
                             width = 0.5.dp,
-                            color = MiuixTheme.colorScheme.outline.copy(alpha = 0.4f),
+                            color = BorderGray,
                             cornerRadius = 12.dp
                         )
                         .tap { onOpenWorkspace() },
@@ -224,10 +226,10 @@ val bgDensity = LocalDensity.current
                 Box(
                     Modifier
                         .size(34.dp)
-                        .squircleSurface(color = MiuixTheme.colorScheme.surface, cornerRadius = 12.dp)
+                        .squircleSurface(color = SurfaceCard, cornerRadius = 12.dp)
                         .squircleBorder(
                             width = 0.5.dp,
-                            color = MiuixTheme.colorScheme.outline.copy(alpha = 0.4f),
+                            color = BorderGray,
                             cornerRadius = 12.dp
                         )
                         .tap { onClose() },
@@ -240,10 +242,10 @@ val bgDensity = LocalDensity.current
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .squircleSurface(color = MiuixTheme.colorScheme.surface, cornerRadius = 14.dp)
+                        .squircleSurface(color = SurfaceCard, cornerRadius = 14.dp)
                         .squircleBorder(
                             width = 0.5.dp,
-                            color = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
+                            color = BorderGray,
                             cornerRadius = 14.dp
                         )
                         .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -304,14 +306,15 @@ val bgDensity = LocalDensity.current
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                items(shown, key = { it.id }) { s ->
+                // One row renderer shared by the flat list and the grouped list
+                val row: @Composable (SessionRow) -> Unit = { s ->
                     SessionItem(
                         s = s,
                         active = s.id == curId,
                         checked = sel.contains(s.id),
                         selecting = sel.isNotEmpty(),
-                        //非多选态点一下就是打开；多选态点一下是勾选 / 取消
-
+                        // Non-selecting tap opens the session, selecting tap toggles it
+                        compact = Cfg.seNewDrawer,
                         onClick = {
                             if (sel.isEmpty()) {
                                 Agent.openSession(s.id)
@@ -328,6 +331,15 @@ val bgDensity = LocalDensity.current
                             menuConfirm = false
                         }
                     )
+                }
+                if (Cfg.seNewDrawer) {
+                    // New drawer: no per-row borders, title only, bucketed by last activity
+                    drawerBuckets(shown).forEach { (titleRes, rows) ->
+                        item(key = "hdr_" + titleRes) { DrawerGroupHeader(stringResource(titleRes)) }
+                        items(rows, key = { it.id }) { s -> row(s) }
+                    }
+                } else {
+                    items(shown, key = { it.id }) { s -> row(s) }
                 }
                 if (shown.isEmpty()) {
                     item {
@@ -353,24 +365,30 @@ val bgDensity = LocalDensity.current
             }
 
             if (sel.isEmpty()) {
+                // Account row: avatar on the left, user name next to it, overflow dots on the right open settings
                 Row(
                     Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    DrawerAction(stringResource(R.string.dw_new), Modifier.weight(1f)) {
-                        toast = ""
-                        onNewChat()
-                    }
-                    //插件入口：我们自己的插件页（已装 / 广场 / 创建）；dsh 本体挪到 设置 → 扩展 → dsh 引擎
-                    DrawerAction(stringResource(R.string.dw_plugins), Modifier.weight(1f)) {
-                        toast = ""
-                        onOpenPlugins()
-                    }
-                    //收藏 / 导出 / 记忆都挪到设置的「对话」「模型」页了，抽屉只剩这两个高频入口
-                    DrawerAction(stringResource(R.string.dw_settings), Modifier.weight(1f)) {
-                        toast = ""
-                        android.util.Log.w("Boot", "drawer tap settings")
-                        onOpenSettings()
+                    Box(Modifier.size(30.dp).tap { accOpen = true }) { GhFace(30.dp) }
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        if (GitHubLogin.logged) "@" + GitHubLogin.user() else stringResource(R.string.tx_63e85df1),
+                        fontSize = 12.sp,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        Modifier.size(30.dp).tap {
+                            toast = ""
+                            accOpen = false
+                            onOpenSettings()
+                        },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IcMoreDots(TextPrimary.copy(alpha = 0.55f), side = 18.dp)
                     }
                 }
             } else {
@@ -404,6 +422,61 @@ val bgDensity = LocalDensity.current
                     }
                 }
             }
+        }
+
+        // Account card: anchored above the avatar, scales out of its bottom left corner.
+        // The tap catcher only exists while open so the exit animation can still play.
+        if (accOpen) {
+            Box(Modifier.fillMaxSize().tap { if (!GhUi.busy) accOpen = false })
+        }
+        // The drawer sits outside the page level ime padding, so the card lifts itself while typing.
+        // Status bar, navigation bar and keyboard are all subtracted from the card budget here,
+        // otherwise a tall card gets clipped by the panel bounds at both ends.
+        val dens = LocalDensity.current
+        val imePx = WindowInsets.ime.getBottom(dens).let { if (it > 0) it else Ime.fallback }
+        val imeDp = with(dens) { imePx.toDp() }
+        val navbarDp = with(dens) { WindowInsets.navigationBars.getBottom(dens).toDp() }
+        val statusDp = with(dens) { WindowInsets.statusBars.getBottom(dens).toDp() }
+        // Card scroll state is hoisted: the keyboard shrinks the card, so it has to follow
+        val cardScroll = rememberScrollState()
+        // Type anything in the card and it pins itself to the bottom, otherwise the focused
+        // field ends up half hidden behind the keyboard
+        LaunchedEffect(accOpen, imePx > 0) {
+            if (!accOpen || imePx <= 0) return@LaunchedEffect
+            snapshotFlow { cardScroll.maxValue }.collect { if (it > 0) cardScroll.animateScrollTo(it) }
+        }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Room left between the status bar and the account row below the card
+        val maxCardH = (maxHeight - statusDp - navbarDp - imeDp - 64.dp).coerceAtLeast(160.dp)
+        AnimatedVisibility(
+            visible = accOpen,
+            enter = fadeIn(tween(140)) + scaleIn(
+                initialScale = 0.82f,
+                transformOrigin = TransformOrigin(0f, 1f),
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 500f)
+            ),
+            exit = fadeOut(tween(110)) + scaleOut(
+                targetScale = 0.9f,
+                transformOrigin = TransformOrigin(0f, 1f),
+                animationSpec = tween(120)
+            ),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 14.dp, end = 14.dp, bottom = navbarDp + imeDp + 56.dp)
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxCardH)
+                    .verticalScroll(cardScroll)
+                    .background(SurfaceWhite, RoundedCornerShape(16.dp))
+                    .border(1.dp, BorderGray, RoundedCornerShape(16.dp))
+                    .tap { }
+                    .padding(16.dp)
+            ) {
+                GhCardBody(onClose = { if (!GhUi.busy) accOpen = false })
+            }
+        }
         }
 
         menu?.let { s ->
@@ -463,7 +536,7 @@ private fun DrawerAction(
     Box(
         modifier
             .squircleSurface(
-                color = if (danger) DangerRedSoft else MiuixTheme.colorScheme.surface,
+                color = if (danger) DangerRedSoft else SurfaceCard,
                 cornerRadius = 12.dp
             )
             .squircleBorder(
@@ -487,12 +560,73 @@ private fun DrawerAction(
     }
 } //底部纯文字按钮（不再配图标）
 
+// Time buckets for the new drawer layout, in display order. Pinned sessions come first,
+// then buckets by last activity: today, yesterday, last 7 days, last 30 days, last year, older.
+private val DRAWER_BUCKETS = listOf(
+    R.string.dw_grp_pin,
+    R.string.dw_grp_today,
+    R.string.dw_grp_yday,
+    R.string.dw_grp_week,
+    R.string.dw_grp_month,
+    R.string.dw_grp_year,
+    R.string.dw_grp_old
+)
+
+// Assign a session to its bucket index based on updatedAt; 0 means pinned (checked before this)
+private fun bucketOf(s: SessionRow, now: Long): Int {
+    if (s.pinned) return 0
+    val t = s.updatedAt
+    if (t <= 0L) return 6
+    val zone = java.util.TimeZone.getDefault()
+    fun startOfDay(ts: Long): Long {
+        val c = java.util.Calendar.getInstance(zone)
+        c.timeInMillis = ts
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        c.set(java.util.Calendar.MINUTE, 0)
+        c.set(java.util.Calendar.SECOND, 0)
+        c.set(java.util.Calendar.MILLISECOND, 0)
+        return c.timeInMillis
+    }
+    val todayStart = startOfDay(now)
+    val ydayStart = todayStart - 24L * 3600 * 1000
+    return when {
+        t >= todayStart -> 1
+        t >= ydayStart -> 2
+        t >= todayStart - 7L * 24 * 3600 * 1000 -> 3
+        t >= todayStart - 30L * 24 * 3600 * 1000 -> 4
+        t >= todayStart - 365L * 24 * 3600 * 1000 -> 5
+        else -> 6
+    }
+} //bucket index
+
+// Group sessions into (titleRes, rows) pairs; empty buckets are skipped, order kept
+private fun drawerBuckets(rows: List<SessionRow>): List<Pair<Int, List<SessionRow>>> {
+    val now = System.currentTimeMillis()
+    val groups = rows.groupBy { bucketOf(it, now) }
+    return DRAWER_BUCKETS.mapIndexedNotNull { idx, res ->
+        groups[idx]?.takeIf { it.isNotEmpty() }?.let { res to it }
+    }
+} //bucketed list
+
+// Small caption that heads each time bucket, with generous top spacing to separate groups
+@Composable
+private fun DrawerGroupHeader(text: String) {
+    Text(
+        text,
+        fontSize = 10.sp,
+        color = TextSecondary,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 4.dp)
+    )
+} //bucket header
+
 @Composable
 private fun SessionItem(
     s: SessionRow,
     active: Boolean,
     checked: Boolean,
     selecting: Boolean,
+    compact: Boolean = false,
     onClick: () -> Unit,
     onLong: (y: Int, h: Int) -> Unit
 ) {
@@ -503,24 +637,33 @@ private fun SessionItem(
     //会话行统一走 miuix 圆角卡片，抽屉里不再混用自绘胶囊
     val bg = when {
         checked -> AccentBlueSoft
-        active -> MiuixTheme.colorScheme.surface
+        // New drawer keeps a flat list: the active row no longer draws a filled card
+        active -> if (compact) Color.Transparent else MiuixTheme.colorScheme.surface
         else -> Color.Transparent
     }
     Row(
         Modifier
             .fillMaxWidth()
-            .squircleSurface(color = bg, cornerRadius = 14.dp)
+            .squircleSurface(color = bg, cornerRadius = if (compact) 10.dp else 14.dp)
             .squircleBorder(
+                // Compact mode drops the hairline border on every row
                 width = 0.5.dp,
-                color = MiuixTheme.colorScheme.outline.copy(alpha = if (active || checked) 0f else 0.35f),
-                cornerRadius = 14.dp
+                color = MiuixTheme.colorScheme.outline.copy(
+                    alpha = if (compact || active || checked) 0f else 0.35f
+                ),
+                cornerRadius = if (compact) 10.dp else 14.dp
             )
             .onGloballyPositioned {
                 rowY = it.positionInRoot().y.toInt()
                 rowH = it.size.height
             }
             .tapLong(onClick = onClick, onLong = { onLong(rowY, rowH) })
-            .padding(start = 10.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
+            .padding(
+                start = if (compact) 6.dp else 10.dp,
+                end = if (compact) 6.dp else 10.dp,
+                top = if (compact) 7.dp else 9.dp,
+                bottom = if (compact) 7.dp else 9.dp
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (selecting) {
@@ -554,7 +697,8 @@ private fun SessionItem(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (s.pinned) {
+                // Compact rows are title-only, so the pin star is dropped there
+                if (s.pinned && !compact) {
                     Spacer(Modifier.width(4.dp))
                     Icon(
                         Icons.Filled.Star,
@@ -566,7 +710,7 @@ private fun SessionItem(
             }
             //副标题优先用 AI 生成的那句描述，还没生成就退回最后一条消息预览
             val sub = s.descr.ifBlank { s.preview.replace("\n", " ") }
-            if (sub.isNotBlank()) {
+            if (sub.isNotBlank() && !compact) {
                 Text(
                     sub.take(40),
                     fontSize = 10.sp,

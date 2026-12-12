@@ -106,6 +106,9 @@ class App : Application() {
         })
         //:exec 进程只跑 Shizuku 命令，不做应用初始化，否则会多挂一个胶囊、白扫一遍库
         if (procName() != packageName) return
+        //预测性返回：按用户开关改写 ApplicationInfo 上的同名标记（Android 14 才有这个隐藏 setter）。
+        //manifest 里已经声明支持，所以这里失败也只是回落到「一直可用」，不会把手势弄没
+        applyPredictiveBack()
         //胶囊的兜底宿主：没有无障碍时靠悬浮窗权限显示
         b.ai.device.sys.host.Capsule.attachApp(this)
         //桌宠的兜底宿主：没有无障碍时靠悬浮窗权限显示
@@ -150,6 +153,8 @@ class App : Application() {
             runCatching { Personas.init(self) }
             runCatching { Schedules.init(self) }
             runCatching { Flows.init(self) }
+            // Sub-agent presets: seeds itself on first run from the same config store
+            runCatching { b.ai.agent.sub.AgentPresets.init(self) }
             runCatching { b.ai.net.api.a2a.A2aNodes.init(self) }
             runCatching { b.ai.core.data.profile.Prices.init(self) }
             runCatching { Triggers.init(self) }
@@ -214,5 +219,22 @@ class App : Application() {
 
         /** 前台 Activity：浏览器要窗口上下文，没有就退回 Application */
         var act: android.app.Activity? = null
+    }
+
+    /**
+     * 把「预测性返回」开关写进 ApplicationInfo。
+     *
+     * Android 14 起 ApplicationInfo 有 setEnableOnBackInvokedCallback(Boolean)，但它是隐藏接口，
+     * 反射可能被 hidden API 限制拦掉；整个调用包在 runCatching 里，失败就保持 manifest 的声明。
+     * 下一次启动生效，和系统的同类开关行为一致。
+     */
+    private fun applyPredictiveBack() {
+        if (Build.VERSION.SDK_INT < 34) return
+        runCatching {
+            val m = android.content.pm.ApplicationInfo::class.java
+                .getDeclaredMethod("setEnableOnBackInvokedCallback", Boolean::class.javaPrimitiveType)
+            m.isAccessible = true
+            m.invoke(applicationInfo, b.ai.core.cfg.app.Cfg.predictiveBack)
+        }
     }
 }

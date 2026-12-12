@@ -227,10 +227,10 @@ fun FChatUi(onClose: () -> Unit) {
 @Composable
 private fun Tune() {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
-        TuneRow("宽度", Cfg.fcW, 220f..480f) { Cfg.fcW = it.toInt() }
-        TuneRow("高度", Cfg.fcH, 260f..900f) { Cfg.fcH = it.toInt() }
-        TuneRow("透明度", Cfg.fcAlpha, 40f..100f) { Cfg.fcAlpha = it.toInt() }
-        TuneRow("字号", Cfg.fcFont, 10f..22f) { Cfg.fcFont = it.toInt() }
+        TuneRow(stringResource(R.string.b4_width), Cfg.fcW, 220f..480f) { Cfg.fcW = it.toInt() }
+        TuneRow(stringResource(R.string.b4_height), Cfg.fcH, 260f..900f) { Cfg.fcH = it.toInt() }
+        TuneRow(stringResource(R.string.b4_alpha), Cfg.fcAlpha, 40f..100f) { Cfg.fcAlpha = it.toInt() }
+        TuneRow(stringResource(R.string.b4_font_size), Cfg.fcFont, 10f..22f) { Cfg.fcFont = it.toInt() }
     }
 } //预览调节面板
 

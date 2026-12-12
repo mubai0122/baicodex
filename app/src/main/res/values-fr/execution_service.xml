@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of execution_service.xml (foreground execution service notification) -->
+<resources>
+    <string name="new_ui_execution_channel">Tâches en cours</string>
+    <string name="new_ui_execution_title">Baicodex est en cours d\'exécution</string>
+    <plurals name="new_ui_execution_summary">
+        <item quantity="one">%1$d tâche est en cours. Revenez à Baicodex pour suivre la progression.</item>
+        <item quantity="other">%1$d tâches sont en cours. Revenez à Baicodex pour suivre la progression.</item>
+    </plurals>
+    <string name="new_ui_execution_stop">Arrêter les tâches en cours</string>
+    <string name="new_ui_execution_action_open">Ouvrir</string>
+    <string name="new_ui_execution_action_stop">Arrêter</string>
+    <string name="new_ui_execution_chip_running">En cours</string>
+    <string name="new_ui_execution_chip_answering">Réponse en cours</string>
+    <string name="new_ui_execution_bg_cmd_channel">Résultats des commandes en arrière-plan</string>
+    <string name="new_ui_execution_bg_cmd_completed">Commande en arrière-plan terminée</string>
+    <string name="new_ui_execution_bg_cmd_timed_out">Délai de la commande en arrière-plan dépassé</string>
+    <string name="new_ui_execution_bg_cmd_stopped">Commande en arrière-plan arrêtée</string>
+    <string name="new_ui_execution_bg_cmd_interrupted">Commande en arrière-plan interrompue</string>
+    <string name="new_ui_execution_bg_cmd_failed">Échec de la commande en arrière-plan</string>
+    <string name="new_ui_execution_bg_cmd_open_hint">Consultez l\'état et les journaux dans les tâches en arrière-plan du Terminal</string>
+    <string name="new_ui_execution_bg_cmd_exit_code">Code de sortie %1$d</string>
+</resources>

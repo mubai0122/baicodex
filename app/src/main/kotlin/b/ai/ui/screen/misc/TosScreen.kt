@@ -101,12 +101,17 @@ object Tos {
     }.getOrDefault("") //读协议正文
 } //用户协议
 
-/** 协议正文 + 同意勾选：引导最后一步和「已激活用户补弹」共用同一块 */
+/** 协议正文 + 同意勾选：引导最后一步和「已激活用户补弹」共用同一块
+ *
+ * 勾选门槛：正文必须滑到底，否则勾选框点不动——长协议不能扫一眼就同意。
+ * 传了 [onAgree] 就把主按钮渲染到勾选行右侧，不传则只显示勾选（引导流程自带底部操作）。
+ */
 @Composable
 fun TosBody(
     checked: Boolean,
     onCheck: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAgree: (() -> Unit)? = null
 ) {
     var text by remember { mutableStateOf("") }
     //语言变了要重新按新语言拉一次，服务端只回一种语言
@@ -117,6 +122,10 @@ fun TosBody(
         }
     }
     val loading = stringResource(R.string.tos_loading)
+    //外置滚动状态：勾选门槛要读它判断用户有没有读到底
+    val ss = rememberScrollState()
+    //maxValue 在布局完成后才有值；短协议 maxValue=0，直接视为已读到底
+    val atEnd = ss.value >= ss.maxValue
     Column(modifier) {
         Box(
             Modifier
@@ -124,7 +133,7 @@ fun TosBody(
                 .fillMaxWidth()
                 .liquidBg(RoundedCornerShape(14.dp), tint = SurfaceMuted)
                 .padding(14.dp)
-                .verticalScroll(glassScrollState())
+                .verticalScroll(ss)
         ) {
             Text(
                 if (text.isBlank()) loading else text,
@@ -134,18 +143,67 @@ fun TosBody(
             )
         }
         Spacer(Modifier.height(12.dp))
-        Row(
-            Modifier.fillMaxWidth().tap { onCheck(!checked) },
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            //勾选区：没读到底之前整行不可点，文案一起降级成次要色
+            Row(
+                Modifier.weight(1f).tap { if (atEnd) onCheck(!checked) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(18.dp)
+                        .liquidBg(RoundedCornerShape(5.dp), tint = if (checked) AccentBlue else SurfaceMuted),
+                    contentAlignment = Alignment.Center
+                ) { if (checked) IcTick(OnAccent, 11.dp) }
+                Spacer(Modifier.width(9.dp))
+                Text(
+                    stringResource(R.string.tos_read),
+                    fontSize = 12.sp,
+                    color = if (atEnd) TextPrimary else TextSecondary
+                )
+            }
+            if (onAgree != null) {
+                Spacer(Modifier.width(10.dp))
+                //未读到底 / 未勾选都不给点：这一次点击会直接进应用，不能被误触
+                PrimaryButton(
+                    text = stringResource(R.string.tos_agree),
+                    enabled = checked && atEnd,
+                    modifier = Modifier.height(38.dp)
+                ) { onAgree() }
+            }
+        }
+        //没读到底时补一句提示，否则用户只会以为勾选框坏了
+        if (!atEnd) {
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.tos_scroll_hint), fontSize = 11.sp, color = TextSecondary)
+        }
+    }
+}
+
+/** 协议语言切换：只给内置正文支持的两种，切完正文按新语言重拉 */
+@Composable
+private fun TosLangSwitch() {
+    val cur = Tos.langKey()
+    Row(
+        Modifier
+            .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+            .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        listOf("zh" to stringResource(R.string.new_ui_speech_language_chinese), "en" to "English").forEach { (code, label) ->
+            val on = cur == code
+            val bg = if (on) Modifier.liquidBg(RoundedCornerShape(8.dp), tint = AccentBlue) else Modifier
             Box(
-                Modifier
-                    .size(18.dp)
-                    .liquidBg(RoundedCornerShape(5.dp), tint = if (checked) AccentBlue else SurfaceMuted),
+                bg.tap { if (!on) Cfg.lang = code }.padding(horizontal = 10.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center
-            ) { if (checked) IcTick(OnAccent, 11.dp) }
-            Spacer(Modifier.width(9.dp))
-            Text(stringResource(R.string.tos_read), fontSize = 12.sp, color = TextPrimary)
+            ) {
+                Text(
+                    label,
+                    fontSize = 11.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (on) OnAccent else TextSecondary
+                )
+            }
         }
     }
 }
@@ -162,12 +220,17 @@ fun TosScreen(changed: Boolean = false, onAgree: () -> Unit) {
             .padding(horizontal = 18.dp)
     ) {
         Spacer(Modifier.height(18.dp))
-        Text(
-            stringResource(R.string.tos_title),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextPrimary
-        )
+        //标题行：语言切换固定右上角，正文按界面语言重拉
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.tos_title),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            TosLangSwitch()
+        }
         Text(
             stringResource(R.string.tos_ver, Tos.version()),
             fontSize = 11.sp,
@@ -184,9 +247,8 @@ fun TosScreen(changed: Boolean = false, onAgree: () -> Unit) {
             )
         }
         Spacer(Modifier.height(12.dp))
-        TosBody(checked, { checked = it }, Modifier.weight(1f))
-        Spacer(Modifier.height(14.dp))
-        PrimaryButton(stringResource(R.string.tos_agree), enabled = checked) { onAgree() }
+        //主按钮由 TosBody 渲染在勾选右侧，这里不再单独放一条宽按钮
+        TosBody(checked, { checked = it }, Modifier.weight(1f), onAgree = onAgree)
         Spacer(Modifier.height(18.dp))
     }
 } //协议页

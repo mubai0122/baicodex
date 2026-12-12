@@ -149,6 +149,74 @@ object Linux {
     fun guestShell(): String = if (existsIn("bin/bash")) "/bin/bash" else "/bin/sh"
 
     /**
+     * Shared storage bind list used by both entry points.
+     * /sdcard and /storage/emulated/0 are the same FUSE volume, but Android exposes it
+     * through different paths depending on the process; binding all of them keeps
+     * Office style work (/sdcard/Documents/...) working from inside proot instead of
+     * failing with Permission denied on a path that only exists in the guest.
+     */
+    private val BINDS: List<String> = listOf(
+        "/dev", "/proc", "/sys",
+        "/storage", "/sdcard", "/mnt/media_rw"
+    )
+
+    /** Host time zone id handed to the guest so `date` stops printing UTC */
+    private fun hostTz(): String = runCatching { java.util.TimeZone.getDefault().id }
+        .getOrNull().orEmpty().ifBlank { "UTC" }
+
+    /** Last zone id written into the guest, used to skip repeated copies */
+    @Volatile
+    private var tzSynced: String? = null
+
+    /**
+     * Mirror the host time zone into the guest filesystem. The TZ environment variable only
+     * covers processes that read it, while java and some Python date libraries read
+     * /etc/localtime and /etc/timezone directly and would still fall back to UTC without them.
+     * Cheap enough to call on every launch because a matching zone is skipped entirely.
+     */
+    internal fun syncTz() {
+        val tz = hostTz()
+        if (tzSynced == tz) return
+        val local = File(rootfs, "etc/localtime")
+        if (!sharedMode()) {
+            runCatching {
+                val etc = File(rootfs, "etc").apply { mkdirs() }
+                File(etc, "timezone").writeText(tz + "\n")
+                val zone = File(rootfs, "usr/share/zoneinfo/$tz")
+                if (zone.isFile) {
+                    zone.inputStream().use { i -> File(etc, "localtime").outputStream().use { o -> i.copyTo(o) } }
+                } else {
+                    local.delete()
+                }
+            }
+            tzSynced = tz
+            return
+        }
+        // Shared rootfs belongs to the shell uid: write through the shell channel instead.
+        val etc = File(rootfs, "etc").absolutePath
+        val zone = File(rootfs, "usr/share/zoneinfo/$tz").absolutePath
+        val ok = runCatching {
+            Shiz.run(
+                "mkdir -p '$etc' && printf '%s\\n' '$tz' > '$etc/timezone'" +
+                    " && { [ -f '$zone' ] && cp -f '$zone' '$etc/localtime' || true; }",
+                null, 20_000L
+            ).code == 0
+        }.getOrDefault(false)
+        if (ok) tzSynced = tz
+    } //同步 guest 时区文件
+
+    /** Per invocation environment shared by the terminal session and one shot runs */
+    internal fun guestEnv(home: String): Map<String, String> = mapOf(
+        "HOME" to home,
+        "PATH" to "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LANG" to "C.UTF-8",
+        "LC_ALL" to "C.UTF-8",
+        "TERM" to "dumb",
+        "TZ" to hostTz(),
+        "DEBIAN_FRONTEND" to "noninteractive"
+    )
+
+    /**
      * 组装「在 proot 里起常驻 shell」的启动方式；内嵌终端与一次性执行共用同一套环境。
      * inner 是 guest 内要执行的 argv（第一个元素是程序本身）。proot 缺失返回 null。
      */
@@ -156,6 +224,8 @@ object Linux {
         if (!proot.isFile) return null
         //每次起 proot 前校一次：重装 APK 后 native 路径会变，软链 / 副本失效就是 CANNOT LINK
         ensureTalloc()
+        // Keep the guest clock on the phone's zone before anything reads /etc/localtime
+        syncTz()
         val ld = ensureLoader()
         val env = mapOf(
             "LD_LIBRARY_PATH" to libs().absolutePath + ":" + nativeDir().absolutePath,
@@ -165,7 +235,7 @@ object Linux {
         val argv = ArrayList<String>(20)
         argv += proot.absolutePath
         argv += listOf("--link2symlink", "-0", "-r", rootfs.absolutePath)
-        argv += listOf("-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "/storage", "-b", "/sdcard")
+        BINDS.forEach { argv += listOf("-b", it) }
         argv += listOf("-w", "/root")
         argv += inner
         //交给 su -c 的是一条字符串：环境变量前缀 + 每个参数按 shell 规则转义
@@ -401,8 +471,14 @@ object Linux {
         if (!installed()) {
             return ShellResult(-1, "[linux] 还没装 Ubuntu 环境：设置 → 扩展 → Linux 环境 里点安装")
         }
-        val inner = "/usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " +
-            "LANG=C.UTF-8 TERM=dumb /bin/sh -c '${cmd.replace("'", "'\\''")}'"
+        // Guest zone files must exist before the command runs, env alone is not enough
+        syncTz()
+        // Inner command: env -i clears the host environment, then we replay our own set so the
+        // guest gets a writable HOME, the host time zone and a usable locale at once.
+        val envPrefix = guestEnv("/root").entries.joinToString(" ") { (k, v) ->
+            "$k=" + "'" + v.replace("'", "'\\''") + "'"
+        }
+        val inner = "/usr/bin/env -i $envPrefix /bin/sh -c '${cmd.replace("'", "'\\''")}'"
         val args = buildString {
             append("LD_LIBRARY_PATH='").append(libs().absolutePath)
                 .append(":").append(nativeDir().absolutePath).append("' ")
@@ -411,7 +487,7 @@ object Linux {
             append("'").append(proot.absolutePath).append("' ")
             append("--link2symlink -0 ")
             append("-r '").append(rootfs.absolutePath).append("' ")
-            append("-b /dev -b /proc -b /sys -b /storage -b /sdcard ")
+            BINDS.forEach { append("-b ").append(it).append(' ') }
             append("-w /root ")
             append(inner)
         }
@@ -653,11 +729,13 @@ object Linux {
                     }
                 }
             }.apply { isDaemon = true; start() }
-            val done = p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
-            if (!done) {
+            //可中断等待：解包这类长任务在用户点停止时必须立刻收手
+            val st = awaitExit(p, timeoutMs)
+            if (st != 0) {
                 runCatching { p.destroyForcibly() }
                 pump.join(1200)
-                return ShellResult(-1, out.toString() + "\n[超时 ${timeoutMs / 1000}s，已中止]")
+                return if (st == 2) ShellResult(-1, out.toString() + "\n[已中断]")
+                else ShellResult(-1, out.toString() + "\n[超时 ${timeoutMs / 1000}s，已中止]")
             }
             pump.join(2000)
             ShellResult(p.exitValue(), out.toString())

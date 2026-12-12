@@ -1,0 +1,795 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of strings_runtime_trace.xml (agent trace labels shown in chat) -->
+<resources>
+    <!-- AgentTraceFormatter: libellés d'arguments et d'actions -->
+    <string name="new_ui_trace_arg_web_search">Rechercher sur le web</string>
+    <string name="new_ui_trace_arg_run_command_android">Exécuter une commande · Android</string>
+    <string name="new_ui_trace_arg_write_file">Écrire un fichier</string>
+    <string name="new_ui_trace_arg_read_file">Lire un fichier</string>
+    <string name="new_ui_trace_arg_list_directory">Lister le dossier</string>
+    <string name="new_ui_trace_arg_edit_file">Modifier un fichier</string>
+    <string name="new_ui_trace_arg_stat_file">Inspecter les infos du fichier</string>
+    <string name="new_ui_trace_arg_glob_files">Trouver des fichiers par chemin</string>
+    <string name="new_ui_trace_arg_grep_files">Rechercher dans le contenu des fichiers</string>
+    <string name="new_ui_trace_arg_inspect_app">Inspecter l\'application</string>
+    <string name="new_ui_trace_arg_input_text">Saisir du texte</string>
+    <string name="new_ui_trace_arg_append_text">Ajouter du texte</string>
+    <string name="new_ui_trace_arg_replace_text">Remplacer du texte</string>
+    <string name="new_ui_trace_arg_paste_text">Coller du texte</string>
+    <string name="new_ui_trace_arg_clear_text">Effacer le texte</string>
+    <string name="new_ui_trace_arg_submit">Envoyer</string>
+    <string name="new_ui_trace_arg_get_clipboard">Lire le presse-papiers</string>
+    <string name="new_ui_trace_arg_search_apps">Rechercher des applications</string>
+    <string name="new_ui_trace_arg_launch_app">Ouvrir l\'application</string>
+    <string name="new_ui_trace_arg_present_to_user">Afficher sur l\'écran principal</string>
+    <string name="new_ui_trace_arg_get_current_context">Lire l\'heure et la position</string>
+    <string name="new_ui_trace_arg_observe_screen">Observer l\'écran</string>
+    <string name="new_ui_trace_arg_with_screenshot">Avec capture d\'écran</string>
+    <string name="new_ui_trace_arg_with_ui_tree">Avec l\'arbre d\'interface</string>
+    <string name="new_ui_trace_arg_tap">Toucher l\'écran</string>
+    <string name="new_ui_trace_arg_long_press">Appui long sur l\'écran</string>
+    <string name="new_ui_trace_arg_tap_area">Toucher une zone</string>
+    <string name="new_ui_trace_arg_tap_element">Toucher un élément</string>
+    <string name="new_ui_trace_arg_long_press_element">Appui long sur un élément</string>
+    <string name="new_ui_trace_arg_swipe">Balayer l\'écran</string>
+    <string name="new_ui_trace_arg_scroll">Faire défiler l\'écran</string>
+    <string name="new_ui_trace_arg_scroll_element">Faire défiler un élément</string>
+    <string name="new_ui_trace_arg_press_key">Appuyer sur une touche</string>
+    <string name="new_ui_trace_arg_wait">Attendre</string>
+    <string name="new_ui_trace_arg_wait_for_text">Attendre un texte</string>
+    <string name="new_ui_trace_arg_wait_for_package">Attendre l\'application</string>
+    <string name="new_ui_trace_arg_open_system_panel">Ouvrir un panneau système</string>
+    <string name="new_ui_trace_arg_read_image">Voir l\'image</string>
+    <string name="new_ui_trace_arg_edit_image">Modifier l\'image</string>
+    <string name="new_ui_trace_arg_generate_image">Générer une image</string>
+    <string name="new_ui_trace_arg_image_count">%1$s · %2$d images</string>
+    <string name="new_ui_trace_arg_open_uri">Ouvrir dans une app externe</string>
+    <string name="new_ui_trace_arg_browser_action">Action du navigateur</string>
+    <string name="new_ui_trace_arg_fetch_url">Lire la page web</string>
+    <string name="new_ui_trace_arg_fetch_continue">Continuer la lecture de la page</string>
+    <string name="new_ui_trace_arg_terminal_async">Arrière-plan</string>
+    <string name="new_ui_trace_arg_read_history">Lire l\'historique de la conversation</string>
+    <string name="new_ui_trace_arg_memory_fallback">Mémoire</string>
+    <string name="new_ui_trace_arg_skills_list">Lister les compétences</string>
+    <string name="new_ui_trace_arg_skills_read">Lire une compétence</string>
+    <string name="new_ui_trace_arg_skills_read_resource">Lire une ressource de compétence</string>
+    <string name="new_ui_trace_arg_skills_list_curated">Parcourir les compétences sélectionnées</string>
+    <string name="new_ui_trace_arg_skills_inspect_github">Inspecter le détail d\'une compétence</string>
+    <string name="new_ui_trace_arg_skills_install_from_github">Installer une compétence</string>
+    <string name="new_ui_trace_arg_search_notes">Rechercher dans les notes</string>
+    <string name="new_ui_trace_arg_search_system_memories">Rechercher dans les mémoires système</string>
+    <string name="new_ui_trace_arg_read_personal_item">Lire le détail d\'un élément</string>
+    <string name="new_ui_trace_arg_summarize_bills">Résumer les factures</string>
+    <string name="new_ui_trace_arg_preparing">Préparation</string>
+    <string name="new_ui_trace_arg_subagent_save">Enregistrer un sous-agent</string>
+    <string name="new_ui_trace_arg_subagent_delete">Supprimer un sous-agent</string>
+    <string name="new_ui_trace_arg_subagent_get">Lire un sous-agent</string>
+    <string name="new_ui_trace_arg_subagent_list">Lister les sous-agents</string>
+    <string name="new_ui_trace_arg_subagent_manage">Gérer un sous-agent</string>
+
+    <plurals name="new_ui_trace_arg_char_count">
+        <item quantity="one">%1$d caractère</item>
+        <item quantity="other">%1$d caractères</item>
+    </plurals>
+    <string name="new_ui_trace_unit_seconds_text">%1$s s</string>
+    <string name="new_ui_trace_unit_ms">%1$d ms</string>
+    <string name="new_ui_trace_redacted">&lt;masqué&gt;</string>
+
+    <!-- AgentTraceFormatter: libellés d\'actions sur l\'appareil -->
+    <string name="new_ui_trace_act_set_alarm">Régler une alarme</string>
+    <string name="new_ui_trace_act_set_timer">Régler un minuteur</string>
+    <string name="new_ui_trace_act_device_status">Vérifier l\'état de l\'appareil</string>
+    <string name="new_ui_trace_act_network_info">Vérifier les infos réseau</string>
+    <string name="new_ui_trace_act_top_memory_apps">Vérifier les apps les plus gourmandes en mémoire</string>
+    <string name="new_ui_trace_act_top_storage_apps">Vérifier les apps les plus volumineuses</string>
+    <string name="new_ui_trace_act_media_control">Contrôler la lecture multimédia</string>
+    <string name="new_ui_trace_act_set_volume">Régler le volume</string>
+    <string name="new_ui_trace_act_get_setting">Lire un réglage système</string>
+    <string name="new_ui_trace_act_wifi_credentials">Lire les mots de passe Wi-Fi</string>
+    <string name="new_ui_trace_act_recent_notifications">Lire les notifications récentes</string>
+    <string name="new_ui_trace_act_search_notification_history">Rechercher dans l\'historique des notifications</string>
+    <string name="new_ui_trace_act_recent_app_activity">Vérifier l\'activité récente des applications</string>
+    <string name="new_ui_trace_act_app_usage_summary">Vérifier le résumé d\'usage des applications</string>
+    <string name="new_ui_trace_act_get_current_location">Obtenir la position actuelle</string>
+    <string name="new_ui_trace_act_get_device_environment">Vérifier l\'environnement de l\'appareil</string>
+    <string name="new_ui_trace_act_list_alarms">Lister les alarmes</string>
+    <string name="new_ui_trace_act_list_active_timers">Vérifier les minuteurs actifs</string>
+    <string name="new_ui_trace_act_search_clipboard_history">Rechercher dans l\'historique du presse-papiers</string>
+    <string name="new_ui_trace_act_get_health_summary">Vérifier le résumé de santé</string>
+    <string name="new_ui_trace_act_read_sms_code">Lire le code de vérification SMS</string>
+    <string name="new_ui_trace_act_get_logcat">Lire les journaux système</string>
+    <string name="new_ui_trace_act_search_media">Rechercher des fichiers multimédias</string>
+    <string name="new_ui_trace_act_search_audio">Rechercher des fichiers audio</string>
+    <string name="new_ui_trace_act_search_recordings">Rechercher des enregistrements</string>
+    <string name="new_ui_trace_act_search_files">Rechercher des fichiers</string>
+    <string name="new_ui_trace_act_search_calendar_events">Rechercher des événements de l\'agenda</string>
+    <string name="new_ui_trace_act_search_contacts">Rechercher des contacts</string>
+    <string name="new_ui_trace_act_search_call_history">Rechercher dans l\'historique d\'appels</string>
+    <string name="new_ui_trace_act_search_messages">Rechercher des messages</string>
+    <string name="new_ui_trace_act_search_downloads">Rechercher dans les téléchargements</string>
+    <string name="new_ui_trace_act_search_coloros_notes">Rechercher dans les notes</string>
+    <string name="new_ui_trace_act_search_coloros_recordings">Rechercher dans l\'enregistreur</string>
+    <string name="new_ui_trace_act_search_recording_summaries">Rechercher dans les résumés d\'enregistrements</string>
+    <string name="new_ui_trace_act_search_coloros_memories">Rechercher dans les mémoires Breeno</string>
+    <string name="new_ui_trace_act_search_saved_places">Rechercher dans les lieux enregistrés</string>
+    <string name="new_ui_trace_act_search_personal_orders">Rechercher dans les commandes personnelles</string>
+    <string name="new_ui_trace_act_search_qq_chat_images">Rechercher des images de chat QQ</string>
+    <string name="new_ui_trace_act_search_wechat_chat_images">Rechercher des images de chat WeChat</string>
+    <string name="new_ui_trace_act_set_setting">Modifier un réglage système</string>
+    <string name="new_ui_trace_act_set_device_state">Changer l\'état de l\'appareil</string>
+    <string name="new_ui_trace_act_app_state_control">Gérer l\'état des applications</string>
+
+    <!-- AgentTraceFormatter: navigateur, directions, touches, terminal -->
+    <string name="new_ui_trace_browser_act_navigate">Ouvrir la page web</string>
+    <string name="new_ui_trace_browser_act_get_readable">Extraire l\'article</string>
+    <string name="new_ui_trace_browser_act_get_text">Lire le texte</string>
+    <string name="new_ui_trace_browser_act_find_elements">Trouver des éléments</string>
+    <string name="new_ui_trace_browser_act_click">Cliquer sur la page</string>
+    <string name="new_ui_trace_browser_act_type">Saisir du contenu</string>
+    <string name="new_ui_trace_browser_act_scroll">Faire défiler la page</string>
+    <string name="new_ui_trace_browser_act_screenshot">Capturer la page</string>
+    <string name="new_ui_trace_browser_act_get_page_info">Inspecter les infos de la page</string>
+    <string name="new_ui_trace_browser_act_go_back">Revenir en arrière</string>
+    <string name="new_ui_trace_browser_act_go_forward">Avancer</string>
+    <string name="new_ui_trace_browser_act_reload">Recharger la page</string>
+    <string name="new_ui_trace_browser_act_wait_for_selector">Attendre un élément de la page</string>
+
+    <string name="new_ui_trace_browser_res_navigate">Page ouverte</string>
+    <string name="new_ui_trace_browser_res_get_readable">Article extrait</string>
+    <string name="new_ui_trace_browser_res_get_text">Texte lu</string>
+    <string name="new_ui_trace_browser_res_find_elements">Éléments trouvés</string>
+    <string name="new_ui_trace_browser_res_click">Page cliquée</string>
+    <string name="new_ui_trace_browser_res_type">Contenu saisi</string>
+    <string name="new_ui_trace_browser_res_scroll">Page défilée</string>
+    <string name="new_ui_trace_browser_res_screenshot">Capture effectuée</string>
+    <string name="new_ui_trace_browser_res_get_page_info">Infos de la page lues</string>
+    <string name="new_ui_trace_browser_res_go_back">Retour effectué</string>
+    <string name="new_ui_trace_browser_res_go_forward">Avance effectuée</string>
+    <string name="new_ui_trace_browser_res_reload">Page rechargée</string>
+    <string name="new_ui_trace_browser_res_wait_for_selector">Élément cible apparu</string>
+
+    <string name="new_ui_trace_browser_title">\"%1$s\"</string>
+    <string name="new_ui_trace_browser_approx_chars">~%1$s</string>
+    <plurals name="new_ui_trace_browser_elements">
+        <item quantity="one">%1$d élément</item>
+        <item quantity="other">%1$d éléments</item>
+    </plurals>
+
+    <string name="new_ui_trace_dir_up">Haut</string>
+    <string name="new_ui_trace_dir_down">Bas</string>
+    <string name="new_ui_trace_dir_left">Gauche</string>
+    <string name="new_ui_trace_dir_right">Droite</string>
+
+    <string name="new_ui_trace_key_back">Retour</string>
+    <string name="new_ui_trace_key_home">Accueil</string>
+    <string name="new_ui_trace_key_recents">Applications récentes</string>
+    <string name="new_ui_trace_key_notifications">Notifications</string>
+    <string name="new_ui_trace_key_quick_settings">Réglages rapides</string>
+    <string name="new_ui_trace_key_power">Alimentation</string>
+    <string name="new_ui_trace_key_volume_up">Volume +</string>
+    <string name="new_ui_trace_key_volume_down">Volume -</string>
+    <string name="new_ui_trace_key_mute">Couper le son</string>
+
+    <string name="new_ui_trace_terminal_default">Terminal</string>
+    <string name="new_ui_trace_terminal_job">Commande asynchrone</string>
+    <string name="new_ui_trace_terminal_daemon">Service en arrière-plan</string>
+    <string name="new_ui_trace_terminal_job_start">Démarrer la commande</string>
+    <string name="new_ui_trace_terminal_job_list">Liste des tâches</string>
+    <string name="new_ui_trace_terminal_job_read">Lire la sortie</string>
+    <string name="new_ui_trace_terminal_job_wait">Attendre la fin</string>
+    <string name="new_ui_trace_terminal_job_stop">Arrêter la commande</string>
+    <string name="new_ui_trace_terminal_job_other">Action sur la tâche</string>
+    <string name="new_ui_trace_terminal_daemon_start">Démarrer le service</string>
+    <string name="new_ui_trace_terminal_daemon_list">Liste des services</string>
+    <string name="new_ui_trace_terminal_daemon_logs">Voir les journaux</string>
+    <string name="new_ui_trace_terminal_daemon_stop">Arrêter le service</string>
+    <string name="new_ui_trace_terminal_daemon_other">Action sur le service</string>
+    <string name="new_ui_trace_terminal_act_check_root">Vérifier l\'accès root</string>
+    <string name="new_ui_trace_terminal_act_open">Créer une session</string>
+    <string name="new_ui_trace_terminal_act_exec">Exécuter une commande</string>
+    <string name="new_ui_trace_terminal_act_open_and_exec">Exécution unique</string>
+    <string name="new_ui_trace_terminal_act_read_async">Lire la sortie en arrière-plan</string>
+    <string name="new_ui_trace_terminal_act_close">Fermer le terminal</string>
+    <string name="new_ui_trace_terminal_act_daemon_start">Démarrer le démon</string>
+    <string name="new_ui_trace_terminal_act_daemon_list">Liste des démons</string>
+    <string name="new_ui_trace_terminal_act_daemon_logs">Voir les journaux du démon</string>
+    <string name="new_ui_trace_terminal_act_daemon_stop">Arrêter le démon</string>
+    <string name="new_ui_trace_terminal_act_other">Action du terminal</string>
+
+    <!-- AgentTraceFormatter: résumés de résultat -->
+    <string name="new_ui_trace_res_unconfirmed">Action envoyée ; résultat non confirmé</string>
+    <string name="new_ui_trace_res_browser_done">Action du navigateur terminée</string>
+    <plurals name="new_ui_trace_res_images_generated">
+        <item quantity="one">%1$d image générée</item>
+        <item quantity="other">%1$d images générées</item>
+    </plurals>
+    <string name="new_ui_trace_res_image_gen_done">Génération d\'image terminée</string>
+    <string name="new_ui_trace_res_done">Terminé</string>
+    <string name="new_ui_trace_res_failed">Échec</string>
+    <string name="new_ui_trace_res_saved">Enregistré</string>
+    <string name="new_ui_trace_res_deleted">Supprimé</string>
+    <string name="new_ui_trace_res_opened">Ouvert</string>
+    <string name="new_ui_trace_res_presented">Affiché sur l\'écran principal</string>
+    <string name="new_ui_trace_res_history_read">Page d\'historique lue</string>
+    <string name="new_ui_trace_res_screen_captured">Écran capturé</string>
+    <string name="new_ui_trace_res_ui_captured">Écran actuel inspecté</string>
+    <string name="new_ui_trace_res_tapped">Touché</string>
+    <string name="new_ui_trace_res_long_pressed">Appui long effectué</string>
+    <string name="new_ui_trace_res_swiped">Balayé</string>
+    <string name="new_ui_trace_res_scrolled">Défilé</string>
+    <string name="new_ui_trace_res_text_entered">Texte saisi</string>
+    <string name="new_ui_trace_res_text_cleared">Texte effacé</string>
+    <string name="new_ui_trace_res_key_pressed">Touche pressée</string>
+    <string name="new_ui_trace_res_wait_done">Attente terminée</string>
+    <string name="new_ui_trace_res_text_appeared">Texte cible apparu</string>
+    <string name="new_ui_trace_res_app_ready">Application prête</string>
+    <string name="new_ui_trace_res_app_inspected">Infos de l\'application récupérées</string>
+    <string name="new_ui_trace_res_clipboard_read">Presse-papiers lu</string>
+    <string name="new_ui_trace_res_clipboard_copied">Copié dans le presse-papiers</string>
+    <string name="new_ui_trace_res_web_search_failed">Recherche web échouée</string>
+    <string name="new_ui_trace_res_web_fetch_failed">Chargement de la page échoué</string>
+    <string name="new_ui_trace_res_no_results">Aucun résultat pertinent</string>
+    <plurals name="new_ui_trace_res_web_search_found">
+        <item quantity="one">%1$d résultat trouvé</item>
+        <item quantity="other">%1$d résultats trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_res_read_prefix">Lecture des %1$s premiers</string>
+    <string name="new_ui_trace_res_read_amount">%1$s lus</string>
+    <plurals name="new_ui_trace_res_subagent_tool_calls">
+        <item quantity="one">Terminé · %1$d appel d\'outil</item>
+        <item quantity="other">Terminé · %1$d appels d\'outils</item>
+    </plurals>
+    <plurals name="new_ui_trace_res_subagent_count">
+        <item quantity="one">%1$d sous-agent</item>
+        <item quantity="other">%1$d sous-agents</item>
+    </plurals>
+    <plurals name="new_ui_trace_res_skills_installed">
+        <item quantity="one">%1$d compétence installée</item>
+        <item quantity="other">%1$d compétences installées</item>
+    </plurals>
+    <string name="new_ui_trace_res_available_next_turn">Disponible au tour suivant</string>
+    <plurals name="new_ui_trace_res_skills_found">
+        <item quantity="one">%1$d compétence trouvée</item>
+        <item quantity="other">%1$d compétences trouvées</item>
+    </plurals>
+    <plurals name="new_ui_trace_res_skills_already_installed">
+        <item quantity="one">%1$d déjà installée</item>
+        <item quantity="other">%1$d déjà installées</item>
+    </plurals>
+    <string name="new_ui_trace_res_executed_unconfirmed">Exécuté ; résultat non confirmé</string>
+    <plurals name="new_ui_trace_res_found_results">
+        <item quantity="one">%1$d résultat trouvé</item>
+        <item quantity="other">%1$d résultats trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_res_no_matches">Aucune correspondance</string>
+    <plurals name="new_ui_trace_res_found_matches">
+        <item quantity="one">%1$d correspondance trouvée</item>
+        <item quantity="other">%1$d correspondances trouvées</item>
+    </plurals>
+    <string name="new_ui_trace_res_no_entries">Aucun élément</string>
+    <plurals name="new_ui_trace_res_fetched_entries">
+        <item quantity="one">%1$d élément récupéré</item>
+        <item quantity="other">%1$d éléments récupérés</item>
+    </plurals>
+    <string name="new_ui_trace_res_no_matching_apps">Aucune application correspondante</string>
+    <plurals name="new_ui_trace_res_found_apps">
+        <item quantity="one">%1$d application trouvée</item>
+        <item quantity="other">%1$d applications trouvées</item>
+    </plurals>
+    <plurals name="new_ui_trace_res_search_apps_found">
+        <item quantity="one">%1$d application trouvée</item>
+        <item quantity="other">%1$d applications trouvées</item>
+    </plurals>
+    <plurals name="new_ui_trace_res_candidates">
+        <item quantity="one">%1$d candidat</item>
+        <item quantity="other">%1$d candidats</item>
+    </plurals>
+    <plurals name="new_ui_trace_res_bytes_read">
+        <item quantity="one">%1$d octet lu</item>
+        <item quantity="other">%1$d octets lus</item>
+    </plurals>
+    <plurals name="new_ui_trace_res_replacements">
+        <item quantity="one">%1$d remplacement</item>
+        <item quantity="other">%1$d remplacements</item>
+    </plurals>
+    <plurals name="new_ui_trace_res_image_count">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
+    <string name="new_ui_trace_res_has_more">Autres disponibles</string>
+    <string name="new_ui_trace_res_partial_scope">Portée limitée</string>
+    <string name="new_ui_trace_res_truncated">Tronqué</string>
+    <string name="new_ui_trace_res_launch_unconfirmed">Lancement demandé · Non confirmé</string>
+    <string name="new_ui_trace_res_virtual_display">Affichage virtuel</string>
+    <string name="new_ui_trace_res_terminal_timeout">Échec · Délai dépassé</string>
+    <string name="new_ui_trace_res_terminal_done">Terminé</string>
+    <string name="new_ui_trace_res_terminal_exit_code">Échec · Code de sortie %1$d</string>
+    <string name="new_ui_trace_list_separator">, </string>
+    <string name="new_ui_trace_list_with_more">%1$s, etc.</string>
+    <string name="new_ui_trace_char_count_large_unit">k</string>
+    <string name="new_ui_trace_char_count_thousands">%1$sk caractères</string>
+    <string name="new_ui_trace_char_count_ten_thousands">%1$s0k caractères</string>
+    <plurals name="new_ui_trace_char_count">
+        <item quantity="one">%1$d caractère</item>
+        <item quantity="other">%1$d caractères</item>
+    </plurals>
+
+    <!-- AgentDeviceResultFormatter -->
+    <string name="new_ui_trace_dev_env_read">Environnement de l\'appareil lu</string>
+    <string name="new_ui_trace_dev_usage_read">Résumé d\'utilisation des applications lu</string>
+    <string name="new_ui_trace_dev_activity_read">Activité récente des applications lue</string>
+    <string name="new_ui_trace_dev_flashlight">Lampe torche</string>
+    <string name="new_ui_trace_dev_hotspot">Partage de connexion</string>
+    <string name="new_ui_trace_dev_sound_mode">Mode sonore</string>
+    <string name="new_ui_trace_dev_dnd">Ne pas déranger</string>
+    <string name="new_ui_trace_dev_brightness">Luminosité</string>
+    <string name="new_ui_trace_dev_screen_timeout">Délai d\'extinction de l\'écran</string>
+    <string name="new_ui_trace_dev_kv">%1$s : %2$s</string>
+    <string name="new_ui_trace_dev_loc_perm">Autorisation de localisation requise</string>
+    <string name="new_ui_trace_dev_loc_bg_perm">Autorisation de localisation en arrière-plan requise</string>
+    <string name="new_ui_trace_dev_loc_disabled">La localisation système est désactivée</string>
+    <string name="new_ui_trace_dev_loc_none">Aucune position récente</string>
+    <string name="new_ui_trace_dev_loc_unavailable">Localisation indisponible</string>
+    <plurals name="new_ui_trace_dev_age_seconds">
+        <item quantity="one">il y a %1$d s</item>
+        <item quantity="other">il y a %1$d s</item>
+    </plurals>
+    <plurals name="new_ui_trace_dev_age_minutes">
+        <item quantity="one">il y a %1$d min</item>
+        <item quantity="other">il y a %1$d min</item>
+    </plurals>
+    <plurals name="new_ui_trace_dev_age_hours">
+        <item quantity="one">il y a %1$d h</item>
+        <item quantity="other">il y a %1$d h</item>
+    </plurals>
+    <plurals name="new_ui_trace_dev_age_days">
+        <item quantity="one">il y a %1$d jour</item>
+        <item quantity="other">il y a %1$d jours</item>
+    </plurals>
+    <string name="new_ui_trace_dev_recent_location">Position récente : %1$s, %2$s</string>
+    <string name="new_ui_trace_dev_recent_location_age">Position récente : %1$s, %2$s (%3$s)</string>
+    <string name="new_ui_trace_dev_vol_media">Volume des médias</string>
+    <string name="new_ui_trace_dev_vol_alarm">Volume des alarmes</string>
+    <string name="new_ui_trace_dev_vol_ring">Volume de la sonnerie</string>
+    <string name="new_ui_trace_dev_vol_notification">Volume des notifications</string>
+    <string name="new_ui_trace_dev_vol_call">Volume des appels</string>
+    <string name="new_ui_trace_dev_vol_system">Volume système</string>
+    <string name="new_ui_trace_dev_vol_level">Niveau %1$d</string>
+    <string name="new_ui_trace_dev_unit_min">%1$s min</string>
+    <string name="new_ui_trace_dev_unit_sec">%1$s s</string>
+    <string name="new_ui_trace_dev_app_kept_stopped">Application : déjà arrêtée</string>
+    <string name="new_ui_trace_dev_app_kept_stopped_pkg">Application %1$s : déjà arrêtée</string>
+    <string name="new_ui_trace_dev_app_stopped">Application arrêtée</string>
+    <string name="new_ui_trace_dev_app_stopped_pkg">Application %1$s arrêtée</string>
+    <string name="new_ui_trace_dev_app_not_stopped">Application : non arrêtée</string>
+    <string name="new_ui_trace_dev_app_not_stopped_pkg">Application %1$s : non arrêtée</string>
+    <string name="new_ui_trace_dev_app_kept_frozen">Application : déjà gelée</string>
+    <string name="new_ui_trace_dev_app_kept_frozen_pkg">Application %1$s : déjà gelée</string>
+    <string name="new_ui_trace_dev_app_frozen">Application gelée</string>
+    <string name="new_ui_trace_dev_app_frozen_pkg">Application %1$s gelée</string>
+    <string name="new_ui_trace_dev_app_kept_enabled">Application : toujours activée</string>
+    <string name="new_ui_trace_dev_app_kept_enabled_pkg">Application %1$s : toujours activée</string>
+    <string name="new_ui_trace_dev_app_unfrozen">Application dégelée</string>
+    <string name="new_ui_trace_dev_app_unfrozen_pkg">Application %1$s dégelée</string>
+    <string name="new_ui_trace_dev_setting_unchanged">Paramètre système inchangé</string>
+    <string name="new_ui_trace_dev_setting_changed">Paramètre système mis à jour</string>
+    <string name="new_ui_trace_dev_media_play">Commande de lecture envoyée</string>
+    <string name="new_ui_trace_dev_media_pause">Commande de pause envoyée</string>
+    <string name="new_ui_trace_dev_media_play_pause">Bascule lecture/pause envoyée</string>
+    <string name="new_ui_trace_dev_media_next">Commande piste suivante envoyée</string>
+    <string name="new_ui_trace_dev_media_previous">Commande piste précédente envoyée</string>
+    <string name="new_ui_trace_dev_media_stop">Commande d\'arrêt de lecture envoyée</string>
+    <string name="new_ui_trace_dev_net_cellular">Réseau mobile</string>
+    <string name="new_ui_trace_dev_net_ethernet">Ethernet</string>
+    <string name="new_ui_trace_dev_net_generic">Réseau</string>
+    <string name="new_ui_trace_dev_net_disconnected">Réseau : déconnecté</string>
+    <string name="new_ui_trace_dev_net_connected">%1$s : connecté à Internet</string>
+    <string name="new_ui_trace_dev_net_unvalidated">%1$s : connecté (Internet non validé)</string>
+    <string name="new_ui_trace_dev_battery_charging">Batterie %1$d%% · En charge</string>
+    <string name="new_ui_trace_dev_battery_discharging">Batterie %1$d%% · Non en charge</string>
+    <string name="new_ui_trace_dev_change_arrow">%1$s : %2$s → %3$s</string>
+    <string name="new_ui_trace_dev_change_kept">%1$s : inchangé (%2$s)</string>
+    <string name="new_ui_trace_dev_change_kept_num">%1$s : inchangé (%2$s)</string>
+    <string name="new_ui_trace_dev_change_bool_set">%1$s : %2$s</string>
+    <string name="new_ui_trace_dev_change_set">%1$s : défini sur %2$s</string>
+    <string name="new_ui_trace_dev_change_set_num">%1$s : défini sur %2$s</string>
+    <string name="new_ui_trace_dev_state_on">Activé</string>
+    <string name="new_ui_trace_dev_state_off">Désactivé</string>
+    <string name="new_ui_trace_dev_label_bluetooth">Bluetooth</string>
+    <string name="new_ui_trace_dev_label_mobile_data">Données mobiles</string>
+    <string name="new_ui_trace_dev_label_airplane_mode">Mode avion</string>
+    <string name="new_ui_trace_dev_label_location">Localisation</string>
+    <string name="new_ui_trace_dev_label_battery_saver">Économiseur de batterie</string>
+    <string name="new_ui_trace_dev_label_auto_rotate">Rotation automatique</string>
+    <string name="new_ui_trace_dev_label_auto_brightness">Luminosité automatique</string>
+    <string name="new_ui_trace_dev_label_dark_mode">Mode sombre</string>
+    <string name="new_ui_trace_dev_label_night_light">Éclairage nocturne</string>
+    <string name="new_ui_trace_dev_sound_silent">Silencieux</string>
+    <string name="new_ui_trace_dev_sound_vibrate">Vibreur</string>
+    <string name="new_ui_trace_dev_sound_normal">Normal</string>
+    <string name="new_ui_trace_dev_dnd_priority">Priorités uniquement</string>
+    <string name="new_ui_trace_dev_dnd_silent">Silence total</string>
+    <string name="new_ui_trace_dev_dnd_alarms">Alarmes uniquement</string>
+    <!-- AgentFileResultFormatter -->
+    <string name="new_ui_trace_file_dir_empty">Le dossier est vide</string>
+    <plurals name="new_ui_trace_file_dir_listed">
+        <item quantity="one">%1$d élément listé</item>
+        <item quantity="other">%1$d éléments listés</item>
+    </plurals>
+    <string name="new_ui_trace_file_no_files">Aucun fichier correspondant trouvé</string>
+    <plurals name="new_ui_trace_file_found_files">
+        <item quantity="one">%1$d fichier trouvé</item>
+        <item quantity="other">%1$d fichiers trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_file_appended">%1$s ajouté</string>
+    <string name="new_ui_trace_file_written">%1$s écrit</string>
+    <string name="new_ui_trace_file_line_not_reached_more">Ligne cible non atteinte · Lecture possible</string>
+    <string name="new_ui_trace_file_line_not_reached_eof">Ligne cible non atteinte · Fin du fichier</string>
+    <string name="new_ui_trace_file_line_not_reached">Ligne cible non atteinte</string>
+    <string name="new_ui_trace_file_read">%1$s lu</string>
+    <string name="new_ui_trace_file_kind_file_size">Fichier · %1$s</string>
+    <string name="new_ui_trace_file_kind_dir">Dossier</string>
+    <string name="new_ui_trace_file_kind_symlink">Lien symbolique</string>
+    <string name="new_ui_trace_file_kind_other">Autre type de fichier</string>
+    <string name="new_ui_trace_file_scan_limited">Portée d\'analyse limitée</string>
+    <plurals name="new_ui_trace_unit_bytes">
+        <item quantity="one">%1$d octet</item>
+        <item quantity="other">%1$d octets</item>
+    </plurals>
+
+    <!-- AgentPersonalResultFormatter -->
+    <string name="new_ui_trace_personal_arg_search_memory">Recherche en mémoire</string>
+    <string name="new_ui_trace_personal_arg_read_memory">Lecture de la mémoire</string>
+    <string name="new_ui_trace_personal_arg_append_memory">Ajout à la mémoire</string>
+    <string name="new_ui_trace_personal_arg_clear_memory">Effacement de la mémoire</string>
+    <string name="new_ui_trace_personal_arg_update_memory">Mise à jour de la mémoire</string>
+    <string name="new_ui_trace_personal_arg_search_story_memory">Recherche dans la mémoire narrative</string>
+    <string name="new_ui_trace_personal_arg_read_story_memory">Lecture de la mémoire narrative</string>
+    <string name="new_ui_trace_personal_arg_append_story_memory">Ajout à la mémoire narrative</string>
+    <string name="new_ui_trace_personal_arg_clear_story_memory">Effacement de la mémoire narrative</string>
+    <string name="new_ui_trace_personal_arg_update_story_memory">Mise à jour de la mémoire narrative</string>
+    <string name="new_ui_trace_personal_sms_code_read">Code de vérification lu</string>
+    <string name="new_ui_trace_personal_sms_code_empty">Aucun code de vérification récent trouvé</string>
+    <string name="new_ui_trace_personal_item_read">Détails lus</string>
+    <string name="new_ui_trace_personal_bills_summarized">Relevés de dépenses résumés</string>
+    <plurals name="new_ui_trace_personal_memory_found">
+        <item quantity="one">%1$d souvenir associé trouvé</item>
+        <item quantity="other">%1$d souvenirs associés trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_memory_empty">Aucun souvenir associé trouvé</string>
+    <string name="new_ui_trace_personal_memory_read_prefix">Première partie de la mémoire lue</string>
+    <string name="new_ui_trace_personal_memory_read">Mémoire lue</string>
+    <plurals name="new_ui_trace_personal_story_found">
+        <item quantity="one">%1$d entrée narrative associée trouvée</item>
+        <item quantity="other">%1$d entrées narratives associées trouvées</item>
+    </plurals>
+    <string name="new_ui_trace_personal_story_empty">Aucune mémoire narrative associée trouvée</string>
+    <string name="new_ui_trace_personal_story_read_prefix">Première partie de la mémoire narrative lue</string>
+    <string name="new_ui_trace_personal_story_read">Mémoire narrative lue</string>
+    <string name="new_ui_trace_personal_memory_cleared">Mémoire effacée</string>
+    <string name="new_ui_trace_personal_memory_saved">Mémoire enregistrée</string>
+    <string name="new_ui_trace_personal_memory_updated">Mémoire mise à jour</string>
+    <string name="new_ui_trace_personal_story_cleared">Mémoire narrative effacée</string>
+    <string name="new_ui_trace_personal_story_saved">Mémoire narrative enregistrée</string>
+    <string name="new_ui_trace_personal_story_updated">Mémoire narrative mise à jour</string>
+
+    <plurals name="new_ui_trace_personal_found_system_memories">
+        <item quantity="one">%1$d souvenir système trouvé</item>
+        <item quantity="other">%1$d souvenirs système trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_system_memories">Aucun souvenir système associé trouvé</string>
+    <plurals name="new_ui_trace_personal_found_notes">
+        <item quantity="one">%1$d note trouvée</item>
+        <item quantity="other">%1$d notes trouvées</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_notes">Aucune note associée trouvée</string>
+    <plurals name="new_ui_trace_personal_found_calendar_events">
+        <item quantity="one">%1$d événement d\'agenda trouvé</item>
+        <item quantity="other">%1$d événements d\'agenda trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_calendar_events">Aucun événement d\'agenda associé trouvé</string>
+    <plurals name="new_ui_trace_personal_found_contacts">
+        <item quantity="one">%1$d contact trouvé</item>
+        <item quantity="other">%1$d contacts trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_contacts">Aucun contact correspondant trouvé</string>
+    <plurals name="new_ui_trace_personal_found_messages">
+        <item quantity="one">%1$d message trouvé</item>
+        <item quantity="other">%1$d messages trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_messages">Aucun message associé trouvé</string>
+    <plurals name="new_ui_trace_personal_found_call_history">
+        <item quantity="one">%1$d appel trouvé</item>
+        <item quantity="other">%1$d appels trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_call_history">Aucun appel trouvé</string>
+    <plurals name="new_ui_trace_personal_found_saved_places">
+        <item quantity="one">%1$d lieu trouvé</item>
+        <item quantity="other">%1$d lieux trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_saved_places">Aucun lieu associé trouvé</string>
+    <plurals name="new_ui_trace_personal_found_personal_orders">
+        <item quantity="one">%1$d commande trouvée</item>
+        <item quantity="other">%1$d commandes trouvées</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_personal_orders">Aucune commande associée trouvée</string>
+    <plurals name="new_ui_trace_personal_found_bills">
+        <item quantity="one">%1$d relevé trouvé</item>
+        <item quantity="other">%1$d relevés trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_bills">Aucun relevé de dépenses trouvé</string>
+    <plurals name="new_ui_trace_personal_found_todos">
+        <item quantity="one">%1$d tâche trouvée</item>
+        <item quantity="other">%1$d tâches trouvées</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_todos">Aucune tâche trouvée</string>
+    <plurals name="new_ui_trace_personal_found_flights">
+        <item quantity="one">%1$d vol trouvé</item>
+        <item quantity="other">%1$d vols trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_flights">Aucun itinéraire de vol trouvé</string>
+    <plurals name="new_ui_trace_personal_found_hotels">
+        <item quantity="one">%1$d réservation d\'hôtel trouvée</item>
+        <item quantity="other">%1$d réservations d\'hôtel trouvées</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_hotels">Aucune réservation trouvée</string>
+    <plurals name="new_ui_trace_personal_found_trains">
+        <item quantity="one">%1$d trajet en train trouvé</item>
+        <item quantity="other">%1$d trajets en train trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_trains">Aucun itinéraire en train trouvé</string>
+    <plurals name="new_ui_trace_personal_found_daily_events">
+        <item quantity="one">%1$d événement de vie trouvé</item>
+        <item quantity="other">%1$d événements de vie trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_daily_events">Aucun événement de vie trouvé</string>
+    <plurals name="new_ui_trace_personal_found_memory_collections">
+        <item quantity="one">%1$d collection de souvenirs trouvée</item>
+        <item quantity="other">%1$d collections de souvenirs trouvées</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_memory_collections">Aucune collection de souvenirs trouvée</string>
+    <plurals name="new_ui_trace_personal_found_recordings">
+        <item quantity="one">%1$d enregistrement trouvé</item>
+        <item quantity="other">%1$d enregistrements trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_recordings">Aucun enregistrement trouvé</string>
+    <plurals name="new_ui_trace_personal_found_recording_summaries">
+        <item quantity="one">%1$d résumé d\'enregistrement trouvé</item>
+        <item quantity="other">%1$d résumés d\'enregistrement trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_recording_summaries">Aucun résumé d\'enregistrement trouvé</string>
+    <plurals name="new_ui_trace_personal_found_notifications">
+        <item quantity="one">%1$d notification trouvée</item>
+        <item quantity="other">%1$d notifications trouvées</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_notifications">Aucune notification trouvée</string>
+    <plurals name="new_ui_trace_personal_found_clipboard">
+        <item quantity="one">%1$d élément de presse-papiers trouvé</item>
+        <item quantity="other">%1$d éléments de presse-papiers trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_clipboard">Aucun élément de presse-papiers trouvé</string>
+    <plurals name="new_ui_trace_personal_found_downloads">
+        <item quantity="one">%1$d téléchargement trouvé</item>
+        <item quantity="other">%1$d téléchargements trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_downloads">Aucun téléchargement trouvé</string>
+    <plurals name="new_ui_trace_personal_found_media">
+        <item quantity="one">%1$d fichier multimédia trouvé</item>
+        <item quantity="other">%1$d fichiers multimédias trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_media">Aucun fichier multimédia associé trouvé</string>
+    <plurals name="new_ui_trace_personal_found_audio">
+        <item quantity="one">%1$d fichier audio trouvé</item>
+        <item quantity="other">%1$d fichiers audio trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_audio">Aucun fichier audio associé trouvé</string>
+    <plurals name="new_ui_trace_personal_found_files">
+        <item quantity="one">%1$d fichier trouvé</item>
+        <item quantity="other">%1$d fichiers trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_files">Aucun fichier associé trouvé</string>
+    <plurals name="new_ui_trace_personal_found_chat_images">
+        <item quantity="one">%1$d image de conversation trouvée</item>
+        <item quantity="other">%1$d images de conversation trouvées</item>
+    </plurals>
+    <string name="new_ui_trace_personal_empty_chat_images">Aucune image de conversation trouvée</string>
+<!-- AgentPhoneResultFormatter -->
+    <string name="new_ui_trace_phone_note_read">Note lue</string>
+    <string name="new_ui_trace_phone_event_read">Événement d\'agenda lu</string>
+    <string name="new_ui_trace_phone_alarm_submitted">Demande d\'alarme envoyée</string>
+    <string name="new_ui_trace_phone_timer_submitted">Demande de minuteur envoyée</string>
+    <string name="new_ui_trace_phone_alarm_created">Alarme créée</string>
+    <string name="new_ui_trace_phone_timer_set">Minuteur défini</string>
+    <string name="new_ui_trace_phone_alarm_deleted">Alarme supprimée</string>
+    <plurals name="new_ui_trace_phone_events_created">
+        <item quantity="one">%1$d événement d\'agenda créé</item>
+        <item quantity="other">%1$d événements d\'agenda créés</item>
+    </plurals>
+    <string name="new_ui_trace_phone_event_created">Événement d\'agenda créé</string>
+    <string name="new_ui_trace_phone_event_deleted">Événement d\'agenda supprimé</string>
+    <string name="new_ui_trace_phone_note_created">Note créée</string>
+    <string name="new_ui_trace_phone_note_recycled">Note déplacée dans la corbeille</string>
+    <string name="new_ui_trace_phone_calendars_empty">Aucun agenda modifiable trouvé</string>
+    <plurals name="new_ui_trace_phone_calendars_found">
+        <item quantity="one">%1$d agenda modifiable trouvé</item>
+        <item quantity="other">%1$d agendas modifiables trouvés</item>
+    </plurals>
+    <string name="new_ui_trace_phone_alarms_empty">Aucune alarme</string>
+    <plurals name="new_ui_trace_phone_alarms_found">
+        <item quantity="one">%1$d alarme trouvée</item>
+        <item quantity="other">%1$d alarmes trouvées</item>
+    </plurals>
+    <string name="new_ui_trace_phone_timers_empty">Aucun minuteur actif</string>
+    <plurals name="new_ui_trace_phone_timers_found">
+        <item quantity="one">%1$d minuteur trouvé</item>
+        <item quantity="other">%1$d minuteurs trouvés</item>
+    </plurals>
+    <plurals name="new_ui_trace_phone_dur_hours">
+        <item quantity="one">%1$d h</item>
+        <item quantity="other">%1$d h</item>
+    </plurals>
+    <plurals name="new_ui_trace_phone_dur_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="new_ui_trace_phone_dur_seconds">
+        <item quantity="one">%1$d s</item>
+        <item quantity="other">%1$d s</item>
+    </plurals>
+    <string name="new_ui_trace_phone_alarm_unchanged">Heure de l\'alarme inchangée · %1$s</string>
+    <string name="new_ui_trace_phone_alarm_changed">Heure de l\'alarme : %1$s → %2$s</string>
+    <string name="new_ui_trace_phone_alarm_updated">Heure de l\'alarme mise à jour</string>
+    <string name="new_ui_trace_phone_alarm_disabled_suffix">Désactivée</string>
+    <string name="new_ui_trace_phone_alarm_kept_on">Alarme toujours activée</string>
+    <string name="new_ui_trace_phone_alarm_kept_off">Alarme toujours désactivée</string>
+    <string name="new_ui_trace_phone_alarm_turned_on">Alarme activée</string>
+    <string name="new_ui_trace_phone_alarm_turned_off">Alarme désactivée</string>
+    <string name="new_ui_trace_phone_event_updated">Événement d\'agenda mis à jour</string>
+    <string name="new_ui_trace_phone_event_unchanged">Événement d\'agenda inchangé</string>
+    <string name="new_ui_trace_phone_field_title">Titre</string>
+    <string name="new_ui_trace_phone_field_time">Heure</string>
+    <string name="new_ui_trace_phone_field_location">Lieu</string>
+    <string name="new_ui_trace_phone_field_description">Description</string>
+    <string name="new_ui_trace_phone_field_reminders">Rappels</string>
+
+    <!-- AgentPhoneToolCatalog and PersonalSearchTools -->
+    <string name="new_ui_tool_cat_get_flashlight_title">État de la lampe torche</string>
+    <string name="new_ui_tool_cat_get_flashlight_desc">Vérifie l\'état actuel de la lampe torche et si l\'appareil photo l\'utilise.</string>
+    <string name="new_ui_tool_cat_set_flashlight_title">Régler la lampe torche</string>
+    <string name="new_ui_tool_cat_set_flashlight_desc">Allume ou éteint la lampe torche et vérifie via le rappel système ; ignore l\'action si l\'état cible est déjà atteint.</string>
+    <string name="new_ui_tool_cat_get_device_state_title">Interroger un commutateur système</string>
+    <string name="new_ui_tool_cat_get_device_state_desc">Interroge un commutateur système précis sans passer par l\'interface graphique.</string>
+    <string name="new_ui_tool_cat_get_display_state_title">État de l\'écran</string>
+    <string name="new_ui_tool_cat_get_display_state_desc">Interroge la luminosité, la luminosité automatique, la rotation et le délai d\'extinction de l\'écran.</string>
+    <string name="new_ui_tool_cat_set_brightness_title">Régler la luminosité</string>
+    <string name="new_ui_tool_cat_set_brightness_desc">Règle la luminosité en pourcentage du curseur système et vérifie par relecture ; échoue clairement si aucune API de pourcentage fiable n\'est disponible.</string>
+    <string name="new_ui_tool_cat_set_screen_timeout_title">Régler le délai d\'extinction</string>
+    <string name="new_ui_tool_cat_set_screen_timeout_desc">Définit le délai d\'extinction automatique de l\'écran en secondes et vérifie par relecture.</string>
+    <string name="new_ui_tool_cat_get_sound_state_title">État du son</string>
+    <string name="new_ui_tool_cat_get_sound_state_desc">Lit les niveaux de volume, le mode de sonnerie et l\'état Ne pas déranger.</string>
+    <string name="new_ui_tool_cat_set_sound_mode_title">Régler le mode sonore</string>
+    <string name="new_ui_tool_cat_set_sound_mode_desc">Définit le mode normal, silencieux ou vibreur et vérifie ; sans root, l\'accès à Ne pas déranger peut être requis.</string>
+    <string name="new_ui_tool_cat_set_do_not_disturb_title">Régler Ne pas déranger</string>
+    <string name="new_ui_tool_cat_set_do_not_disturb_desc">Définit directement la politique Ne pas déranger et vérifie par relecture.</string>
+    <string name="new_ui_tool_cat_get_hotspot_title">État du partage de connexion</string>
+    <string name="new_ui_tool_cat_get_hotspot_desc">Vérifie si le partage de connexion est activé ; nécessite une API système compatible.</string>
+    <string name="new_ui_tool_cat_set_hotspot_title">Régler le partage de connexion</string>
+    <string name="new_ui_tool_cat_set_hotspot_desc">Active ou désactive le partage de connexion avec la configuration existante sans modifier son nom ni son mot de passe.</string>
+    <string name="new_ui_tool_cat_list_calendars_title">Agendas modifiables</string>
+    <string name="new_ui_tool_cat_list_calendars_desc">Liste les identifiants et noms des agendas modifiables pour l\'utilisateur actuel.</string>
+    <string name="new_ui_tool_cat_read_calendar_event_title">Détails d\'un événement</string>
+    <string name="new_ui_tool_cat_read_calendar_event_desc">Lit les détails et rappels réels d\'un événement d\'agenda à partir de son event_id d\'origine.</string>
+    <string name="new_ui_tool_cat_create_calendar_event_title">Créer un événement d\'agenda</string>
+    <string name="new_ui_tool_cat_create_calendar_event_desc">Crée directement un événement d\'agenda avec rappels et vérifie par relecture.</string>
+    <string name="new_ui_tool_cat_create_calendar_events_title">Créer des événements en lot</string>
+    <string name="new_ui_tool_cat_create_calendar_events_desc">Crée jusqu\'à 30 événements et rappels dans le même agenda en une seule transaction et vérifie chacun.</string>
+    <string name="new_ui_tool_cat_update_calendar_event_title">Modifier un événement d\'agenda</string>
+    <string name="new_ui_tool_cat_update_calendar_event_desc">Modifie les champs et rappels d\'un événement à partir de son event_id d\'origine et vérifie par relecture.</string>
+    <string name="new_ui_tool_cat_delete_calendar_event_title">Supprimer un événement d\'agenda</string>
+    <string name="new_ui_tool_cat_delete_calendar_event_desc">Supprime un événement à partir de son event_id d\'origine exact.</string>
+    <string name="new_ui_tool_cat_update_alarm_time_title">Modifier l\'heure d\'une alarme</string>
+    <string name="new_ui_tool_cat_update_alarm_time_desc">Met à jour l\'heure et la minute d\'une alarme via alarm_id en conservant son état d\'activation, puis vérifie.</string>
+    <string name="new_ui_tool_cat_set_alarm_enabled_title">Activer ou désactiver une alarme</string>
+    <string name="new_ui_tool_cat_set_alarm_enabled_desc">Active ou désactive un alarm_id exact et vérifie par relecture.</string>
+    <string name="new_ui_tool_cat_delete_alarm_title">Supprimer une alarme</string>
+    <string name="new_ui_tool_cat_delete_alarm_desc">Supprime un alarm_id exact et vérifie.</string>
+    <string name="new_ui_tool_cat_create_note_title">Créer une note</string>
+    <string name="new_ui_tool_cat_create_note_desc">Crée directement une note système, résout son UUID et vérifie par relecture.</string>
+    <string name="new_ui_tool_cat_read_note_title">Détails d\'une note</string>
+    <string name="new_ui_tool_cat_read_note_desc">Lit le contenu d\'une note à partir de son note_id UUID d\'origine.</string>
+    <string name="new_ui_tool_cat_delete_note_title">Mettre une note à la corbeille</string>
+    <string name="new_ui_tool_cat_delete_note_desc">Déplace une note vers la corbeille via son note_id UUID d\'origine et vérifie, sans suppression définitive.</string>
+
+    <string name="new_ui_tool_cat_search_bills_title">Rechercher des relevés</string>
+    <string name="new_ui_tool_cat_search_bills_desc">Recherche des relevés par commerçant, contenu et période.</string>
+    <string name="new_ui_tool_cat_search_todos_title">Rechercher des pistes de tâches</string>
+    <string name="new_ui_tool_cat_search_todos_desc">Recherche dans les données personnelles les pistes de tâches extraites par le système ; les entrées sans date ne peuvent pas correspondre aux filtres temporels.</string>
+    <string name="new_ui_tool_cat_search_calendar_todos_title">Rechercher des tâches d\'agenda</string>
+    <string name="new_ui_tool_cat_search_calendar_todos_desc">Recherche les tâches d\'agenda et leurs horaires planifiés.</string>
+    <string name="new_ui_tool_cat_search_memory_collections_title">Rechercher des collections de souvenirs</string>
+    <string name="new_ui_tool_cat_search_memory_collections_desc">Recherche les collections de souvenirs enregistrées (ne prend pas en charge le filtrage temporel).</string>
+    <string name="new_ui_tool_cat_search_daily_events_title">Rechercher des événements de vie</string>
+    <string name="new_ui_tool_cat_search_daily_events_desc">Recherche les événements de vie enregistrés ou déduits par le système sans traiter les déductions comme des faits confirmés.</string>
+    <string name="new_ui_tool_cat_search_flights_title">Rechercher des vols</string>
+    <string name="new_ui_tool_cat_search_flights_desc">Recherche des itinéraires de vol par numéro de vol, aéroport et heure de départ prévue.</string>
+    <string name="new_ui_tool_cat_search_hotels_title">Rechercher des réservations d\'hôtel</string>
+    <string name="new_ui_tool_cat_search_hotels_desc">Recherche des réservations par hôtel, adresse, commande et heure d\'arrivée.</string>
+    <string name="new_ui_tool_cat_search_trains_title">Rechercher des trajets en train</string>
+    <string name="new_ui_tool_cat_search_trains_desc">Recherche des itinéraires en train par numéro de train, gare et heure de départ.</string>
+<!-- AgentLoop errors -->
+    <string name="new_ui_loop_err_reply_rewrite_tool_call">Le modèle a demandé un outil pendant la réécriture. Opération arrêtée ; la réponse d\'origine est inchangée.</string>
+    <string name="new_ui_loop_err_reply_rewrite_incomplete">Le modèle n\'a pas renvoyé de réponse réécrite complète ; la réponse d\'origine est inchangée.</string>
+    <string name="new_ui_loop_err_empty_response">L\'API du modèle a renvoyé une réponse vide au tour %1$d</string>
+    <string name="new_ui_loop_err_empty_response_reason">L\'API du modèle a renvoyé une réponse vide au tour %1$d : %2$s</string>
+    <string name="new_ui_loop_err_content_filter">Le fournisseur du modèle a bloqué cette réponse et supprimé la sortie incomplète. Modifiez ou supprimez la requête déclenchante et réessayez, ou changez de modèle.</string>
+    <string name="new_ui_loop_err_content_filter_detail">Le fournisseur du modèle a bloqué cette réponse et supprimé la sortie incomplète. Note du fournisseur : %1$s Modifiez ou supprimez la requête déclenchante et réessayez, ou changez de modèle.</string>
+    <string name="new_ui_loop_err_output_limit">La limite de sortie du modèle a été atteinte sans produire de texte. Vérifiez la limite de sortie ou réduisez l\'effort de raisonnement.</string>
+    <string name="new_ui_loop_err_empty_model_response">Le modèle n\'a renvoyé ni texte ni appel d\'outil. Vérifiez l\'état du fournisseur.</string>
+
+    <!-- AgentModelClient and AgentModelFailure errors -->
+    <string name="new_ui_model_err_base_url_required">Veuillez d\'abord configurer une URL d\'API</string>
+    <string name="new_ui_model_err_api_key_required">Veuillez d\'abord configurer une clé d\'API</string>
+    <string name="new_ui_model_err_oauth_provider_required">La connexion au compte n\'a pas d\'identifiant de fournisseur ; veuillez sélectionner à nouveau un fournisseur</string>
+    <string name="new_ui_model_err_oauth_api_key_forbidden">La connexion au compte ne peut pas inclure de clé d\'API</string>
+    <string name="new_ui_model_err_auth_mode_unsupported">Mode d\'authentification du fournisseur non pris en charge</string>
+    <string name="new_ui_model_err_model_required">Veuillez d\'abord configurer un nom de modèle</string>
+    <string name="new_ui_model_err_mandatory_thinking">Ce modèle exige le raisonnement ; le désactiver n\'est pas autorisé</string>
+    <string name="new_ui_model_err_extra_body_invalid">JSON du corps de requête supplémentaire invalide : %1$s</string>
+
+    <string name="new_ui_model_err_context_overflow">Le contexte du modèle a dépassé la limite de capacité.</string>
+    <string name="new_ui_model_err_http_400_details">Paramètres de requête du modèle invalides (HTTP 400 ; %1$s). Vérifiez la configuration du modèle.</string>
+    <string name="new_ui_model_err_http_quota">Quota ou limite de facturation de l\'API du modèle atteint (HTTP %1$d). Vérifiez votre compte fournisseur.</string>
+    <string name="new_ui_model_err_http_400">Paramètres de requête du modèle invalides (HTTP 400). Vérifiez la configuration du modèle.</string>
+    <string name="new_ui_model_err_http_401">Échec de l\'authentification à l\'API du modèle (HTTP 401). Vérifiez votre clé d\'API.</string>
+    <string name="new_ui_model_err_http_403">Accès à l\'API du modèle refusé (HTTP 403). Vérifiez votre compte et les permissions du modèle.</string>
+    <string name="new_ui_model_err_http_404">Point d\'accès ou modèle introuvable (HTTP 404). Vérifiez l\'URL de l\'API et le nom du modèle.</string>
+    <string name="new_ui_model_err_http_429">L\'API du modèle est temporairement limitée (HTTP 429).</string>
+    <string name="new_ui_model_err_http_other">L\'API du modèle a renvoyé HTTP %1$d</string>
+    <string name="new_ui_model_err_timeout">Délai de la requête au modèle dépassé (délai de connexion/écriture, ou attente de réponse supérieure à %1$d min).</string>
+    <string name="new_ui_model_err_connection_failed">La connexion au modèle a été interrompue ou n\'a pas pu être établie. Vérifiez votre réseau et l\'état du fournisseur.</string>
+    <string name="new_ui_model_err_auth_failed">Échec de l\'authentification à l\'API du modèle. Vérifiez votre clé d\'API.</string>
+
+    <!-- AgentContextCompactor and AgentContextSummarizer errors -->
+    <string name="new_ui_compactor_err_no_complete_batch">Aucun lot d\'historique complet disponible pour une compaction sûre.</string>
+    <string name="new_ui_compactor_err_no_history">Aucun contenu d\'historique disponible à compacter.</string>
+    <string name="new_ui_compactor_err_no_reduction">Le résumé n\'a pas réduit la taille du contexte ; le contexte d\'origine a été conservé.</string>
+    <string name="new_ui_summarizer_err_invalid_summary">Le modèle n\'a pas renvoyé de résumé complet et borné ; le contexte d\'origine a été conservé.</string>
+    <string name="new_ui_summarizer_err_tool_call">Le modèle a tenté d\'appeler un outil pendant la synthèse ; le contexte d\'origine a été conservé.</string>
+
+    <!-- AgentRuntime errors and details -->
+    <string name="new_ui_runtime_err_stopped">Arrêté</string>
+    <string name="new_ui_runtime_err_service_stopped">Le service Agent Runtime est arrêté</string>
+    <string name="new_ui_runtime_err_missing_body">La requête au service Agent Runtime n\'a pas de charge utile</string>
+    <string name="new_ui_runtime_err_invalid_format">Format de requête du service Agent Runtime invalide</string>
+    <string name="new_ui_runtime_err_missing_input">La requête au service Agent Runtime n\'a pas de runId ou de saisie utilisateur</string>
+    <string name="new_ui_runtime_err_full_result_unavailable">Le résultat complet de l\'exécution est indisponible</string>
+    <string name="new_ui_runtime_err_read_image_failed">Le service Agent Runtime n\'a pas pu lire l\'image</string>
+    <string name="new_ui_runtime_err_no_model_configured">Veuillez d\'abord configurer un modèle disponible dans Baicodex</string>
+    <string name="new_ui_runtime_err_prepare_failed">Le service Agent Runtime n\'a pas pu préparer la requête</string>
+    <string name="new_ui_runtime_err_finished_recover">La tâche est terminée ; veuillez restaurer le résultat complet</string>
+    <string name="new_ui_runtime_err_fgs_start_failed">Impossible de démarrer le service d\'exécution en arrière-plan ; revenez à Baicodex et réessayez</string>
+    <string name="new_ui_runtime_err_result_transfer_failed">Échec du transfert du résultat complet. L\'historique enregistré n\'a pas été supprimé ; rouvrez la conversation pour le restaurer.</string>
+    <string name="new_ui_runtime_detail_gui_paused">Contrôle de l\'appareil en pause</string>
+    <string name="new_ui_runtime_err_rewrite_roleplay_only">Seules les conversations de personnage peuvent réécrire les réponses de personnage</string>
+    <string name="new_ui_runtime_err_rewrite_target_missing">Aucune réponse cible valide à réécrire</string>
+    <string name="new_ui_runtime_err_rewrite_target_not_found">La réponse cible n\'existe pas ou n\'appartient pas à la conversation actuelle</string>
+    <string name="new_ui_runtime_err_bind_failed">Échec de la liaison au service Agent Runtime</string>
+    <string name="new_ui_runtime_err_disconnected">La connexion au service Agent Runtime a été perdue</string>
+    <string name="new_ui_runtime_err_no_result">Le service Agent Runtime n\'a renvoyé aucun résultat</string>
+    <string name="new_ui_runtime_err_wait_interrupted">L\'attente du service Agent Runtime a été interrompue</string>
+    <string name="new_ui_runtime_err_send_failed">Échec de l\'envoi de la requête au service Agent Runtime (%1$s)</string>
+    <string name="new_ui_runtime_err_image_max_count">Jusqu\'à %1$d images simultanées sont prises en charge</string>
+    <string name="new_ui_runtime_err_image_cache_create">Impossible de créer le cache de transfert d\'images</string>
+    <string name="new_ui_runtime_err_image_remote_url_long">L\'URL de l\'image distante est trop longue</string>
+    <string name="new_ui_runtime_err_image_single_too_large">Une seule image ne peut pas dépasser %1$d MiB</string>
+    <string name="new_ui_runtime_err_image_empty">Le contenu de l\'image est vide</string>
+    <string name="new_ui_runtime_err_image_total_too_large">La taille totale des images ne peut pas dépasser %1$d MiB</string>
+    <string name="new_ui_runtime_err_image_read_outgoing">Impossible de lire l\'image à envoyer</string>
+    <string name="new_ui_runtime_err_image_fd_invalid_size">Le descripteur de fichier de l\'image n\'a pas de taille valide</string>
+    <string name="new_ui_runtime_err_image_incomplete">Le transfert de l\'image est incomplet</string>
+    <string name="new_ui_runtime_err_image_inline_too_large">Les données d\'image intégrées sont trop volumineuses</string>
+    <string name="new_ui_runtime_err_image_legacy_unreadable">Impossible de lire l\'image depuis le protocole hérité</string>
+    <string name="new_ui_runtime_err_image_open_local">Impossible d\'ouvrir l\'image locale</string>
+    <string name="new_ui_runtime_err_image_ref_unreadable">La référence de l\'image est illisible</string>
+    <string name="new_ui_runtime_err_image_inline_unsupported">Format d\'image intégrée non pris en charge</string>
+</resources>

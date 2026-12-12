@@ -138,9 +138,10 @@ fun JoinGroupDialog(onClose: (never: Boolean) -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 color = TextPrimary,
                 fontFamily = FontFamily.Monospace,
+                //只给一行：群号被折断后看着像两个不同的号码
+                maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
-            Text(stringResource(R.string.qq_hint), fontSize = 9.sp, color = DangerRed)
             Spacer(Modifier.width(6.dp))
             Box(
                 Modifier
@@ -152,6 +153,15 @@ fun JoinGroupDialog(onClose: (never: Boolean) -> Unit) {
                     .padding(6.dp)
             ) { IcCopy(AccentBlue, 13.dp) }
         }
+        //提示语挪到复制按钮正下方并右对齐：原来紧贴群号右侧，把群号那行挤成了两行；字号再降一号
+        Spacer(Modifier.height(5.dp))
+        Text(
+            stringResource(R.string.qq_hint),
+            fontSize = 8.sp,
+            color = DangerRed,
+            textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth()
+        )
         if (tip.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
             Text(tip, fontSize = 10.sp, color = TextSecondary)

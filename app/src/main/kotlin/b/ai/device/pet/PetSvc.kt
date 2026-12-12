@@ -71,7 +71,7 @@ class PetSvc : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val n = NotificationCompat.Builder(this, CH)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_baicodex)
             .setContentTitle(getString(R.string.pet_keep_title))
             .setContentText(getString(R.string.pet_keep_text))
             .setOngoing(true)

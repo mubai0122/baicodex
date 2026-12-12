@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- French translation of strings_characters.xml (character library, editor, worldbook, persona and memory) -->
+<resources>
+  <string name="new_ui_character_library_title">Personnages</string>
+  <string name="new_ui_character_library_search_hint">Rechercher par nom ou par tag</string>
+  <string name="new_ui_character_library_empty_title">Aucun personnage pour l\'instant</string>
+  <string name="new_ui_character_library_empty_summary">Créez un personnage ou importez une carte de personnage PNG ou JSON pour commencer à discuter</string>
+  <string name="new_ui_character_library_no_results_title">Aucun personnage correspondant</string>
+  <string name="new_ui_character_library_no_results_summary">Essayez un autre mot-clé — la recherche porte sur les noms et les tags</string>
+  <string name="new_ui_character_library_section_mine">Les miens</string>
+
+  <string name="new_ui_character_action_create">Créer un personnage</string>
+  <string name="new_ui_character_action_new">Nouveau personnage</string>
+  <string name="new_ui_character_action_edit">Modifier le personnage</string>
+  <string name="new_ui_character_action_save">Enregistrer le personnage</string>
+  <string name="new_ui_character_action_import_card">Importer une carte de personnage</string>
+  <string name="new_ui_character_action_restore_default">Restaurer le personnage par défaut</string>
+  <string name="new_ui_character_action_change_avatar">Changer l\'avatar</string>
+  <string name="new_ui_character_action_favorite">Ajouter aux favoris</string>
+  <string name="new_ui_character_action_unfavorite">Retirer des favoris</string>
+  <string name="new_ui_character_action_start_chat">Démarrer la conversation</string>
+  <string name="new_ui_character_action_duplicate">Dupliquer le personnage</string>
+  <string name="new_ui_character_action_export_png">Exporter la carte PNG</string>
+  <string name="new_ui_character_action_export_json">Exporter la carte JSON</string>
+  <string name="new_ui_character_action_delete">Supprimer le personnage</string>
+
+  <string name="new_ui_character_default_user_name">Utilisateur</string>
+  <string name="new_ui_character_draft_default_name">Nouveau personnage</string>
+  <string name="new_ui_character_export_default_basename">personnage</string>
+  <string name="new_ui_character_duplicate_name">%1$s (copie)</string>
+
+  <string name="new_ui_character_detail_loading">Chargement du personnage…</string>
+  <string name="new_ui_character_detail_load_failed">Impossible de charger le personnage. Revenez en arrière et réessayez</string>
+  <string name="new_ui_character_detail_creator_byline">Par %1$s</string>
+  <string name="new_ui_character_detail_use_persona">Utiliser ma personnalité</string>
+  <string name="new_ui_character_detail_edit_persona">Modifier ma personnalité</string>
+  <string name="new_ui_character_detail_section_manage">Gérer</string>
+  <string name="new_ui_character_detail_memory_summary">Notes d\'histoire et de relations partagées entre les conversations avec ce personnage</string>
+  <string name="new_ui_character_detail_compatibility_title">Notes de compatibilité</string>
+  <plurals name="new_ui_character_detail_compatibility_summary">
+    <item quantity="one">%1$d élément traité dans le périmètre de compatibilité</item>
+    <item quantity="other">%1$d éléments traités dans le périmètre de compatibilité</item>
+  </plurals>
+  <string name="new_ui_character_delete_confirm_message">« %1$s » sera retiré de la bibliothèque avec son image et sa mémoire narrative. Les conversations existantes seront conservées. Cette action est irréversible.</string>
+
+  <string name="new_ui_character_section_description">Profil du personnage</string>
+  <string name="new_ui_character_section_greetings">Salutations</string>
+  <string name="new_ui_character_section_prompts">Invites</string>
+  <string name="new_ui_character_section_credits">Crédits</string>
+
+  <string name="new_ui_character_greeting_default">Salutation par défaut</string>
+  <string name="new_ui_character_greeting_numbered">Salutation %1$d</string>
+  <string name="new_ui_character_greeting_selected">Sélectionnée</string>
+  <string name="new_ui_character_greeting_empty">Aucune salutation prédéfinie — c\'est vous qui démarrez la conversation</string>
+  <string name="new_ui_character_greeting_read_full">Lire le texte complet</string>
+  <string name="new_ui_character_greeting_remove">Supprimer la salutation</string>
+  <string name="new_ui_character_greeting_add_alternate">Ajouter une salutation alternative</string>
+
+  <string name="new_ui_character_editor_loading">Chargement…</string>
+  <string name="new_ui_character_editor_load_failed">Impossible de charger le personnage. Revenez en arrière et réessayez</string>
+  <string name="new_ui_character_editor_processing">Traitement…</string>
+  <string name="new_ui_character_editor_advanced_title">Réglages avancés</string>
+  <string name="new_ui_character_editor_advanced_summary">Personnalité, scénario, dialogue d\'exemple, invites, crédits et livre-monde</string>
+  <string name="new_ui_character_editor_compatibility_note">Les scripts tiers et les interfaces d\'extension des cartes de personnage ne sont pas exécutés, et leurs données sont conservées à l\'exportation.</string>
+
+  <string name="new_ui_character_field_name">Nom</string>
+  <string name="new_ui_character_field_description_label">Apparence, personnalité et contexte</string>
+  <string name="new_ui_character_field_personality">Personnalité et style de parole</string>
+  <string name="new_ui_character_field_scenario">Scénario</string>
+  <string name="new_ui_character_field_example_messages">Dialogue d\'exemple</string>
+  <string name="new_ui_character_field_system_prompt">Invite système</string>
+  <string name="new_ui_character_field_post_history_instructions">Instructions après l\'historique</string>
+  <string name="new_ui_character_field_creator_notes">Notes du créateur</string>
+  <string name="new_ui_character_field_tags">Tags (un par ligne)</string>
+  <string name="new_ui_character_field_creator">Créateur</string>
+  <string name="new_ui_character_field_version">Version du personnage</string>
+
+  <string name="new_ui_character_worldbook_section">Livre-monde</string>
+  <string name="new_ui_character_worldbook_embedded">Livre-monde intégré</string>
+  <plurals name="new_ui_character_worldbook_entry_count">
+    <item quantity="one">%1$d entrée</item>
+    <item quantity="other">%1$d entrées</item>
+  </plurals>
+  <string name="new_ui_character_worldbook_collapse">Réduire</string>
+  <string name="new_ui_character_worldbook_expand_edit">Développer pour modifier</string>
+  <string name="new_ui_character_worldbook_summary_format">%1$s · %2$s</string>
+  <string name="new_ui_character_worldbook_name_label">Nom du livre-monde</string>
+  <string name="new_ui_character_worldbook_scan_depth_label">Messages récents à analyser (laisser vide pour la valeur par défaut)</string>
+  <string name="new_ui_character_worldbook_token_budget_label">Budget de tokens (laisser vide pour automatique)</string>
+  <string name="new_ui_character_worldbook_recursive_title">Analyse récursive</string>
+  <string name="new_ui_character_worldbook_recursive_summary">Analyse les entrées correspondantes pour déclencher des entrées associées supplémentaires</string>
+  <string name="new_ui_character_worldbook_entries_section">Entrées</string>
+  <string name="new_ui_character_worldbook_entry_default_title">Entrée %1$d</string>
+  <string name="new_ui_character_worldbook_entry_disabled">Désactivée</string>
+  <string name="new_ui_character_worldbook_entry_skipped">Ignorée : %1$s</string>
+  <string name="new_ui_character_worldbook_entry_always_in_context">Toujours dans le contexte</string>
+  <string name="new_ui_character_worldbook_entry_no_keys">Aucun mot-clé de déclenchement défini</string>
+  <string name="new_ui_character_worldbook_add_entry">Ajouter une entrée</string>
+  <string name="new_ui_character_worldbook_entry_unsupported_notice">Cette entrée n\'est actuellement pas utilisée pour la correspondance : %1$s</string>
+  <string name="new_ui_character_worldbook_field_content">Contenu</string>
+  <string name="new_ui_character_worldbook_entry_title_label">Titre de l\'entrée</string>
+  <string name="new_ui_character_worldbook_group_trigger">Déclenchement</string>
+  <string name="new_ui_character_worldbook_primary_keys_label">Mots-clés principaux (un par ligne)</string>
+  <string name="new_ui_character_worldbook_secondary_keys_label">Mots-clés secondaires (un par ligne)</string>
+  <string name="new_ui_character_worldbook_selective_title">Exiger les mots-clés secondaires</string>
+  <string name="new_ui_character_worldbook_group_insertion">Insertion</string>
+  <string name="new_ui_character_worldbook_constant_title">Toujours actif</string>
+  <string name="new_ui_character_worldbook_before_char_title">Placer avant la définition du personnage</string>
+  <string name="new_ui_character_worldbook_before_char_summary">Si désactivé, placé après la définition du personnage</string>
+  <string name="new_ui_character_worldbook_insertion_order_label">Ordre d\'insertion</string>
+  <string name="new_ui_character_worldbook_remove_entry">Supprimer l\'entrée</string>
+  <string name="new_ui_character_list_separator_semicolon">\"; \"</string>
+  <string name="new_ui_character_list_separator_comma">\", \"</string>
+
+  <string name="new_ui_character_persona_title">Ma personnalité</string>
+  <string name="new_ui_character_persona_entry_summary">Comment les personnages vous appellent et votre rôle dans l\'histoire</string>
+  <string name="new_ui_character_persona_name_unset">Nom non défini</string>
+  <string name="new_ui_character_persona_description_hint">Définissez votre identité dans l\'histoire. Vous pouvez choisir de l\'utiliser au démarrage d\'une conversation ; les histoires existantes conservent la personnalité avec laquelle elles ont commencé.</string>
+  <string name="new_ui_character_persona_name_label">Nom</string>
+  <string name="new_ui_character_persona_identity_label">Identité et relation</string>
+  <string name="new_ui_character_persona_save">Enregistrer la personnalité</string>
+
+  <string name="new_ui_character_memory_title">Mémoire narrative</string>
+  <string name="new_ui_character_memory_description_hint">Consignez les événements clés, les relations et les promesses liés à ce personnage. Partagée entre toutes les conversations avec ce personnage et soumise au commutateur global de mémoire.</string>
+  <string name="new_ui_character_memory_content_label">Histoire et relations</string>
+  <string name="new_ui_character_memory_reload">Recharger</string>
+  <string name="new_ui_character_memory_save">Enregistrer la mémoire</string>
+
+  <string name="new_ui_character_error_load_library">Échec du chargement de la bibliothèque de personnages. Veuillez réessayer</string>
+  <string name="new_ui_character_error_load_detail">Échec du chargement du personnage. Revenez à la bibliothèque et réessayez</string>
+  <string name="new_ui_character_error_load_editor">Échec du chargement du personnage. Veuillez réessayer</string>
+  <string name="new_ui_character_error_invalid_worldbook">Réglages du livre-monde invalides. Vérifiez la profondeur d\'analyse, le budget de tokens et la position des entrées</string>
+  <string name="new_ui_character_error_import_generic">Échec de l\'importation. Vérifiez que le fichier est une carte de personnage PNG ou JSON valide dans la limite de taille</string>
+  <string name="new_ui_character_error_name_required">Veuillez saisir un nom de personnage</string>
+  <string name="new_ui_character_error_save">Échec de l\'enregistrement du personnage. Veuillez réessayer</string>
+  <string name="new_ui_character_error_duplicate">Échec de la duplication du personnage. Veuillez réessayer</string>
+  <string name="new_ui_character_error_favorite">Échec de la mise à jour du statut de favori. Veuillez réessayer</string>
+  <string name="new_ui_character_error_change_avatar">Échec du changement d\'avatar. Essayez une autre image</string>
+  <string name="new_ui_character_error_restore_default">Échec de la restauration du personnage par défaut. Veuillez réessayer</string>
+  <string name="new_ui_character_error_delete">Échec de la suppression du personnage. Veuillez réessayer</string>
+  <string name="new_ui_character_error_export">Échec de l\'exportation de la carte de personnage. Veuillez réessayer</string>
+  <string name="new_ui_character_notice_exported">Carte de personnage exportée</string>
+  <string name="new_ui_character_error_start_conversation">Échec du démarrage de la conversation. Veuillez réessayer</string>
+  <string name="new_ui_character_error_load_persona">Échec du chargement de la personnalité. Veuillez réessayer</string>
+  <string name="new_ui_character_error_save_persona">Échec de l\'enregistrement de la personnalité. Veuillez réessayer</string>
+  <string name="new_ui_character_error_load_memory">Échec du chargement de la mémoire narrative. Veuillez réessayer</string>
+  <string name="new_ui_character_error_save_memory">Échec de l\'enregistrement de la mémoire narrative. Vérifiez la longueur du contenu et réessayez</string>
+  <string name="new_ui_character_notice_memory_saved">Mémoire narrative enregistrée</string>
+  <string name="new_ui_character_notice_memory_conflict">La mémoire narrative a été mise à jour par une conversation. Votre brouillon est conservé — copiez ce dont vous avez besoin, rechargez, puis fusionnez et enregistrez.</string>
+
+  <string name="new_ui_character_import_error_v3_invalid">Les données de personnage V3 prioritaires de ce PNG sont corrompues et le retour à V2 n\'a pas eu lieu. Veuillez télécharger à nouveau la carte de personnage d\'origine.</string>
+  <string name="new_ui_character_import_error_metadata_missing">Ce PNG ne contient aucune donnée de carte de personnage. Choisissez l\'image d\'origine de la carte plutôt qu\'une capture d\'écran ou une copie compressée.</string>
+  <string name="new_ui_character_import_error_invalid_json">Format JSON de carte de personnage invalide. Vérifiez que le fichier est complet.</string>
+  <string name="new_ui_character_import_error_too_large">La carte de personnage dépasse la limite de taille. Simplifiez-la ou choisissez un fichier plus petit.</string>
+  <string name="new_ui_character_import_error_invalid_utf8">Encodage du texte invalide. Un fichier JSON encodé en UTF-8 est requis.</string>
+  <string name="new_ui_character_import_error_unsupported_spec">Ce format de carte de personnage n\'est pas pris en charge. Exportez-la en carte V2 ou V3 et réessayez.</string>
+  <string name="new_ui_character_import_error_invalid_png">Le fichier PNG est corrompu ou incomplet. Veuillez télécharger à nouveau la carte de personnage d\'origine.</string>
+  <string name="new_ui_character_import_error_invalid_data">Champs de carte de personnage invalides. Vérifiez le nom, le texte, les salutations et les données du livre-monde intégré.</string>
+
+  <string name="new_ui_character_rewrite_incomplete">La régénération ne s\'est pas terminée ; la réponse d\'origine a été conservée.</string>
+
+  <string name="new_ui_character_repo_not_found">Le personnage n\'existe plus</string>
+  <string name="new_ui_character_repo_invalid_card_data">Données de carte de personnage invalides</string>
+  <string name="new_ui_character_repo_persona_name_length">Le nom de la personnalité doit comporter de 1 à 256 caractères</string>
+  <string name="new_ui_character_repo_persona_too_large">La description de la personnalité dépasse la limite de 1 MiB</string>
+  <string name="new_ui_character_repo_invalid_avatar_path">Chemin d\'image de personnage invalide</string>
+  <string name="new_ui_character_repo_invalid_id">Identifiant de personnage invalide</string>
+  <string name="new_ui_character_repo_avatar_must_be_png">L\'image du personnage doit être au format PNG</string>
+  <string name="new_ui_character_repo_create_dir_failed">Impossible de créer le dossier du personnage</string>
+  <string name="new_ui_character_repo_avatar_too_large">L\'image dépasse la limite de 32 MiB</string>
+  <string name="new_ui_character_repo_avatar_invalid_or_large">Impossible de lire l\'image ou dimensions trop grandes</string>
+  <string name="new_ui_character_repo_avatar_unreadable">Impossible de lire l\'image</string>
+  <string name="new_ui_character_repo_name_length">Le nom du personnage doit comporter de 1 à 512 caractères</string>
+  <string name="new_ui_character_repo_card_too_large">Le fichier de carte de personnage dépasse la limite de 32 MiB</string>
+
+  <string name="new_ui_character_backup_invalid_id">Identifiant de personnage en double ou invalide dans la sauvegarde</string>
+  <string name="new_ui_character_backup_name_too_long">Le nom du personnage dans la sauvegarde est trop long</string>
+  <string name="new_ui_character_backup_invalid_assets">Ressources de personnage invalides dans la sauvegarde</string>
+  <string name="new_ui_character_backup_memory_too_large">La mémoire narrative du personnage dépasse la limite de 1 MiB</string>
+  <string name="new_ui_character_backup_invalid_avatar">Image de personnage invalide dans la sauvegarde</string>
+  <string name="new_ui_character_backup_invalid_persona">Personnalité utilisateur invalide dans la sauvegarde</string>
+  <string name="new_ui_character_backup_invalid_binding_id">Identifiant de conversation de personnage invalide dans la sauvegarde</string>
+  <string name="new_ui_character_backup_binding_persona_too_large">Les données de personnalité du personnage dans la sauvegarde sont trop volumineuses</string>
+  <string name="new_ui_character_backup_invalid_link">Lien de message invalide dans la sauvegarde</string>
+  <string name="new_ui_character_backup_invalid_revision">Candidat ou sélection de réponse invalide dans la sauvegarde</string>
+  <string name="new_ui_character_backup_invalid_rewrite_target">Cible de régénération invalide dans la sauvegarde</string>
+
+  <string name="new_ui_character_memory_invalid_id">Identifiant de mémoire de personnage invalide</string>
+</resources>

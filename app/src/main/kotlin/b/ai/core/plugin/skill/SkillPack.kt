@@ -13,6 +13,7 @@
  */
 
 package b.ai.core.plugin.skill
+import b.ai.agent.run.PromptI18n
 import b.ai.core.cfg.io.Paths
 import b.ai.native.script.Dsl
 import b.ai.net.api.llm.text
@@ -181,16 +182,25 @@ object SkillPacks {
         val on = cache.value.filter { it.on && (it.funcs.isNotEmpty() || it.readme.isNotBlank() || it.desc.isNotBlank()) }
         if (on.isEmpty()) return ""
         //标题行走种子（正文在 local.properties），缺省用代码内兜底
-        val head = b.ai.BuildConfig.SEED_PROMPT_SKILL_LIST.trim().ifBlank {
+        val zh = b.ai.BuildConfig.SEED_PROMPT_SKILL_LIST.trim().ifBlank {
             "可用技能（要用法先 skill_read，再直接调它下面的函数；参数不要凭空编）："
         }
+        val head = PromptI18n.pick("skill.head", zh)
         return buildString {
             append(head).append("\n")
+            val unnamed = PromptI18n.pick("skill.unnamed", "未命名技能")
+            val bad = PromptI18n.pick("skill.bad", "不可用")
+            val badWrap = PromptI18n.pick("skill.badWrap", "（{bad}）")
             on.forEach { p ->
-                append("- ").append(p.id).append(" — ").append(p.name.ifBlank { "未命名技能" })
-                if (p.desc.isNotBlank()) append("：").append(p.desc)
-                val fns = p.funcs.joinToString("、") { if (it.bad.isEmpty()) it.name else "${it.name}（不可用）" }
-                if (fns.isNotEmpty()) append("（函数：").append(fns).append("）")
+                append("- ").append(p.id).append(" \u2014 ").append(p.name.ifBlank { unnamed })
+                if (p.desc.isNotBlank()) append(PromptI18n.pick("sep.colon", "：")).append(p.desc)
+                val fns = p.funcs.joinToString(PromptI18n.pick("sep.comma", "、")) {
+                    if (it.bad.isEmpty()) it.name
+                    else it.name + PromptI18n.render(badWrap, mapOf("bad" to bad))
+                }
+                if (fns.isNotEmpty()) {
+                    append(PromptI18n.pick("skill.fns", "（函数：")).append(fns).append(PromptI18n.pick("skill.fnsEnd", "）"))
+                }
                 append("\n")
             }
         }.trim()

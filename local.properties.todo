@@ -31,26 +31,4 @@ seed.lan.code=
 seed.lan.port=
 seed.team.port=
 
-seed.prompt.mode.plan=
-seed.prompt.mode.standard=
-seed.prompt.mode.code=
-seed.prompt.mode.minimal=
-seed.prompt.mode.creator=
-seed.prompt.rules.bound=
-seed.prompt.rules.abs=
-seed.prompt.rule.mask=
-seed.prompt.care=
-seed.prompt.search.on=
-seed.prompt.search.off=
-seed.prompt.no.tool=
-seed.prompt.no.vision=
-seed.prompt.ws.none=
-seed.prompt.ws.bound=
-seed.prompt.tool.hint=
-seed.prompt.screen.step=
-seed.prompt.summary=
-seed.prompt.title=
-seed.prompt.optimizer=
-seed.prompt.mem.organizer=
-seed.prompt.env.block=
-seed.prompt.skill.list=
+#提示词正文不在本文件：全部搬到 gradle/prompt.gradle.kts（模板 gradle/prompt.gradle.kts.todo，内容不入库）

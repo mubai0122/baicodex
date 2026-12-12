@@ -55,7 +55,7 @@ object PluginNote {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val n = NotificationCompat.Builder(c, CH)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_baicodex)
                 .setContentTitle(title)
                 .setContentText(text.take(80))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text.take(500)))

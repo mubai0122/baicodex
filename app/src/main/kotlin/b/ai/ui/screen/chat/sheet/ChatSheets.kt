@@ -56,6 +56,7 @@ import b.ai.ui.theme.TextSecondary
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.App
 
 /** 加号面板：分类附件 + 技能包；插入的是纯文本，不写 @，不会和 @ 提及面板抢输入 */
 @Composable
@@ -135,7 +136,7 @@ internal fun SkillSheet(onClose: () -> Unit, onInsert: (String) -> Unit) {
                         .padding(bottom = 6.dp)
                         .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
                         .tap {
-                            onInsert(pfx + s.name + "\n" + s.body.take(1200) + "\n\n任务：")
+                            onInsert(pfx + s.name + "\n" + s.body.take(1200) + App.self.getString(R.string.b4_task_suffix))
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically

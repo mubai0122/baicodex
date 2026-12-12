@@ -14,6 +14,7 @@
 
 package b.ai.ui.screen.chat.main
 
+import b.ai.BuildConfig
 import b.ai.ui.screen.chat.at.*
 import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
@@ -67,6 +68,7 @@ import b.ai.ui.widget.IcSpark
 import b.ai.ui.widget.IcWandToCheck
 import b.ai.ui.widget.IcStopSquare
 import b.ai.ui.widget.IcTap
+import b.ai.ui.widget.IcTick
 import b.ai.ui.widget.IcTrain
 import b.ai.ui.widget.ImgFull
 import b.ai.ui.widget.ImgThumbs
@@ -74,6 +76,9 @@ import b.ai.ui.widget.ImgView
 import b.ai.ui.widget.ImgViewerDialog
 import b.ai.ui.widget.MdText
 import b.ai.ui.widget.ScrollDownButton
+import b.ai.ui.widget.ScrollJumpPanel
+import b.ai.ui.widget.ScrollJumpPill
+import b.ai.ui.widget.ScrollUpKeySlot
 import b.ai.ui.widget.Tag
 import b.ai.ui.widget.ToolIcon
 import b.ai.ui.dialog.BottomSheetCard
@@ -97,6 +102,12 @@ import b.ai.net.api.llm.OptResult
 import b.ai.net.api.llm.PromptOptimizer
 
 import android.content.ClipData
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.provider.MediaStore
+import androidx.core.content.FileProvider
+import java.io.File
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -106,6 +117,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.Animatable
@@ -184,6 +197,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -219,6 +233,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.sp
 import b.ai.agent.run.Agent
+import b.ai.agent.run.RetryInfo
 import b.ai.agent.run.RunningTool
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.AgentMode
@@ -248,6 +263,8 @@ import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.BorderGray
+import b.ai.ui.theme.DangerRed
+import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
@@ -292,6 +309,7 @@ import b.ai.ui.app.AppearanceThemeMode
 import b.ai.ui.theme.DarkColors
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.App
 
 /** 输入框占位提示候选：设置→外观 里填多行就每行一条随机轮换；没填就是「请输入问题」 */
 internal fun hintPool(ctx: Context): List<String> {
@@ -338,6 +356,8 @@ fun ChatScreen(
     var sumMenu by remember { mutableStateOf<ChatMsg?>(null) }
     var sumNote by remember { mutableStateOf(false) }
     var promptReq by remember { mutableStateOf<PromptReq?>(null) }
+    // 正在编辑重发的那条消息：非空时发送不走普通 send，而是把这一条改成新版本
+    var editFor by remember(Agent.sessionId) { mutableStateOf<Long?>(null) }
     //上下文用量小卡片：原来走根弹窗层是一张居中大卡，现在改成贴顶栏预算环的小卡片
     var ctxOpen by remember { mutableStateOf(false) }
     //预算环在根坐标系里的右下角，小卡片按它锚定
@@ -472,6 +492,16 @@ fun ChatScreen(
     //滑动联动：滑动期间全站玻璃降成平涂，停手 180ms 再升回来（气泡一屏五条，每条一次离屏必掉帧）
     val listState = glassLazyListState()
     val scope = rememberCoroutineScope()
+    //新会话入场：整页轻放大淡入。只用 graphicsLayer，布局尺寸一帧都不动
+    val newFx = remember { Animatable(1f) }
+    val newFxScale = remember { Animatable(1f) }
+    LaunchedEffect(Agent.newChatTick) {
+        if (Agent.newChatTick == 0) return@LaunchedEffect
+        newFx.snapTo(0.35f)
+        newFxScale.snapTo(0.985f)
+        launch { newFx.animateTo(1f, tween(240, easing = FastOutSlowInEasing)) }
+        launch { newFxScale.animateTo(1f, tween(240, easing = FastOutSlowInEasing)) }
+    }
     //用户是不是停在底部：以列表真实布局为准（最后一条可见、且底部余量 <24dp），不用「消息数」猜
     val den = LocalDensity.current
     //顶栏自己的状态栏内边距：顶栏是浮层，不在 Column 的 systemBars 里，要自己避让
@@ -533,10 +563,19 @@ fun ChatScreen(
     val cardInsetEndDp = with(den) {
         (rootRight - inputCardRect.right).coerceAtLeast(0f).toDp()
     }
+    //Input bar card top inset: the card starts a few dp below the bar box top, so the run status
+    //line has to drop by that amount to hug the card with only a hairline gap
+    val statusDropDp = with(den) {
+        (inputCardRect.top - inputTopY).coerceIn(0f, 32.dp.toPx()).toDp()
+    }
     //输入框卡片圆角：必须与 InputBar 里的 radius 保持一致，裁剪形状才对得上卡片的圆角
     val inputRadius = if (Cfg.uiMinimalInput) 20.dp else 24.dp
     //诊断：键盘状态一变，就连续采 60 帧把视口/列表落点/帧间隔写文件（排查完删）
-    LaunchedEffect(imeLayoutPx) {
+    // Debug-only: 60 back-to-back frame callbacks plus a synchronous file append per
+    // IME state change is measurable on low-end devices, and the log is only ever
+    // read during development. Gated behind BuildConfig.DEBUG so release builds
+    // compile the whole sampling loop away.
+    if (BuildConfig.DEBUG) LaunchedEffect(imeLayoutPx) {
         var last = 0L
         //先收集再一次性落盘：每帧同步写文件本身就会拖慢帧率，测不出真实数值
         val sb = StringBuilder()
@@ -609,6 +648,56 @@ fun ChatScreen(
         }
     }
 
+    // Camera: write into a private temp file handed to the system camera through FileProvider.
+    // The intent itself is built in CameraShot.captureIntent so the API 38 URI grant change is
+    // handled in one place instead of being duplicated at the call site.
+    var shotFile by remember { mutableStateOf<File?>(null) }
+    val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val f = shotFile
+        shotFile = null
+        if (f == null) return@rememberLauncherForActivityResult
+        if (r.resultCode != Activity.RESULT_OK) {
+            // Cancelled or failed: drop the temp file so cache never piles up empty shots
+            f.delete()
+            return@rememberLauncherForActivityResult
+        }
+        // Some camera apps report RESULT_OK without ever writing EXTRA_OUTPUT
+        if (!f.exists() || f.length() == 0L) {
+            f.delete()
+            hint = ctx.getString(R.string.cs_cam_empty)
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            // Reuse the album import chain: camera output is 4 to 8 MP, raw bytes would blow up the body
+            val out = withContext(Dispatchers.IO) {
+                runCatching {
+                    Images.importFrom(ctx, FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", f))
+                }.getOrNull().also { f.delete() }
+            }
+            if (out != null && out !in pendingImgs) pendingImgs = pendingImgs + out
+            else if (out == null) hint = ctx.getString(R.string.cs_cam_empty)
+        }
+    }
+    // Build the output file, then fire the system camera; no camera app means clean up at once
+    fun openCamera() {
+        if (!hasCameraApp(ctx)) {
+            hint = ctx.getString(R.string.cs_cam_none)
+            return
+        }
+        val dir = File(ctx.cacheDir, "camera").apply { mkdirs() }
+        val f = File(dir, "shot-${System.currentTimeMillis()}.jpg")
+        val fired = runCatching {
+            val u = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", f)
+            shotFile = f
+            takePhoto.launch(captureIntent(ctx, u))
+        }
+        if (fired.isFailure) {
+            f.delete()
+            shotFile = null
+            hint = ctx.getString(R.string.cs_cam_none)
+        }
+    }
+
     //语音模式：点语音按钮把输入行整条换成「长按说话」，语音位同时换成键盘位；开关状态记忆在 Cfg
     var voiceMode by remember { mutableStateOf(Cfg.voiceInput) }
     //长按光效进度：按下 0→1 沿边框走一圈，松手回 0
@@ -637,7 +726,11 @@ fun ChatScreen(
         follow = true
         //发出去就把这轮的草稿清掉，切回来不该再看见已经发过的内容
         Agent.sessionId?.let { Drafts.clear(it) }
-        Agent.send(if (t.isEmpty()) fallback else t, imgs, fs)
+        val eid = editFor
+        editFor = null
+        // 编辑态：这一发改的是历史里那条消息，图片与文件按输入区当前内容一起提交
+        if (eid != null) Agent.editResend(eid, if (t.isEmpty()) fallback else t, imgs, fs)
+        else Agent.send(if (t.isEmpty()) fallback else t, imgs, fs)
     } //发送当前输入
 
     //长按开始：点火光效 + 开听；识别回来的文本直接发出去
@@ -660,7 +753,9 @@ fun ChatScreen(
     }
 
     //进会话只跳到底一次，不要动画：以前每次消息数变化都 animate，分页铺开加流式会让动画反复重启，看着就是疯狂滚动
-    LaunchedEffect(Agent.sessionId, Agent.focusMsg) {
+    //Key stays on the session alone: keying it on focusMsg made the pill jump snap back to the
+    //bottom the instant the locator cleared the target, roughly a second after the jump
+    LaunchedEffect(Agent.sessionId) {
         //有落点（收藏夹跳过来的那条）时别贴底，交给下面的定位 effect
         if (Agent.focusMsg != null) return@LaunchedEffect
         //等这一帧把列表铺出来，否则 totalItemsCount 还是 0，跳了个空
@@ -687,11 +782,14 @@ fun ChatScreen(
     LaunchedEffect(Agent.sessionId, follow) {
         if (!follow) return@LaunchedEffect
         snapshotFlow {
-            //三路拼成一个数，任何一路动了都会 emit
-            Agent.messages.size * 1_000_000L + Agent.streamText.length + Agent.runningTools.size * 10_000_000L
+            //四路拼成一个数，任何一路动了都会 emit；重试卡片是列表里的一条，也算一路
+            Agent.messages.size * 1_000_000L + Agent.streamText.length + Agent.runningTools.size * 10_000_000L +
+                (Agent.retry?.let { 2_000_000_000L + it.nth } ?: 0L)
         }
             .sample(100)
             .collect {
+                //A locate is still in flight: never steal the scroll position from it
+                if (Agent.focusMsg != null) return@collect
                 val n = listState.layoutInfo.totalItemsCount
                 //贴底用瞬移不用动画：流式期间每 100ms 一段动画会互相打架，看着就是抽搐
                 if (n > 0) listState.scrollToItem(n - 1, Int.MAX_VALUE / 2)
@@ -703,6 +801,53 @@ fun ChatScreen(
     //输入区上方的内联面板：+ / 三条横线 / 技能包，跟 @ 面板同一位置
     //键盘兜底已下沉到 Root 的根容器，这里不再重复补（重复补会多留一段空白）
     val panelOpen = panel != InfoPanel.None
+    // Upper history jump panel visibility: closed by default, reset whenever the session changes
+    var jumpOpen by remember(Agent.sessionId) { mutableStateOf(false) }
+    // 整段历史按轮切分：列表分页和上方跳转胶囊共用同一份，避免重复分组
+    val allRounds = remember(Agent.messages) { roundsOf(Agent.messages) }
+    // 消息 id → 轮次下标：胶囊锚点定位用
+    val roundOfMsg = remember(allRounds) {
+        buildMap { allRounds.forEachIndexed { i, r -> r.forEach { m -> put(m.id, i) } } }
+    }
+    // 胶囊锚点＝当前视口最上面那一轮：翻在历史里时只列「这一屏之前」的轮次；
+    // Int.MAX_VALUE 表示还没滚动（视口在底部），此时等同于「最近的 N 轮」
+    var jumpAnchor by remember(Agent.sessionId) { mutableIntStateOf(Int.MAX_VALUE) }
+    LaunchedEffect(Agent.sessionId, roundOfMsg) {
+        snapshotFlow {
+            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull()
+            val k = info?.key
+            when {
+                // 整体式：key 是「r + 轮首消息 id」
+                k is String && k.startsWith("r") ->
+                    k.removePrefix("r").toLongOrNull()?.let { roundOfMsg[it] } ?: Int.MAX_VALUE
+                // 分式 / 无卡片：key 直接是消息 id
+                k is Long -> roundOfMsg[k] ?: Int.MAX_VALUE
+                // 总结卡 / 「更多轮次」胶囊贴着最上面：上面已经没有更早的轮次
+                info == null -> Int.MAX_VALUE
+                else -> 0
+            }
+        }.collect { jumpAnchor = it }
+    }
+    // 每轮一颗胶囊：截到「当前视口之前」为止，最下面那颗就是当前屏正上方的那一轮
+    // 面板不按「最近 N 轮」开窗：当前屏往上的历史一轮不落地全列出来，
+    // 面板自己滚动就能一直往上翻，打开时自动停在最底部（紧贴当前屏的那一轮）
+    val jumpPills = remember(
+        allRounds, jumpAnchor, Cfg.scrollJumpOn,
+        Cfg.scrollJumpText, Cfg.scrollJumpClip, Cfg.scrollJumpChars
+    ) {
+        if (!Cfg.scrollJumpOn) emptyList()
+        else {
+            // 面板要连「当前屏所在那一轮」一起列：anchor 是该轮下标，end 取 anchor + 1，
+            // 否则自己刚发的那条（你正看着的那一轮）永远查不到
+            val rawEnd = if (jumpAnchor == Int.MAX_VALUE) allRounds.size else jumpAnchor + 1
+            val end = rawEnd.coerceIn(0, allRounds.size)
+            if (end <= 0) emptyList()
+            else allRounds.subList(0, end).mapNotNull { r ->
+                val id = r.firstOrNull()?.id ?: return@mapNotNull null
+                ScrollJumpPill(id, jumpPillText(r))
+            }
+        }
+    }
      //只在消息列表变了才重算上下文占用，免得输入框每敲一个字都扫一遍全量消息；顶栏和小卡片共用
      val cst = remember(Agent.messages) { ctxStat(Agent.messages) }
     //极简标题栏已不再渲染标题文字，滚动淡出逻辑随之停用（fade 参数保留在 TopBar 签名里仅为兼容）
@@ -763,7 +908,7 @@ fun ChatScreen(
             } else if (Agent.messages.isNotEmpty()) {
                 //进会话只铺最近 12 轮：往上滑或点顶部胶囊再放一批，别一进来就把整段历史排版一遍
                 var shown by remember(Agent.sessionId) { mutableIntStateOf(ROUND_PAGE) }
-                val rounds = remember(Agent.messages) { roundsOf(Agent.messages) }
+                val rounds = allRounds
                 //总结卡不占轮次，永远贴在最上面
                 val sums = remember(Agent.messages) { Agent.messages.filter { it.role == "summary" } }
                 val head = (rounds.size - shown).coerceAtLeast(0)
@@ -820,6 +965,9 @@ fun ChatScreen(
                     follow = false
                     listState.animateScrollToItem((lead + idx).coerceAtLeast(0))
                     Agent.clearFocusMsg()
+                    // Resume following only when the landing spot already sits at the bottom,
+                    // otherwise the next stream tick would drag the view back down
+                    follow = !listState.canScrollForward
                 }
                 //列表视口＝屏幕顶部到输入框底边：消息能一路画到输入栏背后（玻璃照样采得到），
                 //越过输入框底边的那部分直接裁掉，不会漏到导航条空白区。
@@ -837,7 +985,15 @@ fun ChatScreen(
                         //视口高度改由 imeLayoutPx 在动画停稳后一次性缩到位（见 listViewportDp）
                 ) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        //新会话入场：淡入 + 轻微放大归位，读值只在绘制层，不触发重组
+                        .graphicsLayer {
+                            alpha = newFx.value
+                            scaleX = newFxScale.value
+                            scaleY = newFxScale.value
+                            transformOrigin = TransformOrigin.Center
+                        },
                     state = listState,
                     //底部留白 = 输入区高度 + 键盘高度（停稳后各更新一次，动画期间不变）。
                     //数学关系：最后一条的底边 = 视口底边 - 留白 = 输入栏上移后的顶边，
@@ -886,18 +1042,21 @@ fun ChatScreen(
                                 onToolDetail = { detail = it },
                                 onLongPress = { menuFor = it },
                                 onSumLong = { sumMenu = it },
-                                onFix = fixTo
+                                onFix = fixTo,
+                                // One-shot reveal when a branch switch landed inside this round
+                                modifier = Modifier.branchReveal(r.any { x -> x.id == Agent.branchFlashId })
                             )
                         }
                     } else {
                     //key 用消息 id：不给 key 时列表一更新就整段重新组合，滚动也跟着抖
                     items(flat, key = { it.id }) { m ->
                         BubbleBounce(m.id, m.role == "user") {
-                        Column(Modifier.fillMaxWidth()) {
-                            //重发 / 重新生成长出来的分支：同父有几条就在这条上方给 ‹ n/m ›，靠向自己那一侧
-                            if (m.bTotal > 1) {
-                                BranchBar(m.bIdx, m.bTotal, m.role == "user") { d -> Agent.switchBranch(m.id, d) }
-                            }
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                // One-shot reveal when this item is the branch the switch moved to
+                                .branchReveal(m.id == Agent.branchFlashId)
+                        ) {
                             MessageItem(
                                 m,
                                 onToolDetail = { detail = it },
@@ -907,6 +1066,13 @@ fun ChatScreen(
                                 //无卡片样式：本轮首条 AI 内容才挂头像，其余只留缩进对齐
                                 showAvatar = Cfg.chatCardStyle != 2 || m.id in headAvatarIds
                             )
+                            // Resent / regenerated reachable versions: `‹ n/m ›` goes right under
+                            // the message and is aligned with its tail (right edge for a user message)
+                            if (m.bTotal > 1) {
+                                BranchBar(m.bIdx, m.bTotal, branchTailPad(m.role == "user")) { d ->
+                                    Agent.switchBranch(m.id, d)
+                                }
+                            }
                         }
                         }
                     }
@@ -917,6 +1083,8 @@ fun ChatScreen(
                             item("run-" + rt.seq) { RunningCard(rt) }
                         }
                     }
+                    //重试卡片：跟工具卡一样是列表里的一条，会跟着对话流上下走，不再浮在输入框上
+                    if (Agent.retry != null) item("retry") { RetryCard() }
                     //流式增量：边收边渲染，落库前就看得见字在长
                     if (Agent.busy && Agent.runningHere() && (Agent.streamText.isNotEmpty() || Agent.streamReason.isNotEmpty())) {
                         item("live") { StreamingMsg(Agent.streamText, Agent.streamReason) }
@@ -1010,6 +1178,25 @@ fun ChatScreen(
             .align(Alignment.BottomStart)
             .offset(y = -(inputBarDp + 2.dp))
     ) {
+        //编辑态提示：告诉用户这一发会改历史里的那条消息，点一下就能退出
+        if (editFor != null) {
+            Row(
+                Modifier
+                    .padding(bottom = 6.dp)
+                    .liquidBg(RoundedCornerShape(999.dp), tint = SurfaceMuted)
+                    .tap { editFor = null }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("✕", fontSize = 10.sp, color = TextSecondary)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    App.self.getString(R.string.b4_editing_cancel),
+                    fontSize = 10.sp,
+                    color = TextSecondary
+                )
+            }
+        }
         //发送队列排在状态行上面：队列是用户要操作的东西，离输入框越近越顺手
         if (Agent.queue.isNotEmpty()) {
             QueueBar(
@@ -1026,7 +1213,15 @@ fun ChatScreen(
                 onDrop = { Agent.dropQueued(it) }
             )
         }//发送队列
-        RunStatusLine()
+        //运行状态行（正在请求模型…）：贴着输入框上沿只留一点点空隙，
+        //往上翻历史时淡出收起，避免读旧消息时还被一行状态钉住视线
+        AnimatedVisibility(
+            visible = atBottom,
+            enter = fadeIn(tween(160)) + slideInVertically(tween(200, easing = FastOutSlowInEasing)) { it / 2 },
+            exit = fadeOut(tween(120)) + slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { it / 2 }
+        ) {
+            RunStatusLine(Modifier.offset(y = statusDropDp - 2.dp))
+        }
     }//队列 + 状态行
     InputBar(
         input = input,
@@ -1041,6 +1236,8 @@ fun ChatScreen(
         //三条杠 / 加号 / 模型都能再点一次关掉；面板状态只有一个字段，天然互斥
         onOpenConfig = { panel = if (panel == InfoPanel.Cfg) InfoPanel.None else InfoPanel.Cfg },
         onOpenAttach = { panel = if (panel == InfoPanel.Attach) InfoPanel.None else InfoPanel.Attach },
+        // Camera entry inside the plus popup: launch the system camera, the shot lands in pendingImgs
+        onCamera = { openCamera() },
         //加号玻璃弹窗里的系统选择器：图片走图库，其余按 mime 走文件选择
         onPickImage = { pickImgs.launch("image/*") },
         onPickFile = { kind, mime ->
@@ -1086,15 +1283,38 @@ fun ChatScreen(
     )
     //回到底部：挂在与输入栏同一个浮层里（BoxScope），再上移一颗按钮高度浮到输入栏上方。
     //之前放在列表裁剪容器内，视口被裁到卡片底边后按钮会被一起裁掉，等于永久消失
-    if (!atBottom) {
+    // Close the panel whenever the keys go away, otherwise it lingers over the list
+    LaunchedEffect(atBottom) { if (atBottom) jumpOpen = false }
+    AnimatedVisibility(
+        visible = !atBottom,
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(end = 14.dp)
+            // The up key stacks above the down key, so shift the column up by one slot to
+            // keep the down key exactly where it used to be
+            .offset(y = (-40).dp - if (Cfg.scrollJumpOn) ScrollUpKeySlot else 0.dp),
+        // Appear and disappear as a shrink and grow anchored on the bottom end, so the keys
+        // collapse toward the composer instead of being cut off
+        enter = fadeIn(tween(160)) + scaleIn(
+            animationSpec = tween(220, easing = FastOutSlowInEasing),
+            initialScale = 0.82f,
+            transformOrigin = TransformOrigin(1f, 1f)
+        ) + slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 3 },
+        exit = fadeOut(tween(140)) + scaleOut(
+            animationSpec = tween(180, easing = FastOutSlowInEasing),
+            targetScale = 0.82f,
+            transformOrigin = TransformOrigin(1f, 1f)
+        ) + slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { it / 3 }
+    ) {
         ScrollDownButton(
             busy = Agent.busy,
+            backdrop = chatBackdrop,
+            jumpOpen = jumpOpen,
+            onJumpPanel = { jumpOpen = !jumpOpen },
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(end = 14.dp)
-                .offset(y = (-46).dp)
         ) {
             follow = true
+            jumpOpen = false
             scope.launch {
                 val n = listState.layoutInfo.totalItemsCount
                 if (n > 0) listState.animateScrollToItem(n - 1)
@@ -1103,41 +1323,81 @@ fun ChatScreen(
     }
     }//输入栏浮层
 
-    //@ 候选 / / 快捷指令面板：挂在输入栏上沿的 Popup 里。
-    //放进 Column 会被输入栏浮层盖住（看不见、点不到），放进浮层又会改变浮层测量高度造成抖动，
-    //Popup 是独立窗口，位置只由我们自己给的 offset 决定，最稳。
+    //历史跳转胶囊：画在页面层，点空白关闭，点胶囊定位到那一轮
+    //打开 / 关闭都走动画（fade + 上浮 + 微缩放 + 胶囊依次错峰出现），不再硬切
+    // Back key closes the panel first instead of leaving the page
+    if (jumpOpen) BackHandler(enabled = true) { jumpOpen = false }
+    ScrollJumpPanel(
+        visible = jumpOpen,
+        pills = jumpPills,
+        bottomPad = inputBarDp + ScrollUpKeySlot + 20.dp,
+        onJump = { id ->
+            jumpOpen = false
+            Agent.focusHere(id)
+        },
+        onClose = { jumpOpen = false }
+    )
+
+    //@ 候选 / / 快捷指令面板：画在页面层，不再用 Popup。
+    //Popup 是独立窗口，拿不到 LocalCardBackdrop，liquidBg 只能退成实色平涂（这就是「没有模糊背景」），
+    //也没法做进出场动画。移到页面层后玻璃能采到页面背景；位置交给 graphicsLayer 跟随键盘位移，
+    //尺寸挂在一个 fillMaxSize 的空层里，不参与输入栏测量，不会引起抖动。
     if (!panelOpen) {
         val denP = LocalDensity.current
-        //面板底边贴输入栏上沿：按输入栏实测的 root 顶部算。
-        //Popup 是独立窗口，不跟输入栏的 graphicsLayer 位移走，所以这里要自己减掉键盘上移量；
-        //而且只在面板真要弹出来时才读 imeLift，否则键盘动画每帧都会把整页重组一遍
-        val gapPx = with(denP) { 6.dp.roundToPx() }
         val mi = mentionOf(input)
-        if (mi != null) {
-            val upY = -((rootBottom - inputTopY - imeLift.value.roundToInt()) + gapPx)
-            Popup(
-                alignment = Alignment.BottomCenter,
-                offset = IntOffset(0, upY),
-                properties = PopupProperties(focusable = false)
-            ) {
-                MentionPanel(token = mi.token) { text ->
-                    input = input.substring(0, mi.start) + text
-                }
+        val si = slashToken(input)
+        //退出动画期间还要画上一次的内容：记住最后一个非空值，AnimatedVisibility 收起时才不会瞬间空掉
+        var lastMention by remember { mutableStateOf<Mention?>(null) }
+        var lastSlash by remember { mutableStateOf<String?>(null) }
+        // Which panel was shown last: 1 for @, 2 for /. Needed so the exit animation replays the right one
+        var lastKind by remember { mutableIntStateOf(0) }
+        SideEffect {
+            if (mi != null) {
+                lastMention = mi
+                lastKind = 1
+            }
+            if (si != null) {
+                lastSlash = si
+                lastKind = 2
             }
         }
-        //输入框以 / 开头：弹快捷指令，点一条当场执行并把结果写进占位提示
-        val si = slashToken(input)
-        if (si != null) {
-            val upY = -((rootBottom - inputTopY - imeLift.value.roundToInt()) + gapPx)
-            Popup(
-                alignment = Alignment.BottomCenter,
-                offset = IntOffset(0, upY),
-                properties = PopupProperties(focusable = false)
+        Box(
+            Modifier
+                .fillMaxSize()
+                // The panel sits flush on the input bar: same bottom edge, only a 2dp seam gap
+                .padding(bottom = inputBarDp + with(denP) { 2.dp })
+                //和输入栏同一套位移：键盘动画只改绘制层，不触发重组、不重排
+                .graphicsLayer { translationY = -imeLift.value }
+        ) {
+            AnimatedVisibility(
+                visible = mi != null || si != null,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                enter = fadeIn(tween(140, easing = FastOutSlowInEasing)) +
+                    slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 4 },
+                exit = fadeOut(tween(100)) + slideOutVertically(tween(160)) { it / 4 }
             ) {
-                SlashPanel(si) { cmd ->
-                    input = ""
-                    val msg = execSlash(cmd, ctx, onOpenSettings, persona = { showPersona = true })
-                    if (msg.isNotEmpty()) hint = msg
+                //高度上限按键盘上方的可用空间给：键盘升起后列表自己收，不会被键盘顶穿
+                //左右内缩与输入框卡片完全一致，整块面板看起来就是从输入框里长出来的
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = cardInsetStartDp, end = cardInsetEndDp)
+                        .heightIn(max = 340.dp)
+                ) {
+                    // During the exit animation mi / si are already null, so fall back to the last shown one
+                    val m = mi ?: if (lastKind == 1) lastMention else null
+                    val s = si ?: if (lastKind == 2) lastSlash else null
+                    if (m != null) {
+                        MentionPanel(token = m.token, maxListH = 180.dp, backdrop = chatBackdrop) { text ->
+                            input = input.substring(0, m.start) + text
+                        }
+                    } else if (s != null) {
+                        SlashPanel(s, backdrop = chatBackdrop) { cmd ->
+                            input = ""
+                            val msg = execSlash(cmd, ctx, onOpenSettings, persona = { showPersona = true })
+                            if (msg.isNotEmpty()) hint = msg
+                        }
+                    }
                 }
             }
         }
@@ -1344,7 +1604,10 @@ fun ChatScreen(
                             imgs.isNotEmpty() -> ctx.getString(R.string.cs_see_images)
                             else -> ctx.getString(R.string.cs_see_files)
                         }
-                        Agent.send(if (t.isEmpty()) fallback else t, imgs, fs)
+                        val eid = editFor
+                        editFor = null
+                        if (eid != null) Agent.editResend(eid, if (t.isEmpty()) fallback else t, imgs, fs)
+                        else Agent.send(if (t.isEmpty()) fallback else t, imgs, fs)
                     }
                 }
             )
@@ -1378,8 +1641,15 @@ fun ChatScreen(
             mn != null -> MsgMenuDialog(
                 m = mn,
                 onEdit = {
-                    promptReq = PromptReq(mn, true)
+                    // 编辑重发：正文与附件一起回填主输入区。走输入区而不是纯文本弹窗，
+                    // @ 提及 / 斜杠命令 / 工具引用 / 加号新增附件全都能继续用
                     menuFor = null
+                    editFor = mn.id
+                    input = mn.content
+                    pendingImgs = mn.images
+                    pendingFiles = mn.files
+                    hint = hintWords.random()
+                    kbCtl?.show()
                 },
                 onRegen = {
                     Agent.regenerate(mn.id)
@@ -1518,7 +1788,133 @@ private fun RunStatusLine(modifier: Modifier = Modifier) {
             overflow = TextOverflow.Ellipsis
         )
     }
-} //运行状态行（无停止按钮）
+}//运行状态行（无停止按钮）
+
+/**
+ * 重试卡片：形制对齐工具卡（[RunningCard] / ToolLine）。
+ *
+ * 一轮对话里无论重试多少次，都只有这一张卡片：
+ *   · 重试中：左边转圈，标题「重试中」，副行「正在进行第 N 次重试（共 M 次）」，右侧「取消」；
+ *   · 救回来：原地翻成成功态（绿），不再新建卡片；
+ *   · 彻底失败：翻成失败态（红），副行「重试了 N 次，仍然失败」；
+ *   · 用户取消：翻成取消态（灰），副行「已重试 N 次，已由你取消」。
+ * 结束态停留几秒后由界面自己收起，Agent 不为了动画阻塞对话流程；点卡片也能立刻收起。
+ */
+@Composable
+private fun RetryCard() {
+    val info = Agent.retry ?: return
+    val running = info.phase == RetryInfo.PHASE_RUNNING
+    //结束态是给用户看一眼的，看清楚就收；点卡片可以提前收
+    LaunchedEffect(info.phase) {
+        if (!running) {
+            delay(6000)
+            Agent.clearRetry()
+        }
+    }
+    //配色：进行中跟主题色，成功绿，失败红，取消用中性灰
+    val tint = when (info.phase) {
+        RetryInfo.PHASE_OK -> OkGreen
+        RetryInfo.PHASE_FAIL -> DangerRed
+        RetryInfo.PHASE_ABORT -> TextSecondary
+        else -> AccentBlue
+    }
+    val tintSoft = when (info.phase) {
+        RetryInfo.PHASE_OK -> OkGreen.copy(alpha = 0.14f)
+        RetryInfo.PHASE_FAIL -> DangerRedSoft
+        RetryInfo.PHASE_ABORT -> SurfaceMuted
+        else -> AccentBlueSoft
+    } //图标盒底色
+    val title = when (info.phase) {
+        RetryInfo.PHASE_OK -> stringResource(R.string.cs_retry_ok)
+        RetryInfo.PHASE_FAIL -> stringResource(R.string.cs_retry_fail)
+        RetryInfo.PHASE_ABORT -> stringResource(R.string.cs_retry_abort)
+        else -> stringResource(R.string.cs_retry_t)
+    } //卡片标题
+    //副行：进行中报进度，结束态报「总共重试了几次」
+    val line = when (info.phase) {
+        RetryInfo.PHASE_OK -> stringResource(R.string.cs_retry_ok_n, info.nth)
+        RetryInfo.PHASE_FAIL -> stringResource(R.string.cs_retry_fail_n, info.nth)
+        RetryInfo.PHASE_ABORT -> stringResource(R.string.cs_retry_abort_n, info.nth)
+        else -> stringResource(R.string.cs_retry_nth, info.nth, info.total)
+    }
+    //状态码：0 表示拿不到状态码（连接失败 / 超时），单独用「网络错误」文案
+    val code = if (info.code == Cfg.RETRY_NET) stringResource(R.string.cs_retry_net)
+    else stringResource(R.string.cs_retry_code, info.code)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            // Same indent as the tool cards so it lines up with the assistant body
+            .padding(start = if (Cfg.showAvatar) 34.dp else 0.dp)
+            .liquidBg(bubbleShape(12.dp))
+            .border(1.dp, BorderGray, bubbleShape(12.dp))
+            .tap { if (!running) Agent.clearRetry() }
+            .padding(horizontal = bubblePadH(10.dp), vertical = bubblePadV(10.dp))
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            //图标盒与工具卡同尺寸：22dp、7dp 圆角、同色系浅底
+            Box(
+                Modifier
+                    .size(22.dp)
+                    .liquidBg(RoundedCornerShape(7.dp), tint = tintSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                when (info.phase) {
+                    //进行中转圈：结束态换成静态图标，避免「已经结束了还在转」的错觉
+                    RetryInfo.PHASE_RUNNING -> CircularProgressIndicator(
+                        modifier = Modifier.size(12.dp),
+                        strokeWidth = 1.6.dp,
+                        color = AccentBlue
+                    )
+                    RetryInfo.PHASE_OK -> IcTick(OkGreen, side = 11.dp, stroke = 1.8.dp)
+                    else -> IcClose(tint, side = 11.dp, stroke = 1.7.dp)
+                }
+            }
+            Spacer(Modifier.width(7.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (running) TextPrimary else tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    line,
+                    fontSize = 10.sp,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            if (running) {
+                //取消：只停后续重试，本轮按失败收尾，错误回复照常落到会话里
+                Text(
+                    stringResource(R.string.cs_cancel),
+                    fontSize = 11.sp,
+                    color = AccentBlue,
+                    modifier = Modifier
+                        .tap { Agent.cancelRetry() }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+            } else {
+                Text(code, fontSize = 10.sp, color = tint)
+            }
+        }
+        //详情：进行中才有排查价值，结束态只看状态码与次数；卡片不是日志窗口，最多两行
+        if (running && info.detail.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                info.detail,
+                fontSize = 10.sp,
+                color = TextSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+} //重试卡片
 /**
  * 智能体列表正文：顶栏玻璃弹窗与无玻璃兜底弹窗共用同一份。
  * 抽出来的原因：SDK_INT < 33（安卓12及以下）拿不到 backdrop，玻璃弹窗整块不组合，
@@ -1532,20 +1928,17 @@ private fun PersonaListBody(onPicked: () -> Unit) {
             .heightIn(max = 400.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        //默认角色排最前：不挂任何智能体时的裸跑状态
-        ChoiceRow(
-            stringResource(R.string.cs_default_persona),
-            stringResource(R.string.cs_persona_none),
-            Cfg.personaId.isBlank()
-        ) {
+        // Rows keep only avatar and role name: the description crowded the popup and
+        // did not help picking a role
+        PersonaRow("", stringResource(R.string.cs_default_persona), Cfg.personaId.isBlank()) {
             Agent.setPersona("")
             onPicked()
         }
         Personas.list.forEach { p ->
-            ChoiceRow(
-                Personas.displayName(p).ifBlank { stringResource(R.string.cs_persona_unnamed) },
-                Personas.brief(p),
-                Cfg.personaId == p.id
+            PersonaRow(
+                avatar = p.avatar,
+                name = Personas.displayName(p).ifBlank { stringResource(R.string.cs_persona_unnamed) },
+                selected = Cfg.personaId == p.id
             ) {
                 Agent.setPersona(p.id)
                 onPicked()
@@ -1553,3 +1946,96 @@ private fun PersonaListBody(onPicked: () -> Unit) {
         }
     }
 } //智能体列表正文
+
+/** Agent picker row: leading avatar plus the role name, no description line */
+@Composable
+private fun PersonaRow(avatar: String, name: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .liquidBg(
+                RoundedCornerShape(12.dp),
+                tint = if (selected) AccentBlueSoft else SurfaceMuted,
+                gate = 0.dp
+            )
+            .then(
+                if (selected) Modifier.border(1.dp, AccentBlue, RoundedCornerShape(12.dp)) else Modifier
+            )
+            .tap { onClick() }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AvatarView(avatar, 26.dp, TextSecondary)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            name,
+            fontSize = 14.sp,
+            color = TextPrimary,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (selected) Text("✓", fontSize = 14.sp, color = AccentBlue)
+    }
+} //智能体行
+
+/**
+ * One-shot reveal for the message a branch switch brought into view: the new page fades in
+ * while it settles up a few dp. Both values are read only inside `graphicsLayer`, so the
+ * animation never re-enters composition and never re-measures the list item.
+ *
+ * @param hit true for the item that owns [Agent.branchFlashId]
+ */
+@Composable
+private fun Modifier.branchReveal(hit: Boolean): Modifier {
+    val fade = remember { Animatable(1f) }
+    val rise = remember { Animatable(0f) }
+    val density = LocalDensity.current.density
+    LaunchedEffect(Agent.branchFlashTick) {
+        // Consume the tick once: an item scrolled back into view later must stay still
+        if (!hit || Agent.branchFlashTaken >= Agent.branchFlashTick) return@LaunchedEffect
+        Agent.branchFlashTaken = Agent.branchFlashTick
+        fade.snapTo(0.25f)
+        rise.snapTo(9f)
+        launch { fade.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
+        launch { rise.animateTo(0f, tween(200, easing = FastOutSlowInEasing)) }
+    }
+    return graphicsLayer {
+        alpha = fade.value
+        translationY = rise.value * density
+    }
+} //branch reveal
+/**
+ * One jump pill label for a conversation round. Source and truncation follow Cfg so the user can
+ * pick between their own words, the first sentence of the reply, or both.
+ */
+internal fun jumpPillText(round: List<ChatMsg>): String {
+    val user = round.firstOrNull { it.role == "user" }?.content.orEmpty()
+    val ai = round.firstOrNull { it.role == "assistant" }?.content.orEmpty()
+    val raw = when (Cfg.scrollJumpText) {
+        0 -> jumpFirstLine(user)
+        1 -> jumpFirstSentence(ai)
+        else -> listOf(jumpFirstLine(user), jumpFirstSentence(ai))
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
+    }
+    val text = raw.replace("\n", " ").trim()
+    if (text.isBlank()) return "..."
+    if (!Cfg.scrollJumpClip) return text
+    val n = Cfg.scrollJumpChars
+    return if (text.length > n) text.take(n) + "..." else text
+} //jump pill label
+
+/**First non blank line of a message body */
+private fun jumpFirstLine(body: String): String =
+    body.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+
+/**First sentence of a message body: cut on the common CJK and latin terminators */
+private fun jumpFirstSentence(body: String): String {
+    val line = jumpFirstLine(body)
+    if (line.isBlank()) return ""
+    val cut = line.indexOfFirst { it == '。' || it == '！' || it == '？' || it == '；' || it == '.' || it == '!' || it == '?' }
+    return if (cut >= 0) line.substring(0, cut + 1) else line
+} //first sentence

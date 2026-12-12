@@ -104,7 +104,7 @@ internal fun LanBody() {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.tx_57d21753), fontSize = 14.sp, color = TextPrimary)
                     Text(
-                        if (A2aSrv.running) stringResource(R.string.tx_a9fc6f2f) + A2aSrv.baseUrl() + " 接活" else stringResource(R.string.tx_cca228c7),
+                        if (A2aSrv.running) App.self.getString(R.string.ia_lan_running_at, A2aSrv.baseUrl()) else stringResource(R.string.tx_cca228c7),
                         fontSize = 10.sp,
                         color = if (A2aSrv.running) OkGreen else TextSecondary
                     )
@@ -117,11 +117,11 @@ internal fun LanBody() {
                             val p = a2aPortDraft.trim().toIntOrNull() ?: Cfg.a2aPort
                             Cfg.a2aPort = p
                             val m = A2aSrv.start(p)
-                            if (!m.startsWith("已监听")) Cfg.a2aOn = false
+                            if (!m.startsWith(App.self.getString(R.string.ia_lan_listening))) Cfg.a2aOn = false
                             m
                         } else {
                             A2aSrv.stop()
-                            "已停止接活"
+                            App.self.getString(R.string.ia_lan_stopped)
                         }
                         tick++
                     },
@@ -134,12 +134,12 @@ internal fun LanBody() {
             GhostButton(stringResource(R.string.tx_a25be09d), modifier = Modifier.height(38.dp)) {
                 val p = a2aPortDraft.trim().toIntOrNull()
                 if (p == null || p !in 1024..65535) {
-                    a2aMsg = "端口要 1024~65535 之间的数字"
+                    a2aMsg = App.self.getString(R.string.ia_port_range)
                 } else {
                     Cfg.a2aPort = p
                     Cfg.a2aOn = true
                     val m = A2aSrv.start(p)
-                    if (!m.startsWith("已监听")) Cfg.a2aOn = false
+                    if (!m.startsWith(App.self.getString(R.string.ia_lan_listening))) Cfg.a2aOn = false
                     a2aMsg = m
                 }
                 tick++
@@ -152,7 +152,7 @@ internal fun LanBody() {
             )
             if (a2aMsg.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text(a2aMsg, fontSize = 11.sp, color = if (a2aMsg.contains("已")) OkGreen else DangerRed)
+                Text(a2aMsg, fontSize = 11.sp, color = if (a2aMsg.contains(App.self.getString(R.string.ia_done_prefix))) OkGreen else DangerRed)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -172,7 +172,7 @@ internal fun LanBody() {
                     onCheckedChange = { on ->
                         val err = LanCfg.save(LanCfg.Cfg(on, c.name, c.port, c.conc, c.code))
                         msg = if (err.isNotEmpty()) err else if (on) Lan.start().ifEmpty { b.ai.App.self.getString(R.string.tx_dc7f3530) } else {
-                            Lan.stop(); "已停止监听"
+                            Lan.stop(); App.self.getString(R.string.ia_lan_stop_listen)
                         }
                         tick++
                     },
@@ -181,7 +181,7 @@ internal fun LanBody() {
             }
             if (msg.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (msg.contains("已") || msg.contains(stringResource(R.string.tx_330363df))) OkGreen else DangerRed)
+                Text(msg, fontSize = 11.sp, color = if (msg.contains(App.self.getString(R.string.ia_done_prefix)) || msg.contains(stringResource(R.string.tx_330363df))) OkGreen else DangerRed)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -202,7 +202,7 @@ internal fun LanBody() {
                 }
                 GhostButton(stringResource(R.string.tx_b152d341), modifier = Modifier.height(34.dp).width(76.dp)) {
                     LanCfg.regenCode()
-                    msg = "配对码已更新，旧码作废"
+                    msg = App.self.getString(R.string.ia_pair_refreshed)
                     tick++
                 }
             }
@@ -213,7 +213,7 @@ internal fun LanBody() {
         SectionTitle(stringResource(R.string.tx_8d4d4b42), stringResource(R.string.tx_5d029e5a))
         SeCard {
             GhostButton(stringResource(R.string.tx_3a8e52ef), modifier = Modifier.height(38.dp)) {
-                msg = "正在扫描…"
+                msg = App.self.getString(R.string.ia_scanning)
                 scope.launch {
                     val r = withContext(Dispatchers.IO) { Lan.scan(2500) }
                     found = r
@@ -243,10 +243,10 @@ internal fun LanBody() {
                             )
                         }
                         GhostButton(stringResource(R.string.tx_e33ff6aa), modifier = Modifier.height(34.dp).width(76.dp)) {
-                            msg = "正在配对…"
+                            msg = App.self.getString(R.string.ia_pairing)
                             scope.launch {
                                 val err = withContext(Dispatchers.IO) { Lan.pair(p, codeDraft) }
-                                msg = if (err.isEmpty()) "配对成功：${p.name.ifEmpty { p.id }}" else err
+                                msg = if (err.isEmpty()) App.self.getString(R.string.ia_pair_ok, p.name.ifEmpty { p.id }) else err
                                 if (err.isEmpty()) found = found.filter { it.id != p.id }
                                 tick++
                             }
@@ -278,17 +278,17 @@ internal fun LanBody() {
                         Spacer(Modifier.height(6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             GhostButton(stringResource(R.string.tx_0edf7a8b), modifier = Modifier.height(32.dp).width(64.dp)) {
-                                msg = "正在探活…"
+                                msg = App.self.getString(R.string.ia_probing)
                                 scope.launch {
                                     val ok = withContext(Dispatchers.IO) { Lan.ping(p) }
                                     online = online + (p.id to ok)
-                                    msg = if (ok) "${p.name.ifEmpty { p.id }} 在线" else b.ai.App.self.getString(R.string.tx_ca4ec8a5)
+                                    msg = if (ok) App.self.getString(R.string.ia_peer_online, p.name.ifEmpty { p.id }) else b.ai.App.self.getString(R.string.tx_ca4ec8a5)
                                     tick++
                                 }
                             }
                             Spacer(Modifier.width(8.dp))
                             GhostButton(stringResource(R.string.tx_904e740d), modifier = Modifier.height(32.dp).width(64.dp)) {
-                                detail = "正在问对面…"
+                                detail = App.self.getString(R.string.ia_asking_peer)
                                 scope.launch {
                                     val r = withContext(Dispatchers.IO) { Team.card(p) }
                                     detail = if (r.ok) r.text.take(300) else b.ai.App.self.getString(R.string.tx_cdd9c35a) + r.text
@@ -297,7 +297,7 @@ internal fun LanBody() {
                             Spacer(Modifier.width(8.dp))
                             GhostButton(stringResource(R.string.tx_86048b4f), modifier = Modifier.height(32.dp).width(64.dp)) {
                                 LanCfg.removePeer(p.id)
-                                msg = "已解除配对"
+                                msg = App.self.getString(R.string.ia_unpaired)
                                 detail = ""
                                 tick++
                             }
@@ -318,18 +318,18 @@ internal fun LanBody() {
             GhostButton(stringResource(R.string.tx_4bece587), modifier = Modifier.height(38.dp)) {
                 val p = portDraft.trim().toIntOrNull()
                 if (p == null || p !in 1024..65535) {
-                    msg = "端口要 1024~65535 之间的数字"
+                    msg = App.self.getString(R.string.ia_port_range)
                 } else {
                     val err = LanCfg.save(LanCfg.Cfg(c.on, c.name, p, c.conc, c.code))
-                    msg = if (err.isEmpty()) "端口改成 $p，重开开关后生效" else err
+                    msg = if (err.isEmpty()) App.self.getString(R.string.ia_port_changed, p) else err
                     tick++
                 }
             }
             Spacer(Modifier.height(10.dp))
             listOf(1, 2, 3, 4, 6, 8).forEach { n ->
-                ChoiceRow("并发 $n 路", null, c.conc == n) {
+                ChoiceRow(App.self.getString(R.string.ia_conc_changed, n), null, c.conc == n) {
                     val err = LanCfg.save(LanCfg.Cfg(c.on, c.name, c.port, n, c.code))
-                    msg = if (err.isEmpty()) "并发改成 $n 路" else err
+                    msg = if (err.isEmpty()) App.self.getString(R.string.ia_conc_changed, n) else err
                     tick++
                 }
             }

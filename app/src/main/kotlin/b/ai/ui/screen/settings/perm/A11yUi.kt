@@ -23,16 +23,14 @@ import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.kit.*
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.widget.CircleIconBox
 import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.IcPlay
+import b.ai.ui.widget.IcRefresh
 import b.ai.ui.widget.PrimaryButton
 import b.ai.device.sys.a11y.AutoA11y
 import b.ai.net.api.llm.text
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -47,9 +45,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,16 +81,22 @@ import b.ai.ui.theme.ArtShadow
 import b.ai.ui.theme.ArtLineSoft
 import b.ai.ui.theme.ArtLine
 import b.ai.ui.theme.ArtCardBg
+import b.ai.App
 
 /** 屏幕操作演示动画：手指移到按钮、点下去、涟漪扩散、按钮亮一下，纯 Canvas 画，不带任何素材成本 */
 @Composable
 fun A11yDemo(modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "a11yDemo")
-    val p by t.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween(2600, easing = LinearEasing)),
-        label = "a11yP"
-    )
+    // Bounded instead of infinite: this demo only has to show the gesture once and then leave the
+    // button visibly pressed. An Animatable runs a single 2600 ms linear pass and stops on the terminal
+    // frame, which takes the permission card and the permission dialog off the vsync clock while they
+    // are on screen (A11yPermCard sits in a scrolling settings page, and A11yPermDialog can be opened
+    // from chat at any time). Note it has to be an Animatable rather than animateFloatAsState: the
+    // latter starts already sitting at its target on first composition, so a 0 -> 1 ramp would never play.
+    val anim = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        anim.animateTo(1f, androidx.compose.animation.core.tween(2600, easing = LinearEasing))
+    }
+    val p = anim.value
     val move = (p / 0.5f).coerceIn(0f, 1f)
     val ripple = if (p < 0.5f) 0f else ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
     val hot = p >= 0.5f
@@ -167,10 +168,17 @@ fun A11yPermCard(desc: String) {
                 color = if (on) OkGreen else WarnAmber
             )
             Spacer(Modifier.weight(1f))
-            //刷新状态与重走流程都收成小圆圈图标，不占整行
-            CircleIconBox(Icons.Filled.Refresh, desc = stringResource(R.string.tx_4f8d48ef)) { tick++ }
+            //刷新状态与重走流程都收成小圆圈图标，不占整行；图标全部自绘，不依赖图标库
+            CircleGlyphBox(desc = stringResource(R.string.tx_4f8d48ef), onClick = { tick++ }) {
+                IcRefresh(AccentBlue, 15.dp)
+            }
             Spacer(Modifier.width(6.dp))
-            CircleIconBox(Icons.Filled.PlayArrow, desc = stringResource(R.string.tx_64a0f3cc)) { A11ySetup.open.value = true }
+            CircleGlyphBox(
+                desc = stringResource(R.string.tx_64a0f3cc),
+                onClick = { A11ySetup.open.value = true }
+            ) {
+                IcPlay(AccentBlue, 13.dp)
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(desc, fontSize = 12.sp, color = TextSecondary)
@@ -183,10 +191,10 @@ fun A11yPermCard(desc: String) {
                 A11yAutoHint()
             } else {
                 Text(stringResource(R.string.tx_bad2f54e), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                StepLine(1, "点下面「去开启无障碍」，跳到系统的无障碍页面")
-                StepLine(2, "点「已下载的服务」→「Baicodex 屏幕操作」")
-                StepLine(3, "打开开关，弹窗里选「允许」")
-                StepLine(4, "开关是灰的：设置 → 应用 → Baicodex → 右上角 ⋮ → 允许受限设置，再回来开")
+                StepLine(1, stringResource(R.string.b4_a11y_go1))
+                StepLine(2, stringResource(R.string.b4_a11y_step2))
+                StepLine(3, stringResource(R.string.b4_a11y_step3))
+                StepLine(4, stringResource(R.string.b4_a11y_grey))
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -234,15 +242,15 @@ fun A11yPermDialog(onClose: () -> Unit) {
         A11yDemo()
         Spacer(Modifier.height(10.dp))
         Text(stringResource(R.string.tx_bad2f54e), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-        StepLine(1, "点下面「去开启」，跳到系统的无障碍页面")
-        StepLine(2, "点「已下载的服务」→「Baicodex 屏幕操作」")
-        StepLine(3, "打开开关，弹窗里选「允许」")
-        StepLine(4, "开关是灰的：设置 → 应用 → Baicodex → 右上角 ⋮ → 允许受限设置，再回来开")
+        StepLine(1, stringResource(R.string.b4_a11y_step1))
+        StepLine(2, stringResource(R.string.b4_a11y_step2))
+        StepLine(3, stringResource(R.string.b4_a11y_step3))
+        StepLine(4, stringResource(R.string.b4_a11y_grey))
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             GhostButton(stringResource(R.string.tx_ce26955a)) { onClose() }
             Spacer(Modifier.width(10.dp))
-            PrimaryButton("去开启") {
+            PrimaryButton(stringResource(R.string.b4_a11y_open)) {
                 Perms.openA11y(ctx)
                 onClose()
             }

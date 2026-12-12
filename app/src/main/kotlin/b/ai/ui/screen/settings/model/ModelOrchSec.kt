@@ -197,6 +197,8 @@ import b.ai.agent.persona.Personas
 import b.ai.core.data.profile.Profiles
 import b.ai.net.api.a2a.A2aNodes
 import b.ai.agent.flow.Flows
+import b.ai.agent.sub.AgentPreset
+import b.ai.agent.sub.AgentPresets
 import b.ai.net.api.a2a.A2aSrv
 import b.ai.core.task.alarm.Schedules
 import b.ai.core.task.hook.Triggers
@@ -239,6 +241,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
+import b.ai.App
 import b.ai.R
 //miuix 风格滑杆自绘要用的一批：Canvas 画轨道、pointerInput 吃拖动、offset 摆滑块
 import androidx.compose.foundation.Canvas
@@ -258,7 +261,7 @@ import b.ai.ui.theme.LocalAiFont
 import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
 
-/**编排子页：任务分解与规划。只改系统提示里的规划要求，不放宽任何工具权限 */
+/**编排子页：任务分解与规划。步骤链与 DAG 是两套独立配置，可以同时注入 */
 internal fun LazyListScope.modelOrchSec() {
     item {
         Spacer(Modifier.height(14.dp))
@@ -269,71 +272,169 @@ internal fun LazyListScope.modelOrchSec() {
                 if (Cfg.planFirst) stringResource(R.string.se_orch_plan_on) else stringResource(R.string.se_orch_plan_off),
                 Cfg.planFirst
             ) { Cfg.planFirst = it }
-            //拆解形式跟着开关滑出：关着时整段不存在
+            // Two forms are mutually exclusive: one selector owns the choice, so the model
+            // can never be told to use chain and DAG at the same time
             FollowBlock(Cfg.planFirst) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 SelectField(
                     stringResource(R.string.se_orch_shape),
-                    if (Cfg.planDag) stringResource(R.string.se_orch_dag) else stringResource(R.string.se_orch_chain),
-                    listOf(false, true),
-                    optionLabel = { if (it) stringResource(R.string.se_orch_dag) else stringResource(R.string.se_orch_chain) },
-                    isSelected = { Cfg.planDag == it },
-                    onSelect = { Cfg.planDag = it }
+                    formLabel(Cfg.orchForm),
+                    listOf("chain", "dag", "off"),
+                    desc = stringResource(R.string.se_orch_shape_d),
+                    optionLabel = { formLabel(it) },
+                    isSelected = { it == Cfg.orchForm },
+                    onSelect = { Cfg.orchForm = it }
                 )
-                Text(stringResource(R.string.se_orch_shape_d), fontSize = 10.sp, color = TextSecondary)
-                Spacer(Modifier.height(10.dp))
-                //复杂目标才拆解：默认开，防止一句话需求也被拆成三段
+                FollowBlock(Cfg.orchForm == "chain") {
+                    Column(Modifier.fillMaxWidth().padding(start = 12.dp)) {
+                        Text(
+                            stringResource(R.string.se_orch_chain_d),
+                            fontSize = 10.sp,
+                            color = TextSecondary
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        CapSwitch(
+                            stringResource(R.string.se_orch_show_t),
+                            stringResource(R.string.se_orch_show_d),
+                            Cfg.chainShow
+                        ) { Cfg.chainShow = it }
+                        Spacer(Modifier.height(8.dp))
+                        CapSwitch(
+                            stringResource(R.string.se_orch_retry_t),
+                            stringResource(R.string.se_orch_retry_d),
+                            Cfg.chainRetry
+                        ) { Cfg.chainRetry = it }
+                        Spacer(Modifier.height(10.dp))
+                        MaxStepField(
+                            label = stringResource(R.string.se_orch_steps),
+                            value = Cfg.chainMaxSteps
+                        ) { Cfg.chainMaxSteps = it }
+                        Text(stringResource(R.string.se_orch_steps_d), fontSize = 10.sp, color = TextSecondary)
+                        Spacer(Modifier.height(10.dp))
+                        Field(
+                            label = stringResource(R.string.se_orch_extra),
+                            value = Cfg.chainExtra,
+                            onValueChange = { Cfg.chainExtra = it },
+                            placeholder = stringResource(R.string.se_orch_extra_ph),
+                            singleLine = false,
+                            minLines = 3
+                        )
+                    }
+                }
+                FollowBlock(Cfg.orchForm == "dag") {
+                    Column(Modifier.fillMaxWidth().padding(start = 12.dp)) {
+                        Text(
+                            stringResource(R.string.se_orch_dag_d),
+                            fontSize = 10.sp,
+                            color = TextSecondary
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        CapSwitch(
+                            stringResource(R.string.se_orch_parallel_t),
+                            stringResource(R.string.se_orch_parallel_d),
+                            Cfg.dagParallel
+                        ) { Cfg.dagParallel = it }
+                        Spacer(Modifier.height(8.dp))
+                        CapSwitch(
+                            stringResource(R.string.se_orch_show_t),
+                            stringResource(R.string.se_orch_show_d),
+                            Cfg.dagShow
+                        ) { Cfg.dagShow = it }
+                        Spacer(Modifier.height(8.dp))
+                        CapSwitch(
+                            stringResource(R.string.se_orch_retry_t),
+                            stringResource(R.string.se_orch_retry_d),
+                            Cfg.dagRetry
+                        ) { Cfg.dagRetry = it }
+                        Spacer(Modifier.height(10.dp))
+                        MaxStepField(
+                            label = stringResource(R.string.se_orch_steps),
+                            value = Cfg.dagMaxNodes
+                        ) { Cfg.dagMaxNodes = it }
+                        Text(stringResource(R.string.se_orch_steps_d), fontSize = 10.sp, color = TextSecondary)
+                        Spacer(Modifier.height(10.dp))
+                        Field(
+                            label = stringResource(R.string.se_orch_extra),
+                            value = Cfg.dagExtra,
+                            onValueChange = { Cfg.dagExtra = it },
+                            placeholder = stringResource(R.string.se_orch_extra_ph),
+                            singleLine = false,
+                            minLines = 3
+                        )
+                    }
+                }
+                // Bottom of the list: the complexity gate is shared by both forms
+                Spacer(Modifier.height(12.dp))
                 CapSwitch(
                     stringResource(R.string.se_orch_complex_t),
                     stringResource(R.string.se_orch_complex_d),
                     Cfg.planComplexOnly
                 ) { Cfg.planComplexOnly = it }
-                Spacer(Modifier.height(8.dp))
-                //计划要不要贴给用户看
-                CapSwitch(
-                    stringResource(R.string.se_orch_show_t),
-                    stringResource(R.string.se_orch_show_d),
-                    Cfg.planShow
-                ) { Cfg.planShow = it }
-                Spacer(Modifier.height(8.dp))
-                //失败时是自动重排还是停下来问
-                CapSwitch(
-                    stringResource(R.string.se_orch_retry_t),
-                    stringResource(R.string.se_orch_retry_d),
-                    Cfg.planRetry
-                ) { Cfg.planRetry = it }
-                Spacer(Modifier.height(10.dp))
-                //子任务上限：0 =不限
-                SelectField(
-                    stringResource(R.string.se_orch_steps),
-                    if (Cfg.planMaxSteps <= 0) stringResource(R.string.se_orch_steps_none)
-                    else stringResource(R.string.se_orch_steps_n, Cfg.planMaxSteps),
-                    listOf(0, 3, 5, 8, 12),
-                    optionLabel = {
-                        if (it <= 0) stringResource(R.string.se_orch_steps_none)
-                        else stringResource(R.string.se_orch_steps_n, it)
-                    },
-                    isSelected = { Cfg.planMaxSteps == it },
-                    onSelect = { Cfg.planMaxSteps = it }
-                )
-                Text(stringResource(R.string.se_orch_steps_d), fontSize = 10.sp, color = TextSecondary)
-                Spacer(Modifier.height(10.dp))
-                //额外要求：手写约束原样拼进编排段末尾
-                Field(
-                    label = stringResource(R.string.se_orch_extra),
-                    value = Cfg.planExtra,
-                    onValueChange = { Cfg.planExtra = it },
-                    placeholder = stringResource(R.string.se_orch_extra_ph),
-                    singleLine = false,
-                    minLines = 3
-                )
-                Text(stringResource(R.string.se_orch_extra_d), fontSize = 10.sp, color = TextSecondary)
+                if (Cfg.orchForm == "off") {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.se_orch_none), fontSize = 10.sp, color = DangerRed)
+                }
             }
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.se_orch_note), fontSize = 10.sp, color = TextSecondary)
         }
     }
+    // Sub-agent presets live on their own page: entry row with a live summary
+    item {
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.se_pg_subagent), stringResource(R.string.se_pg_subagent_sub))
+        SeCard {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.se_sa_count, AgentPresets.list.size),
+                        fontSize = 13.sp,
+                        color = TextPrimary
+                    )
+                    Text(
+                        AgentPresets.list.take(3).joinToString("；") { it.name }.ifBlank {
+                            stringResource(R.string.se_sa_empty)
+                        },
+                        fontSize = 11.sp,
+                        color = TextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                GhostButton(stringResource(R.string.se_sa_manage), Modifier.height(36.dp)) {
+                    sePage("model_subagent")?.let { SeNav.push(it) }
+                }
+            }
+        }
+    }
 } //编排子页
+
+/** Localized label for one orchestration form */
+@Composable
+private fun formLabel(form: String): String = stringResource(
+    when (form) {
+        "chain" -> R.string.se_orch_chain
+        "dag" -> R.string.se_orch_dag
+        else -> R.string.se_orch_off
+    }
+)
+
+/** 子任务上限选择行：0 表示不限，两个拆解形式共用同一个候选表 */
+@Composable
+private fun MaxStepField(label: String, value: Int, onPick: (Int) -> Unit) {
+    SelectField(
+        label,
+        if (value <= 0) stringResource(R.string.se_orch_steps_none)
+        else stringResource(R.string.se_orch_steps_n, value),
+        listOf(0, 3, 5, 8, 12),
+        optionLabel = {
+            if (it <= 0) stringResource(R.string.se_orch_steps_none)
+            else stringResource(R.string.se_orch_steps_n, it)
+        },
+        isSelected = { value == it },
+        onSelect = onPick
+    )
+} //上限选择行
 
 internal fun LazyListScope.modelVoiceSec() {
     item {
@@ -430,7 +531,7 @@ internal fun LazyListScope.modelMemSec(onOpenMemory: () -> Unit) {
             val cur = profiles.firstOrNull { it.id == Cfg.memProfileId }
             SelectField(
                 stringResource(R.string.tx_582085bb),
-                cur?.label?.ifBlank { cur.model } ?: "跟随当前聊天",
+                cur?.label?.ifBlank { cur.model } ?: App.self.getString(R.string.tx_929ea71b),
                 listOf("") + profiles.map { it.id },
                 optionLabel = { id ->
                     if (id.isBlank()) stringResource(R.string.tx_929ea71b)
@@ -518,11 +619,11 @@ internal fun VoiceInCard() {
     //STT 引擎：两个本地（系统识别 / Sherpa NCNN）+ 两个远程（OpenAI / Deepgram）。
     //标签写明本地还是远程，离线模式下只列本地那两项，避免选了远程又被拒绝
     val engineNames = mapOf(
-        "off" to "关闭（不使用语音输入）",
-        "sys" to "系统识别（本地，免费）",
-        "sherpa" to "Sherpa NCNN（本地）",
-        "openai" to "OpenAI STT（远程）",
-        "deepgram" to "Deepgram STT（远程）"
+        "off" to stringResource(R.string.mdl_stt_off),
+        "sys" to stringResource(R.string.mdl_stt_sys),
+        "sherpa" to stringResource(R.string.mdl_stt_sherpa),
+        "openai" to stringResource(R.string.mdl_stt_openai),
+        "deepgram" to stringResource(R.string.mdl_stt_deepgram)
     )
     val engine = Audio.engine()
     //sherpa 的 so 只随 arm64-v8a 打：运行时加载不起来时这一项直接不列（v7a 设备点了也只会退化）
@@ -543,7 +644,7 @@ internal fun VoiceInCard() {
             stringResource(R.string.tx_2604bcce),
             //老配置里存着 sherpa 但这台设备跑不起来时，如实显示回落后的实际引擎
             when {
-                engine == "sherpa" && !sherpaOk -> "系统识别（sherpa 运行时不可用）"
+                engine == "sherpa" && !sherpaOk -> stringResource(R.string.mdl_stt_sys_fallback)
                 else -> engineNames[engine] ?: engine
             },
             engineOpts,
@@ -601,11 +702,11 @@ internal fun VoiceInCard() {
             val dirOk = dir.isBlank() || b.ai.core.model.voice.SherpaAsr.modelOk(dir)
             val abi = android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
             val (msg, tint) = when {
-                !sherpaOk -> "本包在 $abi 上没有 sherpa 运行时，选它会改用系统识别" to DangerRed
-                !dirOk -> "目录不完整：需 7 个模型文件（encoder/decoder/joiner 的 param·bin + tokens.txt）" to DangerRed
-                dir.isBlank() && bundled -> "运行时与模型均已内置，目录留空即用内置模型" to OkGreen
-                dir.isBlank() -> "包内没带模型，请下载或填一个模型目录" to DangerRed
-                else -> "使用外部模型：$dir" to TextSecondary
+                !sherpaOk -> App.self.getString(R.string.mdl_sherpa_no_abi, abi) to DangerRed
+                !dirOk -> stringResource(R.string.mdl_sherpa_dir_bad) to DangerRed
+                dir.isBlank() && bundled -> stringResource(R.string.mdl_sherpa_builtin) to OkGreen
+                dir.isBlank() -> stringResource(R.string.mdl_sherpa_no_model) to DangerRed
+                else -> App.self.getString(R.string.mdl_sherpa_ext, dir) to TextSecondary
             }
             Text(msg, fontSize = 10.sp, color = tint)
             //模型下载：默认取本仓库 models 目录（七个文件逐个拉），也支持任意「目录前缀」或 zip 直链
@@ -614,7 +715,7 @@ internal fun VoiceInCard() {
             var dlNote by remember { mutableStateOf("") }
             Spacer(Modifier.height(8.dp))
             Field(
-                label = "模型下载地址",
+                label = stringResource(R.string.mdl_dl_url),
                 value = Cfg.asrSherpaSrc,
                 onValueChange = { Cfg.asrSherpaSrc = it },
                 placeholder = b.ai.core.model.voice.ModelFetch.DEFAULT_SRC
@@ -626,7 +727,7 @@ internal fun VoiceInCard() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GhostButton(
-                    if (dlBusy) "下载中 $dlPct%" else "下载模型",
+                    if (dlBusy) App.self.getString(R.string.mdl_dl_pct, dlPct) else App.self.getString(R.string.mdl_dl_start),
                     modifier = Modifier.height(36.dp)
                 ) {
                     if (dlBusy) return@GhostButton
@@ -634,7 +735,7 @@ internal fun VoiceInCard() {
                     val src = Cfg.asrSherpaSrc.ifBlank { b.ai.core.model.voice.ModelFetch.DEFAULT_SRC }
                     dlBusy = true
                     dlPct = 0
-                    dlNote = "准备中…"
+                    dlNote = App.self.getString(R.string.mdl_preparing)
                     scope.launch {
                         try {
                             val dir = b.ai.core.model.voice.ModelFetch.fetch(src) { p ->
@@ -644,22 +745,22 @@ internal fun VoiceInCard() {
                             //下完直接把目录填进去，用户不用手抄路径
                             Cfg.asrSherpaDir = dir.absolutePath
                             dlPct = 100
-                            dlNote = "已就绪：" + dir.absolutePath
+                            dlNote = App.self.getString(R.string.mdl_ready) + dir.absolutePath
                         } catch (e: Exception) {
-                            dlNote = "下载失败：" + (e.message ?: e.javaClass.simpleName)
+                            dlNote = App.self.getString(R.string.mdl_dl_fail) + (e.message ?: e.javaClass.simpleName)
                         } finally {
                             dlBusy = false
                         }
                     }
                 }
-                GhostButton("用已下载的", modifier = Modifier.height(36.dp)) {
+                GhostButton(stringResource(R.string.mdl_use_downloaded), modifier = Modifier.height(36.dp)) {
                     val list = b.ai.core.model.voice.ModelFetch.installed()
                     if (list.isEmpty()) {
-                        dlNote = "还没有下过模型"
+                        dlNote = App.self.getString(R.string.mdl_none_downloaded)
                     } else {
                         val d = list.last()
                         Cfg.asrSherpaDir = d.absolutePath
-                        dlNote = "已切换：" + d.name
+                        dlNote = App.self.getString(R.string.mdl_switched) + d.name
                     }
                 }
             }
@@ -667,7 +768,7 @@ internal fun VoiceInCard() {
                 Text(
                     dlNote,
                     fontSize = 10.sp,
-                    color = if (dlNote.startsWith("下载失败")) DangerRed else TextSecondary
+                    color = if (dlNote.startsWith(App.self.getString(R.string.mdl_dl_fail))) DangerRed else TextSecondary
                 )
             }
         }
@@ -723,7 +824,7 @@ internal fun VoiceInCard() {
                     r.onSuccess { list ->
                         if (list.isEmpty()) pickErr = b.ai.App.self.getString(R.string.tx_9be9c76a)
                         else { models = list; Cfg.asrModel = list.first() }
-                    }.onFailure { pickErr = it.message ?: "拉取失败" }
+                    }.onFailure { pickErr = it.message ?: b.ai.App.self.getString(R.string.mdl_fetch_fail) }
                 }
             }
             Field(

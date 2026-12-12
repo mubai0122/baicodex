@@ -13,6 +13,7 @@
  */
 
 package b.ai
+import b.ai.core.data.log.Logs
 import b.ai.device.sys.a11y.AutoA11y
 import b.ai.device.app.FChat
 import b.ai.device.pet.Pet
@@ -32,12 +33,24 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +59,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -53,10 +67,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
+import b.ai.ui.nav.Rt
+import b.ai.ui.nav.navDepth
+import b.ai.ui.nav.rememberNavi
+import top.yukonga.miuix.kmp.nav.gesture.navSwipeDismiss
+import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -71,8 +95,6 @@ import b.ai.net.doc.Isuse
 import b.ai.net.api.update.Update
 import b.ai.ui.screen.user.GhDialogs
 import b.ai.ui.screen.user.GhUi
-import b.ai.ui.screen.user.VbaiDialogs
-import b.ai.ui.screen.user.VbaiUi
 import b.ai.ui.screen.user.GhWeb
 import b.ai.ui.screen.user.GhWebPage
 import b.ai.ui.screen.settings.about.AnnounceDialog
@@ -94,6 +116,9 @@ import b.ai.ui.dialog.HaltDialog
 import b.ai.ui.screen.settings.agent.IntentInbox
 import b.ai.ui.screen.user.JoinGroupDialog
 import b.ai.ui.screen.misc.OnboardingScreen
+import b.ai.ui.screen.pref.PrefAskDialog
+import b.ai.ui.screen.pref.PrefUi
+import b.ai.ui.screen.pref.PrefWizardScreen
 import b.ai.ui.dialog.Overlay
 import b.ai.ui.dialog.PermNoticeDialog
 import b.ai.ui.screen.pet.PetPermAsk
@@ -124,9 +149,16 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.system.exitProcess
 
+/** Back-gesture probe: same line goes to the in-app log and to logcat, so it can be  * inspected both from 「设置→日志」 and from a shell (logcat -s BackProbe) */
+private fun backLog(msg: String) {
+    Logs.i("Back", msg)
+    android.util.Log.i("BackProbe", msg)
+}
+
 class MainActivity : ComponentActivity() {
     //本次前台开始的时刻（elapsedRealtime），onPause 时结算成累计使用时长
     private var fgSince = 0L
+
     //换语言后要生效就得重建 Activity，所以 Context 在 attach 阶段就包成选定语言
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(Lang.wrap(newBase))
@@ -164,6 +196,14 @@ class MainActivity : ComponentActivity() {
         )
         //键盘高度兜底：部分 ROM（鸿蒙 4）不上报 ime insets，靠它把输入框顶上来
         b.ai.ui.overlay.Ime.attach(this)
+        //注意：这里绝不能挂常驻 enabled 的 OnBackPressedCallback。
+        //官方文档明确写着「App 在 default/overlay 优先级持有一个 enabled 的返回回调，系统就不再跑
+        //预测性返回动画，而是把整个返回交给你」——实测就是 progress 恒 0、touchX 恒为起点、整次
+        //手势只有 3~4 帧。没有回调时系统按默认语义处理（能退栈就退栈，退无可退就 finish）。
+        backLog(
+            "onCreate sdk=" + android.os.Build.VERSION.SDK_INT +
+                " target=" + applicationInfo.targetSdkVersion
+        )
         setContent {
             BaiTheme {
                 Root()
@@ -214,6 +254,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Root() {
+    //返回探针：BackHandler 全靠这个所有者注册。
+    //为 null 就说明整条返回链根本没挂上（所有返回都会静默失效），日志里一眼能看出来
+    val backOwner = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current
+    LaunchedEffect(Unit) {
+        backLog("dispatcherOwner=" + (backOwner != null) + " activity=" + (backOwner?.javaClass?.simpleName ?: "null"))
+    }
     //启动门：检测到旧版工作区就必须先迁移，没迁完不进主界面（详情见 MigrateGate）
     var gateOpen by remember { mutableStateOf(true) }
     if (gateOpen) {
@@ -235,7 +281,10 @@ private fun Root() {
         }
         return
     }
-    var screen by remember { mutableStateOf(if (Cfg.onboarded) "chat" else "setup") }
+    //页面栈交给 miuix NavDisplay 管：screen 只是栈顶 id 的只读视图，
+    //跳页统一走 nav.to("xxx")，入栈 / 同级替换 / 回退由 Navi 决定
+    val nav = rememberNavi(if (Cfg.onboarded) Rt.Chat else Rt.Setup)
+    val screen = nav.current.id
     //抽屉动效自己管：进度 0..1，动画中途换目标就从当前位置接着走（打断）
     val scope = rememberCoroutineScope()
     val drawerCtl = remember { DrawerCtl() }
@@ -249,8 +298,14 @@ private fun Root() {
     var starsOpen by remember { mutableStateOf(false) }
     //永久记忆面板：同样走根弹窗层
     var memOpen by remember { mutableStateOf(false) }
-    //返回手势进度：0 = 没在滑，1 = 滑过阈值，用来驱动设置页跟手位移
+    //跟手进度：边缘侧滑写进来，二级页据此位移、缩放、淡出
     var backFx by remember { mutableFloatStateOf(0f) }
+    //侧滑进度源：miuix NavSwipeDismiss 要求调用方持有一个 Animatable，
+    //它自己负责边缘起手、方向仲裁和松手后的 settle 动画
+    val swipeProg = remember { Animatable(0f) }
+    LaunchedEffect(swipeProg) {
+        snapshotFlow { swipeProg.value }.collect { backFx = it }
+    }
     //设置页从哪一页进：聊天页的模型面板点「模型配置」直接落到模型 tab
     var settingsTab by remember { mutableStateOf(0) }
     //反馈详情页看哪一条：从反馈页点「我的反馈」进来时带上编号
@@ -265,6 +320,8 @@ private fun Root() {
     var halted by remember { mutableStateOf(false) }
     //「加入我们」卡片：更新卡片关掉之后再弹，同一版本只弹一次
     var joinOpen by remember { mutableStateOf(false) }
+    //Personal preference offer: asked once per launch until the wizard is finished or dismissed for good
+    var prefAsk by remember { mutableStateOf(false) }
     //启动检查是否已经走完：没走完不弹群卡片，免得抢在更新卡片前面
     var updChecked by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -295,11 +352,19 @@ private fun Root() {
         Cfg.joinSeen = Update.clientCode()
         joinOpen = true
     }
-    //独立的无障碍激活流程：引导走完（进主界面）就弹一次，系统里已经开着也照样走；跑完记一笔
+//独立的无障碍激活流程：引导走完（进主界面）就弹一次，系统里已经开着也照样走；跑完记一笔
     LaunchedEffect(Cfg.onboarded) {
         if (Cfg.onboarded && !Cfg.a11yDone) A11ySetup.open.value = true
     }
-    val active = halted || joinOpen || Rate.ask || GhUi.mode.isNotEmpty() || VbaiUi.open || Agent.pending != null || Agent.ask != null || Agent.plan != null || Overlay.active || permNotice || (upd != null) || updHis != null || ann != null ||
+    // Personal preference offer: only after a working model exists and nothing was collected yet
+    LaunchedEffect(Cfg.onboarded, updChecked) {
+        if (!Cfg.onboarded || !updChecked) return@LaunchedEffect
+        if (!Cfg.ready || Cfg.prefDone || Cfg.prefNever) return@LaunchedEffect
+        // Let the update and announcement cards go first, they carry higher priority
+        if (upd != null || updHis != null || ann != null) return@LaunchedEffect
+        prefAsk = true
+    }
+    val active = halted || joinOpen || prefAsk || PrefUi.wizard || Rate.ask || GhUi.mode.isNotEmpty() || Agent.pending != null || Agent.ask != null || Agent.plan != null || Overlay.active || permNotice || (upd != null) || updHis != null || ann != null ||
         starsOpen || memOpen || A11ySetup.open.value || A11yAuto.open.value
     val dialogOn = active
     //抽屉开合只订阅布尔，不读进度：组合期读 anim.value 会让抽屉每移一帧就重组整个 Root
@@ -332,67 +397,56 @@ private fun Root() {
     LaunchedEffect(Unit) {
         if (Cfg.petOn && Cfg.petGlobal && Cfg.onboarded && !b.ai.device.pet.Pet.canShow(ctx)) petPerm = true
     }
-    //返回键：抽屉开着先关抽屉；开了「预测性手势支持」就用系统手势直接拖着抽屉收，而不是点了才动
-    BackHandler(enabled = drawerActive && !Cfg.predictiveBack) {
-        drawerCtl.close()
-    }
-    PredictiveBackHandler(enabled = Cfg.predictiveBack && drawerActive) { progress ->
-        var done = false
-        try {
-            //手势进度 0→1 直接映射成抽屉 1→0：手指滑多少抽屉收多少
-            progress.collect { e -> drawerCtl.follow(1f - e.progress) }
-            done = true
-        } finally {
-            //滑过阈值松手就是真关闭，中途放弃就弹回全开
-            if (done) drawerCtl.close() else drawerCtl.open()
-        }
-    }
-    //收藏夹面板开着时返回键先关面板，别让它落到抽屉逻辑上
-    BackHandler(enabled = GhWeb.open) { GhWeb.open = false }
-    BackHandler(enabled = starsOpen) { starsOpen = false }
-    BackHandler(enabled = memOpen) { memOpen = false }
-    //设置页有二级栈时返回先退子页，退到分类页才退出设置
-    val seDeep = screen == "settings" && SeNav.stack.isNotEmpty()
-    BackHandler(enabled = !Cfg.predictiveBack && seDeep) { ModelDraft.guard { SeNav.pop() } }
-    //模型配置表单有未保存改动时，预测性手势路线改走普通返回：跟手动画已经开始再拦就晚了
-    BackHandler(enabled = Cfg.predictiveBack && screen == "settings" && ModelDraft.dirty) {
-        ModelDraft.guard {
-            if (seDeep) SeNav.pop() else screen = "chat"
-        }
-    }
-    PredictiveBackHandler(enabled = Cfg.predictiveBack && seDeep && !drawerActive && !ModelDraft.dirty) { progress ->
-        try {
-            progress.collect { e -> backFx = e.progress }
+    // Back gesture entry points: the drawer, the root panels, the unsaved form guard and the
+    // predictive callback below are the only consumers. Anything else falls through to the
+    // system, which keeps its own predictive exit animation
+    /** 一次返回：设置页先退它的二级栈，其余页面退一层导航栈 */
+    fun goBackOnce() {
+        if (screen == "settings" && SeNav.stack.isNotEmpty()) {
             SeNav.pop()
-        } catch (e: CancellationException) {
-            throw e
-        } finally {
-            backFx = 0f
+        } else {
+            nav.back()
         }
     }
-    //关掉预测性手势时退回普通返回，不做跟手动画；工作区页从对话页进，退也回对话页；插件页同理；dsh 引擎页回设置
-    BackHandler(enabled = !Cfg.predictiveBack && !seDeep && (screen == "settings" || screen == "pet" || screen == "workspace" || screen == "plugins" || screen == "dsh")) {
-        val target = when (screen) {
-            "pet", "dsh" -> "settings"
-            else -> "chat"
+
+    //返回总入口：面板 → 未保存表单 → 页面栈，顺序和改造前的 BackHandler 优先级一致。
+    //NavDisplay 会独占系统返回事件，所以返回逻辑集中在这里，不再额外注册 BackHandler
+    val backable = screen == "settings" || screen == "pet" || screen == "workspace" ||
+        screen == "plugins" || screen == "dsh"
+    val pageBackOn = backable && !drawerActive && !(screen == "settings" && ModelDraft.dirty)
+
+    /** 一次返回：面板先关，表单先过守卫，最后才退一层页面 */
+    fun backAll() {
+        when {
+            //抽屉开着先收抽屉
+            drawerActive && drawerCtl.wantOpen.value -> drawerCtl.close()
+            //内置网页 / 收藏夹 / 记忆面板开着时先关它们
+            GhWeb.open -> GhWeb.open = false
+            starsOpen -> starsOpen = false
+            memOpen -> memOpen = false
+            //模型配置表单有未保存改动时先过 guard
+            screen == "settings" && ModelDraft.dirty -> ModelDraft.guard {
+                if (SeNav.stack.isNotEmpty()) SeNav.pop() else nav.back()
+            }
+            pageBackOn -> goBackOnce()
         }
-        //从设置页退出前先过一遍未保存守卫（模型配置表单可能有没存的改动）
-        if (screen == "settings") ModelDraft.guard { screen = target } else screen = target
     }
-    //手势进行中 progress 0→1 驱动设置页位移与缩小，中途松手回弹，滑过阈值才真的退出
-    PredictiveBackHandler(enabled = Cfg.predictiveBack && !seDeep && (screen == "settings" || screen == "pet" || screen == "workspace" || screen == "plugins" || screen == "dsh") && !drawerActive && !(screen == "settings" && ModelDraft.dirty)) { progress ->
+
+    //当前这次返回是否该由页面层处理：抽屉、内置网页、收藏夹、记忆面板、二级页面
+    val anyPanel = (drawerActive && drawerCtl.wantOpen.value) || GhWeb.open || starsOpen || memOpen
+    val returnable = pageBackOn || anyPanel
+    //预测性返回（官方写法：manifest 的 enableOnBackInvokedCallback + PredictiveBackHandler）：
+    //手势进度直接驱动页面跟手，跨过阈值松手才真的返回，中途放弃页面自己弹回
+    PredictiveBackHandler(enabled = returnable && Cfg.predictiveBack) { progress ->
         try {
             progress.collect { e -> backFx = e.progress }
-            screen = when (screen) {
-                "pet", "dsh" -> "settings"
-                else -> "chat"
-            }
-        } catch (e: CancellationException) {
-            throw e
+            backAll()
         } finally {
             backFx = 0f
         }
     }
+    //关掉预测性返回（或系统不给这个能力）时退回普通返回：一步返回，不做跟手动画
+    BackHandler(enabled = returnable && !Cfg.predictiveBack) { backAll() }
 
     //抽屉放在背景层外面，否则它自己也会被录进模糊层
     DrawerHost(
@@ -402,15 +456,15 @@ private fun Root() {
             DrawerPanel(
                 onNewChat = {
                     Agent.newSession()
-                    screen = "chat"
+                    nav.to("chat")
                     drawerCtl.close()
                 },
                 onOpenSettings = {
-                    screen = "settings"
+                    nav.to("settings")
                     drawerCtl.close()
                 },
                 onOpenPlugins = {
-                    screen = "plugins"
+                    nav.to("plugins")
                     drawerCtl.close()
                 },
                 onOpenAccount = {
@@ -419,7 +473,7 @@ private fun Root() {
                 },
                 //工作区入口：极简外观下从顶栏移到抽屉，夹在头像右侧与关闭键左侧之间
                 onOpenWorkspace = {
-                    screen = "workspace"
+                    nav.to("workspace")
                     drawerCtl.close()
                 },
                 onClose = { drawerCtl.close() }
@@ -432,55 +486,106 @@ private fun Root() {
         //聊天页自己把键盘留白加在输入区上：这里再套一层就是双份，而且键盘动画每秒几十帧改 padding，整页都要重排
         val imeMod = if (screen == "chat") Modifier
         else Modifier.padding(bottom = imeFallbackDp).windowInsetsPadding(WindowInsets.ime)
+        //Probe: records whether the swipe dismiss is armed at all on this screen, so a
+        //missing gesture can be told apart from a missing switch or a wrong page
+        val swipeArmed = Cfg.edgeSwipe && pageBackOn && !dialogOn
+        LaunchedEffect(swipeArmed, screen) {
+            backLog("swipe armed=" + swipeArmed + " edge=" + Cfg.edgeSwipe +
+                " pageBack=" + pageBackOn + " dialog=" + dialogOn + " screen=" + screen)
+        }
         Box(
             Modifier
                 .fillMaxSize()
                 .background(BgGray)
                 .then(imeMod)
+                //全局侧滑：miuix NavSwipeDismiss 负责边缘起手、方向仲裁与松手 settle，
+                //我们只把它的进度同步给页面的跟手动画，提交时才真正退一层栈
+                .navSwipeDismiss(
+                    enabled = swipeArmed,
+                    direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl)
+                        NavSwipeDirection.RightToLeft else NavSwipeDirection.LeftToRight,
+                    animatedTop = swipeProg,
+                    topIndex = 0,
+                    onCommit = {
+                        scope.launch {
+                            //先复位再退栈：反序会让新页面先渲染一帧进度为 1 的位移
+                            swipeProg.snapTo(0f)
+                            nav.back()
+                        }
+                    },
+                    onCancel = { backLog("swipe cancel p=" + swipeProg.value) }
+                )
         ) {
             BackdropHost(
                 active = anyOverlay,
                 scrim = dialogOn,
                 content = {
                     Box(Modifier.fillMaxSize()) {
-                        when (screen) {
-                            "setup" -> OnboardingScreen { screen = "chat" }
-                            "settings" -> SettingsScreen(
-                                backProgress = backFx,
-                                initialTab = settingsTab,
-                                onBack = { screen = "chat" },
-                                onOpenFeedback = { screen = "feedback" },
-                                onOpenPet = { screen = "pet" },
-                                //dsh 引擎全屏页（设置 → 扩展 → dsh 引擎）
-                                onOpenDsh = { screen = "dsh" },
-                                //收藏夹与记忆面板都挂在根弹窗层，设置页只负责发信号
-                                onOpenStars = { starsOpen = true },
-                                onOpenMemory = { memOpen = true },
-                                //设置 → 收藏夹 → 「打开」：切回聊天页并定位到那条消息，设置栈一起拍平
-                                onOpenChatMsg = { sid, mid ->
-                                    SeNav.clear()
-                                    screen = "chat"
-                                    Agent.openSessionAt(sid, mid)
+                        //页面切换参数照抄 miuix NavTransitions.MiuixDefault（反编译得到的默认值）：
+                        //新页从 25% 偏移起手、透明度 0.9→1；旧页整屏反向推出，过程中压暗 0.5
+                        //NavDisplay 本身在 miuix-nav 0.9.5-rc01 里是 internal，所以宿主仍用 AnimatedContent，
+                        //但位移、透明度、时长、圆角裁切、侧滑手势全部对齐同一套观感
+                        val corner = rememberNavSystemCornerRadius()
+                        AnimatedContent(
+                            targetState = nav.current,
+                            transitionSpec = {
+                                val forward = navDepth(targetState.id) > navDepth(initialState.id)
+                                if (forward) {
+                                    (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { w -> -(w * 0.25f).toInt() } +
+                                        fadeIn(tween(320), initialAlpha = 0.9f)) togetherWith
+                                        (slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { w -> w } +
+                                            fadeOut(tween(0)))
+                                } else {
+                                    (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { w -> w } +
+                                        fadeIn(tween(320), initialAlpha = 0.9f)) togetherWith
+                                        (slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { w -> -(w * 0.25f).toInt() } +
+                                            fadeOut(tween(0)))
                                 }
-                            )
-                            "pet" -> PetScreen(backProgress = backFx, onBack = { screen = "settings" })
-                            "workspace" -> WorkspaceScreen(backProgress = backFx, onBack = { screen = "chat" })
-                            "feedback" -> FeedbackScreen(
-                                onBack = { screen = "settings" },
-                                onOpenDetail = { id -> fbId = id; screen = "fb_detail" }
-                            )
-                            "fb_detail" -> FeedbackDetailScreen(fbId) { screen = "feedback" }
-                            "plugins" -> PluginsScreen(onBack = { screen = "chat" })
-                            //dsh 引擎：设置 → 扩展 → dsh 引擎 进来的全屏 dsh 界面
-                            "dsh" -> DshScreen(onBack = { screen = "settings" })
-                            else -> ChatScreen(
-                                onOpenDrawer = { drawerCtl.open() },
-                                onOpenSettings = { t ->
-                                    settingsTab = t
-                                    screen = "settings"
-                                },
-                                onOpenWorkspace = { screen = "workspace" }
-                            )
+                            },
+                            label = "screen"
+                        ) { cur ->
+                            //整屏按系统圆角裁切，和 NavDisplayEffects 的 cornerClip 一致
+                            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(corner))) {
+                                when (cur) {
+                                    Rt.Setup -> OnboardingScreen { nav.to("chat") }
+                                    Rt.Settings -> SettingsScreen(
+                                        backProgress = backFx,
+                                        initialTab = settingsTab,
+                                        onBack = { nav.to("chat") },
+                                        onOpenFeedback = { nav.to("feedback") },
+                                        onOpenPet = { nav.to("pet") },
+                                        //dsh 引擎全屏页（设置 → 扩展 → dsh 引擎）
+                                        onOpenDsh = { nav.to("dsh") },
+                                        //收藏夹与记忆面板都挂在根弹窗层，设置页只负责发信号
+                                        onOpenStars = { starsOpen = true },
+                                        onOpenMemory = { memOpen = true },
+                                        //设置 → 收藏夹 → 「打开」：切回聊天页并定位到那条消息，设置栈一起拍平
+                                        onOpenChatMsg = { sid, mid ->
+                                            SeNav.clear()
+                                            nav.to("chat")
+                                            Agent.openSessionAt(sid, mid)
+                                        }
+                                    )
+                                    Rt.Pet -> PetScreen(backProgress = backFx, onBack = { nav.to("settings") })
+                                    Rt.Workspace -> WorkspaceScreen(backProgress = backFx, onBack = { nav.to("chat") })
+                                    Rt.Feedback -> FeedbackScreen(
+                                        onBack = { nav.to("settings") },
+                                        onOpenDetail = { id -> fbId = id; nav.to("fb_detail") }
+                                    )
+                                    Rt.FbDetail -> FeedbackDetailScreen(fbId) { nav.to("feedback") }
+                                    Rt.Plugins -> PluginsScreen(backProgress = backFx, onBack = { nav.to("chat") })
+                                    //dsh 引擎：设置 → 扩展 → dsh 引擎 进来的全屏 dsh 界面
+                                    Rt.Dsh -> DshScreen(backProgress = backFx, onBack = { nav.to("settings") })
+                                    Rt.Chat -> ChatScreen(
+                                        onOpenDrawer = { drawerCtl.open() },
+                                        onOpenSettings = { t ->
+                                            settingsTab = t
+                                            nav.to("settings")
+                                        },
+                                        onOpenWorkspace = { nav.to("workspace") }
+                                    )
+                                }
+                            }
                         }
                     }
                 },
@@ -494,13 +599,19 @@ private fun Root() {
                             (ctx as? Activity)?.finishAffinity()
                             exitProcess(0)
                         }
+                        //Personal preference wizard: a full screen page, so it goes above every card
+                        PrefUi.wizard -> PrefWizardScreen(
+                            onBack = { PrefUi.close() },
+                            //Onboarding continues on its own once it sees PrefUi.backToSetup
+                            onDone = { PrefUi.finish() }
+                        )
                         q != null -> AskSheet(q)
                         pl != null -> PlanSheet(pl)
                         p != null -> ToolConfirmDialog(p)
                         //GitHub 账号卡：抽屉只改 GhUi.mode，卡片统一挂在这一层
                         GhUi.mode.isNotEmpty() -> GhDialogs()
-                        //Vbai 账号卡：跟 GitHub 账号卡同级，都在根弹窗层
-                        VbaiUi.open -> VbaiDialogs()
+                        // 中转站账号卡已下线
+                        // VbaiUi.open -> VbaiDialogs()
                         petPerm -> PetPermAsk(
                             onClose = { petPerm = false },
                             onGrant = {
@@ -546,7 +657,7 @@ private fun Root() {
                             onClose = { starsOpen = false },
                             onOpen = { sid, mid ->
                                 starsOpen = false
-                                screen = "chat"
+                                nav.to("chat")
                                 //带上消息 id：聊天页会把那条滚到可见位置，而不是直接落在最新一条
                                 Agent.openSessionAt(sid, mid)
                             }
@@ -559,6 +670,17 @@ private fun Root() {
                             Rate.ask = false
                             Rate.manual = false
                         }
+                        //Personal preference offer: below the launch cards, above nothing else
+                        prefAsk -> PrefAskDialog(
+                            onLater = { never ->
+                                if (never) Cfg.prefNever = true
+                                prefAsk = false
+                            },
+                            onStart = {
+                                prefAsk = false
+                                PrefUi.open()
+                            }
+                        )
                         //群卡片排在最后：其它弹窗都在它之上，勾了永不提醒就彻底不弹
                         joinOpen -> JoinGroupDialog { never ->
                             if (never) Cfg.joinDismissed = true
@@ -579,3 +701,12 @@ private fun Root() {
         }
     }
 } //根容器：抽屉 + 内容层录制 + 卡片区真模糊 + 全局弹窗层
+// 页面层级：数值越大越深，用来判定这次切换是进入还是退回
+private fun depthOf(screen: String): Int = when (screen) {
+    "setup" -> -1
+    "chat" -> 0
+    "settings" -> 1
+    "pet", "workspace", "plugins", "feedback" -> 2
+    "fb_detail" -> 3
+    else -> 1
+}

@@ -32,6 +32,7 @@ import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.kit.*
 
 import androidx.compose.ui.res.stringResource
+import b.ai.App
 import b.ai.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -133,7 +134,7 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
                 //自动档：不写死节点，交给客户端每次安装时重新择优
                 MirrorRow(
                     title = stringResource(R.string.tx_6d8aba37),
-                    subtitle = if (busy) stringResource(R.string.tx_7765b216) else "当前最优：${best?.node?.name ?: "无可用节点"}",
+                    subtitle = if (busy) stringResource(R.string.tx_7765b216) else App.self.getString(R.string.mdl_mirror_best, best?.node?.name ?: App.self.getString(R.string.mdl_mirror_none)),
                     selected = picked.isBlank(),
                     accent = true
                 ) {
@@ -143,7 +144,7 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
                 nodes.forEach { node ->
                     val p = byId[node.id]
                     val speed = when {
-                        p == null -> "等待测速…"
+                        p == null -> stringResource(R.string.mdl_mirror_wait)
                         !p.ok -> stringResource(R.string.tx_c6d082e2, p.err)
                         else -> "TTFB ${p.ttfbMs}ms · ${p.speedText()}" + if (p.fast()) stringResource(R.string.tx_b2b2c8e5) else ""
                     }
@@ -162,7 +163,7 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 GhostButton(if (busy) stringResource(R.string.tx_7765b216) else stringResource(R.string.tx_ef121b59)) { if (!busy) round++ }
                 Spacer(Modifier.width(10.dp))
-                PrimaryButton("完成") { onDismiss() }
+                PrimaryButton(stringResource(R.string.mdl_done)) { onDismiss() }
             }
         }
     }

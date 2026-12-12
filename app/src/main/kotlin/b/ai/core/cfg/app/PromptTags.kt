@@ -14,16 +14,12 @@
 
 package b.ai.core.cfg.app
 
+import b.ai.agent.run.PromptI18n
 import b.ai.core.cfg.io.Store
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-/**
- * 提示词标签库：一条 = 名字 + 正文。
- * 两种用法：插入当前输入框（只对这一次发言生效）、全局启用（每轮拼进系统提示）。
- * 存数据根目录的 prompt_tags.json，跟角色卡一样是文件不是新表。
- */
 object PromptTags {
     data class Tag(val id: String, val name: String, val body: String, val on: Boolean = false)
 
@@ -46,8 +42,12 @@ object PromptTags {
         val l = on()
         if (l.isEmpty()) return ""
         return buildString {
-            append("补充要求（用户设定的提示词片段，按条执行）：\n")
-            l.forEach { append("- ").append(it.name.ifBlank { "片段" }).append("：").append(it.body.trim()).append("\n") }
+            append(PromptI18n.pick("tag.head", "补充要求（用户设定的提示词片段，按条执行）：")).append("\n")
+            val unnamed = PromptI18n.pick("tag.unnamed", "片段")
+            l.forEach {
+                append("- ").append(it.name.ifBlank { unnamed })
+                    .append(PromptI18n.pick("sep.colon", "：")).append(it.body.trim()).append("\n")
+            }
         }.trim()
     } //拼系统提示
 

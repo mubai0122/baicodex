@@ -28,6 +28,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.HandlerThread
+import b.ai.agent.run.PromptI18n
 import b.ai.App
 import org.json.JSONArray
 import org.json.JSONObject
@@ -62,15 +63,20 @@ object Place {
 
     /** 拼一条给模型看的位置：有地名就是「地名（坐标，精度）」，拿不到地名只给坐标，绝不编 */
     fun describe(c: Context): String {
-        if (!hasCoarse(c)) return "位置 未授权（缺定位权限）"
-        val fix = locate(c) ?: return "位置 暂无（还没定位过）"
+        if (!hasCoarse(c)) return PromptI18n.pick("place.noauth", "位置 未授权（缺定位权限）")
+        val fix = locate(c) ?: return PromptI18n.pick("place.none", "位置 暂无（还没定位过）")
         val lat = fix.loc.latitude
         val lon = fix.loc.longitude
         val pos = String.format(Locale.US, "%.5f,%.5f", lat, lon)
         val acc = fix.loc.accuracy.toInt().coerceAtLeast(0)
         val g = if (Cfg.placeGeo) name(lat, lon) else ""
-        val tail = "（" + pos + "，精度约 " + acc + " 米" + (if (fix.fresh) "，现取" else "") + "）"
-        return if (g.isBlank()) "位置 " + pos + tail else "位置 " + g + tail
+        // One template covers both branches: the name segment is simply empty
+        // when reverse geocoding is off or failed
+        val fresh = if (fix.fresh) PromptI18n.pick("place.fresh", "，现取") else ""
+        return PromptI18n.render(
+            PromptI18n.pick("place.one", "位置 {name}（{pos}，精度约 {acc} 米{fresh}）"),
+            mapOf("name" to g, "pos" to pos, "acc" to acc.toString(), "fresh" to fresh)
+        )
     } //拼位置串
 
     /** 取定位：开了精确注入且给了精确权限就现取一次，取不到退最后已知 */

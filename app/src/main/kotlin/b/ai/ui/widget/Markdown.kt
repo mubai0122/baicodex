@@ -40,9 +40,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +61,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -69,6 +76,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.DarkColors
 import b.ai.ui.theme.OkGreen
@@ -95,6 +103,8 @@ private sealed interface MdBlock {
     data class Table(val head: List<String>, val rows: List<List<String>>) : MdBlock
     /**数学公式块：tex 是 LaTeX 源码（不含分隔符），渲染引擎由设置项决定 */
     data class Math(val tex: String) : MdBlock
+    /**Mind map block: src is the raw fenced body, parsed by MindMapView */
+    data class MindMap(val src: String) : MdBlock
     data object Rule : MdBlock
 } //Markdown块类型
 
@@ -124,16 +134,20 @@ private fun parseMd(src: String): List<MdBlock> {
             }
             t.startsWith("```") -> {
                 flush()
-                val lang = t.removePrefix("```").trim()
+                val lang = t.removePrefix("```").trim().lowercase()
                 val sb = StringBuilder()
                 i++
+                //Unclosed fence (streaming) consumes the rest of the buffer; the index
+                //is clamped so it never runs past the line list.
                 while (i < lines.size && !lines[i].trim().startsWith("```")) {
                     sb.append(lines[i]).append('\n')
                     i++
                 }
-                i++
-                out.add(MdBlock.Code(lang, sb.toString().trimEnd('\n')))
-            }
+                if (i < lines.size) i++ //skip the closing fence only when it exists
+                val body = sb.toString().trimEnd('\n')
+                //`mindmap` fences are rendered as a canvas diagram instead of a code block
+                if (lang == "mindmap") out.add(MdBlock.MindMap(body)) else out.add(MdBlock.Code(lang, body))
+            }//fence
             t.isEmpty() -> {
                 flush()
                 i++
@@ -243,20 +257,105 @@ private fun readTable(lines: List<String>, start: Int): Pair<MdBlock.Table, Int>
     return MdBlock.Table(head, rows) to i
 } //读表格块
 
-/**行内样式：`代码`、**粗**、*斜*、[文字](链接)，其余原样 */
-private fun inlineMd(text: String): AnnotatedString = buildAnnotatedString { inlineAppend(text) }
+/**正文里的绝对路径：点击后弹「打开方式」面板，样式统一蓝色下划线 */
+private val MdPathLink: TextLinkStyles
+    //get() 而不是顶层常量：AccentBlue 跟随深浅色，写死会在切主题后留下旧色
+    get() = TextLinkStyles(
+        style = SpanStyle(color = AccentBlue, textDecoration = TextDecoration.Underline)
+    )
+
+/**路径字符集：字母数字（含中文）、分隔符与常见文件名字符；标点一律截断 */
+private fun isPathChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '/' || c == '.' || c == '_' || c == '-' ||
+        c == '~' || c == '+' || c == '@' || c == '#' || c == '%'
+
+/**
+ * 从 start 处识别一段绝对路径，返回结束下标（不含）；不像路径时返回 -1。
+ * 只认「绝对路径 + 至少两段 + 末段带扩展名」，避免把 a/b、日期、分数误判成路径。
+ */
+private fun pathEnd(t: String, start: Int): Int {
+    var i = start
+    while (i < t.length && isPathChar(t[i])) i++
+    //尾部标点属于句子，不属于路径
+    while (i > start && (t[i - 1] == '.' || t[i - 1] == ',' || t[i - 1] == ';' || t[i - 1] == ':' ||
+            t[i - 1] == ')' || t[i - 1] == ']' || t[i - 1] == '}' || t[i - 1] == '!' || t[i - 1] == '?')
+    ) i--
+    if (i - start < 6) return -1
+    val p = t.substring(start, i)
+    if (p.count { it == '/' } < 2) return -1
+    val last = p.substringAfterLast('/')
+    if (last.isEmpty() || !last.contains('.')) return -1
+    return i
+} //路径边界
+
+/**把一个已确认的路径追加成可点击链接：tag 用路径本身 */
+private fun AnnotatedString.Builder.appendPath(p: String, onPath: (String) -> Unit) {
+    withLink(
+        LinkAnnotation.Clickable(
+            tag = p,
+            styles = MdPathLink,
+            linkInteractionListener = LinkInteractionListener { onPath(p) }
+        )
+    ) { append(p) }
+} //追加路径链接
+
+/**
+ * 把一个已确认的路径追加成「图标 + 文件名」小卡片。
+ * 卡片宽度必须在这里实测好：InlineTextContent 的占位尺寸无法自适应，给错就是裁字或留空。
+ */
+private fun AnnotatedString.Builder.appendPathChip(p: String, onPath: (String) -> Unit, sink: ChipSink) {
+    val key = "mdpath_${sink.slots.size}"
+    val label = chipLabel(p)
+    sink.slots[key] = pathChipSlot(p, label, sink) { onPath(p) }
+    appendInlineContent(key, alternateText = p)
+} //追加路径卡片
+
+/**行内样式：`代码`、**粗**、*斜*、[文字](链接)、绝对路径，其余原样 */
+private fun inlineMd(text: String, onPath: (String) -> Unit, sink: ChipSink? = null): AnnotatedString =
+    buildAnnotatedString { inlineAppend(text, onPath, sink) }
 
 /**行内样式本体：单独拎出来，好让「文本段 + 公式段」混排时能复用同一套样式规则 */
-private fun AnnotatedString.Builder.inlineAppend(text: String) {
+private fun AnnotatedString.Builder.inlineAppend(text: String, onPath: (String) -> Unit, sink: ChipSink? = null) {
     var i = 0
     val n = text.length
     while (i < n) {
         val c = text[i]
+        //绝对路径优先：前面不能紧贴字母数字或冒号，否则是 URL / 相对路径 / 除法
+        if (c == '/') {
+            val prev = if (i > 0) text[i - 1] else ' '
+            if (!prev.isLetterOrDigit() && prev != ':' && prev != '/' && prev != '\\') {
+                val end = pathEnd(text, i)
+                if (end > i) {
+                    val p = text.substring(i, end)
+                    //卡片模式与蓝字模式在这里分叉：两种都对同一个 onPath 回调
+                    if (sink != null) appendPathChip(p, onPath, sink) else appendPath(p, onPath)
+                    i = end
+                    continue
+                }
+            }
+        }
         if (c == '`') {
             val end = text.indexOf('`', i + 1)
             if (end > i) {
-                withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = CodeBg)) {
-                    append(text.substring(i + 1, end))
+                val inner = text.substring(i + 1, end)
+                //反引号里整体就是一个路径时同样给链接：AI 习惯把路径包在行内代码里
+                val whole = if (inner.startsWith("/") && pathEnd(inner, 0) == inner.length) inner else null
+                if (whole != null) {
+                    if (sink != null) {
+                        appendPathChip(whole, onPath, sink)
+                    } else {
+                        withLink(
+                            LinkAnnotation.Clickable(
+                                tag = whole,
+                                styles = MdPathLink,
+                                linkInteractionListener = LinkInteractionListener { onPath(whole) }
+                            )
+                        ) {
+                            withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = CodeBg)) { append(whole) }
+                        }
+                    }
+                } else {
+                    withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = CodeBg)) { append(inner) }
                 }
                 i = end + 1
                 continue
@@ -299,11 +398,16 @@ private fun AnnotatedString.Builder.inlineAppend(text: String) {
  * 公式段用 appendInlineContent 占位，真正的位图由调用方通过 inlineContent 塞进来 ——
  * 这样公式能和文字同行共排、跟着换行，而不是像块级那样另起一行。
  */
-private fun buildMathText(parts: List<MathKit.Seg>, bmps: List<android.graphics.Bitmap?>): AnnotatedString =
+private fun buildMathText(
+    parts: List<MathKit.Seg>,
+    bmps: List<android.graphics.Bitmap?>,
+    onPath: (String) -> Unit,
+    sink: ChipSink? = null
+): AnnotatedString =
     buildAnnotatedString {
         parts.forEachIndexed { idx, p ->
             when (p) {
-                is MathKit.Seg.Txt -> inlineAppend(p.text)
+                is MathKit.Seg.Txt -> inlineAppend(p.text, onPath, sink)
                 is MathKit.Seg.Tex ->
                     if (bmps.getOrNull(idx) != null) {
                         appendInlineContent("mdmath_$idx", alternateText = p.tex)
@@ -403,18 +507,81 @@ private fun mdCopy(ctx: Context, text: String) {
     cm.setPrimaryClip(ClipData.newPlainText("bai", text))
 }
 
-/**行内样式解析结果按文本缓存：滚动时这些块会反复重组，每次重建 AnnotatedString 就是白烧帧预算 */
+/** 行内解析结果：文字本体 + 槽位内容（卡片模式下的文件卡片），关掉卡片时槽位为空 */
+private class MdInlineOut(
+    val text: AnnotatedString,
+    val inline: Map<String, InlineTextContent>
+)
+
+/**
+ * 行内样式解析结果按文本缓存：滚动时这些块会反复重组，每次重建 AnnotatedString 就是白烧帧预算。
+ * 卡片模式开启时额外产出一份槽位表，调用方把它交给 Text(inlineContent = ...)。
+ */
 @Composable
-private fun mdInline(text: String): AnnotatedString = remember(text) { inlineMd(text) }
+private fun mdInlineOut(text: String, onPath: (String) -> Unit): MdInlineOut {
+    //回调每次组合都是新实例，用 rememberUpdatedState 让缓存的结果始终打到最新的展开逻辑
+    val cb = rememberUpdatedState(onPath)
+    val chip = Cfg.fileChip
+    val meter = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(text, chip, density, meter) {
+        if (!chip) {
+            MdInlineOut(inlineMd(text, { p -> cb.value(p) }), emptyMap())
+        } else {
+            //每次解析新建 sink：槽位 id 从 0 数起，复用旧 sink 会留下上一次的脏槽位
+            val sink = ChipSink(meter, density)
+            val body = buildAnnotatedString { inlineAppend(text, { p -> cb.value(p) }, sink) }
+            MdInlineOut(body, sink.slots)
+        }
+    }
+}
+
+/** Streaming re-parse interval in ms; one token every 20ms must not rebuild the block tree. */
+private const val MD_STREAM_MS = 48L
+
+/** Block cursor appended while the answer is still streaming. */
+private const val MD_CURSOR = "▍"
+
+/**
+ * Leading + trailing throttle for streaming text.
+ * The first update after a quiet period goes through immediately, later ones are paced to
+ * [MD_STREAM_MS]; a pending update is never dropped because the effect re-runs on each change.
+ */
+@Composable
+private fun mdThrottled(src: String): String {
+    var shown by remember { mutableStateOf(src) }
+    val stamp = remember { longArrayOf(0L) }
+    LaunchedEffect(src) {
+        val wait = MD_STREAM_MS - (System.currentTimeMillis() - stamp[0])
+        if (wait > 0) delay(wait)
+        stamp[0] = System.currentTimeMillis()
+        shown = src
+    }//LaunchedEffect src
+    return shown
+}//mdThrottled
 
 /**
  * Markdown 正文渲染：块级排版 + 行内样式，代码块自带复制按钮。
  * 字号 / 行距 / 块间距 / 列表缩进 / 左右内边距都可配（设置 → 外观 → Markdown 显示）；
  * size 传 null 时跟随配置里的正文字号，显式传值（如悬浮窗、计划面板）则以传值为准。
+ * streaming = true throttles re-parsing to one pass per MD_STREAM_MS and appends a block cursor.
  */
 @Composable
-fun MdText(src: String, color: Color = TextPrimary, size: TextUnit? = null, flush: Boolean = false) {
-    val blocks = remember(src) { parseMd(src) }
+fun MdText(
+    src: String,
+    color: Color = TextPrimary,
+    size: TextUnit? = null,
+    flush: Boolean = false,
+    streaming: Boolean = false
+) {
+    //Throttled source: the tree is re-parsed at most once per MD_STREAM_MS while streaming
+    val display = if (streaming) mdThrottled(src) else src
+    //Cursor is appended to the raw text so it flows inline with the last paragraph
+    val body = if (streaming) display + MD_CURSOR else display
+    val blocks = remember(body) { parseMd(body) }
+    //点中路径后打开的面板：状态跟着这条消息走，弹窗内容由 PathSheet 自己渲染
+    var openPath by remember { mutableStateOf<String?>(null) }
+    val hitPath: (String) -> Unit = remember { { p -> openPath = p } }
     val fs = size ?: Cfg.mdFont.sp //正文字号：默认读配置
     val lh = (fs.value * Cfg.mdLine / 100f).sp //行距：按配置的百分比乘字高
     //AI 回复专属字体：设置里没单独挑就跟随全局字体（LocalAiFont 的默认值就是它）
@@ -439,17 +606,18 @@ fun MdText(src: String, color: Color = TextPrimary, size: TextUnit? = null, flus
                     color = color,
                     lineHeight = (fs.value * 1.69f).sp,
                     weight = FontWeight.SemiBold,
-                    ff = ff
+                    ff = ff,
+                    onPath = hitPath
                 )
                 is MdBlock.Bul -> Row(Modifier.padding(start = (b.level * Cfg.mdIndent).dp)) {
                     Text("•", fontSize = fs, color = TextSecondary, fontFamily = ff)
                     Spacer(Modifier.width(6.dp))
-                    RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff)
+                    RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff, onPath = hitPath)
                 }
                 is MdBlock.Num -> Row(Modifier.padding(start = (b.level * Cfg.mdIndent).dp)) {
                     Text("${b.num}.", fontSize = fs, color = TextSecondary, fontFamily = ff)
                     Spacer(Modifier.width(6.dp))
-                    RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff)
+                    RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff, onPath = hitPath)
                 }
                 is MdBlock.Quote -> Row(
                     Modifier
@@ -457,7 +625,7 @@ fun MdText(src: String, color: Color = TextPrimary, size: TextUnit? = null, flus
                         .background(CodeBg, RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 6.dp)
                 ) {
-                    RichLine(b.text, size = fs, color = TextSecondary, lineHeight = lh, ff = ff)
+                    RichLine(b.text, size = fs, color = TextSecondary, lineHeight = lh, ff = ff, onPath = hitPath)
                 }
                 is MdBlock.Rule -> Box(
                     Modifier
@@ -466,13 +634,17 @@ fun MdText(src: String, color: Color = TextPrimary, size: TextUnit? = null, flus
                         .background(TextSecondary.copy(alpha = 0.25f), RoundedCornerShape(1.dp))
                         .padding(top = 0.5.dp)
                 )
-                is MdBlock.Table -> TableBlock(b, color, fs, lh, ff)
+                is MdBlock.Table -> TableBlock(b, color, fs, lh, ff, hitPath)
                 //块级公式：引擎由设置决定，这里只负责给字号与颜色
                 is MdBlock.Math -> MathBlock(b.tex, fs, color)
-                is MdBlock.Para -> RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff)
+                //Mind map fence: parsed and drawn on its own canvas, colour comes from the body
+                is MdBlock.MindMap -> MindMapView(b.src, color)
+                is MdBlock.Para -> RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff, onPath = hitPath)
             }
         }
     }
+    //路径面板挂在正文节点之后：Dialog 自己开窗口，不参与这里的排版
+    openPath?.let { p -> PathSheet(p) { openPath = null } }
 } //Markdown 正文
 
 /**
@@ -481,7 +653,14 @@ fun MdText(src: String, color: Color = TextPrimary, size: TextUnit? = null, flus
  * 列宽按「该列最宽单元格的单行实测像素」算（中文不再按 0.72 字数宽被低估），单列封顶 240dp、最少 44dp。
  */
 @Composable
-private fun TableBlock(b: MdBlock.Table, color: Color, fs: TextUnit, lh: TextUnit, ff: FontFamily) {
+private fun TableBlock(
+    b: MdBlock.Table,
+    color: Color,
+    fs: TextUnit,
+    lh: TextUnit,
+    ff: FontFamily,
+    onPath: (String) -> Unit
+) {
     val cols = maxOf(b.head.size, b.rows.maxOfOrNull { it.size } ?: 0).coerceAtLeast(1)
     val meter = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -507,11 +686,11 @@ private fun TableBlock(b: MdBlock.Table, color: Color, fs: TextUnit, lh: TextUni
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             Column {
                 Row(Modifier.background(TextSecondary.copy(alpha = 0.12f), RoundedCornerShape(4.dp))) {
-                    for (c in 0 until cols) TableCell(b.head.getOrNull(c).orEmpty(), widths[c], fs, lh, ff, color, true)
+                    for (c in 0 until cols) TableCell(b.head.getOrNull(c).orEmpty(), widths[c], fs, lh, ff, color, true, onPath)
                 }
                 b.rows.forEach { r ->
                     Row {
-                        for (c in 0 until cols) TableCell(r.getOrNull(c).orEmpty(), widths[c], fs, lh, ff, color, false)
+                        for (c in 0 until cols) TableCell(r.getOrNull(c).orEmpty(), widths[c], fs, lh, ff, color, false, onPath)
                     }
                 }
             }
@@ -521,19 +700,30 @@ private fun TableBlock(b: MdBlock.Table, color: Color, fs: TextUnit, lh: TextUni
 
 /**一个单元格：表头加粗，正文走行内样式（表情、代码、链接照常） */
 @Composable
-private fun TableCell(text: String, w: Dp, fs: TextUnit, lh: TextUnit, ff: FontFamily, color: Color, head: Boolean) {
+private fun TableCell(
+    text: String,
+    w: Dp,
+    fs: TextUnit,
+    lh: TextUnit,
+    ff: FontFamily,
+    color: Color,
+    head: Boolean,
+    onPath: (String) -> Unit
+) {
     Box(Modifier.width(w).padding(horizontal = 4.dp, vertical = 3.dp)) {
         if (head) {
+            val io = mdInlineOut(text, onPath)
             Text(
-                mdInline(text),
+                io.text,
                 fontSize = fs,
                 color = color,
                 lineHeight = lh,
                 fontWeight = FontWeight.SemiBold,
-                fontFamily = ff
+                fontFamily = ff,
+                inlineContent = io.inline
             )
         } else {
-            RichLine(text, size = fs, color = color, lineHeight = lh, ff = ff)
+            RichLine(text, size = fs, color = color, lineHeight = lh, ff = ff, onPath = onPath)
         }
     }
 } //单元格
@@ -546,11 +736,14 @@ private fun RichLine(
     color: Color = TextPrimary,
     lineHeight: TextUnit = 20.sp,
     weight: FontWeight? = null,
-    ff: FontFamily = FontFamily.Default
+    ff: FontFamily = FontFamily.Default,
+    onPath: (String) -> Unit = {}
 ) {
     //行内公式优先：命中就把「文本段 / 公式段」拼成带 inlineContent 的文本，公式跟着文字同行共排
     val ctx = LocalContext.current
     val density = LocalDensity.current
+    //卡片模式的实测工具：chip 宽度在组合期就要算出来，交给 Text 做占位
+    val meter = rememberTextMeasurer()
     val mathLine = remember(text, size, color) {
         if (Cfg.mdMath == MathKit.OFF) {
             null
@@ -568,8 +761,16 @@ private fun RichLine(
         }
     } //切段 + 渲图
     if (mathLine != null) {
-        val asText = remember(mathLine) { buildMathText(mathLine.first, mathLine.second) }
-        val ic = remember(mathLine) {
+        val chip = Cfg.fileChip
+        //公式与卡片共用一张槽位表：两者都是 inlineContent，必须一起交给 Text
+        val out = remember(mathLine, chip) {
+            val sink = if (chip) ChipSink(meter, density) else null
+            MdInlineOut(
+                buildMathText(mathLine.first, mathLine.second, onPath, sink),
+                sink?.slots ?: emptyMap()
+            )
+        }
+        val ic = remember(mathLine, out) {
             val m = HashMap<String, InlineTextContent>()
             mathLine.first.forEachIndexed { idx, p ->
                 val b = mathLine.second.getOrNull(idx)
@@ -582,10 +783,11 @@ private fun RichLine(
                     }
                 }
             }
+            m.putAll(out.inline)
             m
         } //每个公式段一个占位
         Text(
-            asText,
+            out.text,
             fontSize = size,
             color = color,
             lineHeight = lineHeight,
@@ -597,13 +799,15 @@ private fun RichLine(
     }
     val segs = remember(text) { Emojis.split(text) }
     if (segs.size == 1 && segs[0] is Emojis.Seg.Txt) {
+        val io = mdInlineOut(text, onPath)
         Text(
-            mdInline(text),
+            io.text,
             fontSize = size,
             color = color,
             lineHeight = lineHeight,
             fontWeight = weight ?: FontWeight.Normal,
-            fontFamily = ff
+            fontFamily = ff,
+            inlineContent = io.inline
         )
         return
     }
@@ -612,13 +816,15 @@ private fun RichLine(
         segs.forEach { s ->
             when (s) {
                 is Emojis.Seg.Txt -> if (s.text.isNotEmpty()) {
+                    val io = mdInlineOut(s.text, onPath)
                     Text(
-                        mdInline(s.text),
+                        io.text,
                         fontSize = size,
                         color = color,
                         lineHeight = lineHeight,
                         fontWeight = weight ?: FontWeight.Normal,
-                        fontFamily = ff
+                        fontFamily = ff,
+                        inlineContent = io.inline
                     )
                 }
                 is Emojis.Seg.Pic -> EmojiView(s.item, size)

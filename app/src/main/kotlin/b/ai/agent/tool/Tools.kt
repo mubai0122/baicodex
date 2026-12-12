@@ -55,6 +55,7 @@ import b.ai.core.plugin.skill.SkillFn
 import b.ai.core.plugin.skill.SkillPacks
 import b.ai.App
 import b.ai.agent.flow.Flows
+import b.ai.agent.sub.AgentPresets
 import b.ai.core.model.chat.FnModel
 import b.ai.core.model.chat.WorkMode
 import b.ai.device.sys.alarm.Alarms
@@ -142,6 +143,8 @@ object Tools {
     const val TIME = "time"
     const val CRON = "cron"
     const val DIFF = "diff"
+    /** Backup snapshots: list / show / restore, so a bad edit is one tool call away from being undone */
+    const val BACKUP = "backup"
 
     /** 剪贴板 / 打开链接 / 分享 / 本地通知与今日通知 / 直发 HTTP */
     const val CLIP = "clipboard"
@@ -206,7 +209,7 @@ object Tools {
                     MI_DEVICES, MI_SCAN, MI_READ, MI_WRITE, MI_ACTION,
                     MUSIC_PLATS, MUSIC_LOGIN, MUSIC_CACHE,
                     REF_SCAN, REF_REFS, REF_DEPS, REF_PLAN,
-                    GIT, TODO, TIME, CRON, DIFF
+                    GIT, TODO, TIME, CRON, DIFF, BACKUP
                 )
             )
             if (Linux.installed()) {
@@ -233,7 +236,9 @@ object Tools {
         SSH_CONNECT, SSH_WRITE, SSH_SUDO, SSH_EXEC, SSH_PUT,
         MI_WRITE, MI_ACTION, MUSIC_LOGIN, MUSIC_CACHE,
         //git 会真提交到仓库、cron 会建常驻定时、todo 会改落盘清单，计划模式一律禁掉
-        GIT, TODO, CRON
+        GIT, TODO, CRON,
+        //backup restore overwrites files on disk, same weight as write_file, so plan mode blocks it too
+        BACKUP
     )
 
     /** 极简模式只留这五个：文件四件套 + exec_shell */
@@ -327,6 +332,7 @@ object Tools {
         TIME -> "时间换算"
         CRON -> "定时任务"
         DIFF -> "文本对比"
+        BACKUP -> "备份快照"
         else -> SkillPacks.find(name)?.let { "${it.skill}·${it.name}" }
             ?: if (Js.has(name)) "JS·$name" else mcpLabel(name)
     }
@@ -347,6 +353,8 @@ object Tools {
         if (name == MI_WRITE || name == MI_ACTION || name == MUSIC_CACHE) return true
         //git 会把改动真写进仓库、cron 会建常驻定时、todo 会改落盘清单，都按高危算
         if (name == GIT || name == CRON || name == TODO) return true
+        //backup restore overwrites the file on disk, so it asks for confirmation like write_file
+        if (name == BACKUP) return true
         if (Js.has(name)) return true
         if (!name.startsWith(MCP)) return false
         val t = Mcp.findTool(name) ?: return true
@@ -1076,6 +1084,14 @@ object Tools {
                         "priority",
                         str("优先级 high / normal / low，默认 normal。high 先占并行槽；会写文件或执行命令的任务至少给 normal，关键步骤给 high")
                     )
+                    .put(
+                        "agent",
+                        str(
+                            "可选：用哪个子智能体预设（填预设名字）。预设决定它可用的工具与额外要求，" +
+                                "不填则子智能体拿到跟你一样（除嵌套派活 / 提问 / 屏幕操作外）的全部工具。" +
+                                "可用预设：" + AgentPresets.catalog()
+                        )
+                    )
             )
             .put("required", JSONArray().put("title").put("task"))
         arr.put(
@@ -1505,6 +1521,25 @@ object Tools {
                 )
             )
         )
+        //backup: undo path for edit_file / write_file(append) / delete_file, all through one tool
+        arr.put(
+            fn(
+                BACKUP,
+                "文件备份快照：改动文件前系统会自动留存快照，用它查、看、恢复。\n" +
+                    "action=list（默认）列快照，按时间倒序，返回每条的 id（时间戳目录名）、原路径、动作、大小。\n" +
+                    "action=show 看某份快照的原文，用 id 指定；不给 id 就按 path 取该文件最新一份。\n" +
+                    "action=restore 把快照写回原路径（会覆盖当前文件），同样支持 id 或 path 定位。\n" +
+                    "误删 / 改错就用它救回；恢复前它会给当前文件再存一份快照，恢复本身也可回退。",
+                toolIn(
+                    JSONObject()
+                        .put("action", str("list / show / restore，默认 list"))
+                        .put("id", str("list 结果里的 id（备份目录时间戳名），show / restore 精确定位用"))
+                        .put("path", str("原文件路径；不给 id 时按它找该文件最新一份快照"))
+                        .put("kind", str("edit / delete，留空=两种都查"))
+                        .put("limit", JSONObject().put("type", "integer").put("description", "list 返回条数，默认 20，上限 100"))
+                )
+            )
+        )
         //技能包：清单在系统提示里，每个函数直接注册成独立工具，不搞两级跳
         arr.put(
             fn(
@@ -1554,9 +1589,17 @@ object Tools {
     // Optional per-call timeout knob. The model may pass it, but it is stripped before the tool runs.
     const val TIMEOUT_KEY = "timeout_sec"
 
+    // Preset pinned timeout, injected by a sub-agent preset that names its own value.
+    // Unlike the model supplied knob this one always wins, including when the follow flag is off,
+    // because the user configured it for this preset on purpose.
+    const val TIMEOUT_PIN_KEY = "timeout_pin"
+
     // Effective timeout in seconds for one call; 0 means no limit.
     // Unlimited config -> always follow the model. Follow flag on -> model wins, otherwise the default.
     fun timeoutFor(args: JSONObject?): Int {
+        // A preset pin bypasses every global rule: it is a per-preset user decision
+        val pin = args?.optInt(TIMEOUT_PIN_KEY, 0) ?: 0
+        if (pin > 0) return pin.coerceIn(1, 86400)
         val ai = args?.optInt(TIMEOUT_KEY, 0) ?: 0
         val aiSec = if (ai > 0) ai.coerceIn(1, 86400) else 0
         val base = Cfg.toolTimeoutSec
@@ -1568,10 +1611,13 @@ object Tools {
         }
     }//effective timeout
 
-    // Copy of args without the transport-level timeout knob.
+    // Copy of args without the transport-level timeout knobs.
     fun stripTimeout(args: JSONObject): JSONObject =
-        if (!args.has(TIMEOUT_KEY)) args
-        else JSONObject(args.toString()).apply { remove(TIMEOUT_KEY) }//strip knob
+        if (!args.has(TIMEOUT_KEY) && !args.has(TIMEOUT_PIN_KEY)) args
+        else JSONObject(args.toString()).apply {
+            remove(TIMEOUT_KEY)
+            remove(TIMEOUT_PIN_KEY)
+        }//strip knob
 
     // Inject the optional timeout knob into one tool definition (idempotent).
     private fun withTimeoutKnob(o: JSONObject): JSONObject {
@@ -1703,6 +1749,7 @@ object Tools {
         JS -> jsRun(args).governed()
         REF_SCAN, REF_REFS, REF_DEPS, REF_PLAN -> refactorTool(name, args).governed()
         GIT, TODO, TIME, CRON, DIFF -> extra(name, args).governed()
+        BACKUP -> backup(args).governed()
         else -> SkillPacks.find(name)?.let { skillExec(it, args) }?.governed()
             ?: jsTool(name, args)
             ?: mcpCall(name, args).governed()
@@ -1739,6 +1786,15 @@ object Tools {
         }
         return ToolOutcome(r.ok, r.text, Route.SANDBOX)
     } //补位工具
+
+    // Backup snapshots: list / show / restore, all implemented in Extra.
+    private fun backup(a: JSONObject): ToolOutcome {
+        val r = Extra.backup(
+            a.optString("action", "list"), a.optString("id"),
+            a.optString("path"), a.optString("kind"), a.optInt("limit", 20)
+        )
+        return ToolOutcome(r.ok, r.text, Route.SANDBOX)
+    } //backup tool
 
     /** JS 脚本：跑在 cpp/js/qjs.cpp 的 QuickJS 里，脚本里的 bai.call 回到这里调别的工具 */
     private fun jsRun(args: JSONObject): ToolOutcome {

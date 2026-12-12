@@ -14,7 +14,6 @@
 
 package b.ai.ui.widget
 
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -24,6 +23,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -848,19 +851,30 @@ fun IcStarToCheck(color: Color, side: Dp = 20.dp, stroke: Dp = 2.6.dp) {
  */
 @Composable
 fun IcWand(color: Color, side: Dp = 21.dp, stroke: Dp = 2.0.dp) {
-    val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "wand")
-    val phase = tr.animateFloat(
-        0f, 1f,
-        androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(1600, easing = androidx.compose.animation.core.LinearEasing),
-            androidx.compose.animation.core.RepeatMode.Restart
-        ),
-        label = "wandPhase"
-    )
+    // Driven by a throttled frame loop instead of rememberInfiniteTransition: the wand sits in the
+    // input bar, which stays on screen for the whole chat session, and an infinite transition
+    // re-triggers a frame on every vsync for as long as it is composed. The sparkle brightness is a
+    // smooth sine, so 30 fps is indistinguishable from 60 fps. Phase is derived from absolute elapsed
+    // time, so throttling never accumulates drift and the cycle keeps its exact 1.6 s period.
+    val phase = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        var start = 0L
+        var last = 0L
+        while (true) {
+            val now = withFrameNanos { it }
+            if (start == 0L) start = now
+            if (now - last >= 33_000_000L) {
+                last = now
+                // 1_600_000_000 ns == 1600 ms cycle, taken modulo so the value stays in [0, 1)
+                phase.floatValue = ((now - start) / 1_600_000_000f) % 1f
+            }
+        }
+    }
     Canvas(Modifier.size(side)) {
         val u = size.minDimension
-        //在 draw 里读 phase.value：状态变化才会让 Canvas 重绘这一帧
-        val p = phase.value
+        // Read the animated value inside the draw lambda: this only invalidates drawing, it never
+        // triggers recomposition or re-layout of the surrounding input bar.
+        val p = phase.floatValue
         //两颗星按半周期错开：一明一暗交替，比同时闪更有笔触感
         val tw = FloatArray(2) { i ->
             val s = kotlin.math.sin(((p + i * 0.5f) % 1f) * 2f * Math.PI.toFloat())
@@ -998,4 +1012,86 @@ fun IcWandToCheck(color: Color, side: Dp = 21.dp, stroke: Dp = 2.6.dp) {
             drawSparkle(solid, u * 18f / 64f, u * 44.5f / 64f, u * 0.086f, fade)
         }
     }
-} //魔法棒直接变对号
+}
+
+// Two interlocking rounded loops drawn as a rotated chain link, used for every outbound URL row
+@Composable
+fun IcLink(color: Color, side: Dp = 12.dp, stroke: Dp = 1.5.dp) {
+    Canvas(Modifier.size(side)) {
+        val u = size.minDimension
+        val w = stroke.toPx()
+        val r = CornerRadius(u * 0.11f, u * 0.11f)
+        // Rotate the whole pair by 45 degrees so the chain reads as a diagonal link
+        rotate(-45f) {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(u * 0.06f, u * 0.37f),
+                size = Size(u * 0.46f, u * 0.26f),
+                cornerRadius = r,
+                style = Stroke(w, cap = StrokeCap.Round)
+            )
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(u * 0.48f, u * 0.37f),
+                size = Size(u * 0.46f, u * 0.26f),
+                cornerRadius = r,
+                style = Stroke(w, cap = StrokeCap.Round)
+            )
+        }
+    }
+} //vector link icon
+
+// Rounded check inside a soft tinted disc, used for the "already latest" state
+@Composable
+fun IcCheckRound(color: Color, side: Dp = 18.dp, stroke: Dp = 2.0.dp) {
+    Canvas(Modifier.size(side)) {
+        val u = size.minDimension
+        val w = stroke.toPx()
+        drawCircle(color = color.copy(alpha = 0.16f), radius = u * 0.5f)
+        drawLine(
+            color,
+            Offset(u * 0.29f, u * 0.52f),
+            Offset(u * 0.44f, u * 0.67f),
+            w,
+            StrokeCap.Round
+        )
+        drawLine(
+            color,
+            Offset(u * 0.44f, u * 0.67f),
+            Offset(u * 0.72f, u * 0.34f),
+            w,
+            StrokeCap.Round
+        )
+    }
+} //rounded check badge
+
+// Circled exclamation mark, used as a small info badge next to titles
+@Composable
+fun IcInfo(color: Color, side: Dp = 16.dp, stroke: Dp = 1.3.dp) {
+    Canvas(Modifier.size(side)) {
+        val u = size.minDimension
+        val w = stroke.toPx()
+        drawCircle(color = color, radius = u * 0.47f, style = Stroke(w))
+        drawLine(
+            color,
+            Offset(u * 0.5f, u * 0.26f),
+            Offset(u * 0.5f, u * 0.55f),
+            w,
+            StrokeCap.Round
+        )
+        drawCircle(color = color, radius = w * 0.62f, center = Offset(u * 0.5f, u * 0.72f))
+    }
+} //circled exclamation badge
+
+// Three bold dots, used as the drawer overflow entry that opens the settings page
+@Composable
+fun IcMoreDots(color: Color, side: Dp = 18.dp, dot: Dp = 2.2.dp) {
+    Canvas(Modifier.size(side)) {
+        val u = size.minDimension
+        val r = dot.toPx()
+        val cy = u * 0.5f
+        listOf(0.26f, 0.5f, 0.74f).forEach { fx ->
+            drawCircle(color = color, radius = r, center = Offset(u * fx, cy))
+        }
+    }
+} //three dot overflow glyph

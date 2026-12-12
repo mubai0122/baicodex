@@ -241,15 +241,39 @@ object LinuxMirror {
 
     /**
      * 择优：先取达标（TTFB ≤ 200ms）里最快的；没有达标的就取整体最快的。
-     * 全失败返回 null。
+     * 全部失败返回 null。
+     *
+     * 区域偏好：境外设备（SIM / 系统国家码不是 CN）走 GitHub 直连通常比中文代理快得多，
+     * 中文代理（ghfast / gh-proxy / ghproxy.net 之类）在境外反而绕远，所以境外把直连节点
+     * 提到候选最前面，境内保持原来的「谁快选谁」。
      */
     fun pick(probes: List<Probe>): Probe? {
         val ok = probes.filter { it.ok }
         if (ok.isEmpty()) return null
+        // Outside China GitHub itself is usually the closest node, prefer it outright
+        if (!inChina()) {
+            ok.firstOrNull { it.node.id == DIRECT_ID }?.let { return it }
+        }
         val fast = ok.filter { it.fast() }
         val pool = if (fast.isNotEmpty()) fast else ok
         return pool.maxByOrNull { it.speedBps } ?: pool.first()
     } //择优
+
+    /** 直连节点的 id，境外优先它 */
+    private const val DIRECT_ID = "gh"
+
+    /** 粗略判定是否在中国大陆：系统国家码优先，为空时再看 SIM 运营商国家码 */
+    private fun inChina(): Boolean {
+        val sys = runCatching { java.util.Locale.getDefault().country }.getOrNull().orEmpty()
+        if (sys.isBlank()) {
+            return runCatching {
+                val tm = b.ai.App.self.getSystemService(android.content.Context.TELEPHONY_SERVICE)
+                    as? android.telephony.TelephonyManager
+                tm?.networkCountryIso.orEmpty().equals("cn", true)
+            }.getOrDefault(false)
+        }
+        return sys.equals("CN", true)
+    } //区域判定
 
     /** 排序：达标优先，其次速度高优先；仅用于 UI 展示与下载兜底顺序 */
     fun order(probes: List<Probe>): List<Probe> =
@@ -364,13 +388,21 @@ object LinuxMirror {
                     return false
                 }
                 val append = code == 206 && already > 0
+                // 服务端忽略 Range 却返回 200 时，之前的 .part 必须整体作废，
+                // 否则新数据会接在半截旧数据后面，进度看着从 89% 掉回 84%
+                if (already > 0 && !append) {
+                    onLog("节点不支持续传，丢弃已下载的 ${already / 1024} KB 重新开始")
+                    runCatching { part.delete() }
+                }
+                val start = if (append) already else 0L
                 val total = when {
                     expectSize > 0 -> expectSize
-                    conn.contentLengthLong > 0 -> conn.contentLengthLong + if (append) already else 0L
+                    conn.contentLengthLong > 0 -> conn.contentLengthLong + start
                     else -> -1L
                 }
                 onLog("开始下载${if (append) "（续传，已有 ${already / 1024} KB）" else ""}")
-                var got = if (append) already else 0L
+                var got = start
+                var maxGot = got
                 conn.inputStream.use { ins ->
                     java.io.FileOutputStream(part, append).use { out ->
                         val buf = ByteArray(64 * 1024)
@@ -379,6 +411,11 @@ object LinuxMirror {
                             if (n <= 0) break
                             out.write(buf, 0, n)
                             got += n
+                            // 进度回退 = 数据来源在重发或错位，立刻停手交给重试
+                            if (got < maxGot) {
+                                throw java.io.IOException("进度回退（$got < $maxGot），下载源异常")
+                            }
+                            maxGot = got
                             onProgress(got, total)
                         }
                         out.flush()

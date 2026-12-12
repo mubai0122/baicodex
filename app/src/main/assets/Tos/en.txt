@@ -1,6 +1,3 @@
-BaiAgent Terms of Use
-Version 1.0
-
 1. Scope
 These terms govern your installation and use of BaiAgent and form an agreement between you and the developer. By ticking "I have read and understood the Terms of Use" and entering the app, you confirm that you have read, understood and accepted all of these terms. If you do not agree, please stop using the app and uninstall it.
 

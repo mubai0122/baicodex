@@ -103,7 +103,7 @@ fun A2aPanel(onClose: () -> Unit) {
         val msg = A2aSrv.start(newPort)
         srvMsg = msg
         token = Cfg.a2aToken //启动时若 token 为空会被自动生成，这里同步回输入框
-        if (msg.contains("失败")) {
+        if (msg.contains(App.self.getString(R.string.b4_failed))) {
             serving = false
             Cfg.a2aOn = false
         }
@@ -162,12 +162,12 @@ fun A2aPanel(onClose: () -> Unit) {
                             val msg = A2aSrv.start(p)
                             srvMsg = msg
                             token = Cfg.a2aToken //可能刚被自动生成
-                            serving = !msg.contains("失败")
+                            serving = !msg.contains(App.self.getString(R.string.b4_failed))
                             if (!serving) Cfg.a2aOn = false
                         } else {
                             A2aSrv.stop()
                             serving = false
-                            srvMsg = "未开启"
+                            srvMsg = App.self.getString(R.string.b4_off_state)
                         }
                     },
                     colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue),
@@ -187,7 +187,7 @@ fun A2aPanel(onClose: () -> Unit) {
                     Field(stringResource(R.string.tx_9ed74fb4), token, {
                         token = it
                         restart(port.toIntOrNull() ?: Cfg.a2aPort, it)
-                    }, "留空则自动生成")
+                    }, App.self.getString(R.string.b4_auto_fill))
                 }
             }
             Text(
@@ -247,7 +247,7 @@ fun A2aPanel(onClose: () -> Unit) {
             }
             Field(stringResource(R.string.tx_44eac452), name, { name = it }, stringResource(R.string.tx_8d92c895))
             Field(stringResource(R.string.tx_4e40d39b), url, { url = it }, "http://192.168.1.20:8080")
-            Field(stringResource(R.string.tx_f729e121), nodeToken, { nodeToken = it }, "可留空")
+            Field(stringResource(R.string.tx_f729e121), nodeToken, { nodeToken = it }, App.self.getString(R.string.b4_can_be_blank))
             Spacer(Modifier.height(8.dp))
             Text(
                 stringResource(R.string.tx_3776a3b6),
@@ -286,8 +286,8 @@ fun A2aPanel(onClose: () -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "注意：服务端跑在 App 进程里，进程被系统杀掉就断了；外部请求不会弹工具确认框，" +
-                    "只有「工具策略 = 永久允许」的工具才会被执行，其余一律拒绝。",
+                App.self.getString(R.string.b4_a2a_warn_a) +
+                    App.self.getString(R.string.b4_a2a_warn_b),
                 fontSize = 10.sp, color = TextSecondary
             )
         }

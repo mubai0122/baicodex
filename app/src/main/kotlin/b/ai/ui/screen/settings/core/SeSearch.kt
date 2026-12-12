@@ -80,6 +80,21 @@ internal object SeSearch {
         return -1
     } //单条命中
 
+    /** 说明句子里常见的中文标点，出现即判定为描述文案 */
+    private const val SENTENCE_MARKS = "。，、；：！？"
+
+    /** Android format placeholders: %1$s / %d / %s / %% */
+    private val FORMAT_ARG = Regex("""%\d*\$?[sdfxXo]|%%""")
+
+    /**
+     * Settings titles are short; text with sentence punctuation or longer than one line
+     * counts as a description and never enters item level search. Strings still carrying
+     * unformatted placeholders (e.g. "%1$s") are excluded as well: they render as raw
+     * format tokens in the result list and look broken to users.
+     */
+    private fun isLabel(t: String): Boolean =
+        t.length <= 36 && t.none { it in SENTENCE_MARKS } && !FORMAT_ARG.containsMatchIn(t)
+
     /** 一次搜索：返回按相关度排序、按 (文案, 页面) 去重后的结果 */
     internal fun search(ctx: Context, q: String, limit: Int = 60): List<SeHit> {
         val key = q.trim()
@@ -112,7 +127,8 @@ internal object SeSearch {
             hit(pageName, key, kpy).let { if (it >= 0) add(SeHit(pageName, sub, pid, page.cat, it)) } //页名命中
             for (r in res) {
                 val txt = runCatching { ctx.getString(r) }.getOrNull().orEmpty()
-                if (txt.isBlank()) continue
+                //说明句子不进候选：整段描述被当结果列出来时，一屏全是句子，根本找不到设置项
+                if (txt.isBlank() || !isLabel(txt)) continue
                 val s = hit(txt, key, kpy)
                 //页面内文案命中：主文案就是这条文案，第二行标出它在哪一页，点了直达
                 if (s >= 0) add(SeHit(txt, pageName, pid, page.cat, s + 1)) //文案命中

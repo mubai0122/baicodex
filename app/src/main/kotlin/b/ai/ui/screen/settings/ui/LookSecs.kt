@@ -54,6 +54,7 @@ import b.ai.ui.screen.stat.statTab
 import b.ai.ui.widget.AvatarPick
 import b.ai.core.data.db.Repo
 import b.ai.ui.widget.SeCard
+import b.ai.ui.widget.SeDivider
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.FloatTab
@@ -260,6 +261,7 @@ import b.ai.ui.theme.FontStore
 import b.ai.ui.theme.LocalAiFont
 import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
+import b.ai.App
 
 //字号档位：存的是倍率，1f = 跟随系统
 internal val FontPresets = listOf(R.string.se_163 to 0.9f, R.string.se_164 to 1f, R.string.se_165 to 1.15f, R.string.se_166 to 1.3f)
@@ -268,7 +270,10 @@ internal val FontPresets = listOf(R.string.se_163 to 0.9f, R.string.se_164 to 1f
 internal const val TOOL_PAGE = 12
 
 //回到底部圆钮的三档配色文案：0 默认白 / 1 继承液态玻璃 / 2 继承主题色
-internal fun scrollBtnStyleLabels() = listOf("默认白", "继承液态玻璃", "继承主题色")
+internal fun scrollBtnStyleLabels() = listOf(App.self.getString(R.string.b4_default_white), App.self.getString(R.string.b5_inherit_glass), App.self.getString(R.string.b6_inherit_accent))
+
+/** Jump pill text source labels: 0 user message / 1 first sentence of the reply / 2 both */
+internal val jumpTextRes = listOf(R.string.se_jump_src_user, R.string.se_jump_src_ai, R.string.se_jump_src_both)
 
 //外观总页：语言 / 主题色 / 字号 / 背景 / 玻璃质感与卡片外观 / 输入框 / Markdown 排版 / 输入提示
 //（原「主题」与「输入与质感」两页合并：用户要的所有观感配置都收在这一页，不再分家）
@@ -293,6 +298,26 @@ internal fun LazyListScope.uiLookSec() {
                 isSelected = { Cfg.lang == it },
                 onSelect = { pickLang(it) }
             )
+        }
+    }
+    //界面观感总开关：新版 UI 与新侧边抽屉 UI，都是整页级别，单独一张卡放最前面
+    item {
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.se_new_ui_t))
+        SeCard {
+            //新版设置 UI：大标题 + 玻璃模糊顶栏，关掉回原顶栏，两条路都保留
+            CapSwitch(
+                stringResource(R.string.se_new_ui_t),
+                stringResource(R.string.se_new_ui_d),
+                Cfg.seNewUi
+            ) { Cfg.seNewUi = it }
+            SeDivider()
+            //新版侧边抽屉：去掉行边框、只留标题、按最后操作时间分组
+            CapSwitch(
+                stringResource(R.string.se_new_drawer_t),
+                stringResource(R.string.se_new_drawer_d),
+                Cfg.seNewDrawer
+            ) { Cfg.seNewDrawer = it }
         }
     }
     item {
@@ -576,6 +601,13 @@ internal fun LazyListScope.uiLookSec() {
                 Cfg.glassBar
             ) { Cfg.glassBar = it }
             Spacer(Modifier.height(10.dp))
+            // Gradient blur: chat top bar uses a progressive blur over scrolling content
+            CapSwitch(
+                stringResource(R.string.se_grad_blur_t),
+                stringResource(R.string.se_grad_blur_d),
+                Cfg.gradBlur
+            ) { Cfg.gradBlur = it }
+            Spacer(Modifier.height(10.dp))
             //模糊强度 0-20dp：0 只留折射，越大越糊；底栏与底部面板共用这个值
             //走统一滑杆：这样才跟其它滑杆一样能继承主题色 / 调轨道浓度
             GlassSlider(
@@ -609,6 +641,64 @@ internal fun LazyListScope.uiLookSec() {
                 isSelected = { it == Cfg.scrollBtnStyle },
                 onSelect = { Cfg.scrollBtnStyle = it }
             )
+            // Upper jump key and its pill panel: master switch first, then the display parameters
+            Spacer(Modifier.height(10.dp))
+            CapSwitch(
+                stringResource(R.string.se_jump_t),
+                stringResource(R.string.se_jump_d),
+                Cfg.scrollJumpOn
+            ) { Cfg.scrollJumpOn = it }
+            // Expanded parameters: revealed with a height and fade animation, same accordion feel as
+            // the other settings pages instead of popping in all at once
+            AnimatedVisibility(
+                visible = Cfg.scrollJumpOn,
+                enter = fadeIn(tween(180)) + expandVertically(tween(220), expandFrom = Alignment.Top),
+                exit = fadeOut(tween(80)) + shrinkVertically(tween(160), shrinkTowards = Alignment.Top)
+            ) {
+                Column {
+                    Spacer(Modifier.height(8.dp))
+                    SelectField(
+                        label = stringResource(R.string.se_jump_count),
+                        value = stringResource(R.string.se2_n_items, Cfg.scrollJumpCount),
+                        options = listOf(5, 7, 10, 15, 20),
+                        optionLabel = { stringResource(R.string.se2_n_items, it) },
+                        isSelected = { Cfg.scrollJumpCount == it },
+                        onSelect = { Cfg.scrollJumpCount = it }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    SelectField(
+                        label = stringResource(R.string.se_jump_text),
+                        value = stringResource(jumpTextRes[Cfg.scrollJumpText]),
+                        options = listOf(0, 1, 2),
+                        optionLabel = { stringResource(jumpTextRes[it]) },
+                        isSelected = { Cfg.scrollJumpText == it },
+                        onSelect = { Cfg.scrollJumpText = it }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    CapSwitch(
+                        stringResource(R.string.se_jump_clip),
+                        stringResource(R.string.se_jump_clip_d),
+                        Cfg.scrollJumpClip
+                    ) { Cfg.scrollJumpClip = it }
+                    // Length slider only exists while clipping is on, animated the same way
+                    AnimatedVisibility(
+                        visible = Cfg.scrollJumpClip,
+                        enter = fadeIn(tween(180)) + expandVertically(tween(220), expandFrom = Alignment.Top),
+                        exit = fadeOut(tween(80)) + shrinkVertically(tween(160), shrinkTowards = Alignment.Top)
+                    ) {
+                        Column {
+                            Spacer(Modifier.height(8.dp))
+                            GlassSlider(
+                                stringResource(R.string.se_jump_chars),
+                                stringResource(R.string.se_jump_chars_v, Cfg.scrollJumpChars),
+                                Cfg.scrollJumpChars.toFloat(),
+                                10f..120f,
+                                step = 5f
+                            ) { Cfg.scrollJumpChars = it.toInt() }
+                        }
+                    }
+                }
+            }
         }
     }
     //输入框：浮动输入、全屏入口、超长粘贴转文件
@@ -622,12 +712,33 @@ internal fun LazyListScope.uiLookSec() {
                 Cfg.floatInput
             ) { Cfg.floatInput = it }
             Spacer(Modifier.height(10.dp))
-            //新逻辑：超 700 字才出现全屏入口；关掉就让它一直挂在语音右边
+            //全屏输入总开关：关掉后聊天输入区不再出现任何全屏入口
             CapSwitch(
-                stringResource(R.string.se_fullin_t),
-                stringResource(R.string.se_fullin_d),
-                Cfg.fullInputNew
-            ) { Cfg.fullInputNew = it }
+                stringResource(R.string.se_fullin_on_t),
+                stringResource(R.string.se_fullin_on_d),
+                Cfg.fullInputOn
+            ) { Cfg.fullInputOn = it }
+            FollowBlock(Cfg.fullInputOn) {
+                Spacer(Modifier.height(10.dp))
+                //新逻辑：超过阈值字数才出现全屏入口；关掉就让它一直挂在语音右边
+                CapSwitch(
+                    stringResource(R.string.se_fullin_t),
+                    stringResource(R.string.se_fullin_d),
+                    Cfg.fullInputNew
+                ) { Cfg.fullInputNew = it }
+                //入口出现的字数阈值，只在新逻辑下生效
+                FollowBlock(Cfg.fullInputNew) {
+                    Spacer(Modifier.height(6.dp))
+                    GlassSlider(
+                        stringResource(R.string.se_fullin_th),
+                        stringResource(R.string.se_fullin_th_v, Cfg.fullInputTh),
+                        Cfg.fullInputTh.toFloat(),
+                        5f..200f,
+                        step = 5f
+                    ) { Cfg.fullInputTh = it.toInt() }
+                    Text(stringResource(R.string.se_fullin_th_d), fontSize = 10.sp, color = TextSecondary)
+                }
+            }
             Spacer(Modifier.height(10.dp))
             //粘贴超长文本自动转文件：默认开，阈值滑杆 500 起、500 一档
             CapSwitch(
@@ -675,56 +786,125 @@ internal fun LazyListScope.uiLookSec() {
     appIconSec()
 } //外观总页
 
-//个性化子页：头像、气泡胶囊与桌宠
+//个性化子页：头像、气泡胶囊、极简外观，末尾直接铺开偏好项（触感 / 文件显示 / 桌宠 / 回车）
 internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
     item {
         SectionTitle(stringResource(R.string.se_169), stringResource(R.string.se_170))
         SeCard {
-            CapSwitch(stringResource(R.string.se_171), stringResource(R.string.se_172), Cfg.avatarOn) {
-                Cfg.avatarOn = it
+            //头像总开关：与「不使用双方头像」合并成一个开关。原来两个开关语义重复
+            //（一个叫显示头像、一个叫不使用双方头像，实际都指向同一件事），这里只留一个，另一侧同步
+            CapSwitch(stringResource(R.string.se_171), stringResource(R.string.se_172), Cfg.showAvatar) { on ->
+                Cfg.avatarOn = on
+                Cfg.noAvatar = !on
             }
-            Spacer(Modifier.height(8.dp))
-            //不使用双方头像：与上面的头像总开关取与；勾选「不使用聊天卡片」时会自动勾上这一项
-            CapSwitch(stringResource(R.string.se_no_avatar), stringResource(R.string.se_no_avatar_d), Cfg.noAvatar) {
-                Cfg.noAvatar = it
+            // 头像大小只对头像生效，所以紧跟在开关下方展开，而不是沉到气泡参数后面
+            FollowBlock(Cfg.showAvatar) {
+                Spacer(Modifier.height(10.dp))
+                GlassSlider(
+                    stringResource(R.string.ui_avatar_size),
+                    "${Cfg.avatarSize} dp",
+                    Cfg.avatarSize.toFloat(),
+                    20f..48f,
+                    step = 2f
+                ) { Cfg.avatarSize = it.toInt() }
+                Text(stringResource(R.string.ui_avatar_size_d), fontSize = 10.sp, color = TextSecondary)
             }
-            Spacer(Modifier.height(8.dp))
+        }
+    }
+    //头像素材：我的头像 / AI 头像 / AI 头像来源，同属头像组，关掉头像时整组收回
+    if (Cfg.showAvatar) {
+        item {
+            Spacer(Modifier.height(10.dp))
+            AvatarPick(stringResource(R.string.se_177), stringResource(R.string.se_178), Cfg.avatarUser) { p ->
+                Avatar.forget(Cfg.avatarUser)
+                Cfg.avatarUser = p
+            }
+        }
+        item {
+            Spacer(Modifier.height(10.dp))
+            AvatarPick(stringResource(R.string.se_179), stringResource(R.string.se_180), Avatar.aiPath()) { p ->
+                Avatar.forget(Cfg.avatarAi)
+                Cfg.avatarAi = p
+                //清空就等于放弃自定义，回落到跟角色卡
+                Cfg.avatarAiMode = if (p.isEmpty()) "persona" else "custom"
+            }
+        }
+        item {
+            Spacer(Modifier.height(10.dp))
+            SeCard {
+                //AI 头像来源：跟随角色卡 / 自定义
+                ChoiceRow(stringResource(R.string.se_181), stringResource(R.string.se_182), Cfg.avatarAiMode != "custom") {
+                    Cfg.avatarAiMode = "persona"
+                }
+                ChoiceRow(
+                    stringResource(R.string.se_183),
+                    if (Cfg.avatarAi.isEmpty()) stringResource(R.string.se_184) else stringResource(R.string.se_186),
+                    Cfg.avatarAiMode == "custom"
+                ) {
+                    if (Cfg.avatarAi.isNotBlank()) Cfg.avatarAiMode = "custom"
+                }
+            }
+        }
+    }
+    //聊天卡片样式：下拉选择，不再把三档全铺开占半屏
+    //分式 = 每条一个气泡；整体式 = 一轮一张卡；不使用卡片 = 纯文本流
+    item {
+        Spacer(Modifier.height(14.dp))
+        SeCard {
+            val styleLabels = listOf(
+                stringResource(R.string.se_card_style_split),
+                stringResource(R.string.se_card_style_whole),
+                stringResource(R.string.se_card_style_none)
+            )
+            SelectField(
+                label = stringResource(R.string.se_card_style),
+                value = styleLabels.getOrElse(Cfg.chatCardStyle) { styleLabels[2] },
+                options = listOf(0, 1, 2),
+                optionLabel = { styleLabels[it] },
+                isSelected = { it == Cfg.chatCardStyle },
+                onSelect = { v ->
+                    Cfg.chatCardStyle = v
+                    //切到「不使用卡片」时顺手把头像也收回，用户仍可回上面手动打开
+                    Cfg.noAvatar = v == 2
+                }
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.se_card_style_note), fontSize = 10.sp, color = TextSecondary)
+        }
+    }
+    //气泡壳：每轮胶囊 / 内边距 / 圆角，参数只对气泡生效，单独一组
+    item {
+        Spacer(Modifier.height(10.dp))
+        SeCard {
             //Waifu 已挪到「回复信息」分区，跟关闭流式输出放一起
             CapSwitch(stringResource(R.string.se_173), stringResource(R.string.se_174), Cfg.bubbleCapsule) {
                 Cfg.bubbleCapsule = it
             }
-            Spacer(Modifier.height(8.dp))
-            //开关触感反馈：设置页里切换任意开关时是否轻震一下
-            CapSwitch(stringResource(R.string.se_haptic_switch), stringResource(R.string.se_haptic_switch_d), Cfg.hapticSwitch) {
-                Cfg.hapticSwitch = it
-            }
             Spacer(Modifier.height(10.dp))
-            //聊天卡片样式：分式（默认，每条一个气泡）/ 整体式（一轮一张卡，点头部折叠形变）
-            Text(stringResource(R.string.se_card_style), fontSize = 13.sp, color = TextPrimary)
-            Spacer(Modifier.height(6.dp))
-            ChoiceRow(
-                stringResource(R.string.se_card_style_split),
-                stringResource(R.string.se_card_style_split_d),
-                Cfg.chatCardStyle == 0
-            ) { Cfg.chatCardStyle = 0 }
-            Spacer(Modifier.height(6.dp))
-            ChoiceRow(
-                stringResource(R.string.se_card_style_whole),
-                stringResource(R.string.se_card_style_whole_d),
-                Cfg.chatCardStyle == 1
-            ) { Cfg.chatCardStyle = 1 }
-            Spacer(Modifier.height(6.dp))
-            ChoiceRow(
-                stringResource(R.string.se_card_style_none),
-                stringResource(R.string.se_card_style_none_d),
-                Cfg.chatCardStyle == 2
-            ) {
-                //切到「不使用聊天卡片」时默认顺手勾上「不使用双方头像」，用户仍可回上面手动取消
-                Cfg.chatCardStyle = 2
-                Cfg.noAvatar = true
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.se_card_style_note), fontSize = 10.sp, color = TextSecondary)
+            GlassSlider(
+                stringResource(R.string.ui_bubble_pad_h),
+                "${Cfg.bubblePadH} dp",
+                Cfg.bubblePadH.toFloat(),
+                6f..24f,
+                step = 1f
+            ) { Cfg.bubblePadH = it.toInt() }
+            Spacer(Modifier.height(8.dp))
+            GlassSlider(
+                stringResource(R.string.ui_bubble_pad_v),
+                "${Cfg.bubblePadV} dp",
+                Cfg.bubblePadV.toFloat(),
+                4f..20f,
+                step = 1f
+            ) { Cfg.bubblePadV = it.toInt() }
+            Spacer(Modifier.height(8.dp))
+            GlassSlider(
+                stringResource(R.string.ui_bubble_radius),
+                "${Cfg.bubbleRadius} dp",
+                Cfg.bubbleRadius.toFloat(),
+                0f..24f,
+                step = 1f
+            ) { Cfg.bubbleRadius = it.toInt() }
+            Text(stringResource(R.string.ui_bubble_note), fontSize = 10.sp, color = TextSecondary)
         }
     }
     //极简外观：两个独立开关（标题栏 / 输入框），卡片放在第一个配置卡与头像之间
@@ -744,53 +924,14 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
                 Cfg.uiMinimalInput
             ) { Cfg.uiMinimalInput = it }
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.se_min_note), fontSize = 10.sp, color = TextSecondary)
-        }
-    }
-    item {
-        Spacer(Modifier.height(10.dp))
-        AvatarPick(stringResource(R.string.se_177), stringResource(R.string.se_178), Cfg.avatarUser) { p ->
-            Avatar.forget(Cfg.avatarUser)
-            Cfg.avatarUser = p
-        }
-    }
-    item {
-        Spacer(Modifier.height(14.dp))
-        AvatarPick(stringResource(R.string.se_179), stringResource(R.string.se_180), Avatar.aiPath()) { p ->
-            Avatar.forget(Cfg.avatarAi)
-            Cfg.avatarAi = p
-            //清空就等于放弃自定义，回落到跟角色卡
-            Cfg.avatarAiMode = if (p.isEmpty()) "persona" else "custom"
-        }
-    }
-    item {
-        Spacer(Modifier.height(16.dp))
-        SeCard {
-            ChoiceRow(stringResource(R.string.se_181), stringResource(R.string.se_182), Cfg.avatarAiMode != "custom") {
-                Cfg.avatarAiMode = "persona"
-            }
-            ChoiceRow(
-                stringResource(R.string.se_183),
-                if (Cfg.avatarAi.isEmpty()) stringResource(R.string.se_184) else stringResource(R.string.se_186),
-                Cfg.avatarAiMode == "custom"
-            ) {
-                if (Cfg.avatarAi.isNotBlank()) Cfg.avatarAiMode = "custom"
-            }
-        }
-    }
-    item {
-        Spacer(Modifier.height(10.dp))
-        //桌宠 + 回车发送合成一张卡：两行都走 SeCard，圆角 / 描边 / 玻璃 / 内边距跟设置页其它卡片一致
-        SeCard {
-            //桌宠：一整行独立开关，配置图标就在开关左边，点它进桌宠设置页
-            PetEntryRow(onOpenPet)
-            Spacer(Modifier.height(10.dp))
-            //回车发送：外接键盘/物理键盘才有意义；关掉后回车只换行，发送靠右侧按钮
+            // Minimal home page: empty chat shows only a centered two-line greeting
             CapSwitch(
-                "回车键发送",
-                if (Cfg.enterSend) "回车直接发送，Shift+回车换行" else "回车只换行，不发送",
-                Cfg.enterSend
-            ) { Cfg.enterSend = it }
+                stringResource(R.string.se_min_home),
+                stringResource(R.string.se_min_home_d),
+                Cfg.uiMinimalHome
+            ) { Cfg.uiMinimalHome = it }
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.se_min_note), fontSize = 10.sp, color = TextSecondary)
         }
     }
     //余额通知：进 App 自动查一次 DeepSeek 余额，低于阈值发一条系统通知（个性化页最下方）
@@ -832,6 +973,8 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
             }
         }
     }
+    // Preference blocks live on this page directly so no extra navigation is needed
+    uiPrefSec(onOpenPet)
     } //个性化子页
 
 //（原「输入与质感」子页内容已合并到「外观」总页 uiLookSec）
@@ -922,35 +1065,24 @@ internal fun LazyListScope.uiNavSec() {
             }
         }
     }
-    //返回手势：预测性返回 + 直达系统手势导航设置
+    //返回手势：系统预测性返回（有能力的设备才有跟手动画）+ 应用自己的边缘侧滑兜底
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_037), stringResource(R.string.se2_back_sub))
+        SectionTitle(stringResource(R.string.se_037))
         SeCard {
-            val gctx = LocalContext.current
+            //预测性返回：开关只影响应用侧的跟手动画，系统手势本身照常可用
             CapSwitch(
                 stringResource(R.string.se2_back_title),
                 stringResource(R.string.se2_back_desc),
                 Cfg.predictiveBack
             ) { Cfg.predictiveBack = it }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "安卓 13 起支持「预测性返回」：滑动手势时先把当前页缩小、露出上一页，中途松手还能取消。" +
-                    "系统没开这个能力时开关不会有效果，开关状态由应用自己记。",
-                fontSize = 10.sp,
-                color = TextSecondary
-            )
-            Spacer(Modifier.height(8.dp))
-            GhostButton(stringResource(R.string.tx_0c1e4c99), modifier = Modifier.height(36.dp)) {
-                //直接跳到系统手势导航页：各家 ROM 的入口不同，跳不过去就退到应用详情页
-                runCatching {
-                    //用字面量 action：部分编译 SDK 里没有 ACTION_GESTURE_NAVIGATION_SETTINGS 这个常量
-                    gctx.startActivity(
-                        Intent("android.settings.GESTURE_NAVIGATION_SETTINGS")
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }.onFailure { Perms.openAppSettings(gctx) }
-            }
+            Spacer(Modifier.height(10.dp))
+            //应用自己接管屏幕边缘拖拽，系统不给进度时也能侧滑返回
+            CapSwitch(
+                stringResource(R.string.se_edge_swipe_t),
+                stringResource(R.string.se_edge_swipe_d),
+                Cfg.edgeSwipe
+            ) { Cfg.edgeSwipe = it }
         }
     }
 } //外观分类：悬浮与手势

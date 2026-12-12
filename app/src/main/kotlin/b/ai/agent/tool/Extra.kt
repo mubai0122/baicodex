@@ -13,6 +13,8 @@
  */
 
 package b.ai.agent.tool
+import b.ai.core.data.backup.Backups
+import b.ai.device.fs.FileOps
 import b.ai.device.fs.Workspace
 import b.ai.device.shell.local.Linux
 import b.ai.device.shell.local.Shell
@@ -329,6 +331,80 @@ object Extra {
         if (d.isBlank()) return Res(true, "两边完全一致，没有差异")
         return Res(true, d)
     } //文本 / 文件比对
+
+    // backup
+
+    /**
+     * backup：查 / 看 / 恢复自动备份快照。
+     * action=list 列快照（默认）；show 返回快照原文；restore 写回原路径。
+     * 定位方式：id 精确命中（备份目录名），或 path 取该文件最新一份。
+     */
+    fun backup(action: String, id: String, path: String, kind: String, limit: Int): Res {
+        val act = action.trim().lowercase().ifEmpty { "list" }
+        val kinds = when (kind.trim().lowercase()) {
+            Backups.KIND_EDIT -> listOf(Backups.KIND_EDIT)
+            Backups.KIND_DEL -> listOf(Backups.KIND_DEL)
+            else -> listOf(Backups.KIND_EDIT, Backups.KIND_DEL)
+        }
+        return when (act) {
+            "list" -> backupList(kinds, limit)
+            "show" -> {
+                val e = locate(kinds, id, path) ?: return miss(id, path)
+                val text = e.copy?.let { runCatching { it.readText() }.getOrNull() }
+                    ?: return Res(false, "快照文件已不存在：${e.dir.name}")
+                Res(true, "快照 ${e.dir.name}\n${describe(e)}\n\n$text")
+            }
+            "restore" -> {
+                val e = locate(kinds, id, path) ?: return miss(id, path)
+                // Snapshot the current file first, so a restore can itself be undone.
+                runCatching { Backups.onEdit(e.path, FileOps.snapshot(e.path), null) }
+                val r = Backups.restore(e)
+                r.fold(
+                    { Res(true, "已恢复 ${e.path}\n${describe(e)}") },
+                    { Res(false, "恢复失败：${it.message ?: it::class.simpleName}") }
+                )
+            }
+            else -> Res(false, "不认识的 action：$action（list / show / restore）")
+        }
+    } //backup tool
+
+    // Snapshot listing, newest first, one line per entry.
+    private fun backupList(kinds: List<String>, limit: Int): Res {
+        val max = limit.coerceIn(1, 100)
+        val rows = kinds.flatMap { Backups.list(it, max) }.sortedByDescending { it.time }.take(max)
+        if (rows.isEmpty()) return Res(true, "还没有任何备份快照（改 / 删文件时会自动留存）")
+        val sb = StringBuilder("共 ${rows.size} 份快照，按时间倒序：\n")
+        rows.forEachIndexed { i, e ->
+            sb.append("\n[").append(i + 1).append("] ").append(e.dir.name).append('\n')
+            sb.append("    ").append(describe(e)).append('\n')
+        }
+        sb.append("\n用 action=show 看原文，action=restore 写回原路径（id 传上面的时间戳）。")
+        return Res(true, sb.toString().trimEnd())
+    } //list snapshots
+
+    // Resolve one entry: exact id wins, otherwise the newest snapshot of that path.
+    private fun locate(kinds: List<String>, id: String, path: String): Backups.Entry? {
+        val key = id.trim()
+        val all = kinds.flatMap { Backups.list(it, 400) }
+        if (key.isNotBlank()) return all.firstOrNull { it.dir.name == key }
+        val p = path.trim()
+        if (p.isBlank()) return null
+        val full = Workspace.resolve(p)
+        return all.sortedByDescending { it.time }.firstOrNull { it.path == full || it.path == p }
+    } //locate entry
+
+    // One-line description shared by list / show / restore.
+    private fun describe(e: Backups.Entry): String {
+        val when_ = if (e.time > 0) fmt.format(Date(e.time)) else e.dir.name
+        val act = if (e.action == "delete") "删除前" else "修改前"
+        val size = e.copy?.let { Backups.sizeText(it) } ?: "快照缺失"
+        return "${act}备份 · $when_ · $size · ${e.kind} · ${e.path}"
+    } //entry description
+
+    private fun miss(id: String, path: String): Res =
+        Res(false, "没找到对应快照：id=$id path=$path（先 action=list 拿 id）")
+
+    private val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
 
     private fun readFile(raw: String): String? = runCatching {
         File(Workspace.resolve(raw)).takeIf { it.isFile }?.readText()

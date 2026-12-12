@@ -20,6 +20,7 @@ import b.ai.agent.tool.Tools
 import b.ai.App
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
+import b.ai.core.data.profile.Profiles
 import b.ai.core.perm.Perms
 import b.ai.core.plugin.skill.Providers
 import b.ai.net.api.llm.LlmClient
@@ -37,8 +38,17 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicInteger
-/** 一条派给分智能体的子任务：priority 决定排队先后（high > normal > low） */
-data class SubTask(val title: String, val task: String, val priority: String = "normal") {
+/**
+ * One subtask dispatched to a sub-agent.
+ * priority decides queueing order (high > normal > low); agent names the preset
+ * (an AgentPreset name or id) that supplies the tool whitelist and extra prompt.
+ */
+data class SubTask(
+    val title: String,
+    val task: String,
+    val priority: String = "normal",
+    val agent: String = ""
+) {
     /** 排队权重：数字越小越先跑 */
     val rank: Int get() = when (priority.lowercase()) {
         "high" -> 0
@@ -67,14 +77,20 @@ object SubAgents {
 
     private val host get() = App.self
 
-    /** 下发全部工具定义（跟主智能体一致），只抠掉 BLOCK 那几个 */
-    private fun defs(): JSONArray {
+    /**
+     * Tool definitions for one sub-agent: the full surface minus blocked tools,
+     * further narrowed to the preset whitelist when a preset is given.
+     */
+    private fun defs(preset: AgentPreset? = null): JSONArray {
         val all = Tools.definitions()
+        val white = preset?.allowed
         val out = JSONArray()
         for (i in 0 until all.length()) {
             val o = all.optJSONObject(i) ?: continue
             val n = o.optJSONObject("function")?.optString("name").orEmpty()
-            if (n !in BLOCK) out.put(o)
+            if (n in BLOCK) continue
+            if (white != null && n !in white) continue
+            out.put(o)
         }
         return out
     } //工具定义
@@ -91,9 +107,8 @@ object SubAgents {
     ): String = coroutineScope {
         if (tasks.isEmpty()) return@coroutineScope "没有可执行的子任务。"
         //高优先级先占并行槽：稳定排序，同优先级保持模型给的顺序
-        val list = tasks.take(MAX_TASKS).sortedBy { it.rank }
-        val defs = defs()
-        val cap = rounds.coerceIn(1, MAX_ROUNDS)
+        //预设可以覆盖排队权重，但只在任务自己没显式要求时生效
+        val list = tasks.take(MAX_TASKS).sortedBy { rankOf(it) }
         val total = list.size
         val doneCount = AtomicInteger(0)
         //闸门限流：同时最多 MAX_PARALLEL 路，其余排队，别把 8 核小机压出 OOM
@@ -103,7 +118,8 @@ object SubAgents {
             async(Dispatchers.IO) {
                 gate.withPermit {
                     onStatus(host.getString(R.string.ag_sub_run, idx, total, t.title.take(20)))
-                    val out = one(t, cap, defs, confirm)
+                    val preset = AgentPresets.byName(t.agent)
+                    val out = one(t, effectiveRounds(rounds, preset), defs(preset), preset, confirm)
                     onStatus(host.getString(R.string.ag_sub_done, doneCount.incrementAndGet(), total))
                     out
                 }
@@ -111,22 +127,50 @@ object SubAgents {
         }.awaitAll()
         render(outs)
     } //并行调度
+
     /** 工作流用：单跑一个子智能体，轮次夹在范围内，跑挂了由调用方决定重试还是停下 */
     suspend fun runOne(
         t: SubTask,
         rounds: Int,
         confirm: suspend (name: String, args: JSONObject, callId: String) -> Boolean
-    ): SubOut = one(t, rounds.coerceIn(1, MAX_ROUNDS), defs(), confirm) //单步执行
+    ): SubOut {
+        val preset = AgentPresets.byName(t.agent)
+        return one(t, effectiveRounds(rounds, preset), defs(preset), preset, confirm)
+    } //单步执行
 
-    /** 单个分智能体的「模型 → 工具 → 回传」循环 */
+    /** Preset round budget wins when set, otherwise the caller supplied / global default */
+    private fun effectiveRounds(rounds: Int, preset: AgentPreset?): Int {
+        val want = preset?.rounds?.takeIf { it > 0 } ?: rounds
+        return want.coerceIn(1, MAX_ROUNDS)
+    }
+
+    /** Queue rank: a preset weight overrides the priority only when the task left it at normal */
+    private fun rankOf(t: SubTask): Int {
+        val p = AgentPresets.byName(t.agent)
+        val w = p?.weight.orEmpty()
+        if (w.isNotEmpty() && t.priority.lowercase().let { it == "" || it == "normal" }) {
+            return if (w == "high") 0 else 2
+        }
+        return t.rank
+    }
+
+    /**
+     * Single sub-agent loop: model -> tools -> report.
+     * The preset (when present) owns the tool definitions, the extra system
+     * prompt and the read-only lock enforced in exec().
+     */
     private suspend fun one(
         t: SubTask,
         rounds: Int,
         defs: JSONArray,
+        preset: AgentPreset?,
         confirm: suspend (String, JSONObject, String) -> Boolean
     ): SubOut {
+        // Preset extra instructions are appended to the base sub-agent prompt
+        val sys = if (preset == null || preset.promptExtra.isBlank()) SYS
+        else SYS + "\n\n" + preset.promptExtra.trim()
         val msgs = JSONArray()
-            .put(JSONObject().put("role", "system").put("content", SYS))
+            .put(JSONObject().put("role", "system").put("content", sys))
             .put(
                 JSONObject().put("role", "user")
                     .put("content", "优先级：" + t.priority + "。任务：" + t.task)
@@ -136,7 +180,7 @@ object SubAgents {
         try {
             while (currentCoroutineContext().isActive && round < rounds) {
                 round++
-                val resp = ask(msgs, defs)
+                val resp = ask(msgs, defs, preset)
                 val content = resp.text("content")
                 if (content.isNotBlank()) last = content
                 val calls = toolCalls(resp)
@@ -156,7 +200,7 @@ object SubAgents {
                         .getOrElse { JSONObject() }
                     msgs.put(
                         JSONObject().put("role", "tool").put("tool_call_id", id)
-                            .put("content", exec(name, args, id, confirm).take(12_000))
+                            .put("content", exec(name, args, id, preset, confirm).take(12_000))
                     )
                 }
             }
@@ -166,7 +210,7 @@ object SubAgents {
                     .put("content", "轮到上限了，立刻用你已经拿到的信息给出结论，不要再调工具。")
             )
             round++
-            val tail = ask(msgs, JSONArray())
+            val tail = ask(msgs, JSONArray(), preset)
             return SubOut(
                 t.title, true, tail.text("content").ifBlank { last }.ifBlank { "（没拿到结论）" },
                 round, t.priority
@@ -183,9 +227,18 @@ object SubAgents {
         name: String,
         args: JSONObject,
         callId: String,
+        preset: AgentPreset?,
         confirm: suspend (String, JSONObject, String) -> Boolean
     ): String {
         if (name in BLOCK) return "分智能体不能调用「" + Tools.label(name) + "」，这一步交给主智能体。"
+        // Preset whitelist is enforced here as well: the model may still emit a call for a
+        // tool that was not sent to it, and that must not slip through
+        if (preset != null && name !in preset.allowed) {
+            return "「" + (preset.name) + "」这个预设没有「" + Tools.label(name) + "」的权限，换一个工具或交给主智能体。"
+        }
+        if (preset?.readOnly == true && name in AgentPresets.WRITE_TOOLS) {
+            return "「" + preset.name + "」是只读预设，不能执行「" + Tools.label(name) + "」。"
+        }
         if (!Tools.allowed(name)) return "当前运行模式不允许调用「" + Tools.label(name) + "」。"
         if (!Perms.ok(App.self)) {
             val lack = Perms.missing(App.self).joinToString("、") { Perms.label(it) }
@@ -193,13 +246,17 @@ object SubAgents {
         }
         if (!confirm(name, args, callId)) return "用户拒绝执行该工具调用，未做任何改动。"
         val seq = Agent.beginTool(name, args.toString(), fromSub = true)
+        // 预设自定义了超时就直接下发给看门狗，0 表示跟随全局 / 模型自己给的秒数
+        val pin = preset?.timeoutSec ?: 0
+        val runArgs = if (pin > 0) JSONObject(args.toString()).put(Tools.TIMEOUT_PIN_KEY, pin) else args
+        val sec = Tools.timeoutFor(runArgs)
         return try {
             //子智能体的工具同样受超时保护：一步卡住不能让整个子任务挂死
-            val r = Agent.guardTool(name, args) {
-                withContext(Dispatchers.IO) { Tools.execute(name, Tools.stripTimeout(args)) }
+            val r = Agent.guardTool(name, runArgs) {
+                withContext(Dispatchers.IO) { Tools.execute(name, Tools.stripTimeout(runArgs)) }
             }
             when {
-                r == null -> "工具执行超时：「" + Tools.label(name) + "」超过 " + Tools.timeoutFor(args) +
+                r == null -> "工具执行超时：「" + Tools.label(name) + "」超过 " + sec +
                     " 秒没有返回，已放弃等待并判为失败，本次没有产生任何结果。"   //超时
                 r.isSuccess -> r.getOrThrow().let { if (it.ok) it.text else "工具报错：" + it.text }
                 else -> "工具执行异常：" + (r.exceptionOrNull()?.message ?: "未知错误")
@@ -209,26 +266,82 @@ object SubAgents {
         }
     } //执行工具
 
-    /** 子智能体一律关思考：并行跑要的是快，不是想得深 */
-    private suspend fun ask(msgs: JSONArray, defs: JSONArray?): JSONObject {
-        //优先用主通道本轮的冻结后端：主会话换了模型 / 地址，子任务必须跟着走同一个
+    /** 思考档位：预设显式指定就用它，否则跟随会话 */
+    private suspend fun effortFor(preset: AgentPreset?): String {
+        val e = preset?.thinkEffort.orEmpty().trim()
+        if (e.isNotEmpty()) return e
+        return Agent.subBackend()?.thinkEffort ?: Cfg.thinkEffort
+    }
+
+    /** 采样温度：预设显式指定就用它，否则跟随会话本轮的冻结值 */
+    private suspend fun tempFor(preset: AgentPreset?): Double? {
+        val t = preset?.temperature ?: -1f
+        if (t >= 0f) return t.toDouble()
+        val b = Agent.subBackend()
+        val v = b?.temperature?.takeIf { it >= 0f } ?: Cfg.temperature.takeIf { it >= 0f }
+        return v?.toDouble()
+    }
+
+    /**
+     * 取一个可用后端。预设钉了模型就走钉住的端点，绝不写全局 Cfg
+     * （并行三路各用各的模型，任何一处 Profiles.apply 都会互相踩），
+     * 没钉或钉的配置已被删掉就回落到主通道本轮冻结的后端。
+     */
+    private suspend fun endpointFor(preset: AgentPreset?): Endpoint {
+        ModelRef.resolve(preset?.modelRef.orEmpty())?.let { t ->
+            return Endpoint(t.providerId, t.baseUrl, t.apiKey, t.model, t.protocol, true)
+        }
         val b = Agent.subBackend()
         val key = b?.key ?: (Cfg.keyList(Cfg.profileId).filter { it.isNotBlank() }.firstOrNull() ?: Cfg.apiKey)
-        val client = LlmClient(
+        return Endpoint(
+            b?.providerId ?: Cfg.providerId,
             b?.baseUrl ?: Cfg.baseUrl,
             key,
-            Providers.byId(b?.providerId ?: Cfg.providerId).auth,
-            protocol = b?.protocol ?: Cfg.modelProtocol
+            b?.model ?: Cfg.model,
+            b?.protocol ?: Cfg.modelProtocol,
+            false
+        )
+    }
+
+    /** Resolved backend for one request: pinned or session derived, never global mutation */
+    private data class Endpoint(
+        val providerId: String,
+        val baseUrl: String,
+        val key: String,
+        val model: String,
+        val protocol: String,
+        val pinned: Boolean
+    )
+
+    // 子智能体默认关思考：并行跑要的是快，不是想得深。
+    // 预设钉了模型且该模型声明支持推理时才允许下发思考参数，否则一律不发
+    private suspend fun ask(msgs: JSONArray, defs: JSONArray?, preset: AgentPreset?): JSONObject {
+        val ep = endpointFor(preset)
+        val think = ep.pinned && pinnedThink(preset)
+        val client = LlmClient(
+            ep.baseUrl,
+            ep.key,
+            Providers.byId(ep.providerId).auth,
+            protocol = ep.protocol
         )
         return withContext(Dispatchers.IO) {
             client.chat(
-                b?.model ?: Cfg.model, msgs,
-                b?.temperature?.takeIf { it >= 0f }?.toDouble()
-                    ?: Cfg.temperature.takeIf { it >= 0f }?.toDouble(),
-                false, b?.thinkEffort ?: Cfg.thinkEffort, b?.extraParams ?: Cfg.extraParams, defs
+                ep.model, msgs,
+                tempFor(preset),
+                think,
+                effortFor(preset),
+                Agent.subBackend()?.extraParams ?: Cfg.extraParams,
+                defs
             )
         }
     } //一次请求
+
+    /** 钉住的模型只在它自己声明支持推理时才下发思考参数 */
+    private fun pinnedThink(preset: AgentPreset?): Boolean {
+        val ref = preset?.modelRef.orEmpty()
+        val p = Profiles.byId(ModelRef.profileId(ref)) ?: return false
+        return p.reasoning
+    }
 
     private fun toolCalls(resp: JSONObject): JSONArray {
         val arr = resp.optJSONArray("tool_calls") ?: return JSONArray()

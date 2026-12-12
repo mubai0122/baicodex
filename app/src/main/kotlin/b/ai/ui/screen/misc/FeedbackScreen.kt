@@ -33,6 +33,9 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -64,6 +67,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -167,6 +171,8 @@ fun FeedbackScreen(onBack: () -> Unit, onOpenDetail: (Int) -> Unit) {
     }
     val imgCount = atts.count { it.type == Feedback.TYPE_IMAGE }
     val logCount = atts.count { it.type == Feedback.TYPE_LOG }
+    // Plain back handling: the page transition is owned by the screen host, so this page only
+    // decides where to go. While a submit is in flight the callback stays disabled.
     BackHandler(enabled = !busy) { onBack() }
     //进页面拉一次我的反馈，提交成功后 reload+1 再拉一次
     LaunchedEffect(reload) {
@@ -182,7 +188,10 @@ fun FeedbackScreen(onBack: () -> Unit, onOpenDetail: (Int) -> Unit) {
     }
 
     ProvideCardBackdrop(cardBackdrop) {
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+    ) {
         //纯背景一层，卡片玻璃只采它
         Box(Modifier.fillMaxSize().layerBackdrop(cardBackdrop).pageBg())
     Column(

@@ -24,6 +24,7 @@ import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.kit.*
 
 import androidx.compose.ui.res.stringResource
+import b.ai.App
 import b.ai.R
 import android.content.Intent
 import android.net.Uri
@@ -102,7 +103,7 @@ internal fun LazyListScope.miStatusSec() {
                     Text(stringResource(R.string.tx_473954cb), fontSize = 14.sp, color = TextPrimary)
                     Text(
                         if (clientId.isBlank()) stringResource(R.string.tx_07fa5f00)
-                        else stringResource(R.string.tx_59e9353c) + clientId.take(4) + stringResource(R.string.tx_a1451e0f) + clientId.length + " 位）",
+                        else stringResource(R.string.tx_59e9353c) + clientId.take(4) + stringResource(R.string.tx_a1451e0f) + clientId.length + App.self.getString(R.string.ia_mi_places),
                         fontSize = 11.sp,
                         color = if (clientId.isBlank()) DangerRed else OkGreen
                     )
@@ -141,7 +142,7 @@ fun LazyListScope.miLoginSec() {
             GhostButton(stringResource(R.string.tx_f7552158), modifier = Modifier.height(38.dp)) {
                 val url = MiAuth.authUrl()
                 if (url.isEmpty()) {
-                    msg = "没注入 client_id，拼不出授权链接"
+                    msg = App.self.getString(R.string.ia_mi_no_client)
                 } else {
                     val ok = runCatching {
                         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -162,7 +163,7 @@ fun LazyListScope.miLoginSec() {
                 if (busy) return@GhostButton
                 val c = code.trim()
                 if (c.isEmpty()) {
-                    msg = "先把 code 粘进来"
+                    msg = App.self.getString(R.string.ia_mi_need_code)
                     return@GhostButton
                 }
                 busy = true
@@ -179,12 +180,12 @@ fun LazyListScope.miLoginSec() {
                 GhostButton(stringResource(R.string.tx_44efd179), modifier = Modifier.height(38.dp)) {
                     MiAuth.logout()
                     logged = false
-                    msg = "已退出，设备身份保留（换身份等于换一个客户端）"
+                    msg = App.self.getString(R.string.ia_mi_signed_out)
                 }
             }
             if (msg.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text(msg, fontSize = 11.sp, color = if (logged || msg.startsWith("已在")) OkGreen else TextSecondary)
+                Text(msg, fontSize = 11.sp, color = if (logged || msg.startsWith(App.self.getString(R.string.ia_mi_signed_in))) OkGreen else TextSecondary)
             }
         }
     }
@@ -229,12 +230,12 @@ internal fun MiDevBody() {
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                r.name.ifBlank { "设备 " + r.did },
+                                r.name.ifBlank { App.self.getString(R.string.ia_mi_device) + r.did },
                                 fontSize = 14.sp,
                                 color = TextPrimary
                             )
                             Text(
-                                (r.model.ifBlank { "型号未知" }) + " · " + r.ip.ifBlank { "IP 未知" } +
+                                (r.model.ifBlank { App.self.getString(R.string.ia_mi_model_unknown) }) + " · " + r.ip.ifBlank { App.self.getString(R.string.ia_mi_ip_unknown) } +
                                     " · " + if (r.online) stringResource(R.string.tx_68905cf3) else stringResource(R.string.tx_50d4a850),
                                 fontSize = 10.sp,
                                 color = TextSecondary
@@ -265,7 +266,7 @@ internal fun MiDevBody() {
                     busy = "scan"
                     scope.launch {
                         val n = withContext(Dispatchers.IO) { MiHome.lanScan() }
-                        msg = "局域网探到 $n 台"
+                        msg = App.self.getString(R.string.ia_mi_lan_found, n)
                         busy = ""
                         tick++
                     }
@@ -314,12 +315,12 @@ internal fun MiDevBody() {
                     val s = siid.trim().toIntOrNull()
                     val p = piid.trim().toIntOrNull()
                     if (s == null || p == null) {
-                        readText = "siid / piid 必须是数字"
+                        readText = App.self.getString(R.string.ia_mi_need_number)
                         return@GhostButton
                     }
                     scope.launch {
                         val v = withContext(Dispatchers.IO) { MiHome.read(sel, s, p) }
-                        readText = if (v == null) b.ai.App.self.getString(R.string.tx_f18fd725) else "当前值：$v"
+                        readText = if (v == null) b.ai.App.self.getString(R.string.tx_f18fd725) else App.self.getString(R.string.ia_mi_current_value, v)
                     }
                 }
                 if (readText.isNotEmpty()) {
@@ -333,7 +334,7 @@ internal fun MiDevBody() {
                     val s = siid.trim().toIntOrNull()
                     val p = piid.trim().toIntOrNull()
                     if (s == null || p == null) {
-                        readText = "siid / piid 必须是数字"
+                        readText = App.self.getString(R.string.ia_mi_need_number)
                         return@GhostButton
                     }
                     val v: Any = valueText.trim().toBooleanStrictOrNull()
@@ -374,7 +375,7 @@ internal fun MiChBody() {
                 isSelected = { c.region == it },
                 onSelect = { r ->
                     msg = MiConf.save(MiConf.Cfg(c.clientId, c.redirect, r, c.lanFirst, c.timeoutMs))
-                    if (msg.isEmpty()) msg = "区域已切到 $r，重新登录一次才会用新区域的接口"
+                    if (msg.isEmpty()) msg = App.self.getString(R.string.ia_mi_region_changed, r)
                     tick++
                 }
             )
@@ -400,9 +401,9 @@ internal fun MiChBody() {
             GhostButton(stringResource(R.string.tx_86d74002), modifier = Modifier.height(38.dp)) {
                 val n = to.trim().toIntOrNull()
                 msg = if (n == null || n !in 1000..20000) {
-                    "超时只接受 1000~20000 的整数（毫秒）"
+                    App.self.getString(R.string.ia_mi_timeout_range)
                 } else {
-                    MiConf.save(MiConf.Cfg(c.clientId, c.redirect, c.region, c.lanFirst, n)).ifEmpty { "超时已改成 $n ms" }
+                    MiConf.save(MiConf.Cfg(c.clientId, c.redirect, c.region, c.lanFirst, n)).ifEmpty { App.self.getString(R.string.ia_mi_timeout_set, n) }
                 }
             }
         }
@@ -410,13 +411,13 @@ internal fun MiChBody() {
         SectionTitle(stringResource(R.string.tx_fd4bef54), stringResource(R.string.tx_957dc19a))
         SeCard {
             Text(
-                "登录态：" + if (MiAuth.logged()) stringResource(R.string.tx_3c10b78c) else stringResource(R.string.tx_2a2bf781),
+                App.self.getString(R.string.ia_mi_login_state) + if (MiAuth.logged()) stringResource(R.string.tx_3c10b78c) else stringResource(R.string.tx_2a2bf781),
                 fontSize = 12.sp,
                 color = if (MiAuth.logged()) OkGreen else DangerRed
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "接入身份：" + if (c.clientId.isEmpty()) stringResource(R.string.tx_cded648b) else stringResource(R.string.tx_59e9353c) + c.clientId.take(4) + "…）",
+                App.self.getString(R.string.ia_mi_identity) + if (c.clientId.isEmpty()) stringResource(R.string.tx_cded648b) else stringResource(R.string.tx_59e9353c) + c.clientId.take(4) + "…）",
                 fontSize = 12.sp,
                 color = if (c.clientId.isEmpty()) DangerRed else OkGreen
             )

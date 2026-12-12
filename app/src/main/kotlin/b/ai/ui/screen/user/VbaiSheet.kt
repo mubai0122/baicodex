@@ -60,6 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.shape.RoundedCornerShape
 import b.ai.ui.theme.SurfaceMuted
+import b.ai.App
 
 /** 文案取用：切换语言会重建 Activity，所以直接查资源表，不必依赖 Compose 作用域 */
 private fun tx(id: Int, vararg args: Any): String = try {
@@ -452,7 +453,7 @@ fun vbaiWriteProfile(): String {
     Profiles.capture() //先把表单/当前值刷回原配置，再决定改哪一条
     val id = if (blank) cur!!.id else Profiles.add()
     val p = Profiles.byId(id) ?: return ""
-    val name = "Vbai 官方中转"
+    val name = App.self.getString(R.string.b4_vbai_official)
     Profiles.upsert(p.copy(providerId = "vbai", name = name, custom = true, baseUrl = base))
     Cfg.setProfileKey(id, k)
     Profiles.select(id)

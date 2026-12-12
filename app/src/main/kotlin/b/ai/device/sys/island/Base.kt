@@ -141,7 +141,7 @@ abstract class BaseIsland : IslandImpl {
         if (prepare() == null) return null
 
         val b = NotificationCompat.Builder(ctx, realChannel)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_baicodex)
             .setContentTitle(spec.title)
             .setContentText(spec.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(spec.text))
@@ -163,7 +163,7 @@ abstract class BaseIsland : IslandImpl {
         if (spec.stage == Stage.RUN) {
             b.addAction(
                 NotificationCompat.Action.Builder(
-                    R.mipmap.ic_launcher,
+                    R.drawable.ic_stat_baicodex,
                     ctx.getString(R.string.island_stop),
                     stopIntent()
                 ).build()

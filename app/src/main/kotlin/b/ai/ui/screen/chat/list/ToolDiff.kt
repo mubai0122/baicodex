@@ -277,42 +277,102 @@ internal fun splitDiff(content: String): Pair<String, List<String>> {
     return body to raw.trim('\n').lines().filter { it.isNotEmpty() }
 } //按 [[diff]] 标记拆分
 
-/** diff 行列表：不铺底色，只靠字体颜色区分（+ 绿 / − 红 / @@ 蓝）；scroll=false 交给外层滚动 */
+/** Hunk header: `@@ -oldStart,oldCount +newStart,newCount @@` */
+private val HUNK = Regex("""^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@""")
+
+/**
+ * Resolve the real file line number for every diff row.
+ * Unified diffs carry the hunk header, so the gutter can print the lines the user
+ * actually sees in their editor instead of a flat 1..n index.
+ * Removal rows point at the old file, addition rows at the new one.
+ */
+internal fun diffLineNumbers(lines: List<String>): List<Int?> {
+    var oldNo = 0
+    var newNo = 0
+    return lines.map { ln ->
+        val m = HUNK.find(ln)
+        when {
+            m != null -> {
+                oldNo = m.groupValues[1].toIntOrNull() ?: 0
+                newNo = m.groupValues[3].toIntOrNull() ?: 0
+                null
+            }
+            ln.startsWith("+") -> newNo++
+            ln.startsWith("-") -> oldNo++
+            else -> {
+                oldNo++
+                newNo++
+            }
+        }
+    }.let { seq ->
+        // Second pass: emit the number each row should display
+        var o = 0
+        var n = 0
+        lines.mapIndexed { i, ln ->
+            val m = HUNK.find(ln)
+            when {
+                m != null -> {
+                    o = m.groupValues[1].toIntOrNull() ?: 0
+                    n = m.groupValues[3].toIntOrNull() ?: 0
+                    null
+                }
+                ln.startsWith("+") -> n++
+                ln.startsWith("-") -> o++
+                else -> {
+                    o++
+                    n++
+                    o
+                }
+            }
+        }
+    }
+} //diff 行号还原
+
+/** Diff rows: no background fill, colours carry the meaning (+ green / - red / @@ blue) */
 @Composable
 internal fun DiffView(lines: List<String>, scroll: Boolean = true) {
     val box = if (scroll) {
         Modifier
             .fillMaxWidth()
-            .heightIn(max = 260.dp)
+            .heightIn(max = 320.dp)
             .verticalScroll(glassScrollState())
     } else {
         Modifier.fillMaxWidth()
     }
+    val nums = remember(lines) { diffLineNumbers(lines) }
+    val widest = remember(nums) { (nums.filterNotNull().maxOrNull() ?: 1).toString().length.coerceAtLeast(2) }
     Column(
         box
-            //不再铺 SurfaceMuted 底色：用户要求 diff 只用字体颜色区分，不要色块背景
+            // No background fill: the diff is told apart by font colour only
             .padding(horizontal = 2.dp, vertical = 2.dp)
     ) {
-        lines.forEach { ln ->
+        lines.forEachIndexed { i, ln ->
             val add = ln.startsWith("+")
             val del = ln.startsWith("-")
-            Text(
-                ln,
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
-                color = when {
-                    add -> OkGreen
-                    del -> DangerRed
-                    ln.startsWith("@@") -> AccentBlue
-                    else -> TextSecondary
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 3.dp, vertical = 0.5.dp)
-            )
+            Row(Modifier.fillMaxWidth().padding(vertical = 0.5.dp), verticalAlignment = Alignment.Top) {
+                Text(
+                    (nums.getOrNull(i)?.toString() ?: "").padStart(widest),
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = TextSecondary.copy(alpha = 0.5f),
+                    modifier = Modifier.widthIn(min = (widest * 7 + 8).dp).padding(end = 6.dp)
+                )
+                Text(
+                    ln.ifEmpty { " " },
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = when {
+                        add -> OkGreen
+                        del -> DangerRed
+                        ln.startsWith("@@") -> AccentBlue
+                        else -> TextSecondary
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
-} //修改行着色列表
+} //Coloured diff rows with a real line-number gutter
 
 /** 从历史里的 assistant.tool_calls 反查本次调用的参数 */
 internal fun argsOf(m: ChatMsg): String? {

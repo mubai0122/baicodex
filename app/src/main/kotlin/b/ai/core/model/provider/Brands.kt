@@ -31,6 +31,10 @@ import java.net.URI
 // Grey used to lift monochrome brand icons so they stay visible on dark backgrounds.
 private const val INK_LIFTED_GREY: Int = 0x00E4E6EA
 
+// Mid grey used to darken near white monochrome icons so they stay visible on light cards.
+// A middle tone is chosen on purpose: it reads on both the light and the dark card style.
+private const val INK_DARKENED_GREY: Int = 0x005A6068
+
 /** 厂商图标：按 base_url 的域名自动抓官网 favicon，抓不到就返回 null 让界面退化成首字母徽章 */
 
 object Brands {
@@ -42,7 +46,7 @@ object Brands {
      * 缓存版本号：改一次等于全量失效重抓一次。
      * 抓取策略有大调整（比如新增「站点 html 里的 icon 声明」）就 bump，避免旧图一直压着新逻辑。
      */
-    private const val CACHE_VER = "v4"
+    private const val CACHE_VER = "v5"
 
     /** 内存缓存：失败也记（value 为 null），免得每次重组都重连一次已挂的域名 */
     private val mem = HashMap<String, ImageBitmap?>()
@@ -207,9 +211,10 @@ object Brands {
     private fun fetch(id: String, baseUrl: String, name: String = "", hint: String = ""): Bitmap? {
         val own = domain(baseUrl)
         val brand = own?.let { official(it) }
+        if (own == null) return siteIcon(baseUrl)
         if (brand == null) {
             //中转站：公共 favicon 服务 → 站点 html 里声明的 icon，都没有就 null
-            if (own != null) faviconAt(own)?.let { return it }
+            faviconAt(own)?.let { return it }
             return siteIcon(baseUrl)
         }
         //官方厂商：图标库优先
@@ -218,7 +223,7 @@ object Brands {
         Net.fetch("https://cdn.simpleicons.org/$brand")?.let { bytes ->
             svgBitmap(bytes)?.let { return it }
         }
-        if (own != null) faviconAt(own)?.let { return it }
+        faviconAt(own)?.let { return it }
         return siteIcon(baseUrl)
     } //取厂商图标
 
@@ -307,8 +312,9 @@ object Brands {
     }.getOrNull() //SVG 解码
 
     /**
-     * 纯黑单色图标（x / ollama 这类）在深色标题栏上等于隐形：
-     * 整张图的非透明像素都偏黑就统一提亮成浅灰，彩色图标原样返回。
+     * 单色图标两个方向都会看不见：纯黑（x / ollama）在深色卡上隐形，
+     * 纯白（部分 OpenAI / GPT 系图标）在浅色卡上隐形。
+     * 非透明像素整体偏黑就提亮成浅灰，整体偏白就压成中灰，彩色图标原样返回。
      */
     private fun liftMono(bmp: Bitmap): Bitmap {
         val w = bmp.width
@@ -317,6 +323,7 @@ object Brands {
         bmp.getPixels(px, 0, w, 0, 0, w, h)
         var total = 0
         var dark = 0
+        var light = 0
         for (p in px) {
             if (((p ushr 24) and 0xFF) < 8) continue //全透明像素不参与判断
             total++
@@ -324,12 +331,20 @@ object Brands {
             val g = (p ushr 8) and 0xFF
             val b = p and 0xFF
             if (r < 56 && g < 56 && b < 56) dark++
+            //Near white counts as light: a white logo on a light card is invisible.
+            if (r > 200 && g > 200 && b > 200) light++
         }
-        if (total == 0 || dark < total) return bmp //彩色 / 带透明底的图标不动
+        if (total == 0) return bmp //全透明图不动
+        //Pick the target ink once, then repaint only when the icon is truly monochrome.
+        val ink = when {
+            dark >= total -> INK_LIFTED_GREY
+            light >= total -> INK_DARKENED_GREY
+            else -> return bmp //彩色 / 带透明底的图标不动
+        }
         for (i in px.indices) {
             val a = (px[i] ushr 24) and 0xFF
             if (a < 8) continue
-            px[i] = (a shl 24) or INK_LIFTED_GREY //保留原 alpha，只把颜色换成浅灰
+            px[i] = (a shl 24) or ink //保留原 alpha，只把颜色换成能看清的中性灰
         }
         bmp.setPixels(px, 0, w, 0, 0, w, h)
         return bmp
