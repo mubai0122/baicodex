@@ -86,7 +86,7 @@ android {
 
     androidResources {
         ignoreAssetsPattern = "rootfs.tgz:sherpa"
-        localeFilters += listOf("zh", "en", "fr", "ja", "zh-rTW")
+        localeFilters += listOf("zh", "en", "fr", "ja", "zh-rTW", "ru")
     }
     namespace = "b.ai"
     compileSdk {
