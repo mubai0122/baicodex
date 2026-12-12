@@ -198,6 +198,15 @@ val MdScrimDark: Color get() = Color(0x33FFFFFF)         // markdown preview dim
 // User-selectable accent presets (miuix appearance color options).
 val AccentPresetBlue: Color get() = Color(0xFF4285F4)
 val AccentPresetPurple: Color get() = Color(0xFF7C4DFF)
+
+// Mind map palette: node faces, borders and connector lines. Dark mode gets lifted faces
+// so nodes stay distinguishable from the chat backdrop instead of melting into it.
+val MmLink: Color get() = if (DarkColors) Color(0xFF5A6472) else Color(0xFFB9C0CC)        // connector line
+val MmNodeBg: Color get() = if (DarkColors) Color(0xFF232930) else Color(0xFFFFFFFF)      // node face
+val MmNodeBorder: Color get() = if (DarkColors) Color(0xFF39424F) else Color(0xFFD8DEE7)  // node hairline
+val MmRootBg: Color get() = if (DarkColors) Color(0xFF2C3A52) else Color(0xFFEAF1FF)      // root node face
+val MmRootInk: Color get() = if (DarkColors) Color(0xFFCBDCFF) else Color(0xFF2C4C82)     // root node text
+val MmCanvasBg: Color get() = if (DarkColors) Color(0xFF181C22) else Color(0xFFF7F8FA)    // canvas backdrop
 val AccentPresetPink: Color get() = Color(0xFFE91E63)
 val AccentPresetRed: Color get() = Color(0xFFEA4335)
 val AccentPresetOrange: Color get() = Color(0xFFFF5722)

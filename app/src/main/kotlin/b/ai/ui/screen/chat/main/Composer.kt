@@ -524,7 +524,7 @@ internal fun RunningCard(rt: RunningTool) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 380.dp)
+                        .heightIn(max = Cfg.inputMaxH.dp)
                         .verticalScroll(rememberScrollState())
                         .squircleSurface(color = SurfaceMuted, cornerRadius = 10.dp)
                         .padding(10.dp)

@@ -43,10 +43,12 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Audio
+import top.yukonga.miuix.kmp.icon.glass.CameraOutline
 import top.yukonga.miuix.kmp.icon.glass.File
-import top.yukonga.miuix.kmp.icon.glass.FolderOutline
 import top.yukonga.miuix.kmp.icon.glass.ImageOutline
-import top.yukonga.miuix.kmp.icon.glass.Edit
+import top.yukonga.miuix.kmp.icon.glass.Music
+import top.yukonga.miuix.kmp.icon.glass.Video
 import b.ai.ui.input.CfgPanel
 import b.ai.ui.input.ModelPanel
 import b.ai.ui.input.SheetHead
@@ -297,6 +299,7 @@ import top.yukonga.miuix.kmp.squircle.squircleSurface
 import b.ai.ui.theme.DarkColors
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.App
 
 @Composable
 internal fun InputBar(
@@ -312,6 +315,8 @@ internal fun InputBar(
     files: List<String>,
     onOpenConfig: () -> Unit,
     onOpenAttach: () -> Unit,
+    // Camera entry inside the plus popup: the page owns the system camera launch and imports the shot
+    onCamera: () -> Unit = {},
     //加号弹窗里的图库 / 文件选择：由页面把系统选择器交给输入区，弹窗才能像 参考实现 一样就地弹出
     onPickImage: () -> Unit = {},
     onPickFile: (kind: String, mime: String) -> Unit = { _, _ -> },
@@ -585,9 +590,9 @@ internal fun InputBar(
             }
             } //语音开关
             }
-            //全屏输入入口（旧位置）：只有关掉「新逻辑」时才常驻在语音右边；
-            //开着新逻辑时入口在三条杠左侧、超过 15 字才出现，不再在这里重复一个
-            if (!Cfg.fullInputNew) {
+            //全屏输入入口（旧位置）：总开关关掉、或者开着新逻辑时都不出现；
+            //新逻辑下入口在三条杠左侧、超过设置里的阈值字数才出现，不再在这里重复一个
+            if (Cfg.fullInputOn && !Cfg.fullInputNew) {
                 Spacer(Modifier.width(6.dp))
                 BarChip(active = false, flatActive = AccentBlueSoft, onTap = onExpand) {
                     IcExpand(TextSecondary, side = 12.dp, stroke = 1.5.dp)
@@ -743,7 +748,7 @@ Row(
                                 if (out != input) onChange(out)
                             },
                             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, color = TextPrimary),
-                            maxLines = 5,
+                            maxLines = Cfg.inputLines,
                             //软键盘右下角给「发送」：手机上回车键是 IME action，不走 KeyEvent，
                             //只接管 onPreviewKeyEvent 的话，外接键盘能用、软键盘还是换行
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
@@ -868,9 +873,9 @@ Row(
                                     .glassPopupAnchorContent(attachAnchor)
                             )
                         }
-                        //全屏输入：字数过 15 才冒出来（短文本没必要全屏），缩小后放到加号右边
+                        //全屏输入：字数过阈值才冒出来（短文本没必要全屏），缩小后放到加号右边
                         //尺寸从 32dp/19dp 收到 24dp/15dp：原来那颗比加号还大，抢视线
-                        if (input.length > 15) {
+                        if (Cfg.fullInputOn && input.length > Cfg.fullInputTh) {
                             Box(
                                 Modifier.size(24.dp).tap { onExpand() },
                                 contentAlignment = Alignment.Center
@@ -910,10 +915,10 @@ Row(
                                                     onChange(out.text)
                                                     ""
                                                 }
-                                                OptResult.EmptyInput -> "先写点内容再优化"
+                                                OptResult.EmptyInput -> App.self.getString(R.string.b4_opt_empty_in)
                                                 OptResult.TooLong -> b.ai.App.self.getString(R.string.tx_f8e3d0b7, PromptOptimizer.MAX_IN)
-                                                OptResult.NoModel -> "还没配优化模型：设置 → 模型 → 提示词优化"
-                                                OptResult.EmptyOut -> "模型没返回内容，换个优化模型或稍后再试"
+                                                OptResult.NoModel -> App.self.getString(R.string.b4_opt_no_model)
+                                                OptResult.EmptyOut -> App.self.getString(R.string.b4_opt_empty_out)
                                                 is OptResult.Failed -> b.ai.App.self.getString(R.string.tx_52280f7d, out.reason)
                                             }
                                             if (why.isNotEmpty()) {
@@ -955,17 +960,20 @@ Row(
     TopLayer {
         //附件列表条目：玻璃弹窗与无玻璃兜底共用同一份数据，文案/动作不会走样
         val attachPicks = listOf(
+            // Camera first: shooting a photo is the most frequent attachment path.
+            // Every row uses an outline icon from miuix glass so the whole sheet keeps one weight
+            Triple(MiuixIcons.Glass.CameraOutline, ctx.getString(R.string.ip_camera)) { onCamera() },
             Triple(MiuixIcons.Glass.ImageOutline, ctx.getString(R.string.ip_img)) { onPickImage() },
             Triple(MiuixIcons.Glass.File, ctx.getString(R.string.ip_file)) {
                 onPickFile(ctx.getString(R.string.ip_file), "*/*")
             },
-            Triple(MiuixIcons.Glass.FolderOutline, ctx.getString(R.string.ip_audio)) {
+            Triple(MiuixIcons.Glass.Audio, ctx.getString(R.string.ip_audio)) {
                 onPickFile(ctx.getString(R.string.ip_audio), "audio/*")
             },
-            Triple(MiuixIcons.Glass.FolderOutline, ctx.getString(R.string.ip_video)) {
+            Triple(MiuixIcons.Glass.Video, ctx.getString(R.string.ip_video)) {
                 onPickFile(ctx.getString(R.string.ip_video), "video/*")
             },
-            Triple(MiuixIcons.Glass.Edit, ctx.getString(R.string.ip_music)) {
+            Triple(MiuixIcons.Glass.Music, ctx.getString(R.string.ip_music)) {
                 onPickFile(ctx.getString(R.string.ip_music), "audio/*")
             }
         )
@@ -1066,7 +1074,7 @@ Row(
             //以前这里就是空缺 → 加号 / 三条杠 / 模型胶囊点了毫无反应。改用系统 Dialog 顶上，功能一致
             LaunchedEffect(showAttach, showCfg, showModel) {
                 if (showAttach || showCfg || showModel) {
-                    Logs.i("InputBar", "弹窗打开(兜底) attach=$showAttach cfg=$showCfg model=$showModel sdk=${android.os.Build.VERSION.SDK_INT}")
+                    Logs.i("InputBar", App.self.getString(R.string.b4_popup_log_b))
                 }
             }
             PlainPopup(show = showAttach, onDismiss = { showAttach = false }) {

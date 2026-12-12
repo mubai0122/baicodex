@@ -215,6 +215,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -327,21 +328,35 @@ internal fun TopBar(
                 CtxRing(tokens = ctxTok, budget = Cfg.ctxTokenBudget, onPos = onCtxPos) { onOpenCtx() }
                 Spacer(Modifier.width(8.dp))
             }
-            //新建会话：与左侧侧边栏键同一颗玻璃圆按钮（同组件、同 28dp 图标），左右对称
+            //新建会话：与左侧侧边栏键同一颗玻璃圆按钮（同组件、同 28dp 图标），左右对称。
+            //按下先转半圈再落回（只转绘制层，圆形玻璃底看不出旋转），给「换了一张新纸」一个反馈
+            val newScope = rememberCoroutineScope()
+            val newSpin = remember { Animatable(0f) }
             TopBarGlassButton(
                 icon = MiuixIcons.Glass.NewMessage,
                 contentDescription = stringResource(R.string.new_ui_action_new_conversation),
                 backdrop = backdrop,
-                onClick = { Agent.newSession() }
+                onClick = {
+                    newScope.launch {
+                        newSpin.snapTo(0f)
+                        newSpin.animateTo(-110f, tween(150, easing = FastOutSlowInEasing))
+                        newSpin.snapTo(110f)
+                        newSpin.animateTo(0f, tween(180, easing = FastOutSlowInEasing))
+                    }
+                    Agent.newSession()
+                },
+                modifier = Modifier.graphicsLayer { rotationZ = newSpin.value }
             )
         }
-        //左侧：侧边栏抽屉唤醒键（三条杠）保持原位不动
+        //左侧：侧边栏抽屉唤醒键（三条杠）保持原位不动，热区放大到 56dp 方便单手点
         TopBarGlassButton(
             icon = MiuixIcons.Glass.Sidebar,
             contentDescription = stringResource(R.string.new_ui_action_conversation_history),
             backdrop = backdrop,
             onClick = onOpenDrawer,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 10.dp)
+            // padding 由 10 收到 2：热区向外扩 8dp，圆心仍在原处
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 2.dp),
+            hitSize = 56.dp
         )
         //中间：标题（极简标题栏也保留标题，只是不再显示下面那行角色/模型信息）
         Column(
@@ -444,26 +459,36 @@ private fun TopBarGlassButton(
     contentDescription: String?,
     backdrop: Backdrop?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Optional enlarged touch target: the glass circle keeps its size, the tappable area grows
+    hitSize: Dp = 0.dp
 ) {
-    GlassIconButton(
-        onClick = onClick,
-        backdrop = backdrop,
-        //放大：组件内部会自己套一层 size，外层 size 改不动它，只能用 scale 放大图形
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = 1.04f
-                scaleY = 1.04f
-            }
-            //投影：clip=false 让阴影画到圆外，做出悬起一层的手感
-            .shadow(elevation = 8.dp, shape = CircleShape, clip = false)
-    ) {
-        MiuixIcon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(28.dp),
-            tint = MiuixTheme.colorScheme.onSurface
-        )
+    val body: @Composable () -> Unit = {
+        GlassIconButton(
+            onClick = onClick,
+            backdrop = backdrop,
+            //放大：组件内部会自己套一层 size，外层 size 改不动它，只能用 scale 放大图形
+            modifier = Modifier
+                .graphicsLayer {
+                    scaleX = 1.04f
+                    scaleY = 1.04f
+                }
+                //投影：clip=false 让阴影画到圆外，做出悬起一层的手感
+                .shadow(elevation = 8.dp, shape = CircleShape, clip = false)
+        ) {
+            MiuixIcon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(28.dp),
+                tint = MiuixTheme.colorScheme.onSurface
+            )
+        }
+    }
+    if (hitSize > 0.dp) {
+        // Bigger invisible target around the same circle: easier to hit with one hand
+        Box(modifier.size(hitSize).clickable(onClick = onClick), contentAlignment = Alignment.Center) { body() }
+    } else {
+        Box(modifier) { body() }
     }
 }//顶栏玻璃按钮
 /** 角色快速切换：只改 Cfg.personaId，系统提示每轮重算，所以下一句就生效 */
@@ -471,12 +496,18 @@ private fun TopBarGlassButton(
 internal fun PersonaPanel(onClose: () -> Unit, onManage: () -> Unit) {
     SheetShell {
         SheetHead(stringResource(R.string.cs_persona_title), onClose)
-        ChoiceRow(stringResource(R.string.cs_default_persona), stringResource(R.string.cs_persona_none), Cfg.personaId.isBlank()) { Agent.setPersona("") }
+        // Rows are deliberately reduced to avatar plus role name: the description made the list
+        // noisy and did not help picking a role
+        PersonaPickRow(
+            avatar = "",
+            name = stringResource(R.string.cs_default_persona),
+            selected = Cfg.personaId.isBlank()
+        ) { Agent.setPersona("") }
         Personas.list.forEach { p ->
-            ChoiceRow(
-                Personas.displayName(p).ifBlank { stringResource(R.string.cs_persona_unnamed) },
-                Personas.brief(p),
-                Cfg.personaId == p.id
+            PersonaPickRow(
+                avatar = p.avatar,
+                name = Personas.displayName(p).ifBlank { stringResource(R.string.cs_persona_unnamed) },
+                selected = Cfg.personaId == p.id
             ) { Agent.setPersona(p.id) }
         }
         Spacer(Modifier.height(8.dp))
@@ -487,6 +518,40 @@ internal fun PersonaPanel(onClose: () -> Unit, onManage: () -> Unit) {
         }
     }
 } //角色面板
+
+/** Character picker row: leading avatar plus the role name only */
+@Composable
+private fun PersonaPickRow(avatar: String, name: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .liquidBg(
+                RoundedCornerShape(12.dp),
+                tint = if (selected) AccentBlueSoft else SurfaceMuted,
+                gate = 0.dp
+            )
+            .then(
+                if (selected) Modifier.border(1.dp, AccentBlue, RoundedCornerShape(12.dp)) else Modifier
+            )
+            .tap { onClick() }
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AvatarView(avatar, 26.dp, TextSecondary)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            name,
+            fontSize = 14.sp,
+            color = TextPrimary,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (selected) Text("✓", fontSize = 14.sp, color = AccentBlue)
+    }
+} //角色选择行
 
 /** 空会话标题的候选：按当前时段分池——23:00–04:30 深夜、06:00–06:59 清早，其余走通用问候 */
 internal fun greetingPool(ctx: Context, h: Int, m: Int): List<String> = when {
@@ -516,6 +581,11 @@ internal fun EmptyState(
     modifier: Modifier = Modifier,
     onPick: (String) -> Unit
 ) {
+    // Minimal home: only a centered two line greeting, no typewriter and no capability tiles
+    if (Cfg.uiMinimalHome) {
+        MinimalHome(modifier = modifier)
+        return
+    }
     val hint = stringResource(R.string.cs_empty_tip)
     //打字机：逐字冒出来，每字 100ms；打完再让卡片依次飞入
     var typed by remember { mutableIntStateOf(0) }
@@ -571,6 +641,52 @@ internal fun EmptyState(
         }
     }
 } //空会话引导：打字机文案 + 能力卡依次飞入
+
+// Pairs of greeting lines for the minimal home page; each page pick randomly selects one pair
+private val HOME_PAIRS: List<Pair<Int, Int>> = listOf(
+    R.string.cs_home_1a to R.string.cs_home_1b,
+    R.string.cs_home_2a to R.string.cs_home_2b,
+    R.string.cs_home_3a to R.string.cs_home_3b,
+    R.string.cs_home_4a to R.string.cs_home_4b,
+    R.string.cs_home_5a to R.string.cs_home_5b
+)
+
+// Minimal home page: centered two line greeting, first line larger, second line one step down
+@Composable
+private fun MinimalHome(
+    modifier: Modifier = Modifier
+) {
+    // Pick one pair per composition entry so the same page does not reshuffle on every recompose
+    val pair = remember { HOME_PAIRS.random() }
+    val lineA = stringResource(pair.first)
+    val lineB = stringResource(pair.second)
+    Box(
+        modifier
+            .fillMaxSize()
+            .padding(horizontal = 28.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                lineA,
+                fontSize = 28.sp,
+                lineHeight = 36.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                lineB,
+                fontSize = 18.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.Normal,
+                color = TextSecondary,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+} //极简开屏页
 
 @Composable
 internal fun FeatureTile(

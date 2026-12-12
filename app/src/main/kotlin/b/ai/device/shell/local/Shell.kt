@@ -21,6 +21,22 @@ data class ShellResult(val code: Int, val out: String) {
     val ok: Boolean get() = code == 0
 }
 
+/**
+ * 等进程退出：0 = 正常结束，1 = 超时，2 = 被线程中断（协程取消）。
+ * 不能直接 waitFor(超时) —— 那次调用对协程取消完全无感，用户点「停止」后
+ * 工具会继续占着线程和全局 ctxGate，把后续所有请求堵死（v3.4.0 反馈的死锁就出在这里）。
+ */
+internal fun awaitExit(p: Process, timeoutMs: Long): Int {
+    val deadline = System.currentTimeMillis() + timeoutMs
+    while (true) {
+        if (Thread.currentThread().isInterrupted) return 2
+        val left = deadline - System.currentTimeMillis()
+        if (left <= 0L) return 1
+        val ok = runCatching { p.waitFor(minOf(left, 120L), TimeUnit.MILLISECONDS) }.getOrDefault(false)
+        if (ok) return 0
+    }
+} //等进程退出（可中断）
+
 /** 吃掉进程输出并等待结束（stdout/stderr 合并） */
 internal fun drainProcess(p: Process, timeoutMs: Long, input: String? = null): ShellResult {
     val sb = StringBuilder()
@@ -36,11 +52,16 @@ internal fun drainProcess(p: Process, timeoutMs: Long, input: String? = null): S
     runCatching {
         if (input != null) p.outputStream.use { it.write(input.toByteArray()) } else p.outputStream.close()
     }
-    val done = p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
-    if (!done) p.destroyForcibly()
+    val st = awaitExit(p, timeoutMs)
+    //正常超时与「被取消」都要强杀，别留孤儿进程继续跑用户的命令
+    if (st != 0) runCatching { p.destroyForcibly() }
     reader.join(2000)
     val text = synchronized(sb) { sb.toString() }.trim()
-    return if (done) ShellResult(p.exitValue(), text) else ShellResult(-1, "$text\n[超时 ${timeoutMs}ms，已强制结束]")
+    return when (st) {
+        0 -> ShellResult(p.exitValue(), text)
+        2 -> ShellResult(-1, "$text\n[已中断]".trim())
+        else -> ShellResult(-1, "$text\n[超时 ${timeoutMs}ms，已强制结束]")
+    }
 }
 
 /** 沙箱通道：以应用自身 UID 执行 sh */

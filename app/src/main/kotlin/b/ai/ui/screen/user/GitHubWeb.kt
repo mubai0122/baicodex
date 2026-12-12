@@ -51,6 +51,8 @@ import b.ai.ui.widget.GhostButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import b.ai.App
+import b.ai.R
 
 /** 内置登录页开关：true 时主界面挂一张全屏页 */
 object GhWeb {
@@ -65,7 +67,7 @@ object GhWeb {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun GhWebPage(onDone: () -> Unit, onClose: () -> Unit) {
-    var msg by remember { mutableStateOf("登录后会自己回来，不用手动关页面") }
+    var msg by remember { mutableStateOf(App.self.getString(R.string.gh_web_auto_return)) }
     var ok by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
 
@@ -75,17 +77,17 @@ fun GhWebPage(onDone: () -> Unit, onClose: () -> Unit) {
             delay(1200)
             val ck = runCatching { CookieManager.getInstance().getCookie("https://github.com") }.getOrNull().orEmpty()
             if (ck.contains("user_session=")) {
-                msg = "拿到 cookie，正在核对账号…"
+                msg = App.self.getString(R.string.gh_web_got_cookie)
                 val r = withContext(Dispatchers.IO) { GitHubLogin.adopt(ck) }
                 r.onSuccess {
                     ok = true
                     finished = true
-                    msg = "已登录：@$it"
+                    msg = App.self.getString(R.string.b5_signed_in_at, it)
                     delay(600)
                     onDone()
                 }.onFailure {
                     //已经种上 user_session 却验不过，基本是会话过期或 cookie 不全，重试无意义，停下等用户取消
-                    msg = "核对失败：" + it.message.orEmpty()
+                    msg = App.self.getString(R.string.gh_web_verify_fail) + it.message.orEmpty()
                     finished = true
                 }
             }
@@ -98,13 +100,13 @@ fun GhWebPage(onDone: () -> Unit, onClose: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("GitHub 登录", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                Text(App.self.getString(R.string.gh_web_title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
                 Text(
-                    "不经过任何自有服务器，登录后只把 cookie 存进本机加密库",
+                    App.self.getString(R.string.gh_web_sub),
                     fontSize = 10.sp, color = TextSecondary
                 )
             }
-            GhostButton("取消") { onClose() }
+            GhostButton(App.self.getString(R.string.ia_cancel)) { onClose() }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             AndroidView(
@@ -136,8 +138,8 @@ fun GhWebPage(onDone: () -> Unit, onClose: () -> Unit) {
             fontSize = 11.sp,
             color = when {
                 ok -> OkGreen
-                msg.startsWith("已登录") -> OkGreen
-                msg.contains("没") || msg.contains("无效") || msg.contains("过期") -> DangerRed
+                msg.startsWith(App.self.getString(R.string.gh_web_signed_in)) -> OkGreen
+                msg.contains(App.self.getString(R.string.gh_web_not)) || msg.contains(App.self.getString(R.string.b5_invalid)) || msg.contains(App.self.getString(R.string.b6_expired)) -> DangerRed
                 else -> TextSecondary
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)

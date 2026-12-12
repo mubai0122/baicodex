@@ -88,6 +88,7 @@ import b.ai.R
 import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.StatBarPink
 import b.ai.ui.theme.StatBarBlue
+import b.ai.App
 
 //柱状图与方格图共用的两色渐变：淡蓝 → 淡粉
 private val ToneBlue = StatBarBlue
@@ -514,7 +515,7 @@ private fun PerfCard() {
         Spacer(Modifier.height(8.dp))
         val peak = hist.maxOfOrNull { it.cpu }
         Text(
-            "近 60 秒合计 CPU" + (if (peak == null) "" else stringResource(R.string.tx_3cd4be58).format(peak)),
+            App.self.getString(R.string.b4_cpu_60s) + (if (peak == null) "" else stringResource(R.string.tx_3cd4be58).format(peak)),
             fontSize = 9.sp,
             color = TextSecondary
         )

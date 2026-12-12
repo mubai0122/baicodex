@@ -24,6 +24,7 @@ import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.kit.*
 
 import androidx.compose.ui.res.stringResource
+import b.ai.App
 import b.ai.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -195,16 +196,17 @@ fun LinuxTermPage() {
             GhostButton(if (envOk) stringResource(R.string.tx_5765a580) else stringResource(R.string.tx_3bfac37e), modifier = Modifier.height(38.dp)) {
                 //32 位设备装了也跑不起来，点一下直接在终端里说明原因
                 if (!abiOk) LinuxTerm.append(b.ai.App.self.getString(R.string.tx_c8c4c57f))
+                else if (LinuxTerm.installing) LinuxTerm.append(App.self.getString(R.string.ia_lin_busy))
                 else LinuxTerm.installEnv(force = envOk)
             }
             GhostButton(stringResource(R.string.tx_ed22b17a), modifier = Modifier.height(38.dp)) {
                 if (!envOk) {
-                    LinuxTerm.append("[先装 Ubuntu 环境]点左边「安装环境」")
+                    LinuxTerm.append(App.self.getString(R.string.ia_lin_need_env_left))
                 } else io { LinuxTerm.submit(LinuxTerm.BASE_ENV) }
             }
             GhostButton(stringResource(R.string.tx_009fd879), modifier = Modifier.height(38.dp)) {
                 if (!envOk) {
-                    LinuxTerm.append("[先装 Ubuntu 环境]点左边「安装环境」")
+                    LinuxTerm.append(App.self.getString(R.string.ia_lin_need_env_left))
                 } else io { LinuxTerm.submit(LinuxTerm.APT_UPDATE) }
             }
         }
@@ -243,7 +245,7 @@ fun LinuxTermPage() {
                         modifier = Modifier.weight(1f)
                     ) {
                         if (!envOk) {
-                            LinuxTerm.append("[先装 Ubuntu 环境]点上面「安装环境」")
+                            LinuxTerm.append(App.self.getString(R.string.ia_lin_need_env_top))
                         } else io { LinuxTerm.submit(tool.cmd) }
                     }
                 }
@@ -257,8 +259,8 @@ fun LinuxTermPage() {
         val doneCount = present.count { it.value }
         Text(
             osName + " · " + arch +
-                " · apt 索引" + (if (idxReady) stringResource(R.string.tx_fc36d633) else stringResource(R.string.tx_24c9853a)) +
-                " · 已装 " + doneCount + "/" + LinuxTerm.TOOLS.size,
+                App.self.getString(R.string.ia_lin_apt_index) + (if (idxReady) stringResource(R.string.tx_fc36d633) else stringResource(R.string.tx_24c9853a)) +
+                App.self.getString(R.string.ia_lin_installed) + doneCount + "/" + LinuxTerm.TOOLS.size,
             fontSize = 10.sp,
             color = TextSecondary
         )
@@ -267,12 +269,12 @@ fun LinuxTermPage() {
         Text(stringResource(R.string.tx_de027789), fontSize = 12.sp, color = TextSecondary)
         //常用诊断命令：点一下直接进终端跑，省得手打
         val quick = listOf(
-            "系统信息" to "uname -a; cat /etc/os-release 2>/dev/null | head -3",
-            "磁盘占用" to "df -h / /opt 2>/dev/null",
-            "待更新" to "apt list --upgradable 2>/dev/null | head -20",
-            "清缓存" to "apt clean; rm -rf /tmp/* 2>/dev/null; echo 缓存已清理",
-            "占用排行" to "du -xh / --max-depth=1 2>/dev/null | sort -rh | head -10",
-            "网络诊断" to "getent hosts dl.google.com; ip route 2>/dev/null | head -3"
+            App.self.getString(R.string.ia_lin_sysinfo) to "uname -a; cat /etc/os-release 2>/dev/null | head -3",
+            App.self.getString(R.string.ia_lin_disk) to "df -h / /opt 2>/dev/null",
+            App.self.getString(R.string.ia_lin_updates) to "apt list --upgradable 2>/dev/null | head -20",
+            App.self.getString(R.string.ia_lin_clean) to "apt clean; rm -rf /tmp/* 2>/dev/null; echo cache cleared",
+            App.self.getString(R.string.ia_lin_ranking) to "du -xh / --max-depth=1 2>/dev/null | sort -rh | head -10",
+            App.self.getString(R.string.ia_lin_netdiag) to "getent hosts dl.google.com; ip route 2>/dev/null | head -3"
         )
         quick.chunked(3).forEach { row ->
             Row(
@@ -282,7 +284,7 @@ fun LinuxTermPage() {
                 row.forEach { (label, cmd) ->
                     KeyChip(label, if (envOk) TextPrimary else TextSecondary) {
                         if (!envOk) {
-                            LinuxTerm.append("[先装 Ubuntu 环境]点上面「安装环境」")
+                            LinuxTerm.append(App.self.getString(R.string.ia_lin_need_env_top))
                         } else io { LinuxTerm.submit(cmd) }
                     }
                 }
@@ -423,7 +425,7 @@ fun LinuxTermPage() {
             Spacer(Modifier.width(8.dp))
             GhostButton(if (pkBusy) stringResource(R.string.tx_9bc4c05a) else stringResource(R.string.tx_e5f71fc3), modifier = Modifier.height(38.dp)) {
                 if (!envOk) {
-                    LinuxTerm.append("[先装 Ubuntu 环境]点上面「安装环境」")
+                    LinuxTerm.append(App.self.getString(R.string.ia_lin_need_env_top))
                 } else if (pkQuery.isNotBlank()) io {
                     pkBusy = true
                     pkRows = searchPkg(pkQuery)
@@ -460,7 +462,7 @@ fun LinuxTermPage() {
                     modifier = Modifier.height(32.dp)
                 ) {
                     if (!pkgSafe(hit.name)) {
-                        LinuxTerm.append("[包名不合法] $hit.name")
+                        LinuxTerm.append(App.self.getString(R.string.ia_lin_bad_pkg, hit.name))
                     } else io {
                         LinuxTerm.submit(
                             if (hit.installed) "export DEBIAN_FRONTEND=noninteractive; apt-get remove -y --purge ${hit.name}"
@@ -475,7 +477,7 @@ fun LinuxTermPage() {
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.tx_eedbfbcf)
-                + "首次装包会先更新 apt 索引（约 1-2 分钟，终端里有进度），之后秒开。",
+                + App.self.getString(R.string.ia_lin_first_install),
             fontSize = 10.sp,
             color = TextSecondary
         )
@@ -558,7 +560,7 @@ internal fun TermPanel(text: String, running: Boolean, fontSp: Int, ff: FontFami
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            text.ifBlank { "(终端输出会显示在这里)" },
+            text.ifBlank { App.self.getString(R.string.ia_lin_term_placeholder) },
             fontSize = fontSp.sp,
             lineHeight = (fontSp + 3.5f).sp,
             fontFamily = ff,

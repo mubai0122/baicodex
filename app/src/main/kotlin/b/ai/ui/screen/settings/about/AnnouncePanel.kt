@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.net.api.site.Announce
@@ -93,64 +94,68 @@ fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
                 Text("✕", fontSize = 13.sp, color = TextSecondary)
             }
         }
-        //第二行：日期在前、副标题在后，两者都可能为空
-        if (item.date.isNotEmpty() || item.subtitle.isNotEmpty()) {
+        //日期单独一行、副标题再单独一行：原来两者并排，副标题一长就把日期压没了
+        if (item.date.isNotEmpty()) {
             Spacer(Modifier.height(5.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (item.date.isNotEmpty()) Text(item.date, fontSize = 11.sp, color = TextSecondary)
-                if (item.date.isNotEmpty() && item.subtitle.isNotEmpty()) {
-                    Spacer(Modifier.width(7.dp))
-                    Text("·", fontSize = 11.sp, color = TextSecondary)
-                    Spacer(Modifier.width(7.dp))
-                }
-                if (item.subtitle.isNotEmpty()) {
-                    Text(
-                        item.subtitle,
-                        fontSize = 12.5.sp,
-                        color = TextSecondary,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                }
-            }
+            Text(item.date, fontSize = 11.sp, color = TextSecondary)
         }
-
-        //正文：按 \n 分段，段数多就滚动，不做富文本解析
-        Spacer(Modifier.height(10.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = 320.dp)
-                .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .verticalScroll(glassScrollState())
-        ) {
-            Column {
-                item.body.split("\n").forEachIndexed { i, ln ->
-                    if (i > 0) Spacer(Modifier.height(if (ln.isBlank()) 6.dp else 4.dp))
-                    if (ln.isNotBlank()) Text(ln, fontSize = 13.sp, color = TextPrimary, lineHeight = 20.sp)
-                }
-            }
+        if (item.subtitle.isNotEmpty()) {
+            Spacer(Modifier.height(if (item.date.isEmpty()) 5.dp else 3.dp))
+            Text(item.subtitle, fontSize = 12.5.sp, color = TextSecondary)
         }
-
-        //按钮：第一个用主色，其余描边；点了只跳浏览器
-        if (item.buttons.isNotEmpty()) Spacer(Modifier.height(14.dp))
-        item.buttons.forEachIndexed { i, b ->
-            Box(
+        if (item.body.isNotBlank() || item.buttons.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+        }
+        //正文自己限高滚动：按钮移到容器外面固定住，正文再长也压不到按钮
+        if (item.body.isNotBlank()) {
+            //按钮越多，正文区越矮，保证按钮整体留在卡片可见区内
+            val bodyMax = when {
+                item.buttons.size >= 3 -> 150.dp
+                item.buttons.size == 2 -> 200.dp
+                else -> 260.dp
+            }
+            Column(
                 Modifier
                     .fillMaxWidth()
-                    .liquidBg(RoundedCornerShape(12.dp), tint = if (i == 0) AccentBlue else SurfaceMuted)
-                    .tap { openUrl(ctx, b.url) }
-                    .padding(vertical = 11.dp),
-                contentAlignment = Alignment.Center
+                    .heightIn(max = bodyMax)
+                    .verticalScroll(glassScrollState())
             ) {
-                Text(
-                    b.text,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (i == 0) OnAccent else TextPrimary
-                )
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    item.body.split("\n").forEachIndexed { i, ln ->
+                        if (i > 0) Spacer(Modifier.height(if (ln.isBlank()) 6.dp else 4.dp))
+                        if (ln.isNotBlank()) Text(ln, fontSize = 13.sp, color = TextPrimary, lineHeight = 20.sp)
+                    }
+                }
             }
-            Spacer(Modifier.height(8.dp))
+        }
+        //按钮：第一个用主色，其余描边；点了只跳浏览器。文字居中且最多两行，不会被按钮宽度挤成竖排
+        if (item.buttons.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            item.buttons.forEachIndexed { i, b ->
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .liquidBg(RoundedCornerShape(12.dp), tint = if (i == 0) AccentBlue else SurfaceMuted)
+                        .tap { openUrl(ctx, b.url) }
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        b.text,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        color = if (i == 0) OnAccent else TextPrimary
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
         }
     }
 } //公告卡片：关闭按钮在右上角，背景模糊由 ScrimCard 统一处理

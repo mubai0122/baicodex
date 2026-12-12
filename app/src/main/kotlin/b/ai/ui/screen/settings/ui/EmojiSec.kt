@@ -65,6 +65,7 @@ import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
+import b.ai.App
 
 /** 自定义表情子页：按分类陈列、单条换图/删除、新建、重置回内置 */
 fun LazyListScope.emojiSec() {
@@ -203,7 +204,7 @@ internal fun EmojiBody() {
         SectionTitle(stringResource(R.string.tx_37f45cdf), stringResource(R.string.tx_65524e55))
         SeCard {
             Text(
-                "图片放在 " + Emojis.dir().absolutePath + "，索引跟着配置一起存。删掉的那条模型再也调不出来，换图只影响显示。",
+                App.self.getString(R.string.b4_emoji_dir) + Emojis.dir().absolutePath + App.self.getString(R.string.b5_emoji_note),
                 fontSize = 10.sp,
                 color = TextSecondary
             )

@@ -31,6 +31,9 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +59,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -96,6 +100,8 @@ fun FeedbackDetailScreen(id: Int, onBack: () -> Unit) {
     var ok by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    // Plain back handling: the page transition is owned by the screen host, so this page only
+    // decides where to go. While a submit is in flight the callback stays disabled.
     BackHandler(enabled = !busy) { onBack() }
     //每次 reload 拉一次详情；留言或评价成功后 +1 刷新状态
     LaunchedEffect(reload) {
@@ -117,7 +123,10 @@ fun FeedbackDetailScreen(id: Int, onBack: () -> Unit) {
     }
 
     ProvideCardBackdrop(cardBackdrop) {
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+    ) {
         //纯背景一层，卡片玻璃只采它
         Box(Modifier.fillMaxSize().layerBackdrop(cardBackdrop).pageBg())
     Column(

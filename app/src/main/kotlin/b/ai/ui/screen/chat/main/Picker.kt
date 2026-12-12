@@ -36,7 +36,6 @@ import b.ai.ui.screen.pet.ModelIntroDialog
 import b.ai.ui.screen.pet.PetInApp
 import b.ai.ui.screen.settings.perm.A11yPermDialog
 
-import b.ai.ui.widget.AvatarView
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.FileChips
 import b.ai.ui.widget.GhostButton
@@ -391,18 +390,10 @@ internal fun FullInputDialog(
 
 @Composable
 internal fun StreamingMsg(text: String, reason: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-    //流式气泡也算一条消息，头像与圆角跟正式回复保持一致；无卡片模式下头像按轮只出现一次，这里不再重复挂
-    if (Cfg.showAvatar && Cfg.chatCardStyle != 2) {
-        AvatarView(Avatar.aiPath(), 28.dp)
-        Spacer(Modifier.width(6.dp))
-    }
-    Column(
-        Modifier
-            .weight(1f)
-            .liquidBg(bubbleShape(14.dp))
-            .padding(horizontal = bubblePadH(12.dp), vertical = bubblePadV(12.dp))
-        ) {
+    // Reuse the very same frame as a committed AI message: avatar lane, corner radius,
+    // padding and background are all config driven, so committing the streamed text
+    // into the list produces no visual jump.
+    AiBubbleFrame(showAvatar = Cfg.chatCardStyle != 2) {
         if (reason.isNotBlank()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IcSpark(TextSecondary, side = 12.dp)
@@ -418,9 +409,9 @@ internal fun StreamingMsg(text: String, reason: String) {
             if (text.isNotBlank()) Spacer(Modifier.height(8.dp))
         }
         if (text.isNotBlank()) {
-            Text(text + "▍", fontSize = 13.sp, color = TextPrimary)
+            // Render markdown in place while streaming; MdText appends the trailing cursor itself
+            MdText(text, streaming = true, flush = Cfg.chatCardStyle == 2)
         }
-    }
     }
 } //流式输出中的临时气泡
 

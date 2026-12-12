@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of strings_voice.xml (speech input, synthesis, recording and provider errors) -->
+<resources>
+    <!-- Assistant foreground service and overlay suggestions -->
+    <string name="new_ui_voice_i18n_fg_listening">Baicodex vous écoute</string>
+    <string name="new_ui_voice_i18n_fg_speaking">Baicodex lit à voix haute</string>
+    <string name="new_ui_voice_i18n_fg_channel_name">Voix de l\'assistant</string>
+    <string name="new_ui_voice_i18n_fg_content_text">Actif uniquement lorsque la surcouche de l\'assistant est visible</string>
+    <string name="new_ui_voice_i18n_fg_action_stop">Arrêter</string>
+    <string name="new_ui_voice_i18n_fg_permission_denied">Le système n\'autorise pas la surcouche à utiliser l\'audio. Vérifiez l\'autorisation du microphone et les paramètres de l\'assistant numérique par défaut.</string>
+    <string name="new_ui_voice_i18n_suggestion_summarize_screen">Résumer l\'écran</string>
+    <string name="new_ui_voice_i18n_suggestion_explain_page">Expliquer cette page</string>
+    <string name="new_ui_voice_i18n_suggestion_extract_key_info">Extraire les informations clés</string>
+
+    <!-- Speech input and recognition progress -->
+    <string name="new_ui_voice_i18n_progress_connecting">Connexion</string>
+    <string name="new_ui_voice_i18n_progress_hold_to_talk">Relâchez pour envoyer, glissez à l\'écart pour annuler</string>
+    <string name="new_ui_voice_i18n_progress_listening_tap_done">Écoute en cours, appuyez sur Terminé pour finir</string>
+    <string name="new_ui_voice_i18n_progress_recognizing">Reconnaissance</string>
+    <string name="new_ui_voice_i18n_progress_recognizing_and_sending">Reconnaissance et envoi</string>
+    <string name="new_ui_voice_i18n_progress_refining">Relecture</string>
+    <string name="new_ui_voice_i18n_progress_uploading_audio">Envoi de l\'enregistrement</string>
+    <string name="new_ui_voice_i18n_progress_waiting_file_transcription">En attente de la transcription du fichier, appuyez pour annuler à tout moment</string>
+
+    <!-- Speech text readable formatting -->
+    <string name="new_ui_voice_i18n_speech_text_ordered_item">\"Élément %1$d : \"</string>
+    <string name="new_ui_voice_i18n_speech_text_task_done">\"Terminé : \"</string>
+    <string name="new_ui_voice_i18n_speech_text_task_todo">\"Non terminé : \"</string>
+
+    <!-- General speech errors, permissions, audio and network -->
+    <string name="new_ui_voice_i18n_credentials_decrypt_failed">Impossible de déchiffrer les identifiants vocaux. Veuillez les saisir à nouveau et les enregistrer.</string>
+    <string name="new_ui_voice_i18n_mic_permission_required">Veuillez autoriser Baicodex à utiliser le microphone</string>
+    <string name="new_ui_voice_i18n_service_timeout">Délai du service vocal dépassé. Veuillez réessayer.</string>
+    <string name="new_ui_voice_i18n_network_unavailable">Impossible de se connecter au service vocal. Vérifiez votre réseau.</string>
+    <string name="new_ui_voice_i18n_service_unreadable_data">Le service vocal a renvoyé des données illisibles</string>
+    <string name="new_ui_voice_i18n_http_response_too_large">La réponse du service vocal est trop volumineuse</string>
+    <string name="new_ui_voice_i18n_http_auth_failed">Échec de l\'authentification au service vocal. Vérifiez vos identifiants et autorisations.</string>
+    <string name="new_ui_voice_i18n_http_rate_limited">Trop de requêtes au service vocal. Veuillez réessayer plus tard.</string>
+    <string name="new_ui_voice_i18n_http_request_failed">Échec de la requête au service vocal (HTTP %1$d)</string>
+    <string name="new_ui_voice_i18n_audio_focus_unavailable">Impossible d\'obtenir le focus audio pour le moment. Veuillez réessayer plus tard.</string>
+    <string name="new_ui_voice_i18n_audio_playback_failed">Échec de la lecture audio</string>
+    <string name="new_ui_voice_i18n_audio_format_or_length_invalid">Format ou longueur de l\'audio vocal invalide</string>
+    <string name="new_ui_voice_i18n_audio_incomplete">L\'audio vocal est incomplet. Veuillez réessayer.</string>
+    <string name="new_ui_voice_i18n_audio_chunk_too_large">Le segment audio vocal est trop volumineux</string>
+    <string name="new_ui_voice_i18n_socket_receive_backpressure">Les données vocales n\'ont pas pu être traitées à temps. Veuillez réessayer.</string>
+    <string name="new_ui_voice_i18n_socket_send_backpressure">L\'envoi réseau a pris du retard. Vérifiez votre réseau et réessayez.</string>
+    <string name="new_ui_voice_i18n_upload_backpressure">L\'envoi réseau a pris du retard. Veuillez réessayer.</string>
+
+    <!-- Recording and playback validation -->
+    <string name="new_ui_voice_i18n_recorder_format_unsupported">Cet appareil ne prend pas en charge le format d\'enregistrement vocal requis</string>
+    <string name="new_ui_voice_i18n_recorder_init_failed">Impossible d\'initialiser le microphone</string>
+    <string name="new_ui_voice_i18n_recorder_mic_busy">Le microphone est indisponible et peut être utilisé par une autre application</string>
+    <string name="new_ui_voice_i18n_recorder_read_failed">Échec de la lecture depuis le microphone</string>
+    <string name="new_ui_voice_i18n_recording_too_long">L\'enregistrement dépasse la durée maximale</string>
+    <string name="new_ui_voice_i18n_no_audio_recorded">Aucun audio n\'a été enregistré. Veuillez réessayer.</string>
+    <string name="new_ui_voice_i18n_no_speech_recognized">Aucune parole détectée. Veuillez réessayer.</string>
+    <string name="new_ui_voice_i18n_playback_no_readable_text">Ce message n\'a pas de texte lisible</string>
+    <string name="new_ui_voice_i18n_playback_text_too_long">Le texte est trop long. Choisissez une réponse plus courte à lire à voix haute.</string>
+
+    <!-- Configuration and OSS validation -->
+    <string name="new_ui_voice_i18n_config_required_field">Veuillez d\'abord configurer %1$s</string>
+    <string name="new_ui_voice_i18n_config_tts_required">Veuillez d\'abord configurer la synthèse vocale dans les paramètres</string>
+    <string name="new_ui_voice_i18n_tts_provider_not_selected">Veuillez d\'abord sélectionner un service de synthèse vocale</string>
+    <string name="new_ui_voice_i18n_tts_uses_segmented_streaming">Le service vocal actuel utilise une synthèse en streaming segmentée</string>
+    <string name="new_ui_voice_i18n_asr_requires_streaming">Le service vocal actuel exige une reconnaissance en streaming</string>
+    <string name="new_ui_voice_i18n_config_style_too_long">Le style de lecture doit rester sous 500 caractères</string>
+    <string name="new_ui_voice_i18n_config_minimax_speed_range">La vitesse de parole MiniMax doit être comprise entre 0,5x et 2x</string>
+    <string name="new_ui_voice_i18n_config_oss_bucket_prefix_invalid">Vérifiez le nom du bucket OSS et le préfixe de dossier</string>
+    <string name="new_ui_voice_i18n_config_base_url_invalid">L\'URL de base doit être une URL HTTPS sans identifiants ni paramètres de requête</string>
+    <string name="new_ui_voice_i18n_oss_endpoint_invalid">Le point d\'accès OSS doit être un domaine régional standard sans chemin ni port</string>
+    <string name="new_ui_voice_i18n_oss_pending_cleanup_limit">Trop d\'enregistrements en attente de nettoyage. Vérifiez les autorisations de suppression OSS et redémarrez Baicodex.</string>
+    <string name="new_ui_voice_i18n_oss_cleanup_record_failed">Impossible d\'enregistrer les informations de nettoyage de l\'enregistrement</string>
+
+    <!-- Configuration field labels -->
+    <string name="new_ui_voice_i18n_field_voice">une voix</string>
+    <string name="new_ui_voice_i18n_field_qwen_tts_api_key">Clé d\'API Qwen TTS</string>
+    <string name="new_ui_voice_i18n_field_doubao_tts_credentials">Identifiants Doubao TTS</string>
+    <string name="new_ui_voice_i18n_field_doubao_app_id">App ID Doubao</string>
+    <string name="new_ui_voice_i18n_field_gemini_tts_api_key">Clé d\'API Gemini TTS</string>
+    <string name="new_ui_voice_i18n_field_minimax_tts_api_key">Clé d\'API MiniMax TTS</string>
+    <string name="new_ui_voice_i18n_field_mimo_tts_api_key">Clé d\'API MiMo TTS</string>
+    <string name="new_ui_voice_i18n_field_deepseek_tts_api_key">Clé d\'API DeepSeek TTS</string>
+    <string name="new_ui_voice_i18n_field_mimo_asr_api_key">Clé d\'API de reconnaissance MiMo</string>
+    <string name="new_ui_voice_i18n_field_deepseek_asr_api_key">Clé d\'API de reconnaissance DeepSeek</string>
+    <string name="new_ui_voice_i18n_field_doubao_asr_credentials">Identifiants de reconnaissance Doubao</string>
+    <string name="new_ui_voice_i18n_field_qwen_asr_api_key">Clé d\'API de reconnaissance Qwen</string>
+    <string name="new_ui_voice_i18n_field_oss_bucket">Bucket OSS</string>
+    <string name="new_ui_voice_i18n_field_oss_region">Région OSS</string>
+    <string name="new_ui_voice_i18n_field_oss_access_key_id">OSS AccessKey ID</string>
+    <string name="new_ui_voice_i18n_field_oss_access_key_secret">OSS AccessKey Secret</string>
+
+    <!-- Transcript refiner errors -->
+    <string name="new_ui_voice_i18n_refiner_chat_model_required">Veuillez d\'abord configurer un modèle de chat</string>
+    <string name="new_ui_voice_i18n_refiner_returned_tool_call">Le modèle de relecture a renvoyé un appel d\'outil</string>
+    <string name="new_ui_voice_i18n_refiner_incomplete_response">Le modèle de relecture a renvoyé une réponse incomplète</string>
+
+    <!-- Qwen ASR and TTS -->
+    <string name="new_ui_voice_i18n_qwen_asr_failed">Échec de la reconnaissance Qwen. Vérifiez les autorisations du modèle et la configuration.</string>
+    <string name="new_ui_voice_i18n_qwen_asr_connection_ended_early">La connexion de reconnaissance Qwen s\'est fermée de manière inattendue</string>
+    <string name="new_ui_voice_i18n_file_transcription_invalid_task_id">Identifiant de tâche de transcription de fichier invalide</string>
+    <string name="new_ui_voice_i18n_qwen_file_transcription_failed">Échec de la transcription de fichier Qwen. Vérifiez les autorisations du service.</string>
+    <string name="new_ui_voice_i18n_file_transcription_unknown_status">La transcription de fichier a renvoyé un état de tâche inconnu</string>
+    <string name="new_ui_voice_i18n_qwen_tts_failed">Échec de la synthèse vocale Qwen. Vérifiez votre configuration.</string>
+    <string name="new_ui_voice_i18n_qwen_tts_stream_failed">Échec de la synthèse vocale Qwen. Vérifiez les autorisations du modèle et la configuration.</string>
+    <string name="new_ui_voice_i18n_qwen_tts_connection_ended_early">La connexion de synthèse vocale Qwen s\'est fermée de manière inattendue</string>
+
+    <!-- Doubao ASR and TTS -->
+    <string name="new_ui_voice_i18n_doubao_asr_invalid_frame">La reconnaissance Doubao a renvoyé une trame de protocole audio invalide</string>
+    <string name="new_ui_voice_i18n_doubao_asr_failed_code">Échec de la reconnaissance Doubao (%1$d)</string>
+    <string name="new_ui_voice_i18n_doubao_asr_connection_ended_early">La connexion de reconnaissance Doubao s\'est fermée de manière inattendue</string>
+    <string name="new_ui_voice_i18n_doubao_tts_invalid_frame">La synthèse vocale Doubao a renvoyé une trame de protocole invalide</string>
+    <string name="new_ui_voice_i18n_doubao_tts_failed_code">Échec de la synthèse vocale Doubao (%1$d)</string>
+    <string name="new_ui_voice_i18n_doubao_tts_stream_failed">Échec de la synthèse vocale Doubao. Vérifiez la voix et la configuration du service.</string>
+    <string name="new_ui_voice_i18n_doubao_tts_connection_ended_early">La connexion de synthèse vocale Doubao s\'est fermée de manière inattendue</string>
+
+    <!-- DeepSeek ASR and TTS -->
+    <string name="new_ui_voice_i18n_deepseek_asr_size_limit">L\'enregistrement dépasse la limite de 8 MiB de la reconnaissance DeepSeek</string>
+    <string name="new_ui_voice_i18n_deepseek_asr_failed">Échec de la reconnaissance vocale DeepSeek. Vérifiez les autorisations du service et la configuration.</string>
+    <string name="new_ui_voice_i18n_deepseek_asr_invalid_result">DeepSeek n\'a pas renvoyé de résultat de reconnaissance valide</string>
+    <string name="new_ui_voice_i18n_deepseek_tts_stream_char_limit">Le texte dépasse la limite de caractères de la session de streaming DeepSeek</string>
+    <string name="new_ui_voice_i18n_deepseek_tts_content_filter">DeepSeek n\'a pas pu synthétiser ce texte. Modifiez-le et réessayez.</string>
+    <string name="new_ui_voice_i18n_deepseek_tts_invalid_input">Paramètres ou texte de synthèse vocale DeepSeek invalides</string>
+    <string name="new_ui_voice_i18n_deepseek_tts_failed_code">Échec de la synthèse vocale DeepSeek (%1$s)</string>
+    <string name="new_ui_voice_i18n_deepseek_tts_connection_ended_early">La connexion de synthèse vocale DeepSeek s\'est fermée de manière inattendue</string>
+
+    <!-- Gemini TTS -->
+    <string name="new_ui_voice_i18n_gemini_tts_unsupported_audio_format">Gemini a renvoyé un format audio non pris en charge</string>
+    <string name="new_ui_voice_i18n_gemini_tts_incomplete">Gemini n\'a pas terminé la lecture à voix haute. Raccourcissez le texte ou ajustez le style et réessayez.</string>
+    <string name="new_ui_voice_i18n_gemini_tts_auth_failed">Échec de l\'authentification Gemini. Vérifiez votre clé d\'API, la région et les autorisations du modèle.</string>
+    <string name="new_ui_voice_i18n_gemini_tts_rate_limited">Quota Gemini dépassé ou trop de requêtes. Veuillez réessayer plus tard.</string>
+    <string name="new_ui_voice_i18n_gemini_tts_failed">Échec de la synthèse vocale Gemini. Vérifiez les autorisations du modèle et la configuration.</string>
+
+    <!-- MiMo ASR and TTS -->
+    <string name="new_ui_voice_i18n_mimo_asr_size_limit">L\'enregistrement dépasse la limite de taille de la reconnaissance MiMo</string>
+    <string name="new_ui_voice_i18n_mimo_asr_failed">Échec de la reconnaissance vocale MiMo. Vérifiez les autorisations du service et la configuration.</string>
+    <string name="new_ui_voice_i18n_mimo_asr_no_result">MiMo n\'a pas renvoyé de résultat de reconnaissance</string>
+    <string name="new_ui_voice_i18n_mimo_asr_incomplete">Le résultat de reconnaissance MiMo est incomplet. Raccourcissez l\'enregistrement et réessayez.</string>
+    <string name="new_ui_voice_i18n_mimo_asr_content_filter">MiMo n\'a pas pu traiter cet enregistrement. Veuillez réessayer.</string>
+    <string name="new_ui_voice_i18n_mimo_asr_abnormal_finish">MiMo n\'a pas terminé normalement la reconnaissance vocale</string>
+    <string name="new_ui_voice_i18n_mimo_asr_invalid_result">MiMo a renvoyé un résultat de reconnaissance invalide</string>
+    <string name="new_ui_voice_i18n_mimo_tts_failed">Échec de la synthèse vocale MiMo. Vérifiez les autorisations du service et la configuration.</string>
+    <string name="new_ui_voice_i18n_mimo_tts_no_audio_data">MiMo n\'a pas renvoyé de données audio</string>
+    <string name="new_ui_voice_i18n_mimo_tts_invalid_audio_data">MiMo a renvoyé des données audio invalides</string>
+    <string name="new_ui_voice_i18n_mimo_tts_incomplete">La synthèse vocale MiMo est incomplète. Raccourcissez le texte et réessayez.</string>
+    <string name="new_ui_voice_i18n_mimo_tts_content_filter">MiMo n\'a pas pu synthétiser ce texte. Modifiez-le et réessayez.</string>
+    <string name="new_ui_voice_i18n_mimo_tts_unknown_status">MiMo a renvoyé un état vocal inconnu</string>
+    <string name="new_ui_voice_i18n_mimo_tts_invalid_encoding">Encodage audio MiMo invalide</string>
+
+    <!-- MiniMax TTS -->
+    <string name="new_ui_voice_i18n_minimax_tts_invalid_status">MiniMax a renvoyé un état audio invalide</string>
+    <string name="new_ui_voice_i18n_minimax_tts_encoding_incomplete">Encodage audio MiniMax incomplet</string>
+    <string name="new_ui_voice_i18n_minimax_tts_encoding_invalid">Encodage audio MiniMax invalide</string>
+    <string name="new_ui_voice_i18n_minimax_tts_timeout">Délai de la synthèse vocale MiniMax dépassé. Veuillez réessayer.</string>
+    <string name="new_ui_voice_i18n_minimax_tts_rate_limited">Trop de requêtes MiniMax. Veuillez réessayer plus tard.</string>
+    <string name="new_ui_voice_i18n_minimax_tts_auth_failed">Échec de l\'authentification MiniMax. Vérifiez votre clé d\'API.</string>
+    <string name="new_ui_voice_i18n_minimax_tts_invalid_config">MiniMax ne peut pas traiter le texte ou la voix actuelle. Vérifiez votre configuration.</string>
+    <string name="new_ui_voice_i18n_minimax_tts_failed_code">Échec de la synthèse vocale MiniMax (%1$d)</string>
+</resources>

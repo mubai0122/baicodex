@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import b.ai.core.cfg.app.AgentMode
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.app.PromptTags
+
 import b.ai.core.cfg.emoji.Emojis
 import b.ai.App
 import b.ai.R
@@ -56,6 +57,7 @@ import b.ai.core.plugin.skill.SkillPacks
 import b.ai.core.model.voice.Speak
 import b.ai.core.model.chat.ToolCall
 import b.ai.device.sys.island.Island
+import b.ai.device.sys.keep.Keep
 import b.ai.core.pet.say.Waifu
 import b.ai.core.model.chat.WorkMode
 import b.ai.core.plugin.skill.Workflows
@@ -84,6 +86,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -140,7 +143,6 @@ object Agent {
     private const val COMPACT_CHUNK_CHARS = 24_000
     /** 分趟上限：块数再多就合并成大块（每块变大但总趟数可控，避免为一次压缩打十几炮） */
     private const val COMPACT_MAX_PASS = 6
-
     var messages by mutableStateOf<List<ChatMsg>>(emptyList())
         private set
     var sessionId by mutableStateOf<String?>(null)
@@ -149,6 +151,23 @@ object Agent {
         private set
     var sessionTitle by mutableStateOf("")
         private set
+
+    /**
+     * Branch switch hand-off to the message list: [branchFlashId] is the message the switch
+     * brought into view and [branchFlashTick] bumps on every switch. The list item that owns
+     * that id plays a one-shot reveal and then records the tick in [branchFlashTaken], so a
+     * recycled item can never replay it.
+     */
+    var branchFlashId by mutableStateOf(-1L)
+    var branchFlashTick by mutableStateOf(0)
+    var branchFlashTaken by mutableStateOf(0)
+
+    /**
+     * Bumped when the user starts a brand-new session from the top bar or the drawer, so the
+     * chat page can play its entrance. Switching to an existing session never bumps it.
+     */
+    var newChatTick by mutableStateOf(0)
+
     // ───────────────────────── 会话运行通道 ─────────────────────────
     //以前整台引擎只有一份运行态（busy / job / stream…）：任一会话在跑，别的会话发消息就只能排队，
     //还会被上一轮的 pump 牵走。现在按会话拆成 Run，一个会话一根通道，互相不排队、不打断；
@@ -201,6 +220,8 @@ object Agent {
     val plan: PlanReq? get() = curRun?.plan
     val queue: List<QueuedMsg> get() = curRun?.queue ?: emptyList()
     val lastAppendId: Long get() = curRun?.lastAppendId ?: 0L
+    /** 当前会话的重试卡片状态：null = 没有正在进行的重试 */
+    val retry: RetryInfo? get() = curRun?.retry
 
     /**当前会话是不是正在自己这儿跑（别的会话在跑不影响这个返回值） */
     fun runningHere(): Boolean = curRun?.runningHere() ?: true
@@ -209,6 +230,19 @@ object Agent {
     fun stop() {
         curRun?.stop()
     } //停手
+
+    /** 重试卡片收起：界面在成功/放弃提示停留几秒后调，Agent 自己不排这个延时 */
+    fun clearRetry() {
+        curRun?.retry = null
+    } //清重试卡片
+
+    /**
+     * 重试卡片上的「取消」：只停掉后续重试并把卡片定格成取消态，
+     * 不打断整轮对话的其它流程（停手仍是 stop()）。
+     */
+    fun cancelRetry() {
+        curRun?.cancelRetry()
+    } //取消后续重试
 
     fun resolve(allow: Boolean, permanent: Boolean) {
         curRun?.resolve(allow, permanent)
@@ -434,6 +468,8 @@ object Agent {
     } //当前会话换工作区
 
     fun newSession() {
+        // Fresh-page entrance is driven by this tick (the list fades/scales back in)
+        newChatTick++
         scope.launch {
             //已经有没用过的新会话就不再建第二个：直接切过去，抽屉里不留一排空会话
             val blank = withContext(Dispatchers.IO) { Repo.blankSession() }
@@ -484,6 +520,12 @@ object Agent {
     /** 聊天页滚完自己清掉落点，避免下次切回来又跳一次 */
     fun clearFocusMsg() {
         focusBySession = null
+    }
+
+    /** 聊天页「历史跳转」胶囊：把当前会话滚到指定的一条消息 */
+    fun focusHere(msgId: Long) {
+        val sid = sessionId ?: return
+        focusBySession = sid to msgId
     }
 
     fun openSession(id: String) {
@@ -546,6 +588,8 @@ object Agent {
             //通道跟着会话一起销毁：残留的 job 先停掉，免得往已删的会话里写
             ids.forEach { id ->
                 runs.remove(id)?.let { r ->
+                    //先立墓碑再停：stop() 会把半截回复写回库，而行已经不存在了
+                    r.tearingDown = true
                     if (r.runningSid != null) r.stop()
                 }
             }
@@ -620,11 +664,45 @@ object Agent {
         private set
     var busySince by mutableStateOf(0L)
         private set
+    /**
+     * Repeat failure guard: signature (tool name + raw arguments) -> consecutive failure count.
+     * Cleared as soon as the same call succeeds, so a genuinely retried tool is never punished.
+     */
+    private val failSig = HashMap<String, Int>()
+    /** True while this conversation holds the CPU/Wi-Fi lock for the current turn */
+    @Volatile
+    private var keepHeld = false
+    /** Set when one signature crossed the limit; the main loop breaks on it after the batch */
+    @Volatile
+    private var loopTripped: String? = null
+    private companion object {
+        /** 同一工具同一参数连续失败多少次判定为死循环 */
+        const val LOOP_LIMIT = 3
+    }
     /** 分句场景下「对方正在输入…」：这一条已发出、下一条还在等打字时长为 true */
     var typing by mutableStateOf(false)
         private set
     var pending by mutableStateOf<PendingTool?>(null)
         private set
+    /** 发送失败自动重试的实时状态：界面据此画「重试中」卡片，null = 当前没有重试 */
+    var retry by mutableStateOf<RetryInfo?>(null)
+    /**
+     * 用户在重试卡片上点了「取消」：置 true 后循环不再发起下一次重试，
+     * 卡片定格成「已取消重试」，本轮按失败收尾。只在重试期间有意义，
+     * 每轮开始与重试成功时都会复位。
+     */
+    @Volatile
+    var retryAbort = false
+
+    /**
+     * 用户点了卡片上的「取消」：立刻把卡片翻成取消态给界面反馈，
+     * 并置 retryAbort 让重试循环在下一个检查点收尾（不排新请求）。
+     */
+    fun cancelRetry() {
+        if (retry?.phase != RetryInfo.PHASE_RUNNING) return
+        retryAbort = true
+        retry = retry?.copy(phase = RetryInfo.PHASE_ABORT)
+    } //取消后续重试
     /** 正在执行的工具：界面据此立刻画转圈卡，别等结果回来才出现 */
     var runningTools by mutableStateOf<List<RunningTool>>(emptyList())
         private set
@@ -710,9 +788,17 @@ object Agent {
     private var qid = 0L
 
     private var job: Job? = null
+    /**
+     * 游离的工具任务：guardTool 把工具丢进独立 scope 跑（这样超时能放弃等待），
+     * 外层 job 取消不到它们。停止时必须显式取消，否则卡在阻塞 IO 里的工具
+     * 会一直攥着全局 ctxGate，把后面所有请求（含新会话）永久堵死。
+     */
+    private val toolTasks = java.util.concurrent.CopyOnWriteArrayList<Job>()
     /// 运行代际：停手或开新一轮就 +1，旧循环靠它自杀，别再往会话里写
     private var gen = 0L
     private var runGen = 0L
+    /** 会话正在被删除：此时 stop() 不该再把半截回复写回库（行都没了，只会留下孤儿消息） */
+    internal var tearingDown = false
     /** 最近一次追加的消息 id：气泡只会给这一条播弹出动画，历史一律静态；故意不用 State，免得整列表订阅 */
     @Volatile
     var lastAppendId = 0L
@@ -943,36 +1029,56 @@ object Agent {
      * 前台也必须拿锁 —— 切走的那一刻起它就成了「后台」：
      * 若让前台免锁直跑，另一个后台会话借配置期间会把工作区 / 角色串给它。
      */
+    /** 借配置的等锁上限：超过就降级直跑。卡死的工具不能把整台应用一起拖走 */
+    private val CTX_LOCK_WAIT_MS = 90_000L
+
     private suspend fun <T> inCtx(block: suspend () -> T): T {
-        return ctxGate.withLock {
-            val pSid = Workspace.sid
-            val pWs = Cfg.sessionWorkspace
-            val pManual = Cfg.sessionWsManual
-            val pPersona = Cfg.personaId
-            val pProfile = Cfg.profileId
+        //等锁超时就降级：不切全局配置直接跑（模式快照照旧）。
+        //宁可这一轮用的可能是前台的配置，也不能让一个卡死的工具把后面所有请求永久堵死。
+        if (withTimeoutOrNull(CTX_LOCK_WAIT_MS) { ctxGate.lock() } == null) {
+            Tools.modeSrc = { myMode }
+            try {
+                return block()
+            } finally {
+                Tools.modeSrc = { Cfg.agentMode }
+            }
+        }
+        val pSid = Workspace.sid
+        val pWs = Cfg.sessionWorkspace
+        val pManual = Cfg.sessionWsManual
+        val pPersona = Cfg.personaId
+        val pProfile = Cfg.profileId
+        try {
             applyCtx()
             //工具判定源挂成本通道的模式快照：工具执行 / 子智能体 / 工作流全落在这里面
             Tools.modeSrc = { myMode }
-            try {
-                block()
-            } finally {
-                Tools.modeSrc = { Cfg.agentMode }
-                Workspace.attachSession(pSid)
-                Cfg.sessionWorkspace = pWs
-                Cfg.sessionWsManual = pManual
-                Cfg.personaId = pPersona
-                Cfg.profileId = pProfile
-                Workspace.invalidate()
-            }
+            return block()
+        } finally {
+            Tools.modeSrc = { Cfg.agentMode }
+            Workspace.attachSession(pSid)
+            Cfg.sessionWorkspace = pWs
+            Cfg.sessionWsManual = pManual
+            Cfg.personaId = pPersona
+            Cfg.profileId = pProfile
+            Workspace.invalidate()
+            ctxGate.unlock()
         }
     } //借全局配置执行
 
     fun stop() {
+        // Snapshot the in-flight stream first: the live text/reasoning is only kept in
+        // memory (chunks mirrors both engines' builders), and cancelling the job clears it.
+        // Both engines write chunks, so it is the single source that still has the partial.
+        val liveText = chunks.value.first
+        val liveThink = chunks.value.second
         //先清队列再取消：否则收尾的 pump 会把排队的第一条立刻又发出去
         queue = emptyList()
         //代际 +1：旧循环即便卡在阻塞 IO 里回不来，回来后也写不进会话
         gen++
         job?.cancel()
+        //工具跑在游离协程里，外层 job 取消不到：显式取消，让 sh / su / 常驻会话这类阻塞进程收手
+        toolTasks.forEach { runCatching { it.cancel() } }
+        toolTasks.clear()
         Speak.stop()
         pending?.let { if (!it.deferred.isCompleted) it.deferred.complete(false) }
         pending = null
@@ -983,6 +1089,19 @@ object Agent {
         status = host.getString(R.string.ag_stopped)
         //中途停掉时可能正挂在「正在输入」上，这里必须收掉，否则指示器会一直转
         typing = false
+        // Persist the partial reply as an assistant message: without it, stopping mid-think
+        // (or leaving and re-entering the chat) dropped the whole trace on the floor.
+        // Skip when there is no live run, or the session row is already being deleted.
+        if (runSid != null && !tearingDown && (liveText.isNotBlank() || liveThink.isNotBlank())) {
+            // gen was bumped above, so the guarded append() would throw; use the local path.
+            appendLocalAsync(
+                ChatMsg(
+                    role = "assistant",
+                    content = Mask.text(liveText),
+                    reasoning = Mask.text(liveThink)
+                )
+            )
+        }
         sContent.setLength(0)
         sReason.setLength(0)
         chunks.value = "" to ""
@@ -1106,7 +1225,18 @@ object Agent {
         status = host.getString(R.string.ag_queue_next)
     } //队列条目提到最前
 
-    /**收工后接着发下一条：只发属于当前会话的，别把消息串到别的会话里 */
+    /**
+     * Whole turn keep alive: hold a CPU/Wi-Fi lock even when this conversation is not the visible
+     * one, so a long PDF/Excel batch keeps running after the user leaves the app on a6 GB phone.
+     * Idempotent per turn, and Keep itself is refcounted, so pairing with Island never double
+     * releases someone else's hold.
+     */
+    private fun holdKeep(on: Boolean) {
+        if (on == keepHeld) return
+        keepHeld = on
+        runCatching { if (on) Keep.acquire() else Keep.release() }
+    } //本轮保活
+
     /**
      * 本轮回工的公共收尾：清运行态、撤胶囊与工具、把任务通知切成完成态，再推进队列。
      * 四类入口（发送 / 编辑重发 / 同文本重发 / 重新生成）的 finally 统一走这里，
@@ -1123,6 +1253,10 @@ object Agent {
         //岛：先进「完成」态，驻留时长由 Island 内部的倒计时管；pump 起新一轮时会先撤掉这个倒计时
         //只有前台会话才动这块全局 UI，后台会话静默收工，免得两个会话抢岛
         if (isFront()) runCatching { Island.taskDone(curTitle(), host.getString(R.string.island_done)) }
+        // Turn finished cleanly: the resume hint is no longer needed.
+        Checkpoint.clear(sid)
+        // Release the keep alive lock of this turn, even when the conversation ran in background.
+        holdKeep(false)
         //放在最后：send 内部是 Main.immediate，先 pump 会把新一轮的字段又清一遍
         pump()
     } //收工
@@ -1136,10 +1270,14 @@ object Agent {
     } //队列推进
 
     fun editResend(msgId: Long, text: String, images: List<String> = emptyList(), files: List<String> = emptyList()) {
-        val t = text.trim()
-        if (busy || t.isEmpty()) return
-        //一个字都没动就点重发：不该再长出一条一模一样的用户消息，只让它引出的回复出新版本
-        if (messages.firstOrNull { it.id == msgId }?.content?.trim() == t) {
+        val raw = text.trim()
+        if (busy || (raw.isEmpty() && images.isEmpty() && files.isEmpty())) return
+        //只有附件没有正文时补一句占位，和普通发送保持一致
+        val t = if (raw.isNotEmpty()) raw else if (images.isNotEmpty())
+            host.getString(R.string.cs_see_images) else host.getString(R.string.cs_see_files)
+        //正文与附件都没动就点重发：不该再长出一条一模一样的用户消息，只让它引出的回复出新版本
+        val old = messages.firstOrNull { it.id == msgId }
+        if (old != null && old.content.trim() == t && old.images == images && old.files == files) {
             rerunReply(msgId)
             return
         }
@@ -1246,17 +1384,23 @@ object Agent {
     fun switchBranch(msgId: Long, dir: Int) {
         val sid = sessionId ?: return
         scope.launch {
-            val ok = withContext(Dispatchers.IO) {
+            // Target sibling id; -1 when the switch is not possible
+            val target = withContext(Dispatchers.IO) {
                 val list = Repo.siblings(sid, msgId)
                 val i = list.indexOf(msgId)
-                if (i < 0 || list.size < 2) return@withContext false
+                if (i < 0 || list.size < 2) return@withContext -1L
                 val j = ((i + dir) % list.size + list.size) % list.size
                 Repo.switchTo(sid, list[j])
-                true
+                list[j]
             }
-            //成功失败都重读一次：失败时也把界面拉回数据库真身，免得看着像点了没反应
-            if (!ok) {
+            if (target <= 0L) {
+                //失败时也重读一次数据库真身，免得看着像点了没反应
                 status = host.getString(R.string.ag_br_fail)
+            } else {
+                // Hand the reveal off to the list before the new page lands: the item that owns
+                // this id plays it once, everything else stays still
+                Agent.branchFlashId = target
+                Agent.branchFlashTick++
             }
             messages = withContext(Dispatchers.IO) { Repo.messages(sid) }
         }
@@ -1269,22 +1413,63 @@ object Agent {
     private var runSeq = 0L
     /** 确认弹窗单槽：主智能体与多个子智能体排队轮流问，不然互相覆盖 */
     private val confirmGate = Mutex()
-
     private fun keys(): List<String> =
         Cfg.keyList(Cfg.profileId).ifEmpty { listOf(Cfg.apiKey) }.filter { it.isNotBlank() }
-    private fun keyCount(): Int = keys().size.coerceAtLeast(1)
-    private fun keyOf(i: Int): String {
-        val list = keys()
-        if (list.isEmpty()) return Cfg.apiKey
-        return list[i % list.size]
-    } //取第 i 个 Key
+
+
+    /**
+     * First key index worth using right now. With rotation off the classic behaviour is kept:
+     * plain round robin over the pasted keys, no freeze awareness, so multi key setups that
+     * already worked before the switch existed stay byte for byte identical.
+     */
+    private fun startKeyIdx(keys: List<String>, from: Int): Int {
+        if (keys.isEmpty()) return 0
+        if (!Cfg.keyRotate) return ((from % keys.size) + keys.size) % keys.size
+        val n = keys.size
+        for (step in 0 until n) {
+            val i = (from + step) % n
+            if (Cfg.keyFrozenAt(keys[i]) == 0L) return i
+        }
+        return from % n
+    } //可用 Key 下标
+
+    /** Freeze the key that just failed so the rest of the rotation ignores it for a while */
+    private fun freezeFailed(keys: List<String>, idx: Int) {
+        //单 Key 冻结没有意义：冻了也没别的可用，只会留下一条无用的时间戳
+        if (!Cfg.keyRotate || !Cfg.keyFreeze || keys.size <= 1) return
+        val k = keys.getOrNull(idx % keys.size) ?: return
+        Cfg.freezeKey(k)
+    } //冻结失败的 Key
+
+    /**
+     * Codes that mean the key itself is unusable: bad auth, no balance, forbidden, rate limited.
+     * 5xx and timeouts are upstream trouble, freezing a healthy key for an hour would only shrink
+     * the pool, so those never freeze anything.
+     */
+    private fun keyDeadCode(code: Int): Boolean =
+        code == 400 || code == 401 || code == 402 || code == 403 || code == 429
 
     private fun retryable(e: Throwable): Boolean {
+        //总开关关着就直接不重试，下面的次数/状态码/间隔全部不下发
+        if (!Cfg.retryOn) return false
+        //retryAll 是「预设勾选 + 用户自定义」的并集，自定义码和预设码在这是等价的
+        val allowed = Cfg.retryAll
+        val code = retryCodeOf(e)
+        //没有状态码（连接失败 / 超时 / 读超时）归到「网络错误」这一项，也就是 RETRY_NET
+        return code in allowed
+    } //是否值得重试
+
+    /** 从异常文案里抠出 HTTP 状态码；没有状态码时返回 [Cfg.RETRY_NET] */
+    private fun retryCodeOf(e: Throwable): Int {
         val msg = e.message ?: ""
-        val code = Regex("HTTP (\\d{3})").find(msg)?.groupValues?.get(1)?.toIntOrNull()
-        if (code != null) return code == 429 || code == 401 || code == 403 || code >= 500
-        return msg.startsWith("网络错误")
-    } //是否值得换 Key
+        return Regex("HTTP\\s*(\\d{3})").find(msg)?.groupValues?.get(1)?.toIntOrNull() ?: Cfg.RETRY_NET
+    } //失败状态码
+
+    /** 重试卡片上显示的失败详情：去掉 HTTP 前缀，太长就截断，卡片不是日志窗口 */
+    private fun retryDetailOf(e: Throwable): String {
+        val msg = e.message.orEmpty().trim()
+        return msg.ifEmpty { "请求失败" }.take(600)
+    } //失败详情文案
 
     /**
      * dsh 引擎跑一轮：把用户这条消息交给 dsh 的 agent 循环，事件回流成我们自己的消息气泡与工具卡。
@@ -1304,6 +1489,8 @@ object Agent {
         status = host.getString(R.string.ag_ask_model)
         busySince = System.currentTimeMillis()
         if (isFront()) runCatching { Island.taskStart(curTitle(), host.getString(R.string.island_running)) }
+        // Keep this conversation running even if the user switches away.
+        holdKeep(true)
 
         //附件与图片：dsh 的 contentBlocks 只发文本，把本地路径写进正文，让它的 bash/fs 工具自己去读
         val prompt = buildString {
@@ -1399,13 +1586,21 @@ object Agent {
             return
         }
         val ctx = currentCoroutineContext()
+        // Compression re-send preference: the live mode resolves the backend again on every
+        // start, so a profile switched from the three-line picker while the round was running
+        // is picked up; the inherit mode keeps the snapshot frozen by send()
+        if (Cfg.ctxResendLive) be = backendNow()
         val bk = be ?: backendNow().also { be = it }
         val temp = bk.temperature.takeIf { it >= 0f }?.toDouble()
+        //新一轮开始：上一轮残留的重试卡片在这里清掉，不让它跨轮挂着
+        retry = null
         status = host.getString(R.string.ag_ask_model)
         busySince = System.currentTimeMillis()
         //任务通知：有灵动岛就挂岛，没有就是一条常驻通知；开关关掉时 Island 内部直接返回
         //后台会话不抢岛：同一块全局 UI 只归前台会话
         if (isFront()) runCatching { Island.taskStart(curTitle(), host.getString(R.string.island_running)) }
+        // Hold the CPU/Wi-Fi lock for the whole turn, foreground or not.
+        holdKeep(true)
         // 自动压缩：默认在请求前同步压完（这一轮就用瘦身后的历史）；
         // 开了「后台压缩」就丢后台跑，本轮与压缩完成前的每一轮照常用完整历史，
         // 摘要落库后 buildPayload 里的 boundOf 自然把旧消息滤掉 → 变成「摘要 + 保留条数」
@@ -1448,11 +1643,21 @@ object Agent {
             //决策模型：本轮 payload 里已经带上工具结果（说明需要决定「下一步做什么」）时，改由决策模型接手；
             //没配就沿用主模型，行为与以前完全一致
             val useBk = (if (toolTurnIn(payload)) decisionBackend() else null) ?: bk
-            val total = keyCount()
+            val bkKeys = useBk.keys.filter { it.isNotBlank() }.ifEmpty { listOf(useBk.apiKey).filter { it.isNotBlank() } }
+            val total = bkKeys.size.coerceAtLeast(1)
+            //重试预算：用户配置的是「重试次数」（不含首次请求），开关关着就是 0 次
+            val maxTry = if (Cfg.retryOn) Cfg.msgRetry.coerceIn(1, 10) else 0
+            //两次尝试之间的固定等待：限流下拉到几百毫秒等于继续打上游，所以按用户配置走秒
+            val gapMs = Cfg.retryGap.coerceIn(1, 15) * 1000L
             var attempt = 0
+            //每轮请求重新开一张重试卡片：取消标志跟着复位，上一轮的取消不跨轮生效
+            retryAbort = false
+            //本轮第一个真正会用的 Key：轮换开着时跳过所有仍处于冻结期的 Key
+            keyIdx = startKeyIdx(bkKeys, keyIdx)
             val resp = run {
                 while (true) {
-                    val client = LlmClient(useBk.baseUrl, useBk.key(keyIdx), useBk.auth, protocol = useBk.protocol)
+                    val useKey = bkKeys.getOrNull(keyIdx % total) ?: useBk.apiKey
+                    val client = LlmClient(useBk.baseUrl, useKey, useBk.auth, protocol = useBk.protocol)
                     val got = runCatching {
                         val streamed = withContext(Dispatchers.IO) {
                             //关了流式就整包等：端点不支持 SSE 时也走这条，界面上没有逐字过程
@@ -1481,17 +1686,52 @@ object Agent {
                         }
                     }
                     val ok = got.getOrNull()
-                    if (ok != null) return@run ok
+                    if (ok != null) {
+                        //重试救回来了：卡片翻成「重试成功」，收起由界面延时做
+                        if (attempt > 0) retry = retry?.copy(phase = RetryInfo.PHASE_OK)
+                        //本轮成功后把游标推进一格，下一轮换下一个 Key（轮换关着时 startKeyIdx 会复位成 0）
+                        keyIdx = (keyIdx + 1) % total
+                        return@run ok
+                    }
                     val e = got.exceptionOrNull()
                     val empty = sContent.isEmpty() && sReason.isEmpty()
-                    if (e is LlmException && empty && retryable(e) && total > 1 && attempt < total - 1) {
+                    if (e is LlmException && empty && attempt < maxTry && retryable(e) && !retryAbort) {
                         attempt++
-                        keyIdx = (keyIdx + 1) % total
+                        //先把刚失败的 Key 冻结（仅轮换 + 多 Key 时生效），再从下一个可用 Key 继续
+                        if (keyDeadCode(retryCodeOf(e))) freezeFailed(bkKeys, keyIdx)
+                        keyIdx = startKeyIdx(bkKeys, keyIdx + 1)
+                        //卡片先摆出这次失败的原始信息，界面转圈等结果；nth 是正在进行的第几次重试
+                        retry = RetryInfo(
+                            code = retryCodeOf(e),
+                            detail = retryDetailOf(e),
+                            nth = attempt,
+                            total = maxTry,
+                            phase = RetryInfo.PHASE_RUNNING
+                        )
                         status = host.getString(R.string.ag_key_retry)
                         sContent.setLength(0)
                         sReason.setLength(0)
                         chunks.value = "" to ""
+                        //等待放在清空之后：界面上这一段是「已失败 + 正在等第 N 次」，不是逐字过程
+                        //切成 100ms 小段：用户点取消后能立刻收手，不必等满整段间隔
+                        var waited = 0L
+                        while (waited < gapMs && !retryAbort) {
+                            delay(100L)
+                            waited += 100L
+                        }
+                        //用户已经取消：卡片定格成取消态（保留已发生的次数），本轮按失败收尾
+                        if (retryAbort) {
+                            retry = retry?.copy(phase = RetryInfo.PHASE_ABORT, nth = attempt)
+                            throw e
+                        }
                         continue
+                    }
+                    //彻底放弃：卡片停在「重试失败」或用户取消态，保留最后一次的状态码与详情给用户看
+                    if (attempt > 0) {
+                        retry = retry?.copy(
+                            phase = if (retryAbort) RetryInfo.PHASE_ABORT else RetryInfo.PHASE_FAIL,
+                            detail = retryDetailOf(e ?: LlmException("请求失败"))
+                        )
                     }
                     throw e ?: LlmException("请求失败")
                 }
@@ -1734,7 +1974,7 @@ object Agent {
                     val gr = try {
                         //超时看门狗：写文件 / shell 这类阻塞工具卡死时不能把整轮拖住
                         guardTool(c.name, args) {
-                            inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, Tools.stripTimeout(args)) } }
+                            inCtx { runInterruptible(Dispatchers.IO) { Tools.execute(c.name, Tools.stripTimeout(args)) } }
                         }
                     } finally {
                         if (isFront()) b.ai.device.sys.host.Capsule.hide()
@@ -1814,9 +2054,21 @@ object Agent {
                     } else if (ready.size > 1) {
                         status = host.getString(R.string.ag_par_fmt, ready.size)
                         busySince = System.currentTimeMillis()
+                        //单条进度：每完成一个就刷新「并行完成 k/N」，长批次不再只有总数没有进展
+                        val done = java.util.concurrent.atomic.AtomicInteger(0)
                         //并发跑完再按原顺序落库：工具结果的顺序必须跟调用顺序一致
                         val outs = coroutineScope {
-                            ready.map { i -> async { sem.withPermit { execOne(calls[i]) } } }.awaitAll()
+                            ready.map { i ->
+                                async {
+                                    sem.withPermit {
+                                        val o = execOne(calls[i])
+                                        status = host.getString(
+                                            R.string.ag_par_done, done.incrementAndGet(), ready.size
+                                        )
+                                        o
+                                    }
+                                }
+                            }.awaitAll()
                         }
                         ready.forEachIndexed { k, i ->
                             appendToolMsg(calls[i], outs[k].text, outs[k].route, !outs[k].ok, outs[k].ms)
@@ -1825,6 +2077,24 @@ object Agent {
                 } finally {
                     batch.forEach { endTool(seqs[it]) }
                 }
+            }
+            // Repeat-failure guard: a batch already reported one signature failing with the
+            // exact same arguments up to the limit. Stop the whole turn here with a readable
+            // explanation instead of feeding the same failure back to the model, which would
+            // simply call the identical tool a fourth time and burn tokens again.
+            val tripped = loopTripped
+            if (tripped != null) {
+                loopTripped = null
+                // Signature is "toolName|rawArguments"; only the tool name is user facing.
+                val cut = tripped.indexOf('|')
+                val tname = if (cut > 0) tripped.substring(0, cut) else tripped
+                append(
+                    ChatMsg(
+                        role = "assistant",
+                        content = host.getString(R.string.ag_loop_stop, Tools.label(tname), LOOP_LIMIT)
+                    )
+                )
+                break
             }
             status = host.getString(R.string.ag_think_again)
             busySince = System.currentTimeMillis()
@@ -1863,7 +2133,7 @@ object Agent {
         //超时看门狗：卡死的工具到点直接放弃等待，判失败继续走
         val secOne = Tools.timeoutFor(args)
         val r = guardTool(c.name, args) {
-            inCtx { withContext(Dispatchers.IO) { Tools.execute(c.name, Tools.stripTimeout(args)) } }
+            inCtx { runInterruptible(Dispatchers.IO) { Tools.execute(c.name, Tools.stripTimeout(args)) } }
         }
         val ms = System.currentTimeMillis() - t0
         if (r == null) return ToolOut(timeoutText(c.name, secOne), Route.SANDBOX, false, ms)  //超时
@@ -1898,7 +2168,14 @@ object Agent {
                 val t = o.text("task").trim()
                 if (t.isNotEmpty()) {
                     val title = o.text("title").trim().ifBlank { "任务" + (i + 1) }
-                    out.add(SubTask(title, t, o.text("priority").trim().ifBlank { "normal" }))
+                    out.add(
+                        SubTask(
+                            title = title,
+                            task = t,
+                            priority = o.text("priority").trim().ifBlank { "normal" },
+                            agent = o.text("agent").trim()
+                        )
+                    )
                 }
             } else {
                 val s = arr.optString(i).trim()
@@ -2063,6 +2340,9 @@ object Agent {
         val job = CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             box.complete(runCatching { block() })
         }
+        //登记到本通道：用户点停止时要能取消到这条游离任务（它握着 ctxGate）
+        toolTasks.add(job)
+        job.invokeOnCompletion { toolTasks.remove(job) }
         val out = withTimeoutOrNull(sec * 1000L) { box.await() }
         if (out == null) job.cancel()   //到点没回来：不再等，线程交给系统收尾
         return out
@@ -2147,7 +2427,11 @@ object Agent {
     private fun systemPrompt(): String {
         val flow = Workflows.prompt(Cfg.workflow)
         val dev = "${Build.MANUFACTURER} ${Build.MODEL} / Android ${Build.VERSION.RELEASE}(SDK ${Build.VERSION.SDK_INT})"
-        val mode = Cfg.workMode.label
+        // Working mode label comes from the prompt tables, not from WorkMode.label
+        val mode = PromptI18n.pick(
+            "wmode." + Cfg.workMode.id,
+            Cfg.workMode.label
+        )
         val persona = Personas.prompt()
         val custom = Cfg.systemPrompt.trim()
         //全局启用的提示词标签：每轮都拼进系统提示，用户自己控制开关
@@ -2180,17 +2464,19 @@ object Agent {
             } //记忆注入
             //设备信息：注入开关关掉时连这一句都不写，模型就不知道自己跑在什么机器上
             if (Cfg.injectDevice) {
-                append("设备：").append(dev)
-                append("；当前工作方式：").append(mode)
-                append("；Android/data 与 obb：").append(Router.dataZone(App.self))
+                append(PromptI18n.pick("label.device", "设备：")).append(dev)
+                append(PromptI18n.pick("label.workmode", "；当前工作方式：")).append(mode)
+                append(PromptI18n.pick("label.datazone", "；Android/data 与 obb：")).append(Router.dataZone(App.self))
                 if (Cfg.workMode == WorkMode.NORMAL) {
-                    append("（exec_shell 走原路径、不受零宽影响，这类目录一律用 read_file / write_file / edit_file / make_dir / delete_file）")
+                    append(PromptI18n.pick("label.note", "（exec_shell 走原路径、不受零宽影响，这类目录一律用 read_file / write_file / edit_file / make_dir / delete_file）"))
                 }
-                append("。\n")
+                append(PromptI18n.pick("label.period", "。"))
+                append("\n")
             } //设备段
             //环境段不在这里拼：分钟级时间会让每次请求的 system 前缀都变，服务端 prompt 缓存全部失效。
             //这里只放当天日期（一天一字不变），实时时间 / 电量 / 通知挂到请求体最末（见 buildPayload 的 Env.live）
-            append("工具：").append(tools).append("。").append(PromptStore.toolHint)
+            append(PromptI18n.pick("label.tool", "工具：")).append(tools)
+                .append(PromptI18n.pick("label.period", "。")).append(PromptStore.toolHint)
             if (Tools.allowed(Tools.SCREEN)) append(PromptStore.screenStep)
             //设备状态注入时允许收尾带一句关心；角色要求严谨/不废话就不加，免得跟人设打架
             if ((Cfg.injectNoti || Cfg.injectUsage) && !strictTone(persona, custom)) append(PromptStore.care)
@@ -2209,18 +2495,31 @@ object Agent {
         }
     } //系统提示：角色 + 自定义 + 工作流 + 环境规则 + 工作区 + 技能 + 日期
 
-    /**编排段：拆解基础要求 +用户在这页开的几个附加项 +额外要求，全空时也不剩多余空行 */
+    /**编排段：每种形式各自独立的开关与参数，两段都开就都注入，全关时不出任何内容 */
     private fun planPrompt(): String = buildString {
-        //拆解形式是骨架，先铺
-        append(if (Cfg.planDag) PromptStore.planDag else PromptStore.planChain)
-        //「只在复杂目标时拆解」默认开：防的就是模型对一句话需求也拆三段
+        // Each form is gated by its own switch; both may be on at the same time
+        val chain = Cfg.orchChainOn
+        val dag = Cfg.orchDagOn
+        if (!chain && !dag) return@buildString
+        // Complexity gate is shared: it only tells the model when to bother planning
         if (Cfg.planComplexOnly) append(PromptStore.planComplex)
-        if (!Cfg.planShow) append(PromptStore.planSilent)
-        if (!Cfg.planRetry) append(PromptStore.planStop)
-        append(PromptStore.planLimit(Cfg.planMaxSteps))
-        //用户手写的要求放最后，权重最高，出问题优先改这里
-        val extra = Cfg.planExtra.trim()
-        if (extra.isNotBlank()) append(PromptStore.planExtraLabel).append(extra).append("。")
+        if (chain) {
+            append(PromptStore.planChain)
+            if (!Cfg.chainShow) append(PromptStore.planSilent)
+            if (!Cfg.chainRetry) append(PromptStore.planStop)
+            append(PromptStore.planLimit(Cfg.chainMaxSteps))
+            val extra = Cfg.chainExtra.trim()
+            if (extra.isNotBlank()) append(PromptStore.planExtraLabel).append(extra).append("。")
+        }
+        if (dag) {
+            append(PromptStore.planDag)
+            if (!Cfg.dagParallel) append(PromptStore.planNoParallel)
+            if (!Cfg.dagShow) append(PromptStore.planDagSilent)
+            if (!Cfg.dagRetry) append(PromptStore.planStop)
+            append(PromptStore.planLimit(Cfg.dagMaxNodes))
+            val extra = Cfg.dagExtra.trim()
+            if (extra.isNotBlank()) append(PromptStore.planExtraLabel).append(extra).append("。")
+        }
     } //编排段
 
     /**角色或自定义提示要求严谨/不废话时，关心类话术整个免掉 */
@@ -2258,7 +2557,20 @@ object Agent {
     private fun buildPayload(): JSONArray {
         val list = hist()
         val arr = JSONArray()
-        arr.put(JSONObject().put("role", "system").put("content", systemPrompt()))
+        // Resume hint: a previous turn in this conversation died mid task (process killed while
+        // backgrounded). Tell the model where it stopped so it can continue instead of redoing
+        // every finished step. The hint is dropped as soon as the turn finishes normally.
+        val resume = Checkpoint.read(sid)
+        val sys = if (resume == null) {
+            systemPrompt()
+        } else {
+            val hint = PromptI18n.pick(
+                "body.resume",
+                "\n\n[Resume hint] A previous run in this conversation was interrupted. {stop} Continue from that step when this request is about the same task; ignore this hint if the user has switched to something else."
+            )
+            systemPrompt() + PromptI18n.render(hint, mapOf("stop" to resume))
+        }
+        arr.put(JSONObject().put("role", "system").put("content", sys))
         val bound = boundOf(list)
         //附图消息只保留最近 IMG_KEEP 条的原图：图片 base64 会一直挂在历史里，每轮都重算一遍
         val keepImgs = list.asReversed().asSequence()
@@ -2268,7 +2580,8 @@ object Agent {
             .toHashSet()
         //摘要必须紧跟 system：它的 id 最大，按序遍历会被塞到最新消息后面
         list.lastOrNull { it.role == "summary" }?.let { s ->
-            arr.put(JSONObject().put("role", "user").put("content", "早前对话摘要：" + stripMarker(s.content)))
+            val head = PromptI18n.pick("summary.prefix", "早前对话摘要：")
+            arr.put(JSONObject().put("role", "user").put("content", head + stripMarker(s.content)))
         }
         //待配对的 tool_call id → 工具名，用于给缺失结果补桩
         val open = LinkedHashMap<String, String>()
@@ -2276,7 +2589,7 @@ object Agent {
             open.forEach { (id, name) ->
                 arr.put(
                     JSONObject().put("role", "tool").put("tool_call_id", id).put("name", name)
-                        .put("content", "工具结果缺失：$name $reason。这不是用户取消。")
+                        .put("content", PromptI18n.render(PromptI18n.pick("body.missing", "工具结果缺失：{name} {reason}。这不是用户取消。"), mapOf("name" to name, "reason" to reason)))
                 )
             }
             open.clear()
@@ -2289,7 +2602,7 @@ object Agent {
                 "assistant" -> {
                     //错误回复只是给用户看的留痕，不进请求体：否则模型会把自己的报错当成上一句回答
                     if (m.isError) return@forEach
-                    flush("后续对话已到达但未返回执行结果")
+                    flush(PromptI18n.pick("body.reason", "后续对话已到达但未返回执行结果"))
                     arr.put(m.toApiJson())
                     m.toolCalls.forEach { open[it.id] = it.name }
                 }
@@ -2303,7 +2616,7 @@ object Agent {
                     }
                 }
                 else -> {
-                    flush("后续对话已到达但未返回执行结果")
+                    flush(PromptI18n.pick("body.reason", "后续对话已到达但未返回执行结果"))
                     //只给最近几条附图消息保留图片，更早的图片每轮都要重发 base64
                     arr.put(downgradeImages(m, keepImgs))
                 }
@@ -2346,10 +2659,16 @@ object Agent {
         val head = raw.substring(0, TOOL_HEAD)
         val tail = raw.substring(raw.length - TOOL_TAIL)
         val cut = raw.length - TOOL_HEAD - TOOL_TAIL
+        val omit = PromptI18n.render(
+            PromptI18n.pick(
+                "body.omit",
+                "…（此处省略 {n} 字符，完整结果仍在界面上；要再读请用同一工具分页取，例如 read_file 的 start_line / end_line）…"
+            ),
+            mapOf("n" to cut.toString())
+        )
         o.put(
             "content",
-            head + "\n\n…（此处省略 " + cut + " 字符，完整结果仍在界面上；要再读请用同一工具分页取，" +
-                "例如 read_file 的 start_line / end_line）…\n\n" + tail
+            head + "\n\n" + omit + "\n\n" + tail
         )
         return o
     } //工具结果截断
@@ -2361,8 +2680,14 @@ object Agent {
     private fun downgradeImages(m: ChatMsg, keep: Set<Long>): JSONObject {
         if (m.images.isEmpty() || m.id in keep) return m.toApiJson()
         val o = m.toApiJson()
-        val note = "（此前附的 " + m.images.size + " 张图片已移出上下文以省 token；原图仍在设备上，需要时用 read_file 读：" +
-            m.images.joinToString("、") + "）"
+        val note = PromptI18n.render(
+            PromptI18n.pick(
+                "body.imgs",
+                "（此前附的 {n} 张图片已移出上下文以省 token；原图仍在设备上，需要时用 read_file 读："
+            ),
+            mapOf("n" to m.images.size.toString())
+        ) +
+            m.images.joinToString(PromptI18n.pick("sep.comma", "、")) + PromptI18n.pick("sep.rp", "）")
         val body = m.content.trim()
         o.put("content", if (body.isBlank()) note else body + "\n" + note)
         return o
@@ -2734,11 +3059,30 @@ object Agent {
     } //给非协程调用点的入口
 
     private suspend fun appendToolMsg(c: ToolCall, text: String, route: Route, isError: Boolean, ms: Long = 0L) {
+        // Repeat failure guard lives here because every real tool result passes through this
+        // single point: same tool + same arguments failing three times in a row means the
+        // model is looping instead of fixing the cause, so the run is stopped with an
+        // explanation instead of burning tokens on the same call forever.
+        if (ms > 0L) {
+            val sig = c.name + "|" + c.arguments
+            if (isError) {
+                val n = (failSig[sig] ?: 0) + 1
+                failSig[sig] = n
+                if (n >= LOOP_LIMIT && loopTripped == null) loopTripped = sig
+            } else {
+                failSig.remove(sig)
+                // Remember this good step: if the process is killed before the turn ends, the
+                // next request resumes from here instead of redoing the whole batch.
+                Checkpoint.save(sid, "last successful step: " + c.name + " -> " + text.take(200))
+            }
+        }
         append(
             ChatMsg(
                 role = "tool",
                 //工具输出同样过脱敏：被诱导 dump 出来的口令不会经这条路径漏到界面上
-                content = Mask.text(text),
+                //The stamp is added after masking so it can never reintroduce redacted text,
+                //and only for real executions (ms > 0) that returned a body worth annotating
+                content = Mask.text(text) + stampFor(ms),
                 toolCallId = c.id,
                 toolName = c.name,
                 isError = isError,
@@ -2747,4 +3091,18 @@ object Agent {
             )
         )
     } //运行通道
+
+    /**
+     * Footer for one tool result: elapsed time and battery, each behind its own
+     * setting. A synthetic result (ms == 0) gets nothing because there was no
+     * execution behind it. Both parts are localised through PromptStore, so an
+     * English session never carries Chinese annotations.
+     */
+    private fun stampFor(ms: Long): String {
+        if (ms <= 0L) return ""
+        val parts = ArrayList<String>(2)
+        if (Cfg.toolStampTime) parts.add(PromptStore.toolStampTime(ms))
+        if (Cfg.toolStampBattery) parts.add(PromptStore.toolStampBattery(App.self))
+        return PromptStore.toolStamp(parts)
+    } //工具结果附加行
 }}

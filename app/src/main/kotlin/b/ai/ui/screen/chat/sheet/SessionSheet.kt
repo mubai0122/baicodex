@@ -74,6 +74,7 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.App
 
 internal fun ts(t: Long): String =
     if (t <= 0L) "" else SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(t))
@@ -98,7 +99,7 @@ fun SessionSheet(onClose: () -> Unit) {
             ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
         }.getOrNull()
         if (txt == null) {
-            note = "读不到这个文件"
+            note = App.self.getString(R.string.ia_sess_no_file)
         } else {
             val tmp = java.io.File(ctx.cacheDir, "session-import.json")
             runCatching { tmp.writeText(txt) }

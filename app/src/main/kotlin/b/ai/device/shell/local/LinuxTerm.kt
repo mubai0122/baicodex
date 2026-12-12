@@ -136,13 +136,18 @@ object LinuxTerm {
             add("[还没装 Ubuntu 环境]先点上面的「安装环境」")
             return false
         }
-        //env -i 清掉宿主环境，PATH / HOME / locale 全按 guest 的来，apt 才不会读到宿主代理变量
-        val inner = listOf(
-            "/usr/bin/env", "-i", "HOME=/root",
-            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-            "LANG=C.UTF-8", "TERM=dumb", "DEBIAN_FRONTEND=noninteractive", "PS1=",
-            Linux.guestShell(), "--noprofile", "--norc"
-        )
+        //env -i 清掉宿主环境，PATH / HOME / locale / TZ 全按 guest 的来，apt 才不会读到宿主代理变量
+        //HOME=/root 在 proot 里就是假 root 的家目录；TZ 跟随宿主时区，`date` 不再输出 UTC
+        val envArgs = Linux.guestEnv("/root").entries.flatMap { (k, v) -> listOf("$k=$v") }
+        val inner = ArrayList<String>(envArgs.size + 8).apply {
+            add("/usr/bin/env")
+            add("-i")
+            addAll(envArgs)
+            add("PS1=")
+            add(Linux.guestShell())
+            add("--noprofile")
+            add("--norc")
+        }
         val launch = Linux.launch(inner) ?: run {
             add("[缺少 proot]APK 里的 libproot.so 没解压出来，重装一次 APK")
             return false
@@ -407,27 +412,43 @@ object LinuxTerm {
 
     /** 装 / 重装 Ubuntu 环境：解包日志实时灌进终端，跑在后台线程，不卡 UI */
     fun installEnv(force: Boolean = false, done: (Boolean) -> Unit = {}) {
+        // Concurrent installs would write the same tarball / rootfs and corrupt both the
+        // download and the unpacked tree, so only one install may run at a time.
+        if (!installLock.compareAndSet(false, true)) {
+            add("[安装已在进行中]不要重复点击，等当前任务结束（可在上面看进度）")
+            return
+        }
         Thread {
-            //先收掉现有会话：重装要整棵替换 rootfs，别让还跑着的 proot 占着它
-            if (ready) stop()
-            add("[开始安装 Ubuntu 环境]")
-            running = true
-            onState?.invoke()
-            val ok = Linux.install(
-                force = force,
-                onStep = { c, t, s -> add("[$c/$t] $s") }
-            ) { line -> add(line) }
-            running = false
-            //rootfs 换了，旧会话作废
-            ready = false
-            runCatching { proc?.destroy() }
-            proc = null
-            sink = null
-            add(if (ok) "[环境已就绪]可以开终端装开发工具了" else "[安装失败]看上面日志，可再点一次")
-            onState?.invoke()
-            done(ok)
+            try {
+                //先收掉现有会话：重装要整棵替换 rootfs，别让还跑着的 proot 占着它
+                if (ready) stop()
+                add("[开始安装 Ubuntu 环境]")
+                running = true
+                onState?.invoke()
+                val ok = Linux.install(
+                    force = force,
+                    onStep = { c, t, s -> add("[$c/$t] $s") }
+                ) { line -> add(line) }
+                running = false
+                //rootfs 换了，旧会话作废
+                ready = false
+                runCatching { proc?.destroy() }
+                proc = null
+                sink = null
+                add(if (ok) "[环境已就绪]可以开终端装开发工具了" else "[安装失败]看上面日志，可再点一次")
+                onState?.invoke()
+                done(ok)
+            } finally {
+                installLock.set(false)
+            }
         }.apply { isDaemon = true; name = "lterm-env" }.start()
     } //装环境
+
+    /** Single instance guard for installEnv, see the comment inside */
+    private val installLock = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** True while an install is running, the page uses it to lock the buttons */
+    val installing: Boolean get() = installLock.get()
 
     /** 一个可一键安装的开发环境 */
     class Tool(
@@ -523,6 +544,16 @@ EOB
         Tool(
             "net", "curl / unzip", "下载与解压", listOf("usr/bin/curl"),
             "bai_apt curl wget ca-certificates unzip zip xz-utils"
+        ),
+        // Office bundle: covers PDF, Excel, Word and OCR so non developers can hand us
+        // documents without wiring Python packages themselves. python3-pip installs the
+        // pure python libraries, tesseract/poppler come from apt.
+        Tool(
+            "office", "Office 工具包", "PDF / Excel / Word / OCR",
+            listOf("usr/bin/tesseract", "usr/bin/pdftotext", "usr/lib/python3/dist-packages/pypdf"),
+            "bai_apt python3 python3-pip python3-venv poppler-utils tesseract-ocr && " +
+                "pip3 install --no-cache-dir --break-system-packages pypdf openpyxl python-docx pdf2image pillow && " +
+                "echo '[Office 工具包就绪] pypdf / openpyxl / python-docx / tesseract 均可用'"
         )
     )
 

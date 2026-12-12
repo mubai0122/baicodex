@@ -43,8 +43,8 @@ object MmPresets {
             "volc-seedream-5", "火山方舟", "doubao-seedream-5-0-260128",
             "https://ark.cn-beijing.volces.com/api/v3", "volc"
         ),
-        MmPreset("qwen-wan2.6-t2i", "阿里通义", "wan2.6-t2i", "https://dashscope.aliyuncs.com/api/v1", "dashscope"),
-        MmPreset("vbai-gpt-image-1.5", "Vbai 中转", "gpt-image-1.5", "https://ai.baiccb.cn/v1", "openai")
+        MmPreset("qwen-wan2.6-t2i", "阿里通义", "wan2.6-t2i", "https://dashscope.aliyuncs.com/api/v1", "dashscope")
+        // MmPreset("vbai-gpt-image-1.5", "Vbai 中转", "gpt-image-1.5", "https://ai.baiccb.cn/v1", "openai")
     )
 
     /** 生视频：只放本工程已实现协议的厂商（OpenAI 兼容 / 火山方舟 / 通义万相） */
@@ -54,8 +54,8 @@ object MmPresets {
             "volc-seedance-1.5", "火山方舟", "doubao-seedance-1-5-pro-251215",
             "https://ark.cn-beijing.volces.com/api/v3", "volc"
         ),
-        MmPreset("qwen-wan3.0", "阿里通义", "wan3.0-video", "https://dashscope.aliyuncs.com/api/v1", "dashscope"),
-        MmPreset("vbai-sora-2", "Vbai 中转", "sora-2", "https://ai.baiccb.cn/v1", "openai")
+        MmPreset("qwen-wan3.0", "阿里通义", "wan3.0-video", "https://dashscope.aliyuncs.com/api/v1", "dashscope")
+        // MmPreset("vbai-sora-2", "Vbai 中转", "sora-2", "https://ai.baiccb.cn/v1", "openai")
     )
 
     /** 生语音：OpenAI 兼容 / Gemini TTS / 通义 CosyVoice / MiniMax */
@@ -66,8 +66,8 @@ object MmPresets {
             "https://generativelanguage.googleapis.com/v1beta", "gemini"
         ),
         MmPreset("qwen-cosyvoice-v2", "阿里通义", "cosyvoice-v2", "https://dashscope.aliyuncs.com/api/v1", "dashscope"),
-        MmPreset("minimax-speech-02", "MiniMax", "speech-02-hd", "https://api.minimax.chat/v1", "minimax"),
-        MmPreset("vbai-4o-mini-tts", "Vbai 中转", "gpt-4o-mini-tts", "https://ai.baiccb.cn/v1", "openai")
+        MmPreset("minimax-speech-02", "MiniMax", "speech-02-hd", "https://api.minimax.chat/v1", "minimax")
+        // MmPreset("vbai-4o-mini-tts", "Vbai 中转", "gpt-4o-mini-tts", "https://ai.baiccb.cn/v1", "openai")
     )
 
     /** 决策模型：便宜快、工具调用稳的「规划/路由」档，全部走 OpenAI 兼容 chat 协议 */
@@ -81,8 +81,8 @@ object MmPresets {
         MmPreset(
             "qwen3-flash", "阿里通义", "qwen3-flash",
             "https://dashscope.aliyuncs.com/compatible-mode/v1", "chat"
-        ),
-        MmPreset("vbai-gpt-5-mini", "Vbai 中转", "gpt-5-mini", "https://ai.baiccb.cn/v1", "chat")
+        )
+        // MmPreset("vbai-gpt-5-mini", "Vbai 中转", "gpt-5-mini", "https://ai.baiccb.cn/v1", "chat")
     )
 
     /** 按区名取预设表（区名与 Cfg.mmCfg 的第一段一致） */

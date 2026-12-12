@@ -77,13 +77,19 @@ object Browser {
             }
         }
         view = w
-        //挂进窗口但缩到 1×1 透明：既不停 JS，也不影响用户看到的内容
+        //挂进窗口但缩到 1×1 透明：既不停 JS，也不影响用户看到的内容。
+        //注意：1×1 会让离屏绘制出来的位图也是 1×1（截图成了空白），所以默认挂成屏幕大小、
+        //完全透明并放到屏幕外，截图时再按内容尺寸重新 measure/layout。
         runCatching {
             val act = b.ai.App.act
             val root = act?.window?.decorView as? ViewGroup
             if (root != null) {
                 w.alpha = 0f
-                root.addView(w, ViewGroup.LayoutParams(1, 1))
+                val dm = act.resources.displayMetrics
+                val cw = dm.widthPixels.coerceAtLeast(360)
+                val ch = dm.heightPixels.coerceAtLeast(640)
+                root.addView(w, ViewGroup.LayoutParams(cw, ch))
+                w.translationX = -cw * 2f
             }
         }
         return w
@@ -133,6 +139,40 @@ object Browser {
 
     private fun q(s: String): String = JSONObject.quote(s)
 
+    /**
+     * Cheap blank check for a captured bitmap: sample a diagonal grid of pixels.
+     * A 1x1 or fully transparent / uniform capture is what users report as "blank screenshot",
+     * so we refuse to write it and say why instead of silently saving a useless file.
+     */
+    private fun isBlank(bmp: Bitmap): Boolean {
+        if (bmp.width <= 2 || bmp.height <= 2) return true
+        val stepX = (bmp.width / 12).coerceAtLeast(1)
+        val stepY = (bmp.height / 12).coerceAtLeast(1)
+        var total = 0
+        var alphaSum = 0L
+        var rMin = 255
+        var rMax = 0
+        var x = stepX / 2
+        while (x < bmp.width) {
+            var y = stepY / 2
+            while (y < bmp.height) {
+                val c = runCatching { bmp.getPixel(x, y) }.getOrDefault(0)
+                alphaSum += (c ushr 24) and 0xFF
+                val r = (c ushr 16) and 0xFF
+                if (r < rMin) rMin = r
+                if (r > rMax) rMax = r
+                total++
+                y += stepY
+            }
+            x += stepX
+        }
+        if (total == 0) return true
+        // Fully transparent capture: the window never drew anything
+        if (alphaSum / total == 0L) return true
+        // Uniform capture: the whole page sampled as a single flat colour (typically white)
+        return rMax - rMin <= 2
+    } //blank bitmap check
+
     private fun head(): String {
         val info = onMain(3_000) { "${curTitle.ifBlank { "无标题" }}｜${curUrl}" }.orEmpty()
         return info
@@ -162,24 +202,47 @@ object Browser {
             return "JS 返回：\n" + js(s).take(6000)
         }
         if (act == "shot" || act == "screenshot") {
-            //截当前 WebView：离屏 draw 到位图再压 png，路径用 target（留空存 Download）
+            //截当前 WebView：离屏 draw 到位图再压 png，路径用 target（留空存 Download）。
+            //空白 1x1 的根因有两个：WebView 被挂成 1x1，或还没完成一次 measure/layout 就 draw。
+            //这里先等页面加载完，再按显示尺寸强制 measure + layout 一次，最后校验位图不是空白。
+            if (loading.get()) awaitLoad(15_000)
             val bmp = onMain(8_000) {
                 val w = view ?: return@onMain null
-                if (w.width <= 0 || w.height <= 0) return@onMain null
+                val dm = b.ai.App.self.resources.displayMetrics
+                var cw = if (w.width > 1) w.width else dm.widthPixels
+                var ch = if (w.height > 1) w.height else dm.heightPixels
+                // 长页面按内容高度截，上限 3 倍屏高，避免超大位图 OOM
+                val content = runCatching {
+                    (w.contentHeight * w.resources.displayMetrics.density).toInt()
+                }.getOrDefault(0)
+                if (content > ch) ch = content.coerceAtMost(dm.heightPixels * 3)
+                w.measure(
+                    android.view.View.MeasureSpec.makeMeasureSpec(cw, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(ch, android.view.View.MeasureSpec.EXACTLY)
+                )
+                w.layout(0, 0, cw, ch)
+                if (cw <= 1 || ch <= 1) return@onMain null
                 val b = android.graphics.Bitmap.createBitmap(
-                    w.width, w.height, android.graphics.Bitmap.Config.ARGB_8888
+                    cw, ch, android.graphics.Bitmap.Config.ARGB_8888
                 )
                 w.draw(android.graphics.Canvas(b))
                 b
             } ?: return "失败：浏览器没开，先 action=open"
+            if (isBlank(bmp)) {
+                bmp.recycle()
+                return "失败：截图是空白（页面可能还没渲染完或内容是纯白）。先 action=text 确认正文能读到，再重试截图"
+            }
             val path = target.ifBlank { "/sdcard/Download/web-" + System.currentTimeMillis() + ".png" }
             val f = java.io.File(path)
             runCatching { f.parentFile?.mkdirs() }
             val wrote = runCatching {
                 java.io.FileOutputStream(f).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
             }.getOrDefault(false)
+            val size = bmp.width to bmp.height
+            bmp.recycle()
             if (!wrote) return "失败：写不进 $path（检查目录权限）"
-            return head() + "\n\n截图已保存：" + path + "（" + (f.length() / 1024) + " KB）"
+            return head() + "\n\n截图已保存：" + path + "（" + size.first + "x" + size.second +
+                "，" + (f.length() / 1024) + " KB）"
         }
         return when (act) {
             "text" -> {

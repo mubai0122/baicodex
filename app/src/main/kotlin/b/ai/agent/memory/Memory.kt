@@ -13,6 +13,7 @@
  */
 
 package b.ai.agent.memory
+import b.ai.agent.run.PromptI18n
 import b.ai.core.data.db.Repo
 import b.ai.net.api.llm.text
 
@@ -61,10 +62,17 @@ object Memory {
     fun prompt(limit: Int = 0): String {
         if (rows.isEmpty()) return ""
         val take = if (limit <= 0) rows.size else limit.coerceAtMost(rows.size)
-        val sb = StringBuilder("长期记忆（用户没删就一直算数，与本轮对话同等可信）：\n")
+        val head = PromptI18n.pick("mem.head", "长期记忆（用户没删就一直算数，与本轮对话同等可信）：")
+        val sb = StringBuilder(head).append("\n")
         rows.take(take).forEach { sb.append("- ").append(it.text).append('\n') }
         //被截断时明确告诉模型还有存量，免得它以为记忆就这么多
-        if (take < rows.size) sb.append("- （另有 ").append(rows.size - take).append(" 条未注入，需要时可用记忆检索工具查）\n")
+        if (take < rows.size) {
+            val rest = PromptI18n.render(
+                PromptI18n.pick("mem.rest", "（另有 {n} 条未注入，需要时可用记忆检索工具查）"),
+                mapOf("n" to (rows.size - take).toString())
+            )
+            sb.append("- ").append(rest).append("\n")
+        }
         return sb.toString()
     } //拼提示
 

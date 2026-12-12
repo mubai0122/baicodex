@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -194,3 +196,35 @@ private fun AppIconBody() {
         }
     }
 } //应用图标内容
+
+// Launcher icon as a composable: resolves @mipmap/app_icon through the package manager so the
+// resource system picks the night-qualified variant on its own and the glyph follows the theme.
+@Composable
+internal fun AppIcon(size: Dp) {
+    val ctx = LocalContext.current
+    val bmp = remember(ctx) {
+        runCatching {
+            val d = ctx.packageManager.getApplicationIcon(ctx.packageName)
+            val w = if (d.intrinsicWidth > 0) d.intrinsicWidth else 192
+            val h = if (d.intrinsicHeight > 0) d.intrinsicHeight else 192
+            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, w, h)
+            d.draw(Canvas(b))
+            b
+        }.getOrNull()
+    }
+    if (bmp != null) {
+        androidx.compose.foundation.Image(
+            bitmap = bmp.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            // Launcher icons already carry their own padding and shape
+            modifier = Modifier.size(size)
+        )
+    } else {
+        Box(
+            Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)).background(SurfaceMuted),
+            contentAlignment = Alignment.Center
+        ) { Text("AI", fontSize = 10.sp, color = TextSecondary) }
+    }
+} //app icon composable

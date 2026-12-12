@@ -22,6 +22,7 @@ import b.ai.ui.screen.settings.kit.*
 import b.ai.ui.screen.settings.model.*
 import b.ai.ui.screen.settings.perm.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.AppIcon
 import b.ai.agent.memory.MemOrganizer
 import b.ai.agent.memory.Memory
 import b.ai.native.security.BxKernel
@@ -60,6 +61,7 @@ import b.ai.ui.widget.FloatTab
 import b.ai.ui.widget.FloatTabBar
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.IcChevron
+import b.ai.ui.widget.IcCheckRound
 import b.ai.ui.widget.IcTrash
 import b.ai.ui.widget.LocalPicker
 import b.ai.ui.widget.MdText
@@ -172,6 +174,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -263,16 +266,20 @@ import kotlin.math.roundToInt
 internal const val GITHUB_URL = "https://github.com/mubai0122/baicodex"
 
 /** 关于：应用名 + 一句话描述 + 版本号 / 最新版本 + 检查更新 + 更新历史 + 官网 / GitHub 链接 */
-internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: () -> Unit) {
+internal fun LazyListScope.aboutTab(
+    onOpenFeedback: () -> Unit,
+    onOpenReward: () -> Unit,
+    onOpenUpdate: () -> Unit
+) {
     //应用信息 +检查更新 +更新历史：状态只活在这一块里，滚出屏幕随 item 一起释放
     item {
     var latest by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var busyHis by remember { mutableStateOf(false) }
+    var isLatest by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    //进页面静默查一次，只为了把「最新版本」那行填上，不弹卡片
+    // Silent check on entry: only fills the "latest version" row, never pops a dialog
     LaunchedEffect(Unit) {
         val info = withContext(Dispatchers.IO) { runCatching { Update.check() }.getOrNull() }
         latest = info?.latestVersion ?: ""
@@ -281,12 +288,9 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
     SectionTitle(stringResource(R.string.se_006))
     SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(38.dp)
-                    .liquidBg(RoundedCornerShape(11.dp), tint = AccentBlueSoft, gate = 0.dp),
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Filled.Info, null, tint = AccentBlue, modifier = Modifier.size(20.dp)) }
+            // Real launcher icon, resolved through the package manager so it follows the theme
+            // (night-qualified mipmap variants are picked by the system automatically)
+            AppIcon(size = 38.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("Baicodex", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
@@ -325,38 +329,54 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
             )
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GhostButton(if (busy) stringResource(R.string.se_245) else stringResource(R.string.se_054), modifier = Modifier.height(38.dp)) {
-                if (busy) return@GhostButton
+        // Local check routine: only mutates this item's own state, no navigation
+        val doCheck: () -> Unit = {
+            if (!busy) {
                 busy = true
+                isLatest = false
                 scope.launch {
                     val r = withContext(Dispatchers.IO) { runCatching { Update.check() } }
                     busy = false
                     r.onSuccess { info ->
-                        latest = "${info.latestVersion}"
+                        latest = info.latestVersion
                         when {
-                            //服务端关了更新开关
+                            // Server turned the update switch off
                             !info.updateEnabled -> UpdateUi.tip = ctx.getString(R.string.se2_upd_off, info.latestVersion)
+                            // New version found: hand over to the original update dialog
                             info.hasUpdate -> UpdateUi.prompt = info
-                            else -> UpdateUi.tip = ctx.getString(R.string.se2_upd_latest, info.latestVersion)
+                            // Already the newest: flip this row into the green check state
+                            else -> isLatest = true
                         }
                     }.onFailure {
                         UpdateUi.tip = ctx.getString(R.string.se2_upd_fail, it.message?.take(80).orEmpty())
                     }
                 }
             }
-            GhostButton(if (busyHis) stringResource(R.string.se_133) else stringResource(R.string.se_250), modifier = Modifier.height(38.dp)) {
-                if (busyHis) return@GhostButton
-                busyHis = true
-                scope.launch {
-                    val r = withContext(Dispatchers.IO) { runCatching { Update.history() } }
-                    busyHis = false
-                    r.onSuccess { UpdateUi.history = it }
-                        .onFailure {
-                            UpdateUi.tip = ctx.getString(R.string.se2_upd_hist_fail, it.message?.take(80).orEmpty())
-                        }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (isLatest) {
+                // Already latest: rounded green check plus green label replaces the button
+                Row(
+                    Modifier
+                        .height(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(OkGreen.copy(alpha = 0.12f))
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IcCheckRound(color = OkGreen, side = 16.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.upd_is_latest), fontSize = 12.sp, color = OkGreen)
                 }
+            } else {
+                GhostButton(
+                    if (busy) stringResource(R.string.se_245) else stringResource(R.string.se_054),
+                    modifier = Modifier.height(42.dp)
+                ) { doCheck() }
             }
+            // The history page owns version records, search and the source switch
+            GhostButton(stringResource(R.string.se_250), modifier = Modifier.height(42.dp)) { onOpenUpdate() }
         }
     }
     }
@@ -536,8 +556,9 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
     ProtectSection()
     }
 
-    //Rust 内核：并行接入阶段的可见入口，只跑自检，不参与任何业务读写（删掉这块即可回滚）
-    //位置：关于页最底部（用户要求「Rust 自检放最下面」），排在开发者工具之前
+    // Rust kernel self-check panel: disabled. The kernel is only wired into storage paths now,
+    // so the visible entry has no user value. Remove both comment fences to bring it back.
+    /*
     item {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -586,6 +607,7 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
         }
     }
     }
+    */
 
     //开发者工具：只有连点版本号解锁过才出现，摆在关于页最下面，不干扰普通用户
     //（这里是 LazyListScope，不是 Composable 作用域，展开动画交给 item 内部做）
@@ -597,4 +619,3 @@ internal fun LazyListScope.aboutTab(onOpenFeedback: () -> Unit, onOpenReward: ()
         }
     }
 } //关于分类
-

@@ -125,6 +125,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Animatable
 import kotlin.math.roundToInt
 import b.ai.ui.theme.OnAccent
+import b.ai.App
 
 /** 输入区面板外壳：固定实色卡 + 阴影，不跟随液态玻璃开关；宽与位置全交给外面那层槽位，自己不缩边 */
 @Composable
@@ -175,7 +176,7 @@ internal fun AttachPanel(
         AttachRow(stringResource(R.string.ip_audio), stringResource(R.string.ip_audio_d)) { onPickFile(ctx.getString(R.string.ip_audio), "audio/*") }
         AttachRow(stringResource(R.string.ip_video), stringResource(R.string.ip_video_d)) { onPickFile(ctx.getString(R.string.ip_video), "video/*") }
         AttachRow(stringResource(R.string.ip_music), stringResource(R.string.ip_music_d)) { onPickFile(ctx.getString(R.string.ip_music), "audio/*") }
-        AttachRow("提示词标签", "把常用片段插进输入框，只对这次发言生效") { onTag() }
+        AttachRow(App.self.getString(R.string.b4_prompt_tags), App.self.getString(R.string.b5_snippet_sub)) { onTag() }
         Row(
             Modifier
                 .fillMaxWidth()
@@ -280,7 +281,7 @@ internal fun SkillPanel(onClose: () -> Unit, onInsert: (String) -> Unit) {
 @Composable
 internal fun TagPanel(onClose: () -> Unit, onInsert: (String) -> Unit) {
     SheetShell {
-        SheetHead("提示词标签", onClose)
+        SheetHead(App.self.getString(R.string.b4_prompt_tags), onClose)
         val list = PromptTags.list()
         if (list.isEmpty()) {
             Text(stringResource(R.string.tx_8982c592), fontSize = 11.sp, color = TextSecondary)
@@ -411,7 +412,7 @@ internal fun CfgPanelBody() {
                 Text(
                     when {
                         //没声明支持：开关不可点，提示先去设置里勾上，避免下发不认识的字段被 400
-                        !nsSupported -> "该配置未在模型能力里声明支持原生搜索，先到设置里勾上再开"
+                        !nsSupported -> App.self.getString(R.string.b4_native_search_off)
                         Cfg.nativeSearchOn -> stringResource(R.string.se_387)
                         else -> stringResource(R.string.se_388)
                     },

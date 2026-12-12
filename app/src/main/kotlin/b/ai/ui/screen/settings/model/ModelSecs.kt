@@ -241,6 +241,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
+import b.ai.App
 import b.ai.R
 //miuix 风格滑杆自绘要用的一批：Canvas 画轨道、pointerInput 吃拖动、offset 摆滑块
 import androidx.compose.foundation.Canvas
@@ -608,7 +609,7 @@ internal fun LazyListScope.modelThinkSec() {
             val rules = remember(Cfg.thinkRules) { ThinkRules.list() }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${rules.count { it.on }}/${rules.size} 条启用",
+                    App.self.getString(R.string.mdl_rules_on, rules.count { it.on }, rules.size),
                     fontSize = 11.sp,
                     color = TextSecondary,
                     modifier = Modifier.weight(1f)
@@ -681,8 +682,8 @@ internal fun LazyListScope.modelThinkSec() {
             GhostButton(stringResource(R.string.tx_a75eff1a), modifier = Modifier.height(38.dp)) { ThinkRules.reset() }
             Spacer(Modifier.height(6.dp))
             Text(
-                "说明：「路径」是请求体里的位置，点号分层（thinking.type 表示 {\"thinking\":{\"type\":…}}）；" +
-                    "「值」按 JSON 写，字符串带引号、布尔写 true/false、数字直写。匹配模型可写多个，逗号分隔。",
+                App.self.getString(R.string.mdl_rule_help_a) +
+                    App.self.getString(R.string.mdl_rule_help_b),
                 fontSize = 10.sp,
                 color = TextSecondary
             )
@@ -759,7 +760,7 @@ internal fun LevelEditor(
                 Column(Modifier.weight(1f).tap { openIdx = if (unfolded) -1 else i }) {
                     Text(stringResource(R.string.tx_9c61a929) + (i + 1), fontSize = 12.sp, color = TextPrimary)
                     Text(
-                        lv.label.ifBlank { "未命名" } + " · " + lv.value.ifBlank { "未填值" },
+                        lv.label.ifBlank { stringResource(R.string.mdl_unnamed) } + " · " + lv.value.ifBlank { App.self.getString(R.string.mdl_no_value) },
                         fontSize = 10.sp,
                         color = TextSecondary,
                         maxLines = 1,
@@ -861,7 +862,7 @@ internal fun ThinkRuleDialog(
 
             Text(stringResource(R.string.tx_e1b2f870), fontSize = 11.sp, color = TextSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ThinkSeg(listOf("slider" to stringResource(R.string.tx_011d09ad), "bool" to "开关", "enum" to "枚举"), control) { control = it }
+                ThinkSeg(listOf("slider" to stringResource(R.string.tx_011d09ad), "bool" to stringResource(R.string.mdl_kind_bool), "enum" to App.self.getString(R.string.mdl_kind_enum)), control) { control = it }
             }
             Spacer(Modifier.height(8.dp))
 

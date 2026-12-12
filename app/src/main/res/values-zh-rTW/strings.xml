@@ -301,10 +301,15 @@
     <string name="cs_think_chars">思考中 · %1$d 字</string>
     <string name="cs_reason_chars">%1$d 字 · 展開</string>
     <string name="cs_out_chars">輸出 · %1$d 字</string>
+    <string name="cs_out_stat">輸出 · %1$d 行 · %2$d 字</string>
     <string name="cs_elapsed">耗時\u0020</string>
     <string name="cs_first">首字\u0020</string>
     <string name="cs_regen_hint2">帶提示重新產生</string>
     <string name="ip_title">新增內容</string>
+    <string name="ip_camera">相機</string>
+    <string name="ip_camera_d">拍完直接加入，模型能看圖</string>
+    <string name="cs_cam_none">沒有可用的相機應用</string>
+    <string name="cs_cam_empty">相機沒有回傳照片，請重試</string>
     <string name="ip_img">圖片</string>
     <string name="ip_img_d">進多模態，模型直接看圖</string>
     <string name="ip_file">檔案</string>
@@ -672,12 +677,17 @@
     <string name="se_195">懸浮模式只讓輸入框本體浮起來，四周留白，不鋪整塊背景</string>
     <string name="se_196">懸浮輸入框</string>
     <string name="se_fullin_t">使用全新的全螢幕輸入邏輯</string>
+    <string name="se_fullin_on_t">啟用全螢幕輸入模式</string>
+    <string name="se_fullin_on_d">關掉後聊天輸入區不再出現全螢幕輸入入口</string>
+    <string name="se_fullin_th">入口出現閾值（字）</string>
+    <string name="se_fullin_th_v">%1$d 字</string>
+    <string name="se_fullin_th_d">5 到 200 字，超過這個字數才會冒出全螢幕入口</string>
     <string name="se_paste_t">貼上長文本轉檔案</string>
     <string name="se_paste_d">貼上超過閾值的文字自動存成工作區檔案，輸入框只留一行說明</string>
     <string name="se_paste_limit">轉存閾值（字）</string>
     <string name="se_paste_limit_v">%1$d 字</string>
     <string name="se_paste_limit_d">500 到 20000 字，預設 3000</string>
-    <string name="se_fullin_d">輸入超過 700 字時，語音右邊出現全螢幕輸入入口；關掉則入口常駐</string>
+    <string name="se_fullin_d">輸入超過閾值字數時，輸入框右上方出現全螢幕輸入入口；關掉則入口常駐</string>
     <string name="cs_fullscreen_entry">全螢幕</string>
     <string name="cs_paste_file">「貼上 %1$d 字，已轉存為檔案：%2$s」</string>
     <string name="cs_tool_sub">分智慧體·</string>
@@ -944,6 +954,26 @@
     <string name="se2_back_sub">系統級 back-to-home、跨任務動畫在 targetSdk 36+ 預設開啟，應用端關不掉；這裡管的是應用內跟手動畫</string>
     <string name="se2_back_title">預測性手勢支援</string>
     <string name="se2_back_desc">開啟後設定頁跟著返回手勢縮放淡出，滑過閾值才退回聊天、中途鬆手歸位；關閉則直接切回</string>
+    <string name="se_edge_swipe_t">全域側滑返回</string>
+    <string name="se_edge_swipe_d">系統不提供返回進度時（多數中國 ROM），由應用自己接管左邊緣拖曳，所有二級頁都能跟手側滑；系統能正常給進度的裝置無需開啟</string>
+    <string name="se_grad_blur_t">漸變式模糊</string>
+    <string name="se_grad_blur_d">聊天頂欄以漸進模糊吸收捲動內容；關閉後改為半透明實色，省去逐幀重算，更省電更流暢</string>
+    <string name="se_new_ui_t">使用新版設定UI</string>
+    <string name="se_log_wipe_ask_t">確認清空全部日誌？</string>
+    <string name="se_log_wipe_ask_d">清空後工具呼叫記錄與例外堆疊全部消失。如遇問題可能無法輔助開發者排查原因。</string>
+    <string name="se_log_wipe_wait">請等待 %1$d 秒</string>
+    <string name="se_log_wipe_now">確認清空</string>
+    <string name="se_log_wipe_cancel">取消</string>
+    <string name="se_log_share_today">轉發當日日誌</string>
+    <string name="se_log_share_today_d">把今天的加密日誌檔傳到聊天、郵件或雲端</string>
+    <string name="se_log_share_other">其他日誌</string>
+    <string name="se_log_share_other_d">依日期轉發歷史日誌，或交給外部應用開啟</string>
+    <string name="se_log_open_dir">開啟日誌所在目錄</string>
+    <string name="se_log_open_dir_d">跳到 baicode/logs，自行整理或清理</string>
+    <string name="se_log_act_share">轉發</string>
+    <string name="se_log_act_open">開啟方式</string>
+    <string name="se_log_none_today">當日尚無日誌檔</string>
+    <string name="se_log_fail">操作失敗：%1$s</string>
     <string name="se2_task_sub">到點發通知；勾了「到點自動執行」且模型閒置時會自己跑一輪</string>
     <string name="se2_task_none">還沒有任務</string>
     <string name="se2_task_n">已排 %1$d 條（啟用 %2$d 條）</string>
@@ -1238,6 +1268,10 @@
     <string name="tos_ver">版本 %1$d.0</string>
     <string name="tos_read">我已閱讀並了解使用條款</string>
     <string name="tos_agree">同意並進入</string>
+    <string name="tos_scroll_hint">滑動到協議底部後才能勾選</string>
+    <string name="ob_done_title">設定完成</string>
+    <string name="ob_done_sub">歡迎使用 Baicodex</string>
+    <string name="ob_done_btn">進入 Baicodex</string>
     <string name="tos_loading">正在讀取條款…</string>
     <string name="rate_title">評價與調研</string>
     <string name="rate_title_d">應用裡唯一的推廣彈窗，可以徹底關掉</string>
@@ -1394,6 +1428,18 @@
     <string name="pet_tab_fx">動效</string>
     <string name="pet_tab_line">台詞</string>
     <string name="pet_tab_act">行為</string>
+    <string name="pet_tab_home">首頁</string>
+    <string name="pet_home_sub">總開關與目前顯示位置</string>
+    <string name="pet_master">桌寵開關</string>
+    <string name="pet_master_on">已開啟：點一下彈一下並說話</string>
+    <string name="pet_master_off">已關閉：桌寵不再出現，設定保留</string>
+    <string name="pet_state_hidden">目前不顯示</string>
+    <string name="pet_off_hint">桌寵總開關是關的，先在「首頁」裡打開</string>
+    <string name="pet_tab_about">關於</string>
+    <string name="pet_ab_what_t">這是什麼</string>
+    <string name="pet_ab_what_d">桌寵是一隻浮在桌面上的鯨魚娘。點一下會彈一下並說話，連點兩下報 DeepSeek 餘額，浮動、游泳、氣泡與台詞都在這個面板裡設定。</string>
+    <string name="pet_ab_libs_t">開源庫與技術棧</string>
+    <string name="pet_ab_links_t">連結</string>
     <string name="pet_tab_perm">權限</string>
     <string name="pet_look_sub">大小、透明度、鏡像與氣泡排版</string>
     <string name="pet_fx_sub">緩動、游泳與點擊手感</string>
@@ -1423,6 +1469,7 @@
     <string name="pet_dbl_bal">雙擊查餘額</string>
     <string name="pet_dbl_bal_sub">連點兩下播報 DeepSeek 餘額</string>
     <string name="pet_sound">Q 彈音效</string>
+    <string name="pet_sound_sub">點一下桌寵就「啵」一聲，點兩下報餘額時也會響</string>
     <string name="pet_sound_vol">音效音量 %1$d%%</string>
     <string name="pet_perm_state">目前權限</string>
     <string name="pet_perm_auto">一鍵授權</string>
@@ -1588,76 +1635,6 @@
     <string name="plg_inst_empty">還沒有安裝過外掛</string>
     <string name="plg_edit_wait">已換包，審核通過後生效</string>
     <string name="plg_del_ok">已刪除</string>
-    <string name="acc_login">登入</string>
-    <string name="acc_reg">註冊</string>
-    <string name="acc_account">帳號</string>
-    <string name="acc_account_ph">使用者名稱或信箱</string>
-    <string name="acc_pass">密碼</string>
-    <string name="acc_pass_ph">至少 6 位</string>
-    <string name="acc_logging">登入中…</string>
-    <string name="acc_later">稍後</string>
-    <string name="acc_login_tip">登入後可上傳、按讚、收藏與留言</string>
-    <string name="acc_reg_tip">三步完成，之後可隨時修改</string>
-    <string name="acc_pick_face">選擇頭像</string>
-    <string name="acc_face_tip">挑個頭像</string>
-    <string name="acc_face_sub">先跳過也行，之後在資料裡換</string>
-    <string name="acc_face_bad">頭像讀取失敗，換一張試試</string>
-    <string name="acc_nick">暱稱</string>
-    <string name="acc_nick_ph">顯示給別人看的名稱</string>
-    <string name="acc_uname">使用者名稱</string>
-    <string name="acc_uname_ph">字母開頭，3-24 位</string>
-    <string name="acc_uname_bad">需字母開頭，3-24 位字母/數字/底線</string>
-    <string name="acc_email">信箱</string>
-    <string name="acc_email_ph">用於收驗證碼與找回</string>
-    <string name="acc_email_bad">信箱格式不對</string>
-    <string name="acc_code">驗證碼</string>
-    <string name="acc_code_ph">6 位數字</string>
-    <string name="acc_sending">傳送中…</string>
-    <string name="acc_send">傳送驗證碼</string>
-    <string name="acc_wait">%1$d 秒後重傳</string>
-    <string name="acc_mail_tip">驗證碼 10 分鐘內有效，註冊只需驗證一次</string>
-    <string name="acc_bio">簡介</string>
-    <string name="acc_bio_ph">一句話介紹自己（可留空）</string>
-    <string name="acc_site">官網 / 主頁</string>
-    <string name="acc_site_ph">https:// 開頭（可留空）</string>
-    <string name="acc_site_tip">只填網域會自動補 https://</string>
-    <string name="acc_back">上一步</string>
-    <string name="acc_next">下一步</string>
-    <string name="acc_finish">完成註冊</string>
-    <string name="acc_save">儲存</string>
-    <string name="acc_saving">儲存中…</string>
-    <string name="acc_saved">已儲存</string>
-    <string name="acc_close">關閉</string>
-    <string name="acc_logout">登出</string>
-    <string name="acc_edit">編輯資料</string>
-    <string name="acc_guest">未登入</string>
-    <string name="acc_home">作者主頁</string>
-    <string name="acc_joined">加入於 %1$s</string>
-    <string name="acc_stat_plugins">外掛</string>
-    <string name="acc_stat_dl">下載</string>
-    <string name="acc_stat_like">獲讚</string>
-    <string name="acc_stat_fav">收藏</string>
-    <string name="acc_follow">關注</string>
-    <string name="acc_followed">已關注</string>
-    <string name="acc_stat_views">瀏覽</string>
-    <string name="acc_stat_fans">粉絲</string>
-    <string name="acc_stat_following">關注的人</string>
-    <string name="acc_follow_empty">這裡還沒有人</string>
-    <string name="acc_up_list">TA 上架的外掛</string>
-    <string name="acc_up_hint">點右側去廣場找同款</string>
-    <string name="acc_no_plugin">還沒有上架外掛</string>
-    <string name="acc_find_in_market">去廣場找</string>
-    <string name="acc_cmt">留言</string>
-    <string name="acc_cmt_ph">說點什麼…</string>
-    <string name="acc_cmt_send">發表留言</string>
-    <string name="acc_cmt_empty">還沒有留言，來說第一句</string>
-    <string name="acc_login_first">登入後才能繼續</string>
-    <string name="acc_need_upload">上傳外掛需要先登入，作者會自動記在帳號下</string>
-    <string name="acc_need_mine">登入後查看自己上傳與收藏的外掛</string>
-    <string name="acc_mine_up">我上傳的</string>
-    <string name="acc_mine_fav">我收藏的</string>
-    <string name="acc_up_empty">還沒上傳過外掛</string>
-    <string name="acc_fav_empty">還沒收藏過外掛</string>
     <string name="pm_top_p">核取樣</string>
     <string name="pm_top_k">候選數</string>
     <string name="pm_presence">出現懲罰</string>
@@ -2533,6 +2510,36 @@
     <string name="se_ns_t" formatted="false">關閉串流輸出</string>
     <string name="se_ns_on" formatted="false">已關閉：等模型整段寫完一次顯示，看不到逐字輸出</string>
     <string name="se_ns_off" formatted="false">正常串流：邊產生邊逐字顯示</string>
+    <string name="se_retry_t">重試次數</string>
+    <string name="se_retry_v">%1$d 次</string>
+    <string name="se_retry_d">首次請求之外再重送幾次，每次依上方間隔等待並輪換 Key</string>
+    <string name="se_retry_entry_t">失敗重試</string>
+    <string name="se_pg_retry">重試</string>
+    <string name="se_pg_retry_sub">失敗後自動重送，聊天中以卡片顯示進度</string>
+    <string name="se_retry_on_t">傳送失敗自動重試</string>
+    <string name="se_retry_on_d">關閉時狀態碼 / 次數 / 間隔都不生效</string>
+    <string name="se_retry_codes_t">觸發重試的狀態碼</string>
+    <string name="se_retry_codes_d">全部勾選 = 只要請求失敗就重試；網路錯誤指沒有狀態碼的連線失敗 / 逾時</string>
+    <string name="se_retry_all">全部</string>
+    <string name="se_retry_net">網路錯誤</string>
+    <string name="se_retry_custom_t">自訂狀態碼</string>
+    <string name="se_retry_custom_d">預設裡沒有的碼在這裡補，執行時與勾選的預設碼完全等價；上限 32 個</string>
+    <string name="se_retry_custom_ph">填 100~599</string>
+    <string name="se_retry_custom_add">新增</string>
+    <string name="se_retry_custom_bad">狀態碼要在 100~599 之間</string>
+    <string name="se_retry_custom_full">自訂狀態碼最多 32 個，先刪一個再加</string>
+    <string name="se_retry_gap_t">重試間隔</string>
+    <string name="se_retry_gap_v">%1$d 秒</string>
+    <string name="cs_retry_t">重試中</string>
+    <string name="cs_retry_nth">正在進行第 %1$d 次重試（共 %2$d 次）</string>
+    <string name="cs_retry_ok">重試成功</string>
+    <string name="cs_retry_fail">重試失敗</string>
+    <string name="cs_retry_code">狀態碼 %1$d</string>
+    <string name="cs_retry_ok_n">第 %1$d 次重試成功</string>
+    <string name="cs_retry_fail_n">重試了 %1$d 次，仍然失敗</string>
+    <string name="cs_retry_abort">已取消重試</string>
+    <string name="cs_retry_abort_n">已重試 %1$d 次，隨後取消重試</string>
+    <string name="cs_retry_net">網路錯誤</string>
     <string name="ag_stream_off" formatted="false">等待完整回覆</string>
     <string name="se_gd_pg_title" formatted="false">正在開啟資料超強加密</string>
     <string name="se_gd_pg_keep" formatted="false">處理期間關不掉這個視窗；這時強制結束應用程式會留下半加密的資料</string>
@@ -2552,6 +2559,8 @@
     <string name="ag_queue_next" formatted="false">已提到佇列最前：本輪結束後立刻傳送</string>
     <string name="ag_queue_other" formatted="false">這則屬於別的對話，切回去才能傳送</string>
     <string name="ag_par_fmt" >並行執行 %1$d 個工具</string>
+    <string name="ag_par_done" >並行完成 %1$d/%2$d</string>
+    <string name="ag_loop_stop" >偵測到工具「%1$s」以相同參數連續失敗 %2$d 次，已停止本輪執行，避免無效重試。請換個做法，或先處理失敗原因。</string>
     <string name="se_pg_voice" formatted="false">語音</string>
     <string name="se_pg_voice_sub" formatted="false">語音辨識、語音合成與朗讀回覆</string>
     <string name="se_pg_mem" formatted="false">記憶</string>
@@ -2613,7 +2622,7 @@
     <string name="se_pg_model_param" formatted="false">模型參數</string>
     <string name="se_pg_model_param_sub" formatted="false">深度思考、溫度與額外請求參數</string>
     <string name="se_pg_ui_person" formatted="false">個人化</string>
-    <string name="se_pg_ui_person_sub" formatted="false">頭像、氣泡膠囊與桌寵</string>
+    <string name="se_pg_ui_person_sub" formatted="false">頭像與氣泡膠囊</string>
     <string name="island_ch_name" formatted="false">任務進度</string>
     <string name="island_no_perm" formatted="false">通知權限未開啟：系統會直接丟掉任務通知，點這裡去開</string>
     <string name="island_ch_off" formatted="false">「任務進度」通知分類被關閉了：通知不會出現，點這裡去開</string>
@@ -2652,6 +2661,8 @@
     <string name="dh_plug_sub">DeepSeek Harness 擴充</string>
     <string name="dh_back">返回</string>
     <string name="dh_cancel">取消</string>
+    <string name="dh_prev">上一頁</string>
+    <string name="dh_next">下一頁</string>
     <string name="dh_need_restart">已有變更，重新啟動 DeepSeek Harness 內核後生效（設定 → 擴充 → DeepSeek Harness 引擎）</string>
     <string name="dh_confirm_install_title">確認安裝 %1$s？</string>
     <string name="dh_confirm_install_body">將執行：dsh plugin --profile sdk add -w %1$s\n外掛是任意 node 程式碼，裝進來就等於把它的能力交給 DeepSeek Harness 程序。安裝失敗會自動回滾。</string>
@@ -2695,6 +2706,12 @@
     <string name="dh_plugins_sub">本機真實外掛（profile: %1$s）</string>
     <string name="dh_plugins_count">共 %1$d 項，啟用 %2$d 項</string>
     <string name="dh_plugins_not_init">DeepSeek Harness 還沒初始化過：先在開發者工具裡跑一次「DeepSeek Harness SDK 自檢」</string>
+    <string name="dh_init_failed">初始化失敗</string>
+    <string name="dh_init_done">初始化完成，外掛清單已更新</string>
+    <string name="dh_init_running">初始化中，請保持前景</string>
+    <string name="dh_init_btn">一鍵初始化</string>
+    <string name="dh_init_body">初始化會裝好 pnpm、DeepSeek Harness 本體與 sdk profile，全程連網，首次可能數分鐘。裝好後這裡就是外掛清單。</string>
+    <string name="dh_init_title">DeepSeek Harness 還沒初始化</string>
     <string name="dh_need_restart_short">已有變更，重新啟動內核後生效</string>
     <string name="dh_core_state">內核狀態：%1$s</string>
     <string name="dh_core_running">運行中</string>
@@ -2763,7 +2780,7 @@
     <string name="tx_5c1e0a76" formatted="false">本條設定已關閉「重複控制參數」：下面這幾項只儲存，不會下發</string>
     <string name="tx_icon_title">應用程式圖示</string>
     <string name="tx_icon_sub">自訂桌面捷徑圖示</string>
-    <string name="tx_icon_tip">從相簿選一張圖，會在桌面新增一個帶該圖示的捷徑；Android 不允許直接替換應用程式本身的圖示，所以原圖示仍保留。</string>
+    <string name="tx_icon_tip">從相簿選一張圖，會在桌面新增一個帶該圖示的捷徑</string>
     <string name="tx_icon_pick">從相簿選擇</string>
     <string name="tx_icon_note">選完立即建立，桌面會跳出「新增」確認</string>
     <string name="tx_icon_decodefail">這張圖讀不出來，換一張試試</string>
@@ -2918,4 +2935,820 @@
     <string name="se_card_style_none_d">訊息與工具呼叫不顯示卡片背景，內容貼齊螢幕邊緣；頭像依頭像設定顯示。</string>
     <string name="se_no_avatar">不使用雙方頭像</string>
     <string name="se_no_avatar_d">訊息列表同時隱藏你的頭像與 AI 頭像；選擇「不使用聊天卡片」時會自動勾選本項</string>
+    <!-- 聊天外觀數值項（氣泡 / 頭像 / 輸入框） -->
+    <string name="ui_avatar_size">頭像大小</string>
+    <string name="ui_avatar_size_d">AI 與你自己兩側共用；關掉頭像後不可調。</string>
+    <string name="ui_bubble_pad_h">氣泡左右內距</string>
+    <string name="ui_bubble_pad_v">氣泡上下內距</string>
+    <string name="ui_bubble_radius">氣泡圓角</string>
+    <string name="ui_bubble_note">開「訊息強制高圓角」時圓角自動 +2，內距左右 +4、上下 −1。</string>
+    <string name="ui_input_lines">輸入框最大行數</string>
+    <string name="ui_input_lines_v">%1$d 行</string>
+    <string name="ui_input_max_h">浮窗輸入最大高度</string>
+    <string name="ui_input_note">行數決定輸入列能長多高，超出後在框內捲動；高度項作用於浮窗與展開輸入區。</string>
+    <string name="se_file_chip">檔案顯示偏好</string>
+    <string name="se_file_chip_d">聊天中的路徑改顯示為「圖示 + 檔名」小卡片，點擊仍開啟原本的操作面板</string>
+    <string name="ms_key_rotate_t">使用 API key 輪換</string>
+    <string name="ms_key_rotate_d">開啟後你可以使用多個key並輪換，當某個key輪換失敗的時候可以自動凍結並使用其他可用的key</string>
+    <string name="ms_keys_multi">API key（可新增多個）</string>
+    <string name="ms_keys_add">新增 Key</string>
+    <string name="ms_keys_del">刪除這個 Key</string>
+    <string name="ms_key_freeze_t">key 失敗時自動凍結</string>
+    <string name="ms_key_freeze_d">某個 Key 請求失敗就先凍結，凍結期間輪換會跳過它</string>
+    <string name="ms_key_freeze_time">凍結時長</string>
+    <string name="ms_key_freeze_time_sub">到期後這把 Key 自動回到輪換佇列</string>
+    <string name="ms_freeze_10m">10 分鐘</string>
+    <string name="ms_freeze_30m">30 分鐘</string>
+    <string name="ms_freeze_1h">1 小時</string>
+    <string name="ms_freeze_5h">5 小時</string>
+    <string name="ms_freeze_10h">10 小時</string>
+    <string name="ms_freeze_24h">24 小時</string>
+
+    <string name="se_jump_t">上部訊息跳轉</string>
+    <string name="se_jump_d">在回到底部鍵上方加一顆上鍵，點開可跳到歷史任意一輪</string>
+    <string name="se_jump_count">顯示條數</string>
+    <string name="se_jump_text">膠囊內容</string>
+    <string name="se_jump_src_user">我發的話</string>
+    <string name="se_jump_src_ai">AI 第一句</string>
+    <string name="se_jump_src_both">兩者共同</string>
+    <string name="se_jump_clip">截斷顯示</string>
+    <string name="se_jump_clip_d">超出字數用省略號收尾</string>
+    <string name="se_jump_chars">顯示字數</string>
+    <string name="se_jump_chars_v">%1$d 字</string>
+    <string name="ctx_resend_t">壓縮後重發模型</string>
+    <string name="ctx_resend_note">預設繼承本輪開始時的設定；即時則用三條線選單中目前選取的設定</string>
+    <string name="ctx_resend_inherit">預設（繼承）</string>
+    <string name="ctx_resend_live">即時（目前設定）</string>
+    <string name="pe_a11y_t">螢幕操作</string>
+    <string name="pe_a11y_d">讓 AI 讀螢幕、點螢幕。不開也能聊，只是螢幕類工具會跑不通。</string>
+    <string name="pe_overlay_t">懸浮視窗</string>
+    <string name="pe_overlay_d">讓「正在進行」的膠囊浮在其他應用上層。</string>
+    <string name="pe_battery_t">背景保活</string>
+    <string name="pe_battery_d">加入電池最佳化白名單，鎖屏後任務不會被系統砍掉。</string>
+    <string name="pe_files_t">所有檔案存取</string>
+    <string name="pe_files_d">讀寫任意目錄。不開也能用，讀寫檔案時會退回應用私有目錄。</string>
+    <string name="pe_storage_t">儲存讀寫</string>
+    <string name="pe_storage_d">Android 10 及以下需要它才能讀寫外部儲存。</string>
+    <string name="pe_mic_t">麥克風</string>
+    <string name="pe_mic_d">語音輸入用。不開就只能打字。</string>
+    <string name="pe_notice_t">通知</string>
+    <string name="pe_notice_d">任務完成、定時提醒靠它提示。</string>
+    <string name="pe_alarm_t">精確鬧鐘</string>
+    <string name="pe_alarm_d">定時任務要按時觸發就得開，否則系統會往後延。</string>
+    <string name="pre_title">個人偏好</string>
+    <string name="pre_step_fmt">第 %1$d / %2$d 步</string>
+    <string name="pre_next">下一步</string>
+    <string name="pre_prev">上一步</string>
+    <string name="pre_save">儲存</string>
+    <string name="pre_finish">開始使用</string>
+    <string name="pre_model_t">用哪個模型出題</string>
+    <string name="pre_model_d">測試題與總結都走這條設定，選「跟隨目前」即可</string>
+    <string name="pre_model_note">這條只用於出題和總結，不影響你聊天用的模型。</string>
+    <string name="pre_model_follow">跟隨目前</string>
+    <string name="pre_model_empty">還沒有模型設定，先在引導裡配一條。</string>
+    <string name="pre_mbti_t">你的 MBTI</string>
+    <string name="pre_mbti_d">知道就直接選，不知道可以讓 AI 出一套題</string>
+    <string name="pre_mbti_none">未選擇</string>
+    <string name="pre_quiz_start">產生測試題</string>
+    <string name="pre_quiz_running">產生中…</string>
+    <string name="pre_quiz_note">AI 會出十道二選一，按你的選擇換算成型別，僅供粗略參考。</string>
+    <string name="pre_quiz_progress">第 %1$d / %2$d 題</string>
+    <string name="pre_quiz_short">答題太少，結果不可靠，先手動選一個吧。</string>
+    <string name="pre_gen_fail">沒拿到測試題，檢查模型設定後再試，也可以直接手動選。</string>
+    <string name="pre_use_t">你用 AI 做什麼</string>
+    <string name="pre_use_d">多選，決定預設的語氣與詳略</string>
+    <string name="pre_use_note">選中的用途會寫進系統提示，影響回答的預設取向。</string>
+    <string name="pre_use_code">程式撰寫</string>
+    <string name="pre_use_ops">系統維運</string>
+    <string name="pre_use_rp">角色扮演</string>
+    <string name="pre_use_write">寫作</string>
+    <string name="pre_use_study">學習諮詢</string>
+    <string name="pre_use_life">日常生活</string>
+    <string name="pre_code_t">程式風格</string>
+    <string name="pre_code_d">多選，註解怎麼寫、要不要解釋</string>
+    <string name="pre_code_none">註解少而準</string>
+    <string name="pre_code_why">註解解釋為什麼</string>
+    <string name="pre_code_doc">關鍵處寫文件註解</string>
+    <string name="pre_style_t">輸出風格</string>
+    <string name="pre_style_d">單選，決定回覆的詳略</string>
+    <string name="pre_style_terse">精簡，只給結論</string>
+    <string name="pre_style_detail">詳細，帶解釋</string>
+    <string name="pre_style_step">分步驟，可照做</string>
+    <string name="pre_ask_t">遇到歧義怎麼辦</string>
+    <string name="pre_ask_d">單選，決定先問還是自己判斷</string>
+    <string name="pre_ask_always">先問我</string>
+    <string name="pre_ask_self">自己判斷</string>
+    <string name="pre_ask_mix">小事自己判斷，大事問我</string>
+    <string name="pre_extra_t">還有什麼要補充</string>
+    <string name="pre_extra_d">選填，寫清楚你的習慣與禁忌</string>
+    <string name="pre_extra_ph">例如：回覆不要加表情符號；講程式先給結論再解釋；不要動我的系統目錄。</string>
+    <string name="pre_sum_t">AI 總結</string>
+    <string name="pre_sum_d">把上面的回答壓成一段，直接餵給系統提示</string>
+    <string name="pre_sum_none">還沒產生，點下面按鈕讓 AI 總結一下。</string>
+    <string name="pre_sum_gen">讓 AI 總結</string>
+    <string name="pre_sum_running">總結中…</string>
+    <string name="pre_sum_edit">改為手寫</string>
+    <string name="pre_sum_fail">總結失敗，檢查模型設定後再試，也可以手寫。</string>
+    <string name="pre_done_t">設定完成</string>
+    <string name="pre_done_d">這些偏好已經寫進系統提示，之後隨時可以在設定 → 對話 → 個人偏好裡改。</string>
+    <string name="pre_ask_title">讓 AI 更了解你</string>
+    <string name="pre_ask_body">花兩分鐘填幾道題：你用它做什麼、程式怎麼寫、喜歡多詳細、有歧義要不要先問。填完這些會寫進系統提示，回答會更貼合你的習慣。</string>
+    <string name="pre_ask_never">永久不再提示此訊息</string>
+    <string name="pre_ask_later">暫不需要</string>
+    <string name="pre_ask_go">開始設定</string>
+    <string name="pre_page_t">個人偏好</string>
+    <string name="pre_page_d">這些內容會拼進系統提示</string>
+    <string name="pre_inject_t">注入系統提示</string>
+    <string name="pre_inject_d">關掉後画像不再傳給模型，但內容仍保留</string>
+    <string name="pre_edit">重新設定</string>
+    <string name="pre_clear">清空畫像</string>
+    <string name="pre_empty">還沒有設定偏好。點下面的按鈕，兩分鐘填完就能讓回答更貼合你。</string>
+    <string name="pre_clear_t">清空個人偏好</string>
+    <string name="pre_clear_d">清空後畫像不再注入，下次進應用會重新詢問。這條操作不可撤銷。</string>
+    <string name="pre_mbti_show">MBTI</string>
+    <string name="pre_use_show">主要用途</string>
+    <string name="pre_sum_show">畫像</string>
+    <string name="se_min_home">極簡開屏頁</string>
+    <string name="se_min_home_d">開啟後新會話只保留置中標題，不顯示打字機引導語與能力卡</string>
+    <string name="cs_home_1a">歡迎回來</string>
+    <string name="cs_home_1b">今天需要做些什麼？</string>
+    <string name="cs_home_2a">今天還好嗎</string>
+    <string name="cs_home_2b">需要做些什麼？</string>
+    <string name="cs_home_3a">很高興再次見到你</string>
+    <string name="cs_home_3b">有需要我幫助的嗎？</string>
+    <string name="cs_home_4a">又見面了</string>
+    <string name="cs_home_4b">今天想聊點什麼？</string>
+    <string name="cs_home_5a">在的</string>
+    <string name="cs_home_5b">有什麼要交給我？</string>
+    <string name="upd_page_t">檢查更新</string>
+    <string name="upd_page_d">彙總概覽、搜尋歷史版本，來源可在 GitHub 與官方介面之間切換</string>
+    <string name="upd_ov_total">版本總數</string>
+    <string name="upd_ov_latest">最新版本</string>
+    <string name="upd_ov_oldest">最早版本</string>
+    <string name="upd_ov_dl">累計下載</string>
+    <string name="upd_ov_size">總體積</string>
+    <string name="upd_src_t">更新來源</string>
+    <string name="upd_src_d">GitHub 提供完整的版本說明與歷史，官方介面只回傳最新一筆</string>
+    <string name="upd_src_gh">GitHub</string>
+    <string name="upd_src_gh_d">預設來源，完整的版本清單與更新紀錄</string>
+    <string name="upd_src_off">官方介面</string>
+    <string name="upd_src_off_d">只取最新版本，適合只關心是否有更新的情境</string>
+    <string name="upd_refresh">取得最新</string>
+    <string name="upd_full">全部重新整理</string>
+    <string name="upd_loading">載入中…</string>
+    <string name="upd_err">請求失敗：%1$s</string>
+    <string name="upd_search">搜尋</string>
+    <string name="upd_search_h">輸入版本號或關鍵字</string>
+    <string name="upd_list_t">版本紀錄</string>
+    <string name="upd_list_d">共 %1$d 個版本</string>
+    <string name="upd_empty">尚無紀錄，點上方按鈕取得</string>
+    <string name="upd_no_body">這個版本沒有填寫更新說明</string>
+    <string name="upd_open_gh">在瀏覽器開啟</string>
+    <string name="upd_cur">目前</string>
+    <string name="upd_pre">預發布</string>
+    <string name="upd_dl_unit">次下載</string>
+    <string name="upd_is_latest">目前版本已是最新</string>
+    <string name="se_new_drawer_t">使用新版的側邊抽屜UI</string>
+    <string name="se_pg_pref">偏好</string>
+    <string name="se_pg_pref_sub">觸感、檔案顯示、桌寵與回車行為</string>
+    <string name="se_enter_send">回車鍵傳送</string>
+    <string name="se_enter_send_on">回車直接傳送，Shift+回車換行</string>
+    <string name="se_enter_send_off">回車只換行，不傳送</string>
+    <string name="dw_grp_pin">置頂</string>
+    <string name="dw_grp_today">今天</string>
+    <string name="dw_grp_yday">昨天</string>
+    <string name="dw_grp_week">近七天</string>
+    <string name="dw_grp_month">近一個月</string>
+    <string name="dw_grp_year">近一年</string>
+    <string name="dw_grp_old">一年前</string>
+    <string name="se_new_ui_d">對設定UI進行了全新最佳化，開啟後擁有更舒適的樣式與UI</string>
+    <string name="se_new_drawer_d">對側邊抽屜進行了全新最佳化，開啟後擁有更舒適的樣式與UI</string>
+    <string name="se_orch_chain_d">一條有序步驟清單：1 \u2192 2 \u2192 3 依次執行</string>
+    <string name="se_orch_dag_d">帶依賴邊的節點圖：互不依賴的分支可以並行推進</string>
+    <string name="se_orch_parallel_t">允許並行分支</string>
+    <string name="se_orch_parallel_d">關閉後即使節點互不依賴也按拓撲順序串行執行</string>
+    <string name="se_orch_both_none">兩種拆解形式都關著，這一頁目前的設定不會產生任何提示</string>
+    <string name="se_pg_subagent">子智慧體</string>
+    <string name="se_pg_subagent_sub">預設名稱、一句話描述與可用工具，派活時按名稱挑</string>
+    <string name="se_sa_intro">每個預設是一組工具白名單：模型派子任務時填它的名稱，子智慧體就只拿這些工具。不填名稱時子智慧體拿到全部工具（除巢狀派活、提問、螢幕操作）。</string>
+    <string name="se_sa_count">共 %1$d 個預設</string>
+    <string name="se_sa_empty">還沒有預設，點「新建」加一個</string>
+    <string name="se_sa_manage">管理</string>
+    <string name="se_sa_new">新建</string>
+    <string name="se_sa_reset">恢復內建</string>
+    <string name="se_sa_edit">編輯</string>
+    <string name="se_sa_edit_title">編輯預設</string>
+    <string name="se_sa_copy">複製</string>
+    <string name="se_sa_del">刪除</string>
+    <string name="se_sa_cancel">取消</string>
+    <string name="se_sa_save">儲存</string>
+    <string name="se_sa_name">名稱</string>
+    <string name="se_sa_name_ph">例如：程式碼-基礎修改</string>
+    <string name="se_sa_desc">一句話描述</string>
+    <string name="se_sa_desc_ph">例如：小範圍補丁式改動，跟著現有風格改</string>
+    <string name="se_sa_no_desc">無描述</string>
+    <string name="se_sa_tools">可用工具 %1$d 個</string>
+    <string name="se_sa_tools_t">可用工具</string>
+    <string name="se_sa_tools_d">只勾這個智慧體需要的工具，勾得越少越安全</string>
+    <string name="se_sa_readonly">唯讀</string>
+    <string name="se_sa_readonly_t">唯讀預設</string>
+    <string name="se_sa_readonly_d">打開後所有會落地改動的工具一律拒絕執行</string>
+    <string name="se_sa_prompt">附加要求</string>
+    <string name="se_sa_prompt_ph">例如：只改必要的行；改完列出改動清單</string>
+    <string name="se_orch_plan_t">任務分解與規劃</string>
+    <string name="se_orch_plan_on">已開啟：模糊目標先拆成子任務，再分步執行</string>
+    <string name="se_orch_plan_off">已關閉：依目前提示直接執行</string>
+    <string name="se_orch_shape">拆解形式</string>
+    <string name="se_orch_chain">步驟鏈</string>
+    <string name="se_orch_dag">DAG</string>
+    <string name="se_orch_shape_d">步驟鏈＝一條有序清單；DAG＝允許並行分支與依賴邊</string>
+    <string name="se_orch_complex_t">只在複雜目標時拆解</string>
+    <string name="se_orch_complex_d">一句話能做完的直接做，不為了拆解而拆解</string>
+    <string name="se_orch_show_t">把計畫展示給使用者</string>
+    <string name="se_orch_show_d">開：先列出子任務清單再執行；關：計畫只在模型內部用</string>
+    <string name="se_orch_retry_t">失敗時自動調整後續計畫</string>
+    <string name="se_orch_retry_d">開：撞到失敗先改計畫再繼續；關：停下來說明情況等你決定</string>
+    <string name="se_orch_steps">子任務上限</string>
+    <string name="se_orch_steps_d">超出上限時先在內部合併同類項，不靠縮小粒度湊數</string>
+    <string name="se_orch_steps_none">不限</string>
+    <string name="se_orch_steps_n">最多 %1$d 個</string>
+    <string name="se_orch_extra">額外規劃要求</string>
+    <string name="se_orch_extra_ph">例如：先列出風險點；每步附一條自檢命令；拆解不超過兩層</string>
+    <string name="se_orch_extra_d">原樣拼在編排段末尾，權重最高；留空表示不加額外要求</string>
+    <string name="se_orch_note">開啟後把「拆解、執行、依回饋調整」寫進系統提示；只改變模型的規劃方式，不放寬工具權限</string>
+    <string name="se_pg_orch">編排</string>
+    <string name="se_pg_orch_sub">任務分解與規劃、多步執行與依回饋調整</string>
+    <string name="se_pg_log">系統日誌</string>
+    <string name="se_pg_log_sub">工具呼叫與異常按天落盤，內容加密保存</string>
+    <string name="tx_star_page">收藏夾</string>
+    <string name="tx_star_page_sub">收藏的會話與訊息</string>
+
+    <!-- Chat stream tool status -->
+    <string name="cs_tool_args_live">已接收 %1$s 字元</string>
+    <string name="cs_tool_args_pending">參數仍在產生…</string>
+    <string name="cs_tool_doing">執行中</string>
+
+    <!-- Markdown renderer labels -->
+    <string name="md_code">程式碼</string>
+    <string name="md_fullscreen">全螢幕</string>
+    <string name="md_preview">預覽</string>
+
+    <!-- Mind map renderer settings -->
+    <string name="md_mm_title">心智圖渲染</string>
+    <string name="md_mm_desc">辨識 ```mindmap 圍欄程式碼區塊：# 表示層級、- 表示節點，直接在氣泡裡畫出可收合的心智圖</string>
+    <string name="md_mm_font">節點字級</string>
+    <string name="md_mm_gapx">同層橫向間距</string>
+    <string name="md_mm_gapy">層間縱向間距</string>
+    <string name="md_mm_pad">節點內距</string>
+    <string name="md_mm_radius">節點圓角</string>
+    <string name="md_mm_maxh">內嵌最大高度</string>
+    <string name="md_mm_maxh_sub">超過這個高度自動切成全螢幕檢視，避免長心智圖把聊天清單撐壞</string>
+    <string name="md_mm_link_title">連線樣式</string>
+    <string name="md_mm_link_line">直線</string>
+    <string name="md_mm_link_line_sub">父子節點中心直連，視覺雜訊最小</string>
+    <string name="md_mm_link_step">折線</string>
+    <string name="md_mm_link_step_sub">橫平豎直的正交轉角，層級關係最清楚</string>
+    <string name="md_mm_link_curve">曲線</string>
+    <string name="md_mm_link_curve_sub">推薦：貝茲平滑過渡，最接近主流心智圖工具</string>
+    <string name="md_mm_layout_title">版面方向</string>
+    <string name="md_mm_layout_tree">樹狀</string>
+    <string name="md_mm_layout_tree_sub">根在上、子節點向下展開，適合窄螢幕縱向閱讀</string>
+    <string name="md_mm_layout_lr">橫向</string>
+    <string name="md_mm_layout_lr_sub">根在左、子節點向右展開，適合層級少但分支多的內容</string>
+
+    <!-- Navigation actions -->
+    <string name="new_ui_action_conversation_history">會話歷史</string>
+    <string name="new_ui_action_new_conversation">新會話</string>
+
+    <!-- Native search declaration -->
+    <string name="ns_custom_label">自訂聯網宣告（JSON，留空用內建規則）</string>
+    <string name="ns_custom_tip">三種寫法可疊加：{\"body\":{...}} 合併進請求內文 / {\"tools\":[...]} 追加工具 / {\"type\":\"web_search\",...} 單一工具；頂層 tool_choice 會一併寫入</string>
+
+    <!-- Plugin tabs -->
+    <string name="plg_tab_create">建立</string>
+    <string name="plg_tab_installed">已安裝</string>
+
+    <!-- Search clearing -->
+    <string name="se_061">清空搜尋</string>
+
+    <!-- File backup -->
+    <string name="se_backup_edit">修改檔案自動備份</string>
+    <string name="se_backup_edit_sub">每次編輯檔案前先存一份快照，可隨時還原</string>
+    <string name="se_backup_del">刪除檔案自動備份</string>
+    <string name="se_backup_del_sub">刪除前留存原文，之後仍可找回</string>
+    <string name="se_backup_view">已儲存的備份</string>
+    <string name="se_backup_none">尚無備份</string>
+    <string name="se_backup_show">展開</string>
+    <string name="se_backup_hide">收合</string>
+    <string name="se_backup_restore">還原</string>
+    <string name="se_backup_ok">已還原 %1$s</string>
+    <string name="se_backup_fail">還原失敗</string>
+    <string name="se_backup_act_del">刪除</string>
+    <string name="se_backup_act_edit">修改</string>
+    <string name="se_backup_keep">有效期</string>
+    <string name="se_backup_days">%1$d 天</string>
+    <string name="se_backup_forever">永久保存</string>
+    <string name="se_backup_apply">套用</string>
+    <string name="se_custom">自訂</string>
+
+    <!-- Chat card style -->
+    <string name="se_card_style">聊天卡片樣式</string>
+    <string name="se_card_style_whole">整體式</string>
+    <string name="se_card_style_split">分式</string>
+    <string name="se_card_style_note">整體式下統計列、分支切換、附件與錯誤按鈕都排在卡片內部底部</string>
+
+    <!-- Context compaction trigger -->
+    <string name="se_cmp_mode">壓縮觸發方式</string>
+    <string name="se_cmp_mode_note">多分支＝用量到門檻、或則數超限且佔用過 1/4 預算，任一成立就壓；僅看用量只按上面的百分比壓，則數不參與；僅看則數只按則數壓，但佔用不到 1/4 預算時仍不壓，避免把短會話壓碎。</string>
+    <string name="se_cmp_both">多分支（預設）</string>
+    <string name="se_cmp_usage">僅看用量</string>
+    <string name="se_cmp_count">僅看則數</string>
+    <string name="se_cmp_cnt_label">未壓縮則數門檻</string>
+    <string name="se_cmp_nolimit">無限制</string>
+    <string name="se_cmp_cnt_note">10～150 則，滑到最右為無限制（則數徹底不參與觸發）；僅在「多分支」「僅看則數」下生效。</string>
+
+    <!-- System log -->
+    <string name="se_log_on">全域日誌</string>
+    <string name="se_log_on_sub">關閉後不再寫入任何日誌</string>
+    <string name="se_log_crypt">日誌加密</string>
+    <string name="se_log_crypt_sub">每行獨立隨機鹽 + 串流密碼，拷到電腦也讀不出明文</string>
+    <string name="se_log_stat">日誌佔用</string>
+    <string name="se_log_stat_none">尚無日誌檔案</string>
+    <string name="se_log_stat_v">%1$d 個檔案 · %2$s</string>
+    <string name="se_log_view">檢視今日日誌</string>
+    <string name="se_log_none">今日暫無日誌</string>
+    <string name="se_log_wipe">清空全部日誌</string>
+    <string name="se_log_wipe_ok">已清空 %1$d 個日誌檔案</string>
+
+    <!-- Minimal appearance -->
+    <string name="se_min_t">極簡外觀</string>
+    <string name="se_min_bar">極簡標題列</string>
+    <string name="se_min_bar_d">參考了國外大廠的簡約設計，開啟後擁有更通透的體驗，但操作可能需要適應：頂列變透明並去掉副標題與角色膠囊，預算環移到輸入框三條線左邊，工作區入口移到側邊抽屜</string>
+    <string name="se_min_input">簡約輸入框</string>
+    <string name="se_min_input_d">去掉「思考」「最大」兩個按鈕，五個執行模式收進模型面板，語音改成傳送鍵旁的圓形鍵，輸入框改為透明膠囊</string>
+    <string name="se_min_note">各開關互相獨立，可分別開啟；改動立即生效，無需重新啟動</string>
+
+    <!-- Execution history -->
+    <string name="se_run_hist">執行歷史</string>
+    <string name="se_run_hist_sub">定時任務與工作流最近一次的結果</string>
+    <string name="se_run_none">還沒有執行記錄</string>
+    <string name="se_run_ok">成功</string>
+    <string name="se_run_fail">失敗</string>
+    <string name="se_run_clear">清空歷史</string>
+
+    <!-- Tool execution timeout -->
+    <string name="se_tool_to">工具執行逾時</string>
+    <string name="se_tool_to_off">不限</string>
+    <string name="se_tool_to_sec">%1$d 秒</string>
+    <string name="se_tool_to_note">到點仍未回傳就判定本次呼叫失敗並放棄等待，避免一個卡死的工具把整輪對話拖住。寫大檔案、跑長腳本偶爾會超時，請按需調大。</string>
+    <string name="se_tool_follow_ai">優先跟隨 AI 參數</string>
+    <string name="se_tool_follow_ai_sub">開啟後，AI 呼叫時自帶逾時就用它的，沒帶再用上面的預設值；選「不限」時永遠跟隨 AI。</string>
+    <string name="se_tool_stamp">工具結果附加</string>
+    <string name="se_tool_stamp_note">在每條真實工具結果末尾補一行元資訊，讓 AI 知道剛才耗了多久、當時剩多少電</string>
+    <string name="se_tool_stamp_time">附加耗時</string>
+    <string name="se_tool_stamp_time_sub">寫入這次呼叫的實測耗時</string>
+    <string name="se_tool_stamp_batt">附加電量</string>
+    <string name="se_tool_stamp_batt_sub">寫入呼叫時的電量百分比與充電狀態</string>
+    <string name="se_tool_pref">工具偏好</string>
+    <string name="se_tool_pref_sub">修改 / 刪除檔案前自動留存快照</string>
+
+    <!-- Reasoning level fallback -->
+    <string name="think_no_level">目前模型未提供推理強度檔次（可在 模型設定 → 思考檔次 裡宣告）</string>
+    <string name="cs2_sum_name_key">目前摘要檔位名稱：簡明 / 詳細 / 全面</string>
+    <string name="cs2_sum_words_key">字數上限的數字，0 表示不限</string>
+    <string name="cs2_sum_words_whole_key">整句寫法：如「800字以內」，不限時是一句說明</string>
+    <string name="cs2_sum_keep_key">保留最近 N 則訊息，跟隨「保留則數」</string>
+    <string name="cs2_sum_ctx_key">上下文預算 token 數，跟隨「上下文預算」</string>
+    <string name="cs2_sum_extra_ph">補充總結要求，原要求不受影響</string>
+    <string name="cs2_sum_vars">可用變數（點一下插入到上方輸入框末尾）</string>
+    <string name="cs2_inj_time">時間</string>
+    <string name="cs2_inj_batt">電量</string>
+    <string name="cs2_inj_place">位置</string>
+    <string name="cs2_inj_mem_n">記憶注入則數</string>
+    <string name="cs2_inj_none">目前沒有注入任何資訊</string>
+    <string name="cs2_inj_mem_free">（記憶不限則數）</string>
+    <string name="cs2_star_sub">依會話分組；點「打開」跳到聊天並定位到該則訊息</string>
+    <string name="cs2_star_empty2">還沒有收藏任何訊息。聊天裡長按訊息可以收藏。</string>
+    <string name="cs2_sec_input">輸入</string>
+    <string name="cs2_sec_output">輸出</string>
+    <string name="cs2_meta_title">附加請求資訊</string>
+    <string name="cs2_meta_sub">回覆底部那行小字附加什麼，逐項可關，預設全開</string>
+    <string name="cs2_meta_speed">生成速度</string>
+    <string name="cs2_meta_latency">耗時</string>
+    <string name="cs2_meta_first">首字延遲</string>
+    <string name="cs2_meta_time">時間</string>
+    <string name="cs2_lv_min">極簡</string>
+    <string name="cs2_lv_full">全面</string>
+    <string name="cs2_lv_detail">詳細</string>
+    <string name="cs2_sty_rigor">嚴謹</string>
+    <string name="cs2_sty_draw">繪圖</string>
+    <string name="cs2_sty_sci">科學</string>
+    <string name="cs2_po_on_sub">輸入框顯示魔法棒，可一鍵改寫提示詞</string>
+    <string name="cs2_po_lang">預設語種</string>
+    <string name="cs2_po_noask">永不詢問優化方向</string>
+    <string name="cs2_po_noask_sub">優化時不會反問，資訊不夠就按最短理解直接改；實在改不了就保留原話</string>
+    <string name="cs2_po_pref">自訂優化偏好</string>
+    <string name="cs2_po_pref_on">依下面的檔位與風格改寫</string>
+    <string name="cs2_po_style">風格</string>
+    <string name="cs2_po_extra">開啟自訂補充優化</string>
+    <string name="cs2_po_extra_sub">下方的「優化方向自訂」會附加到優化提示詞末尾</string>
+    <string name="cs2_inj_time_sub">日期進系統提示，時分隨每則請求刷新</string>
+    <string name="cs2_inj_batt_sub">目前電量百分比與是否在充電</string>
+    <string name="cs2_inj_place_sub">大致位置，首次開啟會申請定位權限</string>
+    <string name="cs2_inj_noti_sub">最近幾則通知的標題與內容，需要通知存取權</string>
+    <string name="cs2_inj_usage_sub">今日各應用使用時長，需要使用情況存取權</string>
+    <string name="cs2_inj_dev_sub">螢幕解析度、記憶體、ABI 與 CPU 核心數</string>
+    <string name="cs2_inj_mem_sub">長期記憶項目，則數可在下方調整</string>
+    <string name="cs2_meta_speed_sub">tok/s，串流才有</string>
+    <string name="cs2_meta_req_sub">耗時、首字、時間、廠商、模型</string>
+    <string name="cs2_meta_model_sub">具體模型名稱</string>
+    <string name="cs2_meta_prov_sub">走的是哪家服務</string>
+    <string name="cs2_meta_latency_sub">整輪生成用了多久</string>
+    <string name="cs2_meta_first_sub">首個字出來的時間</string>
+    <string name="cs2_meta_time_sub">這則回覆的時間點</string>
+    <string name="cs2_meta_usage_sub">本輪 token 數</string>
+    <string name="new_ui_speech_language_chinese">中文</string>
+    <string name="cs2_po_off_sub">已關閉：輸入框不顯示魔法棒，下方選項全部收起</string>
+    <string name="cs2_po_keep_lang_b">關閉後依這裡的語種統一輸出，選「自動」則由模型依原文判斷。</string>
+    <string name="cs2_po_ask_on">資訊不夠時會輸出「請先確認」讓你補充</string>
+    <string name="cs2_po_pref_off">關閉時由優化模型自行判斷詳略與寫法</string>
+    <string name="cs2_po_extra_off">關閉時不附加任何自訂寫法要求</string>
+    <string name="cs2_inj_mem_n_v">（記憶 %1$d 則）</string>
+    <string name="cs2_list_sep">、</string>
+    <string name="cs2_star_count">收藏 %1$d 則 · </string>
+    <string name="cs2_inj_done">已注入：</string>
+    <string name="cs2_po_keep_lang_a">開啟保留原語言時：原文寫的中文就還是中文，只改表達不翻譯；</string>
+    <string name="cs2_lang_en">英文</string>
+    <string name="cs2_lang_ja">日文</string>
+    <string name="cs2_lang_ko">韓文</string>
+    <string name="cs2_lang_fr">法文</string>
+    <string name="cs2_lang_de">德文</string>
+    <string name="cs2_lang_ru">俄文</string>
+    <string name="cs2_lang_es">西班牙文</string>
+    <string name="cs2_lang_pt">葡萄牙文</string>
+    <string name="mdl_ds_import">從 DeepSeek 匯入歷史</string>
+    <string name="mdl_ds_import_sub">貼上匯出連結，自動下載解析並綁定工作區</string>
+    <string name="mdl_ds_need_url">先貼上匯出連結</string>
+    <string name="mdl_ds_parsing">下載完成，正在解析…</string>
+    <string name="mdl_ds_no_file">讀不到這個檔案</string>
+    <string name="mdl_ds_title">匯入 DeepSeek 歷史</string>
+    <string name="mdl_ds_step5">匯入的會話會存成新會話，標題是否帶後綴由下方「C 端」開關決定；匯入後自動綁定目前工作區，圖片附件放在工作區的 deepseek_import 目錄下。</string>
+    <string name="mdl_ds_url_ph">貼上匯出連結 https://…zip?…</string>
+    <string name="mdl_ds_csuffix">C 端</string>
+    <string name="mdl_ds_suffix_on">匯入的會話標題自動帶「（DeepSeek）」，和原有會話區分開</string>
+    <string name="mdl_ds_suffix_off">已關閉：標題按原樣匯入，容易和原有會話混在一起</string>
+    <string name="mdl_ds_suffix_warn">已關閉 C 端後綴：匯入的會話不再帶來源標記，容易和原有會話混在一起，找起來會亂。</string>
+    <string name="mdl_ds_done">已匯入</string>
+    <string name="mdl_busy">處理中…</string>
+    <string name="mdl_ds_pick_zip">選本機 zip</string>
+    <string name="mdl_file_stream_fail">讀不出檔案串流，可能是權限或檔案已被移走</string>
+    <string name="mdl_try_prompt">用一句話介紹你自己</string>
+    <string name="mdl_loading">載入中…（首次載入大模型要十幾秒）</string>
+    <string name="mdl_load_first">先載入一個模型</string>
+    <string name="mdl_generating">生成中…</string>
+    <string name="mdl_load_first_test">先載入一個模型再測</string>
+    <string name="mdl_conn_testing">連通性測試中…</string>
+    <string name="mdl_dl_busy">已有下載在進行，先等它下完或取消</string>
+    <string name="mdl_importing">匯入中…</string>
+    <string name="mdl_unloaded">已卸載模型，記憶體已釋放</string>
+    <string name="mdl_mirror_wait">等待測速…</string>
+    <string name="mdl_done">完成</string>
+    <string name="mdl_stt_off">關閉（不使用語音輸入）</string>
+    <string name="mdl_stt_sys">系統辨識（本機，免費）</string>
+    <string name="mdl_stt_sherpa">Sherpa NCNN（本機）</string>
+    <string name="mdl_stt_openai">OpenAI STT（遠端）</string>
+    <string name="mdl_stt_deepgram">Deepgram STT（遠端）</string>
+    <string name="mdl_stt_sys_fallback">系統辨識（sherpa 執行環境不可用）</string>
+    <string name="mdl_sherpa_dir_bad">目錄不完整：需 7 個模型檔案（encoder/decoder/joiner 的 param·bin + tokens.txt）</string>
+    <string name="mdl_sherpa_builtin">執行環境與模型均已內建，目錄留空即用內建模型</string>
+    <string name="mdl_sherpa_no_model">包內沒帶模型，請下載或填一個模型目錄</string>
+    <string name="mdl_dl_url">模型下載位址</string>
+    <string name="mdl_preparing">準備中…</string>
+    <string name="mdl_use_downloaded">用已下載的</string>
+    <string name="mdl_none_downloaded">還沒有下載過模型</string>
+    <string name="mdl_fetch_fail">拉取失敗</string>
+    <string name="mdl_unnamed">未命名</string>
+    <string name="mdl_kind_bool">開關</string>
+    <string name="mdl_rule_help_b">「值」依 JSON 寫，字串帶引號、布林寫 true/false、數字直寫。匹配模型可寫多個，逗號分隔。</string>
+    <string name="mdl_no_model">未選模型</string>
+    <string name="mdl_pick_local">選本機模型</string>
+    <string name="mdl_probe_text">文字輪：</string>
+    <string name="mdl_sa_need_name">名稱不能為空</string>
+    <string name="mdl_sa_need_tool">至少勾一個工具</string>
+    <string name="mdl_ds_count">已匯入 %1$d 個會話 · %2$d 則訊息 · %3$d 個附件</string>
+    <string name="mdl_ds_progress">正在下載 %1$s MB%2$s</string>
+    <string name="mdl_ds_start">開始匯入</string>
+    <string name="mdl_unknown_reason">未知原因</string>
+    <string name="mdl_load_fail">載入失敗：</string>
+    <string name="mdl_gen_fail">生成失敗(%1$d)：</string>
+    <string name="mdl_conn_fail">連通性測試失敗(%1$d)：</string>
+    <string name="mdl_mirror_best">目前最佳：%1$s</string>
+    <string name="mdl_mirror_none">無可用節點</string>
+    <string name="mdl_sherpa_no_abi">本包在 %1$s 上沒有 sherpa 執行環境，選它會改用系統辨識</string>
+    <string name="mdl_sherpa_ext">使用外部模型：%1$s</string>
+    <string name="mdl_dl_pct">下載中 %1$d%%</string>
+    <string name="mdl_dl_start">下載模型</string>
+    <string name="mdl_rules_on">%1$d/%2$d 則啟用</string>
+    <string name="mdl_no_value">未填值</string>
+    <string name="mdl_kind_enum">列舉</string>
+    <string name="mdl_local_gguf"> · 本機 GGUF</string>
+    <string name="mdl_file_at">檔案在 %1$s，可以用檔案管理員直接放進來</string>
+    <string name="mdl_backend_switched">
+對話後端已切到「%1$s」</string>
+    <string name="mdl_mem_risk_high">這個體積已經超過總記憶體的 90%：載入時會長時間無回應，之後背景應用會被系統殺掉、輸入法與動畫掉格，最壞情況是 App 被 OOM 直接結束、手機短時間無法操作。
+
+強烈建議改用 1.5B 或 3B 的 Q4_K_M 量化。</string>
+    <string name="mdl_mem_risk_mid">超過總記憶體的 60%：載入後可用記憶體會明顯減少，可能出現背景應用被殺、切換應用重載、輸入法掉格。
+
+建議優先選更小的量化或更小的參數量。</string>
+    <string name="mdl_dir_offline">%1$s，斷網也能用</string>
+    <string name="mdl_engine_ready">推理引擎：已就緒（llama.cpp · %1$s）</string>
+    <string name="mdl_engine_down">推理引擎：不可用 · %1$s</string>
+    <string name="mdl_abi_missing">目前 ABI 沒編進來</string>
+    <string name="mdl_backend_suffix"> · 後端 %1$s（%2$s）</string>
+    <string name="mdl_local_llama">本機 llama.cpp</string>
+    <string name="mdl_cloud_api">雲端 API</string>
+    <string name="mdl_ds_fail">匯入失敗：</string>
+    <string name="mdl_import_fail">匯入失敗：</string>
+    <string name="mdl_backend">對話後端：</string>
+    <string name="mdl_ready">已就緒：</string>
+    <string name="mdl_dl_fail">下載失敗：</string>
+    <string name="mdl_switched">已切換：</string>
+    <string name="mdl_rule_help_a">說明：「路徑」是請求主體裡的位置，點號分層（thinking.type 表示 {\"thinking\":{\"type\":…}}）；</string>
+    <string name="mdl_ds_step1">① 打開 DeepSeek，左上角喚出側邊欄 → 個人資訊 → 資料管理
+</string>
+    <string name="mdl_ds_step2">② 點「匯出所有歷史對話」，匯出完成後複製下載連結
+</string>
+    <string name="mdl_ds_step3">③ 回到這裡貼上連結，點開始匯入
+
+</string>
+    <string name="mdl_ds_step4">連結是帶簽章的臨時位址（約 7 天過期），過期了重新匯出一次即可。
+</string>
+    <string name="mdl_probe_image">
+圖片輪：</string>
+    <string name="mdl_probe_text_body">測試測試</string>
+    <string name="ia_lan_accept"> 接活</string>
+    <string name="ia_lan_listening">已監聽</string>
+    <string name="ia_lan_stopped">已停止接活</string>
+    <string name="ia_port_range">連接埠要 1024~65535 之間的數字</string>
+    <string name="ia_done_prefix">已</string>
+    <string name="ia_lan_stop_listen">已停止監聽</string>
+    <string name="ia_pair_refreshed">配對碼已更新，舊碼作廢</string>
+    <string name="ia_scanning">正在掃描…</string>
+    <string name="ia_pairing">正在配對…</string>
+    <string name="ia_probing">正在探活…</string>
+    <string name="ia_asking_peer">正在問對方…</string>
+    <string name="ia_unpaired">已解除配對</string>
+    <string name="ia_lin_busy">[安裝已在進行中]等目前任務結束再點</string>
+    <string name="ia_lin_need_env_left">[先裝 Ubuntu 環境]點左邊「安裝環境」</string>
+    <string name="ia_lin_need_env_top">[先裝 Ubuntu 環境]點上面「安裝環境」</string>
+    <string name="ia_lin_apt_index"> · apt 索引</string>
+    <string name="ia_lin_installed"> · 已裝 </string>
+    <string name="ia_lin_sysinfo">系統資訊</string>
+    <string name="ia_lin_disk">磁碟佔用</string>
+    <string name="ia_lin_updates">待更新</string>
+    <string name="ia_lin_clean">清快取</string>
+    <string name="ia_lin_ranking">佔用排行</string>
+    <string name="ia_lin_netdiag">網路診斷</string>
+    <string name="ia_lin_first_install">首次裝包會先更新 apt 索引（約 1-2 分鐘，終端裡有進度），之後秒開。</string>
+    <string name="ia_lin_term_placeholder">(終端輸出會顯示在這裡)</string>
+    <string name="ia_mi_places"> 位）</string>
+    <string name="ia_mi_no_client">沒注入 client_id，拼不出授權連結</string>
+    <string name="ia_mi_need_code">先貼上 code</string>
+    <string name="ia_mi_signed_out">已登出，裝置身分保留（換身分等於換一個用戶端）</string>
+    <string name="ia_mi_signed_in">已在</string>
+    <string name="ia_mi_device">裝置 </string>
+    <string name="ia_mi_model_unknown">型號未知</string>
+    <string name="ia_mi_need_number">siid / piid 必須是數字</string>
+    <string name="ia_mi_timeout_range">逾時只接受 1000~20000 的整數（毫秒）</string>
+    <string name="ia_mi_login_state">登入狀態：</string>
+    <string name="ia_mi_identity">接入身分：</string>
+    <string name="ia_sess_no_file">讀不到這個檔案</string>
+    <string name="ia_sess_list">會話清單</string>
+    <string name="ia_sess_empty">還沒有會話</string>
+    <string name="ia_rename">重新命名</string>
+    <string name="ia_sess_summarize">觸發總結（上下文壓縮）</string>
+    <string name="ia_sess_compact_fail">壓縮失敗</string>
+    <string name="ia_sess_mem_all">整理記憶（掃描全部會話）</string>
+    <string name="ia_sess_scan_start">開始掃描全部會話，可能要一會兒…</string>
+    <string name="ia_sess_mem_fail">整理失敗</string>
+    <string name="ia_sess_export">匯出會話</string>
+    <string name="ia_sess_delete_hard">刪除會話（不可復原）</string>
+    <string name="ia_working">正在處理…</string>
+    <string name="ia_sess_import">匯入會話</string>
+    <string name="ia_sess_import_sub">選本應用程式匯出的 JSON 檔案，會重建為新的會話</string>
+    <string name="ia_pick_file">選擇檔案</string>
+    <string name="ia_sess_rename">重新命名會話</string>
+    <string name="ia_cancel">取消</string>
+    <string name="ia_save">儲存</string>
+    <string name="ia_sess_delete">刪除會話</string>
+    <string name="ia_delete">刪除</string>
+    <string name="ia_deleted">已刪除</string>
+    <string name="ia_current">目前</string>
+    <string name="ia_pinned">置頂</string>
+    <string name="ia_sess_actions">會話操作</string>
+    <string name="ia_lan_running_at">%1$s 接活</string>
+    <string name="ia_pair_ok">配對成功：%1$s</string>
+    <string name="ia_peer_online">%1$s 在線</string>
+    <string name="ia_port_changed">連接埠改成 %1$d，重開開關後生效</string>
+    <string name="ia_conc_changed">並發改成 %1$d 路</string>
+    <string name="ia_lin_bad_pkg">[套件名稱不合法] %1$s</string>
+    <string name="ia_mi_ip_unknown">IP 未知</string>
+    <string name="ia_mi_lan_found">區域網路探到 %1$d 台</string>
+    <string name="ia_mi_current_value">目前值：%1$s</string>
+    <string name="ia_mi_region_changed">區域已切到 %1$s，重新登入一次才會用新區域的介面</string>
+    <string name="ia_mi_timeout_set">逾時已改成 %1$d ms</string>
+    <string name="ia_sess_total">共 %1$d 個 · 目前會話置頂</string>
+    <string name="ia_sess_switched">已切到「%1$s」</string>
+    <string name="ia_sess_export_fmt">匯出格式 · </string>
+    <string name="ia_sess_actions_dot">會話操作 · </string>
+    <string name="ia_sess_show_more">展開更多（還有 %1$d 個）</string>
+    <string name="ia_sess_delete_confirm">確定刪除「%1$s」？裡面 %2$d 則訊息會一起刪掉，刪了找不回來。</string>
+    <string name="ia_sess_count">%1$d 則</string>
+    <string name="fl_name_ph">給這條流起個名字</string>
+    <string name="fl_need_step">至少寫清一步要做什麼</string>
+    <string name="fl_bad_time">時間格式不對，寫成 08:30 這種</string>
+    <string name="fl_step_suffix"> 步</string>
+    <string name="fl_untimed"> · 未定時</string>
+    <string name="gh_need_cookie">先貼上 cookie</string>
+    <string name="gh_signed_in_at">已登录：@$u</string>
+    <string name="gh_account">GitHub 帳號</string>
+    <string name="gh_signed_in_saved">已登入 · cookie 已存本機</string>
+    <string name="gh_relogin">重新登入</string>
+    <string name="gh_sign_out">登出</string>
+    <string name="gh_signed_out">已登出</string>
+    <string name="gh_step_inapp">① 應用程式內登入（建議）：登入完自動回寫</string>
+    <string name="gh_login_inapp">在應用程式內登入 GitHub</string>
+    <string name="gh_step_browser">② 外部瀏覽器登入：登入後把 cookie 貼回下面</string>
+    <string name="gh_open_browser">用瀏覽器開啟登入頁</string>
+    <string name="gh_paste_hint">登入完成後回到這裡，把 github.com 的 cookie 貼到下面</string>
+    <string name="gh_paste">貼上</string>
+    <string name="gh_clip_empty">剪貼簿裡沒有文字</string>
+    <string name="gh_verifying">正在核對…</string>
+    <string name="gh_cookie_note">cookie 只存本機加密庫，介面上不會回顯；換帳號直接重新登入即可。</string>
+    <string name="gh_privacy_note">登入只用於本機身分顯示（頭像 + 使用者名稱），cookie 存進本機加密庫，不經過任何自有伺服器。</string>
+    <string name="gh_web_auto_return">登入後會自己回來，不用手動關頁面</string>
+    <string name="gh_web_got_cookie">拿到 cookie，正在核對帳號…</string>
+    <string name="gh_web_title">GitHub 登入</string>
+    <string name="gh_web_sub">不經過任何自有伺服器，登入後只把 cookie 存進本機加密庫</string>
+    <string name="gh_web_signed_in">已登入</string>
+    <string name="gh_web_not">沒</string>
+    <string name="ps_share_fail">分享失敗：無法產生共用連結</string>
+    <string name="ps_share">分享檔案</string>
+    <string name="ps_share_none">沒有可用的分享方式</string>
+    <string name="ps_copy_all">複製全文</string>
+    <string name="ps_copied_all">已複製全文</string>
+    <string name="ps_open_with">用其他應用程式開啟</string>
+    <string name="ps_gone">檔案不存在，可能已被移動或刪除</string>
+    <string name="ps_open_with_sub">交給 MT 管理器、瀏覽器、圖片檢視器等</string>
+    <string name="ps_inline_preview">內建預覽</string>
+    <string name="ps_preview_page">在本應用程式裡直接轉譯頁面</string>
+    <string name="ps_preview_image">在本應用程式裡直接檢視圖形</string>
+    <string name="ps_preview_text">在本應用程式裡直接閱讀文字</string>
+    <string name="ps_preview_unsupported">該類型不支援內建預覽</string>
+    <string name="ps_read_fail">讀取失敗，請用其他應用程式開啟</string>
+    <string name="ps_share_sub">傳到聊天、郵件或雲端硬碟</string>
+    <string name="ps_copy_path">複製路徑</string>
+    <string name="ps_copy_path_sub">把完整路徑放進剪貼簿</string>
+    <string name="ps_path_copied">路徑已複製</string>
+    <string name="fl_steps">步驟</string>
+    <string name="fl_last_run">上次 </string>
+    <string name="gh_web_verify_fail">核對失敗：</string>
+    <string name="b4_width">寬度</string>
+    <string name="b4_height">高度</string>
+    <string name="b4_alpha">透明度</string>
+    <string name="b4_font_size">字級</string>
+    <string name="b4_ask_extra">；補充：</string>
+    <string name="b4_prompt_tags">提示詞標籤</string>
+    <string name="b4_native_search_off">該設定未在模型能力裡宣告支援原生搜尋，先到設定裡勾上再開</string>
+    <string name="b4_open_drawer">開啟會話抽屜</string>
+    <string name="b4_editing_cancel">正在編輯這則訊息 · 點這裡取消</string>
+    <string name="b4_opt_empty_in">先寫點內容再最佳化</string>
+    <string name="b4_opt_no_model">還沒設定最佳化模型：設定 → 模型 → 提示詞最佳化</string>
+    <string name="b4_opt_empty_out">模型沒回傳內容，換個最佳化模型或稍後再試</string>
+    <string name="b4_popup_log_b">弹窗打开(兜底) attach=$showAttach cfg=$showCfg model=$showModel sdk=${android.os.Build.VERSION.SDK_INT}</string>
+    <string name="b4_onboard_a11y">一般使用者讓 AI 代你操作螢幕，靠的就是這個開關。現在不開啟也能先用，之後在設定 → 權限 裡隨時能開。</string>
+    <string name="b4_emoji_dir">图片放在 </string>
+    <string name="b4_default_white">預設白</string>
+    <string name="b4_locating">定位：</string>
+    <string name="b4_cpu_60s">近 60 秒合計 CPU</string>
+    <string name="b4_official_link">官方直連</string>
+    <string name="b4_manifest_empty">清單為空</string>
+    <string name="b4_pref_code">程式碼撰寫</string>
+    <string name="b4_pref_ops">系統維運</string>
+    <string name="b4_pref_role">角色扮演</string>
+    <string name="b4_pref_write">寫作</string>
+    <string name="b4_pref_study">學習諮詢</string>
+    <string name="b4_pref_daily">日常生活</string>
+    <string name="b4_a11y_step1">點下面「去開啟」，跳到系統的無障礙頁面</string>
+    <string name="b4_a11y_step2">點「已下載的服務」→「Baicodex 螢幕操作」</string>
+    <string name="b4_a11y_step3">打開開關，彈窗裡選「允許」</string>
+    <string name="b4_a11y_grey">開關是灰的：設定 → 應用程式 → Baicodex → 右上角 ⋮ → 允許受限設定，再回來開</string>
+    <string name="b4_a11y_go1">點下面「去開啟無障礙」，跳到系統的無障礙頁面</string>
+    <string name="b4_a11y_open">去開啟</string>
+    <string name="b4_checking">檢測中…</string>
+    <string name="b4_failed">失敗</string>
+    <string name="b4_off_state">未開啟</string>
+    <string name="b4_auto_fill">留空則自動產生</string>
+    <string name="b4_can_be_blank">可留空</string>
+    <string name="b4_a2a_warn_a">注意：伺服端跑在 App 程序裡，行程被系統殺掉就斷了；外部請求不會彈工具確認框，</string>
+    <string name="b4_a2a_warn_b">只有「工具策略 = 永久允許」的工具才會被執行，其餘一律拒絕。</string>
+    <string name="b4_days">天數</string>
+    <string name="b4_no_plugin_rows">沒有可顯示的外掛列。</string>
+    <string name="b4_not_started">未啟動</string>
+    <string name="b4_dsh_booting">啟動中…（首次會自舉 Node 24 並安裝 dsh，可能需要幾分鐘）</string>
+    <string name="b4_stopped">已停止</string>
+    <string name="b4_entry">入口：</string>
+    <string name="b4_starting">啟動中</string>
+    <string name="b4_start_failed">啟動失敗：</string>
+    <string name="b4_local_service">本機服務：</string>
+    <string name="b4_persona_note_a">兩段是疊加關係，不是二選一：角色卡裡的提示與這裡的預設都會進系統提示，</string>
+    <string name="b4_persona_note_b">這一段只決定誰在前面。角色提示寫得強勢時選「自訂在前」，把人設壓不住的那部分放到前面。</string>
+    <string name="b4_wipe_webview_a">會清掉 WebView 的 Cookie、WebStorage、快取與表單記錄，之後各網站都要重新登入。</string>
+    <string name="b4_wipe_webview_b">音樂專區的登入狀態在加密庫裡，不受影響。</string>
+    <string name="b4_wipe_webview_c">會清 WebView 的 Cookie、WebStorage、快取與表單記錄。清完各網站要重新登入；</string>
+    <string name="b4_wipe_webview_d">音樂專區的登入狀態存在加密庫裡，不受影響，要清請到對應平台卡片單獨清。</string>
+    <string name="b4_vbai_official">Vbai 官方中轉</string>
+    <string name="b4_create_failed">建立失敗</string>
+    <string name="b4_katex_fallback">（KaTeX 不可用，公式會退回 JLaTeXMath）</string>
+    <string name="b4_diff_path">%1$s
+
+－ 原程式碼
+</string>
+    <string name="b4_task_suffix">
+
+任務：</string>
+    <string name="b5_snippet_sub">把常用片段插進輸入框，只對這次發言生效</string>
+    <string name="b5_emoji_note">，索引跟著設定一起存。刪掉的那條模型再也調不出來，換圖只影響顯示。</string>
+    <string name="b5_inherit_glass">繼承液態玻璃</string>
+    <string name="b5_moved_up">%1$s 已上移</string>
+    <string name="b5_quality_switched">音質已切到 %1$s</string>
+    <string name="b5_cleared">已清掉 </string>
+    <string name="b5_chars_close"> 字元）</string>
+    <string name="b5_sending_code">正在發驗證碼…</string>
+    <string name="b5_logging_in">正在登入…</string>
+    <string name="b5_login_ok">登入成功</string>
+    <string name="b5_checking_account">正在查帳號…</string>
+    <string name="b5_cookie_saved">%1$s cookie 已存進加密庫</string>
+    <string name="b5_cookie_cleared">%1$s cookie 已清除</string>
+    <string name="b5_sched">定時任務 </string>
+    <string name="b5_flow"> · 工作流 </string>
+    <string name="b5_trigger"> · 通知觸發 </string>
+    <string name="b5_total">共 </string>
+    <string name="b5_flow_dot">工作流 · </string>
+    <string name="b5_ext_browser">外連交給系統瀏覽器：%1$s</string>
+    <string name="b5_loading_entry">載入入口 %1$s…</string>
+    <string name="b5_running_at">運行中 · %1$s</string>
+    <string name="b5_entry_url">入口：%1$s</string>
+    <string name="b5_write_cookie">回寫這串 cookie</string>
+    <string name="b5_signed_in_at">已登入：@%1$s</string>
+    <string name="b5_invalid">無效</string>
+    <string name="b6_created_ok">—— 已建立並安裝：%1$s</string>
+    <string name="b6_create_failed">—— 建立失敗：%1$s</string>
+    <string name="b6_inherit_accent">繼承主題色</string>
+    <string name="b6_count_enabled"> 則，啟用 </string>
+    <string name="b6_running_dot">運行中 · </string>
+    <string name="b6_pkg_suffix">%1$s 套件</string>
+    <string name="b6_cannot_switch">切不到「%1$s」：%2$s</string>
+    <string name="b6_checking_channel">正在檢查 %1$s 通道…</string>
+    <string name="b6_check_done">檢測完成：%1$s</string>
+    <string name="b6_expired">過期</string>
+    <string name="b6_page_of">%1$d / %2$d（共 %3$d 個）</string>
+    <string name="b6_path_with_dir">完整路徑；所在資料夾：%1$s</string>
+    <string name="b6_done_prefix">已</string>
+    <string name="b6_enabled_named">%1$s 已啟用</string>
+    <string name="b6_disabled_named">%1$s 已停用</string>
+    <string name="b7_unsaved_title">有未儲存的變更</string>
+    <string name="b7_unsaved_body">模型設定表單裡還有沒儲存的內容，返回會丟掉。要保留就點「繼續編輯」，再去點「儲存到目前設定」。</string>
+    <string name="b7_keep_editing">繼續編輯</string>
+    <string name="b7_discard">捨棄並返回</string>
+    <string name="b9_flow_stat">共 %1$d 則，啟用 %2$d</string>
+    <string name="md_preview_sample">## 小標題\n\n正文範例：这里有 `行內程式碼`、**粗體**和 *斜體*，行内公式如 \$a^2+b^2=c^2\$ 也是一行里的成员。\n\n- 一級列表項\n  - 二級列表項\n- 另一項\n\n> 引用的一行話\n\n$$\n\\int_0^1 x^2\\,dx=\\frac{1}{3}\n$$\n\n```kotlin\nval hello = \"world\"\n```\n\n```mindmap\n# 思維導圖\n## 語法\n- # 定層級\n- - 起節點\n## 呈現\n- 氣泡內折疊展開\n- 超過高度切全屏\n```</string>
+    <string name="se_orch_off" formatted="false">關閉</string>
+    <string name="se_orch_none" formatted="false">已關閉拆解：這一頁目前的設定不會產生任何提示</string>
+    <string name="se_sa_model_t" formatted="false">模型</string>
+    <string name="se_sa_model_d" formatted="false">子智能體用哪條模型跑。預設跟隨會話，要換小模型提速時才改</string>
+    <string name="se_sa_model_follow" formatted="false">跟隨會話模型</string>
+    <string name="se_sa_model_search" formatted="false">搜尋設定名、供應商或模型</string>
+    <string name="se_sa_model_empty" formatted="false">還沒有任何模型設定，先去「模型」頁加一條</string>
+    <string name="se_sa_model_current" formatted="false">目前</string>
+    <string name="se_sa_more_t" formatted="false">執行參數</string>
+    <string name="se_sa_more_d" formatted="false">預設全部跟隨會話；只有需要這個子智能體跑得不一樣時才改</string>
+    <string name="se_sa_follow" formatted="false">跟隨</string>
+    <string name="se_sa_rounds_t" formatted="false">輪次上限</string>
+    <string name="se_sa_rounds_d" formatted="false">這個子智能體最多幾輪工具呼叫；跟隨表示用全域預設</string>
+    <string name="se_sa_rounds_n">%1$d 輪</string>
+    <string name="se_sa_temp_t" formatted="false">取樣溫度</string>
+    <string name="se_sa_temp_d" formatted="false">檢索與整理調到 0 更穩，寫作與創意調高；跟隨表示用會話目前值</string>
+    <string name="se_sa_think_t" formatted="false">思考檔位</string>
+    <string name="se_sa_think_d" formatted="false">跟隨表示用會話檔位；並行跑一般關掉思考更快</string>
+    <string name="se_sa_think_off" formatted="false">關閉思考</string>
+    <string name="se_sa_timeout_t" formatted="false">工具逾時</string>
+    <string name="se_sa_timeout_d" formatted="false">這個子智能體每次呼叫工具限幾秒；跟隨表示用全域設定或模型自己給的秒數</string>
+    <string name="se_sa_timeout_n">%1$d 秒</string>
+    <string name="se_sa_weight_t" formatted="false">並發權重</string>
+    <string name="se_sa_weight_d" formatted="false">覆寫任務自帶的優先級，但只在任務沒明確指定時生效</string>
+    <string name="se_sa_weight_high" formatted="false">高</string>
+    <string name="se_sa_weight_low" formatted="false">低</string>
+    <string name="se_sa_untitled" formatted="false">未命名</string>
 </resources>

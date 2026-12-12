@@ -14,6 +14,7 @@
 
 package b.ai.ui.dialog
 import androidx.compose.ui.res.stringResource
+import b.ai.App
 import b.ai.R
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.glass.liquidBg
@@ -172,13 +173,13 @@ fun FlowSheet(onClose: () -> Unit) {
                         val valid = steps.filter { it.task.isNotBlank() }
                         val at = if (time.isBlank()) 0L else flowParseAt(date, time, daily)
                         when {
-                            name.isBlank() -> err = "给这条流起个名字"
-                            valid.isEmpty() -> err = "至少写清一步要做什么"
-                            time.isNotBlank() && at == null -> err = "时间格式不对，写成 08:30 这种"
+                            name.isBlank() -> err = App.self.getString(R.string.fl_name_ph)
+                            valid.isEmpty() -> err = App.self.getString(R.string.fl_need_step)
+                            time.isNotBlank() && at == null -> err = App.self.getString(R.string.fl_bad_time)
                             else -> {
                                 err = ""
                                 val list = valid.mapIndexed { i, s ->
-                                    FlowStep("步骤" + (i + 1), s.task.trim(), s.retry, s.onFail)
+                                    FlowStep(App.self.getString(R.string.fl_steps) + " " + (i + 1), s.task.trim(), s.retry, s.onFail)
                                 }
                                 val f = if (editId.isBlank()) {
                                     Flows.add(name, list, at ?: 0L, daily, auto)
@@ -322,17 +323,17 @@ private fun FlowRow(f: Flow, onEdit: () -> Unit) {
                     fontSize = 12.sp,
                     color = if (f.on) TextPrimary else TextSecondary
                 )
-                val head = StringBuilder().append(f.steps.size).append(" 步")
+                val head = StringBuilder().append(f.steps.size).append(App.self.getString(R.string.fl_step_suffix))
                 if (f.at > 0L) {
                     head.append(" · ").append(if (f.daily) stringResource(R.string.tx_552daf03) else stringResource(R.string.tx_75b4235d)).append(Alarms.fmt(f.at))
                     if (!f.auto) head.append(stringResource(R.string.tx_44544558))
                 } else {
-                    head.append(" · 未定时")
+                    head.append(App.self.getString(R.string.fl_untimed))
                 }
                 Text(head.toString(), fontSize = 10.sp, color = TextSecondary)
                 if (f.lastAt > 0L) {
                     Text(
-                        "上次 " + Alarms.fmt(f.lastAt) + if (f.lastOk) stringResource(R.string.tx_f28e75cf) else stringResource(R.string.tx_f73d0c19) +
+                        App.self.getString(R.string.fl_last_run) + Alarms.fmt(f.lastAt) + if (f.lastOk) stringResource(R.string.tx_f28e75cf) else stringResource(R.string.tx_f73d0c19) +
                             if (f.lastNote.isBlank()) "" else "：" + f.lastNote.replace("\n", " ").take(28),
                         fontSize = 10.sp,
                         color = if (f.lastOk) OkGreen else DangerRed,

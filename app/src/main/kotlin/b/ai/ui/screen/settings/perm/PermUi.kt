@@ -28,13 +28,17 @@ import b.ai.ui.widget.GhostButton
 import b.ai.net.api.llm.text
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,16 +48,78 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.core.perm.Perms
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.OkGreen
+import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.WarnAmber
+import b.ai.ui.widget.IcBattery
+import b.ai.ui.widget.IcTap
+import b.ai.ui.widget.IcWindow
+import b.ai.ui.widget.tap
 import kotlinx.coroutines.delay
+
+/**
+ * One permission line, shared by every permission list in the app.
+ *
+ * Layout: leading vector icon, name plus state on the first line, an optional
+ * one-line description under it, and the trailing action on the right. The icon
+ * plate is tinted by state, so the whole list can be scanned without reading.
+ */
+@Composable
+fun PermRow(
+    name: String,
+    desc: String,
+    on: Boolean,
+    icon: @Composable (Color) -> Unit,
+    onOpen: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(32.dp).liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted),
+            contentAlignment = Alignment.Center
+        ) { icon(if (on) OkGreen else TextSecondary) }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(if (on) R.string.tx_9db7a84f else R.string.tx_ea4a363d),
+                    fontSize = 11.sp,
+                    color = if (on) OkGreen else WarnAmber
+                )
+            }
+            if (desc.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(desc, fontSize = 11.sp, color = TextSecondary)
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        if (on) {
+            Text("✓", fontSize = 14.sp, color = OkGreen)
+        } else {
+            GhostButton(
+                text = stringResource(R.string.tx_5e213ddb),
+                modifier = Modifier.height(32.dp)
+            ) { onOpen() }
+        }
+    }
+} //permission row
 
 /** 特殊权限档位列表：一条一档，状态自己轮询刷新，从系统设置页返回就能看到变化 */
 @Composable
@@ -72,34 +138,17 @@ fun SpecialPermCard(keys: List<String>, desc: String? = null) {
             Text(desc, fontSize = 11.sp, color = TextSecondary)
             Spacer(Modifier.height(8.dp))
         }
+        //One row per slot, each with its own vector icon
         keys.forEach { k ->
             val on = remember(tick, k) { Perms.specialOn(ctx, k) }
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+            PermRow(
+                name = Perms.specialName(k),
+                desc = Perms.specialDesc(k),
+                on = on,
+                icon = { c -> SpecialPermIcon(k, c) }
             ) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(Perms.specialName(k), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            if (on) stringResource(R.string.tx_9db7a84f) else stringResource(R.string.tx_ea4a363d),
-                            fontSize = 11.sp,
-                            color = if (on) OkGreen else WarnAmber
-                        )
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Text(Perms.specialDesc(k), fontSize = 11.sp, color = TextSecondary)
-                }
-                Spacer(Modifier.width(10.dp))
-                if (on) {
-                    Text("✓", fontSize = 14.sp, color = OkGreen)
-                } else {
-                    GhostButton(stringResource(R.string.tx_5e213ddb)) {
-                        Perms.openSpecial(ctx, k)
-                        tick++
-                    }
-                }
+                Perms.openSpecial(ctx, k)
+                tick++
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -107,3 +156,32 @@ fun SpecialPermCard(keys: List<String>, desc: String? = null) {
         }
     }
 } //特殊权限档位卡片
+
+/** Vector icon per special permission slot: accessibility, battery, overlay */
+@Composable
+private fun SpecialPermIcon(k: String, color: Color) {
+    when (k) {
+        Perms.SP_A11Y -> IcTap(color, 17.dp)
+        Perms.SP_BATTERY -> IcBattery(color, 17.dp)
+        else -> IcWindow(color, 17.dp)
+    }
+}
+
+/**
+ * Circular mini action button hosting a self-drawn vector.
+ *
+ * Same metrics as CircleIconBox, but the glyph is a composable slot instead of an
+ * ImageVector, so permission surfaces stay free of any icon-library dependency.
+ */
+@Composable
+fun CircleGlyphBox(
+    desc: String = "",
+    size: Dp = 30.dp,
+    onClick: () -> Unit,
+    glyph: @Composable () -> Unit
+) {
+    val base = Modifier.size(size).liquidBg(CircleShape, tint = AccentBlueSoft).tap(onClick = onClick)
+    // Keep the content description the old icon button carried, so screen readers still name it
+    val mod = if (desc.isBlank()) base else base.semantics { contentDescription = desc }
+    Box(mod, contentAlignment = Alignment.Center) { glyph() }
+} // circle glyph button

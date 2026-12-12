@@ -10,6 +10,7 @@
 package b.ai.ui.screen.settings.agent
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,9 +18,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,16 +38,23 @@ import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.backup.Backups
+import b.ai.core.data.io.Opener
 import b.ai.core.data.log.Logs
+import b.ai.ui.dialog.HostInOverlay
+import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.glass.liquidBg
 import b.ai.ui.screen.settings.kit.FollowBlock
 import b.ai.ui.screen.settings.kit.switchHaptic
 import b.ai.ui.theme.AccentBlue
+import b.ai.ui.theme.OnAccent
+import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.SeSwitch
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -105,6 +116,10 @@ private fun LogTools() {
     val ctx = LocalContext.current
     var open by remember { mutableStateOf(false) }
     var rev by remember { mutableStateOf(0) }
+    // Wipe confirmation dialog flag, hosted on the root overlay layer
+    var askWipe by remember { mutableStateOf(false) }
+    // Past-day list expand flag for the share rows
+    var daysOpen by remember { mutableStateOf(false) }
     val days = remember(rev) { Logs.days() }
     val dir = remember { Logs.root() }
     val size = remember(rev, dir) { Backups.sizeText(dir) }
@@ -159,6 +174,99 @@ private fun LogTools() {
             )
         }
     }
+    //当日日志转发：直接调起分享面板，把今天的加密文件发出去
+    val todayName = remember(rev) { DAY_FMT.format(Date()) }
+    fun fail(msg: String) {
+        Toast.makeText(ctx, ctx.getString(R.string.se_log_fail, msg), Toast.LENGTH_SHORT).show()
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).tap {
+            val f = java.io.File(Logs.root(), "$todayName.log")
+            if (!f.isFile) {
+                Toast.makeText(ctx, ctx.getString(R.string.se_log_none_today), Toast.LENGTH_SHORT).show()
+            } else {
+                Opener.share(ctx, f.absolutePath)?.let { fail(it) }
+            }
+        },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.se_log_share_today), fontSize = 13.5.sp, color = TextPrimary)
+            Text(stringResource(R.string.se_log_share_today_d), fontSize = 10.5.sp, color = TextSecondary)
+        }
+        Text(stringResource(R.string.se_log_act_share), fontSize = 12.sp, color = AccentBlue)
+    }
+    //其他日志：按天展开，每天两个动作（转发 / 打开方式）
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).tap { daysOpen = !daysOpen },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.se_log_share_other), fontSize = 13.5.sp, color = TextPrimary)
+            Text(stringResource(R.string.se_log_share_other_d), fontSize = 10.5.sp, color = TextSecondary)
+        }
+        Text(
+            if (daysOpen) stringResource(R.string.se_backup_hide) else stringResource(R.string.se_backup_show),
+            fontSize = 12.sp,
+            color = AccentBlue
+        )
+    }
+    FollowBlock(daysOpen) {
+        //当天那条已经在上面单独给了入口，这里只列历史
+        val hist = remember(rev, daysOpen, todayName) {
+            Logs.days().filter { it != todayName }.reversed()
+        }
+        if (hist.isEmpty()) {
+            Text(
+                stringResource(R.string.se_log_none),
+                fontSize = 11.sp,
+                color = TextSecondary,
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
+        }
+        hist.forEach { d ->
+            val f = remember(d) { java.io.File(Logs.root(), "$d.log") }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(d, fontSize = 12.5.sp, color = TextPrimary)
+                    Text(Backups.sizeText(f), fontSize = 10.sp, color = TextSecondary)
+                }
+                Text(
+                    stringResource(R.string.se_log_act_share),
+                    fontSize = 12.sp,
+                    color = AccentBlue,
+                    modifier = Modifier.tap {
+                        Opener.share(ctx, f.absolutePath)?.let { fail(it) }
+                    }
+                )
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    stringResource(R.string.se_log_act_open),
+                    fontSize = 12.sp,
+                    color = AccentBlue,
+                    modifier = Modifier.tap {
+                        Opener.open(ctx, f.absolutePath)?.let { fail(it) }
+                    }
+                )
+            }
+        }
+    }
+    //打开日志所在目录：交给外部文件管理器（MT 管理器 / 系统文件）
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).tap {
+            Opener.openDir(ctx, Logs.root().absolutePath)?.let { fail(it) }
+        },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.se_log_open_dir), fontSize = 13.5.sp, color = TextPrimary)
+            Text(stringResource(R.string.se_log_open_dir_d), fontSize = 10.5.sp, color = TextSecondary)
+        }
+        Text(stringResource(R.string.se_log_act_open), fontSize = 12.sp, color = AccentBlue)
+    }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -167,11 +275,71 @@ private fun LogTools() {
             stringResource(R.string.se_log_wipe),
             fontSize = 13.5.sp,
             color = AccentBlue,
-            modifier = Modifier.weight(1f).tap {
-                val n = Logs.wipe()
-                Toast.makeText(ctx, ctx.getString(R.string.se_log_wipe_ok, n), Toast.LENGTH_SHORT).show()
-                rev++
-            }
+            modifier = Modifier.weight(1f).tap { askWipe = true }
         )
     }
-}//log tools block
+    // Wipe is destructive and irreversible: second confirmation with a five second cool-down so
+    // the button cannot be hit by muscle memory
+    HostInOverlay(askWipe) {
+        if (askWipe) {
+            WipeConfirmDialog(
+                onCancel = { askWipe = false },
+                onConfirm = {
+                    askWipe = false
+                    val n = Logs.wipe()
+                    Toast.makeText(ctx, ctx.getString(R.string.se_log_wipe_ok, n), Toast.LENGTH_SHORT).show()
+                    rev++
+                }
+            )
+        }
+    }
+}
+
+/** 清空日志二次确认：5 秒倒计时结束后才允许确认，倒计时期间关闭即作废 */
+@Composable
+private fun WipeConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
+    var left by remember { mutableStateOf(5) }
+    LaunchedEffect(Unit) {
+        while (left > 0) {
+            delay(1000)
+            left -= 1
+        }
+    }
+    ScrimCard(onDismiss = onCancel) {
+        Text(
+            stringResource(R.string.se_log_wipe_ask_t),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = TextPrimary
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.se_log_wipe_ask_d), fontSize = 12.sp, color = TextSecondary)
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Text(
+                stringResource(R.string.se_log_wipe_cancel),
+                fontSize = 13.sp,
+                color = TextPrimary,
+                modifier = Modifier
+                    .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                    .tap { onCancel() }
+                    .padding(horizontal = 16.dp, vertical = 9.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            // Blocked until the countdown ends: label carries the remaining seconds
+            Text(
+                if (left > 0) stringResource(R.string.se_log_wipe_wait, left)
+                else stringResource(R.string.se_log_wipe_now),
+                fontSize = 13.sp,
+                color = if (left > 0) TextSecondary else OnAccent,
+                modifier = Modifier
+                    .liquidBg(
+                        RoundedCornerShape(10.dp),
+                        tint = if (left > 0) SurfaceMuted else AccentBlue
+                    )
+                    .tap(enabled = left <= 0) { onConfirm() }
+                    .padding(horizontal = 16.dp, vertical = 9.dp)
+            )
+        }
+    }
+} //清空日志确认

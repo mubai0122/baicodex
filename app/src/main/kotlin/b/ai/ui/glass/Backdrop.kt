@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import b.ai.ui.theme.DarkColors
+import b.ai.core.cfg.app.Cfg
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -96,7 +97,7 @@ fun BackdropHost(
                     .drawBackdrop(
                         backdrop = backdrop,
                         shape = { RectangleShape },
-                        effects = { blur(10.dp.toPx()) }
+                        effects = { blur(Cfg.glassBlur.dp.toPx()) }
                     )
             )
         }

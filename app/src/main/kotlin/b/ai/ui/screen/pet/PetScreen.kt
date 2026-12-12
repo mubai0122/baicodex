@@ -31,6 +31,9 @@ import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
 import b.ai.core.model.chat.Route
+import androidx.compose.ui.text.style.TextOverflow
+import b.ai.ui.screen.settings.about.GITHUB_URL
+import b.ai.ui.screen.settings.about.openUrl
 import b.ai.net.api.llm.text
 
 import android.os.Environment
@@ -57,6 +60,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.ui.platform.LocalDensity
@@ -102,22 +107,22 @@ import b.ai.ui.theme.DangerRed
 private val PetPeakRed = DangerRed
 private val PetOffGreen = OkGreen
 
-/** 桌宠自己的底栏分类：外观 / 动效 / 台词 / 行为 / 权限，图标用 emoji 免图标依赖 */
+/** Pet tabs: home placeholder / look / motion / behaviour / about */
 private val PetTabs = listOf(
+    FloatTab(R.string.pet_tab_home) { c ->
+        Icon(Icons.Filled.Home, null, tint = c, modifier = Modifier.size(16.dp))
+    },
     FloatTab(R.string.pet_tab_look) { c ->
         Icon(painterResource(R.drawable.ic_pet_look), null, tint = c, modifier = Modifier.size(16.dp))
     },
     FloatTab(R.string.pet_tab_fx) { c ->
         Icon(painterResource(R.drawable.ic_pet_fx), null, tint = c, modifier = Modifier.size(16.dp))
     },
-    FloatTab(R.string.pet_tab_line) { c ->
-        Icon(painterResource(R.drawable.ic_pet_line), null, tint = c, modifier = Modifier.size(16.dp))
-    },
     FloatTab(R.string.pet_tab_act) { c ->
         Icon(painterResource(R.drawable.ic_pet_act), null, tint = c, modifier = Modifier.size(16.dp))
     },
-    FloatTab(R.string.pet_tab_perm) { c ->
-        Icon(painterResource(R.drawable.ic_pet_perm), null, tint = c, modifier = Modifier.size(16.dp))
+    FloatTab(R.string.pet_tab_about) { c ->
+        Icon(Icons.Filled.Info, null, tint = c, modifier = Modifier.size(16.dp))
     }
 )
 
@@ -125,38 +130,38 @@ private val PetTabs = listOf(
 private data class PetEntry(val labelRes: Int, val tab: Int)
 
 private val PetIndex = listOf(
-    PetEntry(R.string.pet_size, 0),
-    PetEntry(R.string.pet_alpha, 0),
-    PetEntry(R.string.pet_flip, 0),
-    PetEntry(R.string.pet_shadow, 0),
-    PetEntry(R.string.pet_card, 0),
-    PetEntry(R.string.pet_font, 0),
-    PetEntry(R.string.pet_font_bold, 0),
-    PetEntry(R.string.pet_bubble_w, 0),
-    PetEntry(R.string.pet_bubble_r, 0),
-    PetEntry(R.string.pet_bubble_dark, 0),
-    PetEntry(R.string.pet_float, 1),
-    PetEntry(R.string.pet_float_amp, 1),
-    PetEntry(R.string.pet_float_ms, 1),
-    PetEntry(R.string.pet_swim, 1),
-    PetEntry(R.string.pet_swim_speed, 1),
-    PetEntry(R.string.pet_swim_bounce, 1),
-    PetEntry(R.string.pet_bounce, 1),
-    PetEntry(R.string.pet_bounce_pct, 1),
-    PetEntry(R.string.pet_talk, 2),
-    PetEntry(R.string.pet_bubble_ms, 2),
-    PetEntry(R.string.pet_timed, 2),
-    PetEntry(R.string.pet_lines, 2),
+    PetEntry(R.string.pet_size, 1),
+    PetEntry(R.string.pet_alpha, 1),
+    PetEntry(R.string.pet_flip, 1),
+    PetEntry(R.string.pet_shadow, 1),
+    PetEntry(R.string.pet_card, 1),
+    PetEntry(R.string.pet_font, 1),
+    PetEntry(R.string.pet_font_bold, 1),
+    PetEntry(R.string.pet_bubble_w, 1),
+    PetEntry(R.string.pet_bubble_r, 1),
+    PetEntry(R.string.pet_bubble_dark, 1),
+    PetEntry(R.string.pet_float, 2),
+    PetEntry(R.string.pet_float_amp, 2),
+    PetEntry(R.string.pet_float_ms, 2),
+    PetEntry(R.string.pet_swim, 2),
+    PetEntry(R.string.pet_swim_speed, 2),
+    PetEntry(R.string.pet_swim_bounce, 2),
+    PetEntry(R.string.pet_bounce, 2),
+    PetEntry(R.string.pet_bounce_pct, 2),
+    PetEntry(R.string.pet_talk, 3),
+    PetEntry(R.string.pet_bubble_ms, 3),
+    PetEntry(R.string.pet_timed, 3),
+    PetEntry(R.string.pet_lines, 3),
     PetEntry(R.string.pet_global, 3),
     PetEntry(R.string.pet_in_app, 3),
     PetEntry(R.string.pet_dbl_bal, 3),
     PetEntry(R.string.pet_sound, 3),
     PetEntry(R.string.pet_sound_vol, 3),
     PetEntry(R.string.pet_bal, 3),
-    PetEntry(R.string.pet_perm_state, 4),
-    PetEntry(R.string.pet_perm_auto, 4),
-    PetEntry(R.string.pet_perm_go, 4),
-    PetEntry(R.string.pet_perm_fgs, 4)
+    PetEntry(R.string.pet_perm_state, 3),
+    PetEntry(R.string.pet_perm_auto, 3),
+    PetEntry(R.string.pet_perm_go, 3),
+    PetEntry(R.string.pet_perm_fgs, 3)
 ) //搜索索引
 
 /** 桌宠设置：和设置页同款的悬浮底栏 + 搜索，各分类独立滚动 */
@@ -186,9 +191,36 @@ fun PetScreen(backProgress: Float = 0f, onBack: () -> Unit) {
     }
 
     fun applyGlobal(global: Boolean) {
+        // Switching the display policy must never silently re-enable the mascot:
+        // the master switch lives on the home tab, this only changes where it shows.
         Cfg.petGlobal = global
-        Cfg.petOn = true
         if (global) {
+            if (Cfg.petOn && Pet.canShow(ctx)) {
+                PetSvc.start(ctx)
+                tip = ""
+            } else if (Cfg.petOn) {
+                tip = ctx.getString(R.string.pet_need_perm)
+            } else {
+                tip = ctx.getString(R.string.pet_off_hint)
+            }
+        } else {
+            PetSvc.stop(ctx)
+            Pet.hide()
+        }
+        remark()
+    }
+
+    // Master switch: the single place that really turns the mascot on or off
+    fun applyOn(on: Boolean) {
+        Cfg.petOn = on
+        if (!on) {
+            PetSvc.stop(ctx)
+            Pet.hide()
+            tip = ""
+            remark()
+            return
+        }
+        if (Cfg.petGlobal) {
             if (Pet.canShow(ctx)) {
                 PetSvc.start(ctx)
                 tip = ""
@@ -196,9 +228,10 @@ fun PetScreen(backProgress: Float = 0f, onBack: () -> Unit) {
                 tip = ctx.getString(R.string.pet_need_perm)
             }
         } else {
-            PetSvc.stop(ctx)
-            Pet.hide()
+            // In-app only: the compose layer picks it up through petVer
+            tip = ""
         }
+        petVer.value++
         remark()
     }
 
@@ -363,7 +396,11 @@ fun PetScreen(backProgress: Float = 0f, onBack: () -> Unit) {
                         modifier = Modifier.padding(vertical = 10.dp)
                     )
                     else -> when (tab) {
-                        0 -> PetLookTab(
+                        0 -> PetHomeTab(
+                            onOn = { applyOn(it) },
+                            tip = tip
+                        )
+                        1 -> PetLookTab(
                             onResetPos = {
                                 Cfg.petX = -1
                                 Cfg.petY = -1
@@ -373,31 +410,36 @@ fun PetScreen(backProgress: Float = 0f, onBack: () -> Unit) {
                             },
                             tip = tip
                         )
-                        1 -> PetFxTab()
-                        2 -> PetLineTab(
-                            lines = lines,
-                            draft = draft,
-                            onDraft = { draft = it },
-                            onReload = { lines = PetLines.all() },
-                            onTip = { tip = it },
-                            tip = tip
-                        )
-                        3 -> PetActTab(
-                            route = route,
-                            peakAt = peakAt,
-                            bal = bal,
-                            tip = tip,
-                            onBal = { bal = it },
-                            onTip = { tip = it; },
-                            onApply = { applyGlobal(it) },
-                            onRemark = { remark() }
-                        )
-                        else -> PetPermTab(
-                            route = route,
-                            tip = tip,
-                            onTip = { tip = it },
-                            onRemark = { remark() }
-                        )
+                        2 -> PetFxTab()
+                        3 -> {
+                            PetActTab(
+                                route = route,
+                                peakAt = peakAt,
+                                bal = bal,
+                                tip = tip,
+                                onBal = { bal = it },
+                                onTip = { tip = it },
+                                onApply = { applyGlobal(it) },
+                                onRemark = { remark() }
+                            )
+                            Spacer(Modifier.height(20.dp))
+                            PetLineTab(
+                                lines = lines,
+                                draft = draft,
+                                onDraft = { draft = it },
+                                onReload = { lines = PetLines.all() },
+                                onTip = { tip = it },
+                                tip = tip
+                            )
+                            Spacer(Modifier.height(20.dp))
+                            PetPermTab(
+                                route = route,
+                                tip = tip,
+                                onTip = { tip = it },
+                                onRemark = { remark() }
+                            )
+                        }
+                        else -> PetAboutTab()
                     }
                 }
                 //底栏让位改成尾部留白：内容能滚到屏幕底、从栏下面穿过去，栏的玻璃才有东西可采
@@ -438,6 +480,35 @@ private fun live() {
     Pet.applyLive()
     petVer.value++
 } //应用配置
+
+/** Home tab: the master on/off switch plus a one line status summary */
+@Composable
+private fun PetHomeTab(onOn: (Boolean) -> Unit, tip: String) {
+    SectionTitle(stringResource(R.string.pet_tab_home), stringResource(R.string.pet_home_sub))
+    CardBox {
+        CapSwitch(
+            stringResource(R.string.pet_master),
+            stringResource(if (Cfg.petOn) R.string.pet_master_on else R.string.pet_master_off),
+            Cfg.petOn
+        ) { onOn(it) }
+        if (tip.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(tip, fontSize = 10.sp, color = TextSecondary)
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    CardBox {
+        Text(
+            when {
+                !Cfg.petOn -> stringResource(R.string.pet_state_hidden)
+                Cfg.petGlobal -> stringResource(R.string.pet_global)
+                else -> stringResource(R.string.pet_in_app)
+            },
+            fontSize = 11.sp,
+            color = TextSecondary
+        )
+    }
+} //桌面宠物首页
 
 /** 外观：尺寸、透明度、镜像、阴影、卡片底、气泡排版 */
 @Composable
@@ -611,7 +682,7 @@ private fun PetActTab(
     Spacer(Modifier.height(10.dp))
     CardBox {
         CapSwitch(stringResource(R.string.pet_dbl_bal), stringResource(R.string.pet_dbl_bal_sub), Cfg.petDblBal) { Cfg.petDblBal = it }
-        CapSwitch(stringResource(R.string.pet_sound), "", Cfg.petSound) { Cfg.petSound = it }
+        CapSwitch(stringResource(R.string.pet_sound), stringResource(R.string.pet_sound_sub), Cfg.petSound) { Cfg.petSound = it }
         PetSlider(stringResource(R.string.pet_sound_vol, Cfg.petSoundVol), 20, 100, Cfg.petSoundVol) { Cfg.petSoundVol = it }
     }
     Spacer(Modifier.height(10.dp))
@@ -690,3 +761,50 @@ private fun PetPermTab(route: PetGrant.Route, tip: String, onTip: (String) -> Un
         Text(stringResource(R.string.pet_perm_fgs_sub), fontSize = 11.sp, color = TextSecondary)
     }
 } //权限分类
+/** About tab: what the pet is plus the open source project it is based on */
+@Composable
+private fun PetAboutTab() {
+    val ctx = LocalContext.current
+    SectionTitle(stringResource(R.string.pet_ab_what_t), null)
+    CardBox {
+        Text(stringResource(R.string.pet_ab_what_d), fontSize = 12.sp, color = TextSecondary)
+    }
+    Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.pet_ab_libs_t), null)
+    // Each project gets its own card so a long URL can wrap instead of being squeezed
+    PetLinkCard(
+        name = "DSH-whale-pet-android",
+        url = PET_WHALE_URL,
+        note = "MIT License",
+        ctx = ctx
+    )
+} //关于分类
+
+/** Open source project this pet is derived from */
+private const val PET_WHALE_URL = "https://github.com/Dp-Holo/DSH-whale-pet-android"
+
+/** Project card: name on the first line, full URL on the second, optional license note below */
+@Composable
+private fun PetLinkCard(name: String, url: String, note: String, ctx: android.content.Context) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .liquidBg(RoundedCornerShape(12.dp))
+            .tap { openUrl(ctx, url) }
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(name, fontSize = 13.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(3.dp))
+        Text(
+            url,
+            fontSize = 10.5.sp,
+            color = AccentBlue,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (note.isNotBlank()) {
+            Spacer(Modifier.height(3.dp))
+            Text(note, fontSize = 10.sp, color = TextSecondary)
+        }
+    }
+} //开源项目卡片

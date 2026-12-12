@@ -16,6 +16,7 @@
  */
 package b.ai.ui.screen.plugins
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.foundation.layout.Box
@@ -83,6 +84,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import b.ai.App
 
 /** 三个页签（与设置页同一套 FloatTab：图标 + 文案） */
 private val PluginTabs = listOf(
@@ -96,7 +98,7 @@ private val PluginTabs = listOf(
  * @param onBack 返回聊天页
  */
 @Composable
-fun PluginsScreen(onBack: () -> Unit) {
+fun PluginsScreen(onBack: () -> Unit, backProgress: Float = 0f) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     //索引地址只用 SharedPreferences 存，不塞进 Cfg（Cfg 字段多，加字段收益不大）
@@ -122,6 +124,9 @@ fun PluginsScreen(onBack: () -> Unit) {
     var marketErr by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var indexUrl by remember { mutableStateOf(sp.getString(DshMarket.KEY_INDEXES, "").orEmpty()) }
+    // Index result pagination: the community catalogue has thousands of entries, rendering
+    // them all at once freezes the UI (ANR), so results are sliced 20 at a time.
+    var pageNo by remember { mutableIntStateOf(0) }
 
     //创建状态
     var cId by remember { mutableStateOf("") }
@@ -182,10 +187,10 @@ fun PluginsScreen(onBack: () -> Unit) {
                     onStep = { s, t, label -> pStep = s; pTotal = t; pLabel = label }
                 )
             }
-            val msg = r.fold({ "—— 已创建并安装：$it" }, { "—— 创建失败：${it.message}" })
+            val msg = r.fold({ App.self.getString(R.string.b6_created_ok, it) }, { App.self.getString(R.string.b6_create_failed, it.message.orEmpty()) })
             log = (log + msg + "\n").takeLast(4000)
             pFail = r.isFailure
-            if (r.isFailure) pLabel = r.exceptionOrNull()?.message ?: "创建失败"
+            if (r.isFailure) pLabel = r.exceptionOrNull()?.message ?: App.self.getString(R.string.b4_create_failed)
             busy = false
             if (r.isSuccess) {
                 installToken++
@@ -211,7 +216,17 @@ fun PluginsScreen(onBack: () -> Unit) {
 
     //结构与设置页完全同构：背景层 + 内容层（glassPageLayer）+ 悬浮底栏（采样 pageBackdrop）
     ProvideCardBackdrop(cardBackdrop) {
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            //返回手势跟手：整页右移 + 轻微缩小 + 淡出，松手没滑过阈值就归位
+            .graphicsLayer {
+                translationX = size.width * 0.22f * backProgress
+                scaleX = 1f - 0.05f * backProgress
+                scaleY = 1f - 0.05f * backProgress
+                alpha = (1f - 0.55f * backProgress).coerceIn(0f, 1f)
+            }
+    ) {
         //背景单开一层给卡片取样；内容再套一层吃系统栏内边距
         Box(Modifier.fillMaxSize().layerBackdrop(cardBackdrop).pageBg())
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -318,11 +333,12 @@ fun PluginsScreen(onBack: () -> Unit) {
                                     sp.edit().putString(DshMarket.KEY_INDEXES, indexUrl).apply()
                                     searching = true
                                     marketErr = ""
+                                    pageNo = 0
                                     scope.launch {
                                         val merged = LinkedHashMap<String, MarketItem>()
                                         withContext(Dispatchers.IO) {
                                             urls.forEach { u ->
-                                                DshMarket.fetchIndex(u).onSuccess { list ->
+                                                DshMarket.fetchIndexCached(u).onSuccess { list ->
                                                     list.forEach { merged.putIfAbsent(it.name, it) }
                                                 }.onFailure { marketErr = "$u：${it.message}" }
                                             }
@@ -340,10 +356,11 @@ fun PluginsScreen(onBack: () -> Unit) {
                             )
                         }
 
-                        //③ 结果列表
+                        //③ 结果列表（分页渲染，一次 20 条，避免上万条目撑爆 UI）
                         if (results.isNotEmpty()) {
                             Spacer(Modifier.height(12.dp))
-                            results.forEach { item ->
+                            val pages = (results.size + 19) / 20
+                            DshMarket.page(results, pageNo).forEach { item ->
                                 CardBox(Modifier.padding(bottom = 6.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
@@ -368,6 +385,27 @@ fun PluginsScreen(onBack: () -> Unit) {
                                                 pendingTitle = item.title
                                             }
                                         }
+                                    }
+                                }
+                            } //当前页
+                            //翻页行：只在多于一页时出现
+                            if (pages > 1) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        App.self.getString(R.string.b6_page_of, pageNo + 1, pages, results.size),
+                                        fontSize = 10.sp,
+                                        color = TextSecondary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    GhostButton(stringResource(R.string.dh_prev), Modifier.height(30.dp)) {
+                                        if (pageNo > 0) pageNo--
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    GhostButton(stringResource(R.string.dh_next), Modifier.height(30.dp)) {
+                                        if (pageNo + 1 < pages) pageNo++
                                     }
                                 }
                             }

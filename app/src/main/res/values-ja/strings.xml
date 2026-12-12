@@ -301,10 +301,15 @@
     <string name="cs_think_chars">思考中 · %1$d 文字</string>
     <string name="cs_reason_chars">%1$d 文字 · 展開</string>
     <string name="cs_out_chars">出力 · %1$d 文字</string>
+    <string name="cs_out_stat">出力 · %1$d 行 · %2$d 文字</string>
     <string name="cs_elapsed">所要\u0020</string>
     <string name="cs_first">初回\u0020</string>
     <string name="cs_regen_hint2">指示付きで再生成</string>
     <string name="ip_title">コンテンツを追加</string>
+    <string name="ip_camera">カメラ</string>
+    <string name="ip_camera_d">その場で撮って追加、モデルが画像を見る</string>
+    <string name="cs_cam_none">利用できるカメラアプリがありません</string>
+    <string name="cs_cam_empty">カメラが写真を返しませんでした。もう一度お試しください</string>
     <string name="ip_img">画像</string>
     <string name="ip_img_d">マルチモーダル。モデルが画像を直接見ます</string>
     <string name="ip_file">ファイル</string>
@@ -672,12 +677,17 @@
     <string name="se_195">フローティングモードは入力欄だけを浮かせ、周囲に余白を残します</string>
     <string name="se_196">フローティング入力欄</string>
     <string name="se_fullin_t">新しい全画面入力ロジックを使う</string>
+    <string name="se_fullin_on_t">全画面入力モードを有効にする</string>
+    <string name="se_fullin_on_d">オフにするとチャット入力欄に全画面入力の入口が表示されなくなります</string>
+    <string name="se_fullin_th">入口を出す文字数</string>
+    <string name="se_fullin_th_v">%1$d 文字</string>
+    <string name="se_fullin_th_d">5〜200 文字。この文字数を超えると入口が現れます</string>
     <string name="se_paste_t">長文の貼り付けをファイル化</string>
     <string name="se_paste_d">しきい値を超えた貼り付けはワークスペースのファイルに保存し、入力欄には一行の説明だけ残します</string>
     <string name="se_paste_limit">変換する文字数</string>
     <string name="se_paste_limit_v">%1$d 文字</string>
     <string name="se_paste_limit_d">500〜20000 文字、既定 3000</string>
-    <string name="se_fullin_d">700 文字を超えると音声の右に全画面入力の入口が現れます。オフにすると常に表示されます</string>
+    <string name="se_fullin_d">しきい値の文字数を超えると入力欄の右上に全画面入口が現れます。オフにすると常に表示されます</string>
     <string name="cs_fullscreen_entry">全画面</string>
     <string name="cs_paste_file">「%1$d 文字を貼り付け、ファイルに保存しました：%2$s」</string>
     <string name="cs_tool_sub">サブエージェント </string>
@@ -944,6 +954,26 @@
     <string name="se2_back_sub">システムの back-to-home・タスク間アニメーションは targetSdk 36+ で既定有効、アプリ側では切れません。ここで扱うのはアプリ内の追従アニメーションです</string>
     <string name="se2_back_title">予測ジェスチャー対応</string>
     <string name="se2_back_desc">オンにすると設定画面が戻るジェスチャーに追従して縮小フェードし、しきい値を超えたときだけチャットに戻ります。途中で離すと元に戻ります。オフでは即座に切り替わります</string>
+    <string name="se_edge_swipe_t">グローバルエッジスワイプ戻る</string>
+    <string name="se_edge_swipe_d">システムが戻るジェスチャーの進捗を通知しない場合（中国系 ROM の多く）、アプリが左端のドラッグを引き受けてすべてのサブ画面を指に追従させます。進捗が正しく通知される端末では不要です</string>
+    <string name="se_grad_blur_t">グラデーションぼかし</string>
+    <string name="se_grad_blur_d">チャット上部バーがスクロール内容を段階的なぼかしで溶かします。オフにすると半透明の単色帯になり、毎フレームの再計算を省いて軽くなります</string>
+    <string name="se_new_ui_t">新しい設定UIを使用</string>
+    <string name="se_log_wipe_ask_t">すべてのログを消去しますか？</string>
+    <string name="se_log_wipe_ask_d">ツール呼び出しの記録と例外スタックがすべて消えます。問題が起きた際に開発者が原因を調査できなくなる可能性があります。</string>
+    <string name="se_log_wipe_wait">%1$d 秒お待ちください</string>
+    <string name="se_log_wipe_now">消去する</string>
+    <string name="se_log_wipe_cancel">キャンセル</string>
+    <string name="se_log_share_today">本日のログを共有</string>
+    <string name="se_log_share_today_d">本日の暗号化ログをチャット・メール・クラウドへ送ります</string>
+    <string name="se_log_share_other">過去のログ</string>
+    <string name="se_log_share_other_d">日付ごとにログを共有し、他のアプリで開くこともできます</string>
+    <string name="se_log_open_dir">ログの保存先を開く</string>
+    <string name="se_log_open_dir_d">baicode/logs を開いて自分で整理します</string>
+    <string name="se_log_act_share">共有</string>
+    <string name="se_log_act_open">アプリで開く</string>
+    <string name="se_log_none_today">本日のログはまだありません</string>
+    <string name="se_log_fail">失敗しました：%1$s</string>
     <string name="se2_task_sub">時刻になると通知。自動実行にチェックがありモデルが空いていれば1回実行します</string>
     <string name="se2_task_none">タスクはまだありません</string>
     <string name="se2_task_n">%1$d 件予約（%2$d 件有効）</string>
@@ -1237,6 +1267,10 @@
     <string name="tos_ver">バージョン %1$d.0</string>
     <string name="tos_read">利用規約を読み、理解しました</string>
     <string name="tos_agree">同意して開始</string>
+    <string name="tos_scroll_hint">規約の最後までスクロールすると同意できます</string>
+    <string name="ob_done_title">設定が完了しました</string>
+    <string name="ob_done_sub">Baicodex へようこそ</string>
+    <string name="ob_done_btn">Baicodex を開始</string>
     <string name="tos_loading">規約を読み込み中…</string>
     <string name="rate_title">評価とフィードバック</string>
     <string name="rate_title_d">アプリ内で唯一のお願い表示で、完全にオフにできます</string>
@@ -1393,6 +1427,18 @@
     <string name="pet_tab_fx">動き</string>
     <string name="pet_tab_line">セリフ</string>
     <string name="pet_tab_act">動作</string>
+    <string name="pet_tab_home">ホーム</string>
+    <string name="pet_home_sub">メインスイッチと表示位置</string>
+    <string name="pet_master">ペットのスイッチ</string>
+    <string name="pet_master_on">オン：タップすると跳ねて話します</string>
+    <string name="pet_master_off">オフ：ペットは表示されません。設定は保持されます</string>
+    <string name="pet_state_hidden">現在は非表示</string>
+    <string name="pet_off_hint">ペットのメインスイッチがオフです。まず「ホーム」でオンにしてください</string>
+    <string name="pet_tab_about">このアプリについて</string>
+    <string name="pet_ab_what_t">これは何か</string>
+    <string name="pet_ab_what_d">ペットは画面に浮かぶクジラ娘。タップで弾んで喋り、ダブルタップで DeepSeek の残高を読み上げます。動き・吹き出し・セリフはすべてこのパネルで設定します。</string>
+    <string name="pet_ab_libs_t">オープンソースと技術スタック</string>
+    <string name="pet_ab_links_t">リンク</string>
     <string name="pet_tab_perm">権限</string>
     <string name="pet_look_sub">サイズ・透明度・反転・吹き出しの組み方</string>
     <string name="pet_fx_sub">浮遊・泳ぎ・タップの手触り</string>
@@ -1422,6 +1468,7 @@
     <string name="pet_dbl_bal">ダブルタップで残高</string>
     <string name="pet_dbl_bal_sub">素早く二回タップで DeepSeek の残高を読み上げます</string>
     <string name="pet_sound">ポヨン音</string>
+    <string name="pet_sound_sub">タップするたびにポヨンと鳴る。残高を読み上げるときも鳴る</string>
     <string name="pet_sound_vol">音量 %1$d%%</string>
     <string name="pet_perm_state">現在の権限</string>
     <string name="pet_perm_auto">自動で許可</string>
@@ -1587,76 +1634,6 @@
     <string name="plg_inst_empty">まだプラグインを入れていません</string>
     <string name="plg_edit_wait">パッケージを差し替えました。審査通過後に有効になります</string>
     <string name="plg_del_ok">削除しました</string>
-    <string name="acc_login">ログイン</string>
-    <string name="acc_reg">新規登録</string>
-    <string name="acc_account">アカウント</string>
-    <string name="acc_account_ph">ユーザー名またはメール</string>
-    <string name="acc_pass">パスワード</string>
-    <string name="acc_pass_ph">6 文字以上</string>
-    <string name="acc_logging">ログイン中…</string>
-    <string name="acc_later">あとで</string>
-    <string name="acc_login_tip">ログインすると投稿・いいね・お気に入り・コメントが使えます</string>
-    <string name="acc_reg_tip">3 ステップで完了、あとから変更できます</string>
-    <string name="acc_pick_face">アイコンを選ぶ</string>
-    <string name="acc_face_tip">アイコンを選択</string>
-    <string name="acc_face_sub">スキップして後で変更もできます</string>
-    <string name="acc_face_bad">画像を読み込めません。別の画像をどうぞ</string>
-    <string name="acc_nick">ニックネーム</string>
-    <string name="acc_nick_ph">表示される名前</string>
-    <string name="acc_uname">ユーザー名</string>
-    <string name="acc_uname_ph">英字で始まる 3〜24 文字</string>
-    <string name="acc_uname_bad">英字で始まり 3〜24 文字の英数字・アンダースコア</string>
-    <string name="acc_email">メール</string>
-    <string name="acc_email_ph">認証コードと復旧用</string>
-    <string name="acc_email_bad">メール形式が正しくありません</string>
-    <string name="acc_code">認証コード</string>
-    <string name="acc_code_ph">6 桁の数字</string>
-    <string name="acc_sending">送信中…</string>
-    <string name="acc_send">コードを送信</string>
-    <string name="acc_wait">%1$d 秒後に再送</string>
-    <string name="acc_mail_tip">コードは 10 分有効、登録時の認証は 1 回だけ</string>
-    <string name="acc_bio">自己紹介</string>
-    <string name="acc_bio_ph">ひとこと（空でも可）</string>
-    <string name="acc_site">サイト / リンク</string>
-    <string name="acc_site_ph">https:// から（空でも可）</string>
-    <string name="acc_site_tip">ドメインだけなら https:// を補います</string>
-    <string name="acc_back">戻る</string>
-    <string name="acc_next">次へ</string>
-    <string name="acc_finish">登録完了</string>
-    <string name="acc_save">保存</string>
-    <string name="acc_saving">保存中…</string>
-    <string name="acc_saved">保存しました</string>
-    <string name="acc_close">閉じる</string>
-    <string name="acc_logout">ログアウト</string>
-    <string name="acc_edit">プロフィール編集</string>
-    <string name="acc_guest">ゲスト</string>
-    <string name="acc_home">プロフィール</string>
-    <string name="acc_joined">%1$s に参加</string>
-    <string name="acc_stat_plugins">プラグイン</string>
-    <string name="acc_stat_dl">ダウンロード</string>
-    <string name="acc_stat_like">いいね</string>
-    <string name="acc_stat_fav">お気に入り</string>
-    <string name="acc_follow">フォロー</string>
-    <string name="acc_followed">フォロー中</string>
-    <string name="acc_stat_views">閲覧</string>
-    <string name="acc_stat_fans">フォロワー</string>
-    <string name="acc_stat_following">フォロー中</string>
-    <string name="acc_follow_empty">まだ誰もいません</string>
-    <string name="acc_up_list">公開中のプラグイン</string>
-    <string name="acc_up_hint">右をタップで広場へ</string>
-    <string name="acc_no_plugin">まだ公開していません</string>
-    <string name="acc_find_in_market">広場で探す</string>
-    <string name="acc_cmt">コメント</string>
-    <string name="acc_cmt_ph">ひとことどうぞ…</string>
-    <string name="acc_cmt_send">投稿</string>
-    <string name="acc_cmt_empty">まだコメントはありません</string>
-    <string name="acc_login_first">続けるにはログインしてください</string>
-    <string name="acc_need_upload">投稿にはログインが必要です。作者はアカウントに紐づきます</string>
-    <string name="acc_need_mine">ログインすると投稿とお気に入りを確認できます</string>
-    <string name="acc_mine_up">投稿したもの</string>
-    <string name="acc_mine_fav">お気に入り</string>
-    <string name="acc_up_empty">まだ投稿がありません</string>
-    <string name="acc_fav_empty">まだお気に入りがありません</string>
     <string name="pm_top_p">核サンプリング</string>
     <string name="pm_top_k">候補数</string>
     <string name="pm_presence">出現ペナルティ</string>
@@ -2532,6 +2509,36 @@
     <string name="se_ns_t" formatted="false">ストリーミングを切る</string>
     <string name="se_ns_on" formatted="false">オフ：モデルが書き終えてから一括表示、一文字ずつの表示はなし</string>
     <string name="se_ns_off" formatted="false">通常のストリーミング：生成しながら一文字ずつ表示</string>
+    <string name="se_retry_t">再試行回数</string>
+    <string name="se_retry_v">%1$d 回</string>
+    <string name="se_retry_d">最初のリクエスト以降に再送する回数。毎回上の間隔だけ待ち、キーを順に切り替えます</string>
+    <string name="se_retry_entry_t">再試行</string>
+    <string name="se_pg_retry">再試行</string>
+    <string name="se_pg_retry_sub">失敗時に自動で再送し、チャットに進捗カードを表示</string>
+    <string name="se_retry_on_t">送信失敗時に自動再試行</string>
+    <string name="se_retry_on_d">オフのときはステータスコード / 回数 / 間隔は効きません</string>
+    <string name="se_retry_codes_t">再試行するステータスコード</string>
+    <string name="se_retry_codes_d">すべて選択 = 失敗したら必ず再試行。ネットワークエラーはコードの無い接続失敗 / タイムアウトです</string>
+    <string name="se_retry_all">すべて</string>
+    <string name="se_retry_net">ネットワーク</string>
+    <string name="se_retry_custom_t">カスタムステータスコード</string>
+    <string name="se_retry_custom_d">プリセットに無いコードをここで追加します。選択済みのプリセットと同じ扱いで、最大 32 個</string>
+    <string name="se_retry_custom_ph">100〜599</string>
+    <string name="se_retry_custom_add">追加</string>
+    <string name="se_retry_custom_bad">ステータスコードは 100〜599 の範囲で入力してください</string>
+    <string name="se_retry_custom_full">カスタムコードは最大 32 個です。先に一つ削除してください</string>
+    <string name="se_retry_gap_t">再試行の間隔</string>
+    <string name="se_retry_gap_v">%1$d 秒</string>
+    <string name="cs_retry_t">再試行中</string>
+    <string name="cs_retry_nth">%1$d / %2$d 回目の再試行中</string>
+    <string name="cs_retry_ok">再試行成功</string>
+    <string name="cs_retry_fail">再試行失敗</string>
+    <string name="cs_retry_code">ステータス %1$d</string>
+    <string name="cs_retry_ok_n">%1$d 回目の再試行で成功</string>
+    <string name="cs_retry_fail_n">%1$d 回再試行しましたが失敗しました</string>
+    <string name="cs_retry_abort">再試行をキャンセルしました</string>
+    <string name="cs_retry_abort_n">%1$d 回再試行した後キャンセルしました</string>
+    <string name="cs_retry_net">ネットワークエラー</string>
     <string name="ag_stream_off" formatted="false">完全な返信を待機中</string>
     <string name="se_gd_pg_title" formatted="false">データ超強暗号化を有効化中</string>
     <string name="se_gd_pg_keep" formatted="false">処理中はこの画面を閉じられません。ここで強制終了すると半端に暗号化されたデータが残ります</string>
@@ -2551,6 +2558,8 @@
     <string name="ag_queue_next" formatted="false">先頭に移動：このターンが終わり次第すぐ送信</string>
     <string name="ag_queue_other" formatted="false">これは別の会話のものです。戻ってから送信できます</string>
     <string name="ag_par_fmt" >ツール %1$d 件を並列実行</string>
+    <string name="ag_par_done" >並列実行の完了 %1$d/%2$d</string>
+    <string name="ag_loop_stop" >ツール「%1$s」が同じ引数で %2$d 回連続失敗したため、無駄な再試行を避けるため今回の実行を停止しました。別の方法を試すか、失敗の原因を先に解決してください。</string>
     <string name="se_pg_voice" formatted="false">音声</string>
     <string name="se_pg_voice_sub" formatted="false">音声認識、音声合成、返信の読み上げ</string>
     <string name="se_pg_mem" formatted="false">記憶</string>
@@ -2612,7 +2621,7 @@
     <string name="se_pg_model_param" formatted="false">モデルパラメータ</string>
     <string name="se_pg_model_param_sub" formatted="false">深い思考、温度、追加のリクエストパラメータ</string>
     <string name="se_pg_ui_person" formatted="false">パーソナライズ</string>
-    <string name="se_pg_ui_person_sub" formatted="false">アイコン、吹き出しカプセル、デスクトップペット</string>
+    <string name="se_pg_ui_person_sub" formatted="false">アイコンと吹き出しカプセル</string>
     <string name="island_ch_name" formatted="false">タスクの進捗</string>
     <string name="island_no_perm" formatted="false">通知権限がオフです。システムはタスク通知を破棄します。タップして有効化</string>
     <string name="island_ch_off" formatted="false">「タスクの進捗」通知カテゴリがオフです。通知は表示されません。タップして有効化</string>
@@ -2651,6 +2660,8 @@
     <string name="dh_plug_sub">DeepSeek Harness 拡張</string>
     <string name="dh_back">戻る</string>
     <string name="dh_cancel">キャンセル</string>
+    <string name="dh_prev">前へ</string>
+    <string name="dh_next">次へ</string>
     <string name="dh_need_restart">変更は未反映です。DeepSeek Harness カーネルを再起動すると有効になります（設定 → 拡張 → DeepSeek Harness エンジン）</string>
     <string name="dh_confirm_install_title">%1$s をインストールしますか？</string>
     <string name="dh_confirm_install_body">実行内容：dsh plugin --profile sdk add -w %1$s\nプラグインは任意の Node コードです。導入すると、その機能を DeepSeek Harness プロセスに渡すことになります。失敗時は自動でロールバックします。</string>
@@ -2694,6 +2705,12 @@
     <string name="dh_plugins_sub">この端末で実際に読み込まれているプラグイン（profile: %1$s）</string>
     <string name="dh_plugins_count">全 %1$d 件、有効 %2$d 件</string>
     <string name="dh_plugins_not_init">DeepSeek Harness は未初期化です。まず開発者ツールで「DeepSeek Harness SDK セルフテスト」を実行してください</string>
+    <string name="dh_init_failed">初期化に失敗しました</string>
+    <string name="dh_init_done">初期化が完了しました。一覧を更新しました</string>
+    <string name="dh_init_running">初期化中。アプリを前面に保ってください</string>
+    <string name="dh_init_btn">今すぐ初期化</string>
+    <string name="dh_init_body">初期化で pnpm、DeepSeek Harness 本体、sdk プロファイルを導入します。ネット接続が必要で、初回は数分かかる場合があります。完了後このページがプラグイン一覧になります。</string>
+    <string name="dh_init_title">DeepSeek Harness は未初期化です</string>
     <string name="dh_need_restart_short">変更は未反映です。カーネル再起動で有効になります</string>
     <string name="dh_core_state">カーネル状態：%1$s</string>
     <string name="dh_core_running">稼働中</string>
@@ -2762,7 +2779,7 @@
     <string name="tx_5c1e0a76" formatted="false">この設定では「繰り返し制御」が無効です：以下の値は保存されますが送信されません</string>
     <string name="tx_icon_title">アプリアイコン</string>
     <string name="tx_icon_sub">ホーム画面ショートカットのカスタムアイコン</string>
-    <string name="tx_icon_tip">写真を選ぶと、その画像をアイコンにしたホーム画面ショートカットを作成します。Android ではアプリアイコン自体の差し替えはできないため、元のアイコンは残ります。</string>
+    <string name="tx_icon_tip">写真を選ぶと、その画像をアイコンにしたホーム画面ショートカットを作成します。</string>
     <string name="tx_icon_pick">ギャラリーから選択</string>
     <string name="tx_icon_note">選択後すぐ作成され、ランチャーが追加確認を出します</string>
     <string name="tx_icon_decodefail">この画像を読み込めません。別の画像をお試しください</string>
@@ -2917,4 +2934,820 @@
     <string name="se_card_style_none_d">メッセージとツール呼び出しにカード背景を表示せず、画面端に沿って配置します。アバターは設定に従います。</string>
     <string name="se_no_avatar">双方のアバターを使用しない</string>
     <string name="se_no_avatar_d">自分と AI のアバターを同时に非表示にします。「チャットカードを使用しない」を選ぶと自動でオンになります。</string>
+    <!-- チャット外観の数値項目（吹き出し / アバター / 入力欄） -->
+    <string name="ui_avatar_size">アバターサイズ</string>
+    <string name="ui_avatar_size_d">AI 側と自分の側で共通です。アバター非表示中は変更できません。</string>
+    <string name="ui_bubble_pad_h">吹き出しの左右余白</string>
+    <string name="ui_bubble_pad_v">吹き出しの上下余白</string>
+    <string name="ui_bubble_radius">吹き出しの角丸</string>
+    <string name="ui_bubble_note">「大きい角丸を強制」オン時は角丸 +2、左右余白 +4、上下余白 −1 になります。</string>
+    <string name="ui_input_lines">入力欄の最大行数</string>
+    <string name="ui_input_lines_v">%1$d 行</string>
+    <string name="ui_input_max_h">フローティング入力の最大高さ</string>
+    <string name="ui_input_note">行数は入力欄の高さ上限です。超えた分は欄内でスクロールします。高さ項目はフローティング／展開入力欄に効きます。</string>
+    <string name="se_file_chip">ファイル表示</string>
+    <string name="se_file_chip_d">チャット内のパスを「アイコン + ファイル名」のチップで表示します。タップで従来の操作パネルを開きます</string>
+    <string name="ms_key_rotate_t">API key ローテーションを使う</string>
+    <string name="ms_key_rotate_d">オンにすると複数の key を保存して順番に使えます。失敗した key は自動で凍結し、残りの key で続行します</string>
+    <string name="ms_keys_multi">API key（複数可）</string>
+    <string name="ms_keys_add">key を追加</string>
+    <string name="ms_keys_del">この key を削除</string>
+    <string name="ms_key_freeze_t">key 失敗時に自動凍結</string>
+    <string name="ms_key_freeze_d">失敗した key を一定期間凍結し、その間のローテーションでは飛ばします</string>
+    <string name="ms_key_freeze_time">凍結時間</string>
+    <string name="ms_key_freeze_time_sub">期限が切れると自動でローテーションに戻ります</string>
+    <string name="ms_freeze_10m">10 分</string>
+    <string name="ms_freeze_30m">30 分</string>
+    <string name="ms_freeze_1h">1 時間</string>
+    <string name="ms_freeze_5h">5 時間</string>
+    <string name="ms_freeze_10h">10 時間</string>
+    <string name="ms_freeze_24h">24 時間</string>
+
+    <string name="se_jump_t">過去メッセージへジャンプ</string>
+    <string name="se_jump_d">最下部へ戻るキーの上に上キーを追加し、開くと過去の任意のターンへ移動できます</string>
+    <string name="se_jump_count">表示件数</string>
+    <string name="se_jump_text">カプセルの内容</string>
+    <string name="se_jump_src_user">自分の発言</string>
+    <string name="se_jump_src_ai">AI の一文目</string>
+    <string name="se_jump_src_both">両方</string>
+    <string name="se_jump_clip">省略表示</string>
+    <string name="se_jump_clip_d">文字数を超えたら省略記号で締める</string>
+    <string name="se_jump_chars">表示文字数</string>
+    <string name="se_jump_chars_v">%1$d 文字</string>
+    <string name="ctx_resend_t">圧縮後の再送モデル</string>
+    <string name="ctx_resend_note">デフォルトはターン開始時の設定を継承し、リアルタイムは三本線で現在選択中の設定を使います</string>
+    <string name="ctx_resend_inherit">デフォルト（継承）</string>
+    <string name="ctx_resend_live">リアルタイム（現在の設定）</string>
+    <string name="pe_a11y_t">画面操作</string>
+    <string name="pe_a11y_d">AI が画面を読み取りタップします。オフでも会話は可能で、画面系ツールのみ失敗します。</string>
+    <string name="pe_overlay_t">オーバーレイ</string>
+    <string name="pe_overlay_d">実行中のカプセルを他のアプリの上に表示します。</string>
+    <string name="pe_battery_t">バックグラウンド維持</string>
+    <string name="pe_battery_d">電池最適化の対象外にして、ロック後もタスクが停止しないようにします。</string>
+    <string name="pe_files_t">すべてのファイル</string>
+    <string name="pe_files_d">任意のフォルダを読み書きします。オフの場合はアプリ専用領域に限定されます。</string>
+    <string name="pe_storage_t">ストレージ</string>
+    <string name="pe_storage_d">Android 10 以下で外部ストレージの読み書きに必要です。</string>
+    <string name="pe_mic_t">マイク</string>
+    <string name="pe_mic_d">音声入力に使用します。オフの場合はキーボード入力のみになります。</string>
+    <string name="pe_notice_t">通知</string>
+    <string name="pe_notice_d">タスク完了や予約リマインダーの通知に使用します。</string>
+    <string name="pe_alarm_t">正確なアラーム</string>
+    <string name="pe_alarm_d">予約タスクを時刻どおりに実行するために必要です。オフだとシステムが遅らせます。</string>
+    <string name="pre_title">個人の好み</string>
+    <string name="pre_step_fmt">ステップ %1$d / %2$d</string>
+    <string name="pre_next">次へ</string>
+    <string name="pre_prev">戻る</string>
+    <string name="pre_save">保存</string>
+    <string name="pre_finish">使う</string>
+    <string name="pre_model_t">質問に使うモデル</string>
+    <string name="pre_model_d">質問と要約はこのプロファイルを使います。「現在に従う」ならチャットのモデルを使います</string>
+    <string name="pre_model_note">質問と要約だけに使われ、チャットのモデルは変わりません。</string>
+    <string name="pre_model_follow">現在に従う</string>
+    <string name="pre_model_empty">モデル設定がまだありません。先にセットアップで作成してください。</string>
+    <string name="pre_mbti_t">あなたの MBTI</string>
+    <string name="pre_mbti_d">わかれば選択、わからなければ AI に出題させます</string>
+    <string name="pre_mbti_none">未選択</string>
+    <string name="pre_quiz_start">テストを作る</string>
+    <string name="pre_quiz_running">生成中…</string>
+    <string name="pre_quiz_note">AI が二択を十問出し、選んだ内容からタイプを推定します。あくまで目安です。</string>
+    <string name="pre_quiz_progress">第 %1$d / %2$d 問</string>
+    <string name="pre_quiz_short">回答が少なすぎて結果が不確かです。手動で選んでください。</string>
+    <string name="pre_gen_fail">質問を取得できませんでした。モデル設定を確認するか手動で選んでください。</string>
+    <string name="pre_use_t">AI を何に使うか</string>
+    <string name="pre_use_d">複数選択。既定の口調と詳しさが決まります</string>
+    <string name="pre_use_note">選んだ用途はシステムプロンプトに入り、回答の方向性を決めます。</string>
+    <string name="pre_use_code">コード</string>
+    <string name="pre_use_ops">システム運用</string>
+    <string name="pre_use_rp">ロールプレイ</string>
+    <string name="pre_use_write">文章作成</string>
+    <string name="pre_use_study">学習</string>
+    <string name="pre_use_life">日常</string>
+    <string name="pre_code_t">コードスタイル</string>
+    <string name="pre_code_d">複数選択。コメントの書き方</string>
+    <string name="pre_code_none">コメントは少なく的確に</string>
+    <string name="pre_code_why">コメントは理由を書く</string>
+    <string name="pre_code_doc">要所にドキュメントコメント</string>
+    <string name="pre_style_t">出力スタイル</string>
+    <string name="pre_style_d">単一選択。回答の詳しさ</string>
+    <string name="pre_style_terse">簡潔に結論だけ</string>
+    <string name="pre_style_detail">詳しく説明付き</string>
+    <string name="pre_style_step">手順ごとに実行可能</string>
+    <string name="pre_ask_t">曖昧なときの対応</string>
+    <string name="pre_ask_d">単一選択。先に聞くか自分で判断するか</string>
+    <string name="pre_ask_always">先に聞く</string>
+    <string name="pre_ask_self">自分で判断</string>
+    <string name="pre_ask_mix">小事は自分で、大事は聞く</string>
+    <string name="pre_extra_t">補足</string>
+    <string name="pre_extra_d">任意。習慣や禁止事項を書く</string>
+    <string name="pre_extra_ph">例：絵文字禁止、コードは結論から、システムディレクトリは触らない。</string>
+    <string name="pre_sum_t">AI のまとめ</string>
+    <string name="pre_sum_d">回答を一段にまとめ、システムプロンプトに入れます</string>
+    <string name="pre_sum_none">まだ生成されていません。下のボタンで作成します。</string>
+    <string name="pre_sum_gen">AI にまとめさせる</string>
+    <string name="pre_sum_running">まとめ中…</string>
+    <string name="pre_sum_edit">自分で書く</string>
+    <string name="pre_sum_fail">まとめに失敗しました。設定を確認するか自分で書いてください。</string>
+    <string name="pre_done_t">設定完了</string>
+    <string name="pre_done_d">この好みはシステムプロンプトに入りました。設定 → 会話 → 個人の好み でいつでも変更できます。</string>
+    <string name="pre_ask_title">AI にもっと知ってもらう</string>
+    <string name="pre_ask_body">二分で答えられる質問です。用途、コードの書き方、詳しさ、曖昧なときの対応。結果はシステムプロンプトに入ります。</string>
+    <string name="pre_ask_never">今後这个表示しない</string>
+    <string name="pre_ask_later">今はしない</string>
+    <string name="pre_ask_go">設定する</string>
+    <string name="pre_page_t">個人の好み</string>
+    <string name="pre_page_d">この内容はシステムプロンプトに入ります</string>
+    <string name="pre_inject_t">システムプロンプトに入れる</string>
+    <string name="pre_inject_d">オフにすると送信されませんが、内容は残ります</string>
+    <string name="pre_edit">設定し直す</string>
+    <string name="pre_clear">プロファイルを消去</string>
+    <string name="pre_empty">まだ設定がありません。下のボタンから二分で設定できます。</string>
+    <string name="pre_clear_t">プロファイルを消去</string>
+    <string name="pre_clear_d">消去すると注入されなくなり、次回起動時に再度案内されます。元に戻せません。</string>
+    <string name="pre_mbti_show">MBTI</string>
+    <string name="pre_use_show">主な用途</string>
+    <string name="pre_sum_show">プロファイル</string>
+    <string name="se_min_home">ミニマル起動画面</string>
+    <string name="se_min_home_d">新規会話では中央のタイトルだけを表示し、タイピング演出と機能カードは出しません</string>
+    <string name="cs_home_1a">おかえりなさい</string>
+    <string name="cs_home_1b">今日は何をしましょうか？</string>
+    <string name="cs_home_2a">今日はどんな一日ですか</string>
+    <string name="cs_home_2b">何かお手伝いしましょうか？</string>
+    <string name="cs_home_3a">また会えましたね</string>
+    <string name="cs_home_3b">何か困っていることはありますか？</string>
+    <string name="cs_home_4a">また会いましたね</string>
+    <string name="cs_home_4b">今日は何を話しますか？</string>
+    <string name="cs_home_5a">ここにいます</string>
+    <string name="cs_home_5b">何を任せてくれますか？</string>
+    <string name="upd_page_t">アップデートを確認</string>
+    <string name="upd_page_d">概要、過去バージョンの検索、GitHub と公式 API の切り替えができます</string>
+    <string name="upd_ov_total">バージョン数</string>
+    <string name="upd_ov_latest">最新</string>
+    <string name="upd_ov_oldest">最古</string>
+    <string name="upd_ov_dl">累計ダウンロード</string>
+    <string name="upd_ov_size">合計サイズ</string>
+    <string name="upd_src_t">更新ソース</string>
+    <string name="upd_src_d">GitHub は完全な更新履歴を返し、公式 API は最新のみを返します</string>
+    <string name="upd_src_gh">GitHub</string>
+    <string name="upd_src_gh_d">既定のソース。全バージョンと更新履歴を取得します</string>
+    <string name="upd_src_off">公式 API</string>
+    <string name="upd_src_off_d">最新バージョンのみ取得します。更新の有無だけ知りたい場合に最適です</string>
+    <string name="upd_refresh">最新を取得</string>
+    <string name="upd_full">全件更新</string>
+    <string name="upd_loading">読み込み中…</string>
+    <string name="upd_err">リクエストに失敗しました: %1$s</string>
+    <string name="upd_search">検索</string>
+    <string name="upd_search_h">バージョン番号またはキーワードを入力</string>
+    <string name="upd_list_t">バージョン履歴</string>
+    <string name="upd_list_d">全 %1$d 件</string>
+    <string name="upd_empty">記録がありません。上のボタンで取得してください</string>
+    <string name="upd_no_body">このバージョンには更新内容がありません</string>
+    <string name="upd_open_gh">ブラウザで開く</string>
+    <string name="upd_cur">現在</string>
+    <string name="upd_pre">プレリリース</string>
+    <string name="upd_dl_unit">回ダウンロード</string>
+    <string name="upd_is_latest">最新バージョンです</string>
+    <string name="se_new_drawer_t">新しいドロワーUIを使用</string>
+    <string name="se_pg_pref">好み</string>
+    <string name="se_pg_pref_sub">触覚、ファイル表示、デスクトップペットとEnterの動作</string>
+    <string name="se_enter_send">Enterキーで送信</string>
+    <string name="se_enter_send_on">Enterで即送信、Shift+Enterで改行</string>
+    <string name="se_enter_send_off">Enterは改行のみで送信しない</string>
+    <string name="dw_grp_pin">固定</string>
+    <string name="dw_grp_today">今日</string>
+    <string name="dw_grp_yday">昨日</string>
+    <string name="dw_grp_week">過去7日間</string>
+    <string name="dw_grp_month">過去1か月</string>
+    <string name="dw_grp_year">過去1年</string>
+    <string name="dw_grp_old">1年以前</string>
+    <string name="se_new_ui_d">設定UIを全面的に刷新しました。オンにするとより快適な見た目と操作感になります</string>
+    <string name="se_new_drawer_d">サイドドロワーを全面的に刷新しました。オンにするとより快適な見た目と操作感になります</string>
+    <string name="se_orch_chain_d">順序付きの手順リスト：1 \u2192 2 \u2192 3 と順に実行します</string>
+    <string name="se_orch_dag_d">依存関係の辺を持つノード図：依存のない枝は並行して進められます</string>
+    <string name="se_orch_parallel_t">並行ブランチを許可</string>
+    <string name="se_orch_parallel_d">オフにすると、依存がなくてもトポロジカル順に直列実行します</string>
+    <string name="se_orch_both_none">どちらの分割形式もオフのため、このページの設定は何も指示を生成しません</string>
+    <string name="se_pg_subagent">サブエージェント</string>
+    <string name="se_pg_subagent_sub">プリセット名・一行説明・使えるツール。作業を渡すときは名前で選びます</string>
+    <string name="se_sa_intro">各プリセットはツールの許可リストです。作業を渡すときにその名前を入れると、サブエージェントはそのツールだけを使えます。名前を入れない場合は入れ子の委譲・質問・画面操作を除く全ツールが渡ります。</string>
+    <string name="se_sa_count">プリセット %1$d 件</string>
+    <string name="se_sa_empty">プリセットがありません。「新規」から追加してください</string>
+    <string name="se_sa_manage">管理</string>
+    <string name="se_sa_new">新規</string>
+    <string name="se_sa_reset">内蔵を復元</string>
+    <string name="se_sa_edit">編集</string>
+    <string name="se_sa_edit_title">プリセットを編集</string>
+    <string name="se_sa_copy">複製</string>
+    <string name="se_sa_del">削除</string>
+    <string name="se_sa_cancel">キャンセル</string>
+    <string name="se_sa_save">保存</string>
+    <string name="se_sa_name">名前</string>
+    <string name="se_sa_name_ph">例：コード-小さな修正</string>
+    <string name="se_sa_desc">一行説明</string>
+    <string name="se_sa_desc_ph">例：既存の書き方に合わせた小さなパッチ修正</string>
+    <string name="se_sa_no_desc">説明なし</string>
+    <string name="se_sa_tools">使用可能なツール %1$d 件</string>
+    <string name="se_sa_tools_t">使用可能なツール</string>
+    <string name="se_sa_tools_d">このエージェントに必要なツールだけを選んでください。少ないほど安全です</string>
+    <string name="se_sa_readonly">読み取り専用</string>
+    <string name="se_sa_readonly_t">読み取り専用プリセット</string>
+    <string name="se_sa_readonly_d">オンにすると変更を書き込むツールはすべて拒否されます</string>
+    <string name="se_sa_prompt">追加の要件</string>
+    <string name="se_sa_prompt_ph">例：必要な行だけ変更する。終わったら変更点を列挙する</string>
+    <string name="se_orch_plan_t">タスク分解と計画</string>
+    <string name="se_orch_plan_on">オン：曖昧な目標をまずサブタスクに分解し、順に実行します</string>
+    <string name="se_orch_plan_off">オフ：現在のプロンプトどおり直接実行します</string>
+    <string name="se_orch_shape">分解形式</string>
+    <string name="se_orch_chain">ステップチェーン</string>
+    <string name="se_orch_dag">DAG</string>
+    <string name="se_orch_shape_d">ステップチェーン＝順序付きリスト、DAG＝依存辺つきで並列分岐を許可</string>
+    <string name="se_orch_complex_t">複雑な目標のみ分解</string>
+    <string name="se_orch_complex_d">一文で終わるものはそのまま実行し、分解のための分解はしません</string>
+    <string name="se_orch_show_t">計画をユーザーに表示</string>
+    <string name="se_orch_show_d">オン：サブタスク一覧を出してから実行、オフ：計画はモデル内部のみ</string>
+    <string name="se_orch_retry_t">失敗時に残りの計画を自動調整</string>
+    <string name="se_orch_retry_d">オン：計画を直して続行、オフ：停止して状況を説明し判断を待ちます</string>
+    <string name="se_orch_steps">サブタスク上限</string>
+    <string name="se_orch_steps_d">上限を超えたら内部で同類項をまとめ、粒度を下げて数を合わせることはしません</string>
+    <string name="se_orch_steps_none">無制限</string>
+    <string name="se_orch_steps_n">最大 %1$d 個</string>
+    <string name="se_orch_extra">追加の計画要件</string>
+    <string name="se_orch_extra_ph">例：先にリスクを列挙、各ステップに自己確認コマンドを 1 つ、2 階層まで</string>
+    <string name="se_orch_extra_d">計画ブロックの末尾にそのまま結合、優先度は最高、空欄なら追加要件なし</string>
+    <string name="se_orch_note">オンにすると「分解・実行・フィードバックで調整」をシステムプロンプトに書き込みます。計画の仕方だけを変え、ツール権限は広げません</string>
+    <string name="se_pg_orch">計画</string>
+    <string name="se_pg_orch_sub">タスク分解と計画、多段実行、フィードバックによる調整</string>
+    <string name="se_pg_log">システムログ</string>
+    <string name="se_pg_log_sub">ツール呼び出しと例外を日別に保存、内容は暗号化</string>
+    <string name="tx_star_page">お気に入り</string>
+    <string name="tx_star_page_sub">保存した会話とメッセージ</string>
+
+    <!-- Chat stream tool status -->
+    <string name="cs_tool_args_live">%1$s 文字を受信済み</string>
+    <string name="cs_tool_args_pending">引数を生成中…</string>
+    <string name="cs_tool_doing">実行中</string>
+
+    <!-- Markdown renderer labels -->
+    <string name="md_code">コード</string>
+    <string name="md_fullscreen">全画面</string>
+    <string name="md_preview">プレビュー</string>
+
+    <!-- Mind map renderer settings -->
+    <string name="md_mm_title">マインドマップ描画</string>
+    <string name="md_mm_desc">```mindmap フェンスコードブロックを認識します。# が階層、- がノードを表し、折りたたみ可能なマップを吹き出し内に直接描画します</string>
+    <string name="md_mm_font">ノードの文字サイズ</string>
+    <string name="md_mm_gapx">同階層の横間隔</string>
+    <string name="md_mm_gapy">階層間の縦間隔</string>
+    <string name="md_mm_pad">ノードの内側余白</string>
+    <string name="md_mm_radius">ノードの角丸</string>
+    <string name="md_mm_maxh">インライン最大高さ</string>
+    <string name="md_mm_maxh_sub">この高さを超えると自動的に全画面表示に切り替え、長いマップでチャット一覧が崩れるのを防ぎます</string>
+    <string name="md_mm_link_title">接続線のスタイル</string>
+    <string name="md_mm_link_line">直線</string>
+    <string name="md_mm_link_line_sub">親子ノードの中心を直結、視覚的ノイズが最小</string>
+    <string name="md_mm_link_step">折れ線</string>
+    <string name="md_mm_link_step_sub">水平垂直の直交する角、階層関係が最も明確</string>
+    <string name="md_mm_link_curve">曲線</string>
+    <string name="md_mm_link_curve_sub">推奨：ベジェの滑らかな遷移、一般的なマップツールに最も近い</string>
+    <string name="md_mm_layout_title">レイアウト方向</string>
+    <string name="md_mm_layout_tree">ツリー</string>
+    <string name="md_mm_layout_tree_sub">ルートが上、子は下方向に展開、縦長画面の縦読みに最適</string>
+    <string name="md_mm_layout_lr">横向き</string>
+    <string name="md_mm_layout_lr_sub">ルートが左、子は右方向に展開、階層が浅く分岐が多い内容に最適</string>
+
+    <!-- Navigation actions -->
+    <string name="new_ui_action_conversation_history">会話履歴</string>
+    <string name="new_ui_action_new_conversation">新しい会話</string>
+
+    <!-- Native search declaration -->
+    <string name="ns_custom_label">カスタム Web 検索宣言（JSON、空欄なら内蔵ルール）</string>
+    <string name="ns_custom_tip">3 つの記法を併用可：{\"body\":{...}} はリクエスト本文にマージ / {\"tools\":[...]} はツールを追加 / {\"type\":\"web_search\",...} は単一ツール；トップレベルの tool_choice も合わせて書き込みます</string>
+
+    <!-- Plugin tabs -->
+    <string name="plg_tab_create">作成</string>
+    <string name="plg_tab_installed">導入済み</string>
+
+    <!-- Search clearing -->
+    <string name="se_061">検索をクリア</string>
+
+    <!-- File backup -->
+    <string name="se_backup_edit">変更前の自動バックアップ</string>
+    <string name="se_backup_edit_sub">ファイルを編集するたびにスナップショットを保存し、いつでも復元できます</string>
+    <string name="se_backup_del">削除前の自動バックアップ</string>
+    <string name="se_backup_del_sub">削除前に原文を残し、後から取り戻せます</string>
+    <string name="se_backup_view">保存済みバックアップ</string>
+    <string name="se_backup_none">バックアップはまだありません</string>
+    <string name="se_backup_show">展開</string>
+    <string name="se_backup_hide">折りたたむ</string>
+    <string name="se_backup_restore">復元</string>
+    <string name="se_backup_ok">%1$s を復元しました</string>
+    <string name="se_backup_fail">復元に失敗しました</string>
+    <string name="se_backup_act_del">削除</string>
+    <string name="se_backup_act_edit">変更</string>
+    <string name="se_backup_keep">保存期間</string>
+    <string name="se_backup_days">%1$d 日</string>
+    <string name="se_backup_forever">永久保存</string>
+    <string name="se_backup_apply">適用</string>
+    <string name="se_custom">カスタム</string>
+
+    <!-- Chat card style -->
+    <string name="se_card_style">チャットカードのスタイル</string>
+    <string name="se_card_style_whole">一体型</string>
+    <string name="se_card_style_split">分割型</string>
+    <string name="se_card_style_note">一体型では統計行、分岐切替、添付、エラーボタンがすべてカード内部の下部に並びます</string>
+
+    <!-- Context compaction trigger -->
+    <string name="se_cmp_mode">圧縮のトリガー</string>
+    <string name="se_cmp_mode_note">複数分岐＝使用量がしきい値に達したとき、またはメッセージ数が上限を超えかつ使用量が予算の 1/4 を超えたときに圧縮します。使用量のみは上の割合だけで圧縮し、メッセージ数は関与しません。件数のみは件数だけで圧縮しますが、使用量が予算の 1/4 未満の間は圧縮せず、短い会話を細切れにしません。</string>
+    <string name="se_cmp_both">複数分岐（既定）</string>
+    <string name="se_cmp_usage">使用量のみ</string>
+    <string name="se_cmp_count">件数のみ</string>
+    <string name="se_cmp_cnt_label">未圧縮メッセージ数のしきい値</string>
+    <string name="se_cmp_nolimit">無制限</string>
+    <string name="se_cmp_cnt_note">10〜150 件、一番右は無制限（件数がまったく関与しなくなります）。「複数分岐」「件数のみ」でのみ有効です。</string>
+
+    <!-- System log -->
+    <string name="se_log_on">全体ログ</string>
+    <string name="se_log_on_sub">オフにすると以降どのログも書き込みません</string>
+    <string name="se_log_crypt">ログの暗号化</string>
+    <string name="se_log_crypt_sub">行ごとに独立したランダムソルト＋ストリーム暗号、PC にコピーしても平文は読めません</string>
+    <string name="se_log_stat">ログの使用容量</string>
+    <string name="se_log_stat_none">ログファイルはありません</string>
+    <string name="se_log_stat_v">%1$d ファイル · %2$s</string>
+    <string name="se_log_view">今日のログを見る</string>
+    <string name="se_log_none">今日のログはありません</string>
+    <string name="se_log_wipe">すべてのログを消去</string>
+    <string name="se_log_wipe_ok">%1$d 個のログファイルを消去しました</string>
+
+    <!-- Minimal appearance -->
+    <string name="se_min_t">ミニマル外観</string>
+    <string name="se_min_bar">ミニマルタイトルバー</string>
+    <string name="se_min_bar_d">海外大手のシンプルなデザインを参考にしています。オンにするとより開放的な体験になりますが、操作に慣れが必要です。上部バーは透明になりサブタイトルとペルソナカプセルが消え、コンテキストリングは入力欄の三本線の左へ、ワークスペースの入口はサイドドロワーへ移動します</string>
+    <string name="se_min_input">シンプル入力欄</string>
+    <string name="se_min_input_d">「思考」「最大」の 2 つのボタンを外し、5 つの実行モードをモデルパネルにまとめ、音声は送信ボタン横の丸ボタンに変え、入力欄を透明なカプセルにします</string>
+    <string name="se_min_note">各スイッチは独立しており個別にオンにできます。変更は即時反映され、再起動は不要です</string>
+
+    <!-- Execution history -->
+    <string name="se_run_hist">実行履歴</string>
+    <string name="se_run_hist_sub">定期タスクとワークフローの最新結果</string>
+    <string name="se_run_none">実行記録はまだありません</string>
+    <string name="se_run_ok">成功</string>
+    <string name="se_run_fail">失敗</string>
+    <string name="se_run_clear">履歴をクリア</string>
+
+    <!-- Tool execution timeout -->
+    <string name="se_tool_to">ツール実行タイムアウト</string>
+    <string name="se_tool_to_off">無制限</string>
+    <string name="se_tool_to_sec">%1$d 秒</string>
+    <string name="se_tool_to_note">期限までに戻らなければこの呼び出しを失敗とみなして待機をやめ、1 つのツールの停止で会話全体が止まるのを防ぎます。大きなファイルの書き込みや長いスクリプトは稀に超過するため、必要に応じて大きくしてください。</string>
+    <string name="se_tool_follow_ai">AI パラメータを優先</string>
+    <string name="se_tool_follow_ai_sub">オンにすると AI の呼び出しにタイムアウトが含まれていればそれを使い、なければ上の既定値を使います。「無制限」を選ぶと常に AI に従います。</string>
+    <string name="se_tool_stamp">ツール結果の付記</string>
+    <string name="se_tool_stamp_note">実行されたツール結果の末尾に事実を一行追加し、AI が所要時間と残量を把握できるようにします</string>
+    <string name="se_tool_stamp_time">所要時間を付記</string>
+    <string name="se_tool_stamp_time_sub">この呼び出しの実測値を書き込みます</string>
+    <string name="se_tool_stamp_batt">電池残量を付記</string>
+    <string name="se_tool_stamp_batt_sub">呼び出し時点の電池残量と充電状態を書き込みます</string>
+    <string name="se_tool_pref">ツールの設定</string>
+    <string name="se_tool_pref_sub">ファイルの変更・削除前にスナップショットを自動保存</string>
+
+    <!-- Reasoning level fallback -->
+    <string name="think_no_level">現在のモデルは推論強度の段階を提供していません（モデル設定 → 思考段階で宣言できます）</string>
+    <string name="cs2_sum_name_key">現在の要約レベル名：簡潔 / 詳細 / 全体</string>
+    <string name="cs2_sum_words_key">文字数の上限。0 は無制限</string>
+    <string name="cs2_sum_words_whole_key">文全体の書き方：例「800字以内」。無制限のときは説明文</string>
+    <string name="cs2_sum_keep_key">直近 N 件のメッセージを保持。「保持件数」に追従</string>
+    <string name="cs2_sum_ctx_key">コンテキスト予算の token 数。「コンテキスト予算」に追従</string>
+    <string name="cs2_sum_extra_ph">要約の要件を追加。元の要件は変わらない</string>
+    <string name="cs2_sum_vars">使用できる変数（タップで上の入力欄の末尾に挿入）</string>
+    <string name="cs2_inj_time">時刻</string>
+    <string name="cs2_inj_batt">バッテリー</string>
+    <string name="cs2_inj_place">位置情報</string>
+    <string name="cs2_inj_mem_n">注入する記憶の件数</string>
+    <string name="cs2_inj_none">現在は何も注入していません</string>
+    <string name="cs2_inj_mem_free">（記憶の件数は無制限）</string>
+    <string name="cs2_star_sub">会話ごとにまとめています。「開く」でチャットの該当メッセージへ移動</string>
+    <string name="cs2_star_empty2">お気に入りはまだありません。チャットでメッセージを長押しすると登録できます。</string>
+    <string name="cs2_sec_input">入力</string>
+    <string name="cs2_sec_output">出力</string>
+    <string name="cs2_meta_title">リクエスト情報を添付</string>
+    <string name="cs2_meta_sub">返信下部の小さい行に何を出すか。項目ごとにオフ可、既定は全てオン</string>
+    <string name="cs2_meta_speed">生成速度</string>
+    <string name="cs2_meta_latency">所要時間</string>
+    <string name="cs2_meta_first">初回トークン</string>
+    <string name="cs2_meta_time">時刻</string>
+    <string name="cs2_lv_min">最小</string>
+    <string name="cs2_lv_full">全体</string>
+    <string name="cs2_lv_detail">詳細</string>
+    <string name="cs2_sty_rigor">厳密</string>
+    <string name="cs2_sty_draw">描画</string>
+    <string name="cs2_sty_sci">科学</string>
+    <string name="cs2_po_on_sub">入力欄に魔法の杖を表示し、ワンタップでプロンプトを書き換え</string>
+    <string name="cs2_po_lang">既定の言語</string>
+    <string name="cs2_po_noask">最適化の方針を尋ねない</string>
+    <string name="cs2_po_noask_sub">質問は返しません。情報が足りなければ最短の解釈で書き換え、無理なら原文のまま</string>
+    <string name="cs2_po_pref">最適化の好みを指定</string>
+    <string name="cs2_po_pref_on">下のレベルとスタイルで書き換え</string>
+    <string name="cs2_po_style">スタイル</string>
+    <string name="cs2_po_extra">追加の最適化指定を有効化</string>
+    <string name="cs2_po_extra_sub">下の「最適化方針の指定」が最適化プロンプトの末尾に追加されます</string>
+    <string name="cs2_inj_time_sub">日付はシステムプロンプトへ、時刻はリクエストごとに更新</string>
+    <string name="cs2_inj_batt_sub">現在の電池残量と充電状態</string>
+    <string name="cs2_inj_place_sub">おおよその位置。初回オン時に位置権限を要求</string>
+    <string name="cs2_inj_noti_sub">最近の通知のタイトルと本文。通知へのアクセス権が必要</string>
+    <string name="cs2_inj_usage_sub">本日のアプリ別使用時間。使用状況へのアクセス権が必要</string>
+    <string name="cs2_inj_dev_sub">画面解像度、メモリ、ABI、CPU コア数</string>
+    <string name="cs2_inj_mem_sub">長期記憶の項目。件数は下で調整できます</string>
+    <string name="cs2_meta_speed_sub">tok/s（ストリーミング時のみ）</string>
+    <string name="cs2_meta_req_sub">所要時間、初回トークン、時刻、提供元、モデル</string>
+    <string name="cs2_meta_model_sub">具体的なモデル名</string>
+    <string name="cs2_meta_prov_sub">どの提供元を使ったか</string>
+    <string name="cs2_meta_latency_sub">1 回の生成にかかった時間</string>
+    <string name="cs2_meta_first_sub">最初のトークンが出た時刻</string>
+    <string name="cs2_meta_time_sub">この返信の時刻</string>
+    <string name="cs2_meta_usage_sub">この回の token 数</string>
+    <string name="new_ui_speech_language_chinese">中文</string>
+    <string name="cs2_po_off_sub">オフ：入力欄に魔法の杖を出さず、下のオプションもすべて畳みます</string>
+    <string name="cs2_po_keep_lang_b">オフにするとここの言語で統一出力し、「自動」ならモデルが原文から判断します。</string>
+    <string name="cs2_po_ask_on">情報が足りないと「先に確認してください」と返して補足を求めます</string>
+    <string name="cs2_po_pref_off">オフ：詳細さと書き方は最適化モデルが自分で判断します</string>
+    <string name="cs2_po_extra_off">オフ：追加の書き方指定は加えません</string>
+    <string name="cs2_inj_mem_n_v">（記憶 %1$d 件）</string>
+    <string name="cs2_list_sep">、</string>
+    <string name="cs2_star_count">お気に入り %1$d 件 · </string>
+    <string name="cs2_inj_done">注入済み：</string>
+    <string name="cs2_po_keep_lang_a">原文の言語を保つ場合：中国語で書いた文は中国語のまま、表現だけ整えます。</string>
+    <string name="cs2_lang_en">英語</string>
+    <string name="cs2_lang_ja">日本語</string>
+    <string name="cs2_lang_ko">韓国語</string>
+    <string name="cs2_lang_fr">フランス語</string>
+    <string name="cs2_lang_de">ドイツ語</string>
+    <string name="cs2_lang_ru">ロシア語</string>
+    <string name="cs2_lang_es">スペイン語</string>
+    <string name="cs2_lang_pt">ポルトガル語</string>
+    <string name="mdl_ds_import">DeepSeek から履歴を読み込む</string>
+    <string name="mdl_ds_import_sub">書き出しリンクを貼ると、自動で取得・解析しワークスペースに紐付けます</string>
+    <string name="mdl_ds_need_url">まず書き出しリンクを貼ってください</string>
+    <string name="mdl_ds_parsing">ダウンロード完了、解析中…</string>
+    <string name="mdl_ds_no_file">このファイルを読めません</string>
+    <string name="mdl_ds_title">DeepSeek の履歴を読み込む</string>
+    <string name="mdl_ds_step5">読み込んだ会話は新しい会話として保存されます。接尾辞は下の「C 端」スイッチで決まります。現在のワークスペースに自動で紐付き、画像は deepseek_import に保存されます。</string>
+    <string name="mdl_ds_url_ph">書き出しリンクを貼る https://…zip?…</string>
+    <string name="mdl_ds_csuffix">C 端接尾辞</string>
+    <string name="mdl_ds_suffix_on">読み込んだ会話のタイトルに「（DeepSeek）」を付け、元の会話と区別します</string>
+    <string name="mdl_ds_suffix_off">オフ：タイトルはそのままなので、既存の会話と混ざりやすくなります</string>
+    <string name="mdl_ds_suffix_warn">C 接尾辞オフ：読み込んだ会話に由来の印が付かず、元の会話と混ざって探しにくくなります。</string>
+    <string name="mdl_ds_done">読み込み完了</string>
+    <string name="mdl_busy">処理中…</string>
+    <string name="mdl_ds_pick_zip">ローカル zip を選ぶ</string>
+    <string name="mdl_file_stream_fail">ファイルを開けません。権限か移動の可能性があります</string>
+    <string name="mdl_try_prompt">一言で自己紹介してください</string>
+    <string name="mdl_loading">読み込み中…（大きなモデルの初回は十数秒かかります）</string>
+    <string name="mdl_load_first">まずモデルを読み込んでください</string>
+    <string name="mdl_generating">生成中…</string>
+    <string name="mdl_load_first_test">テストの前にモデルを読み込んでください</string>
+    <string name="mdl_conn_testing">接続テスト中…</string>
+    <string name="mdl_dl_busy">ダウンロード中です。完了かキャンセルを待ってください</string>
+    <string name="mdl_importing">読み込み中…</string>
+    <string name="mdl_unloaded">モデルを解放し、メモリを開放しました</string>
+    <string name="mdl_mirror_wait">速度測定待ち…</string>
+    <string name="mdl_done">完了</string>
+    <string name="mdl_stt_off">オフ（音声入力を使わない）</string>
+    <string name="mdl_stt_sys">システム認識（ローカル・無料）</string>
+    <string name="mdl_stt_sherpa">Sherpa NCNN（ローカル）</string>
+    <string name="mdl_stt_openai">OpenAI STT（リモート）</string>
+    <string name="mdl_stt_deepgram">Deepgram STT（リモート）</string>
+    <string name="mdl_stt_sys_fallback">システム認識（sherpa ランタイムが使えません）</string>
+    <string name="mdl_sherpa_dir_bad">ディレクトリが不完全：モデルファイル 7 個が必要です（encoder/decoder/joiner の param・bin と tokens.txt）</string>
+    <string name="mdl_sherpa_builtin">ランタイムとモデルは同梱済み。空欄なら同梱モデルを使います</string>
+    <string name="mdl_sherpa_no_model">同梱モデルがありません。ダウンロードするかディレクトリを指定してください</string>
+    <string name="mdl_dl_url">モデルのダウンロード先</string>
+    <string name="mdl_preparing">準備中…</string>
+    <string name="mdl_use_downloaded">ダウンロード済みを使う</string>
+    <string name="mdl_none_downloaded">まだモデルをダウンロードしていません</string>
+    <string name="mdl_fetch_fail">取得失敗</string>
+    <string name="mdl_unnamed">名称未設定</string>
+    <string name="mdl_kind_bool">スイッチ</string>
+    <string name="mdl_rule_help_b">「値」は JSON で記述します。文字列は引用符、真偽値は true/false、数値はそのまま。一致モデルはカンマ区切りで複数指定できます。</string>
+    <string name="mdl_no_model">モデル未選択</string>
+    <string name="mdl_pick_local">ローカルモデルを選ぶ</string>
+    <string name="mdl_probe_text">テキスト試行：</string>
+    <string name="mdl_sa_need_name">名前は必須です</string>
+    <string name="mdl_sa_need_tool">ツールを 1 つ以上選んでください</string>
+    <string name="mdl_ds_count">%1$d 件の会話・%2$d 件のメッセージ・%3$d 件の添付を読み込みました</string>
+    <string name="mdl_ds_progress">%1$s MB をダウンロード中%2$s</string>
+    <string name="mdl_ds_start">読み込み開始</string>
+    <string name="mdl_unknown_reason">不明な理由</string>
+    <string name="mdl_load_fail">読み込み失敗：</string>
+    <string name="mdl_gen_fail">生成失敗(%1$d)：</string>
+    <string name="mdl_conn_fail">接続テスト失敗(%1$d)：</string>
+    <string name="mdl_mirror_best">現在の最良：%1$s</string>
+    <string name="mdl_mirror_none">利用可能なノードなし</string>
+    <string name="mdl_sherpa_no_abi">このビルドには %1$s 用の sherpa ランタイムがないため、選ぶとシステム認識になります</string>
+    <string name="mdl_sherpa_ext">外部モデルを使用：%1$s</string>
+    <string name="mdl_dl_pct">ダウンロード中 %1$d%%</string>
+    <string name="mdl_dl_start">モデルをダウンロード</string>
+    <string name="mdl_rules_on">%1$d/%2$d 件が有効</string>
+    <string name="mdl_no_value">値なし</string>
+    <string name="mdl_kind_enum">列挙</string>
+    <string name="mdl_local_gguf"> · ローカル GGUF</string>
+    <string name="mdl_file_at">ファイルは %1$s にあります。ファイルマネージャーで直接置けます</string>
+    <string name="mdl_backend_switched">
+対話バックエンドを「%1$s」に切り替えました</string>
+    <string name="mdl_mem_risk_high">このサイズは総メモリの 90% を超えています。読み込み中は長時間応答せず、バックグラウンドアプリが終了され、入力やアニメーションが乱れます。最悪の場合は OOM でアプリが終了します。
+
+1.5B か 3B の Q4_K_M 量子化を強くおすすめします。</string>
+    <string name="mdl_mem_risk_mid">総メモリの 60% を超えています。空きメモリが目に見えて減り、バックグラウンドアプリの終了や再読み込みが起こります。
+
+より小さい量子化かパラメータ数を推奨します。</string>
+    <string name="mdl_dir_offline">%1$s（オフラインでも使えます）</string>
+    <string name="mdl_engine_ready">推論エンジン：準備完了（llama.cpp · %1$s）</string>
+    <string name="mdl_engine_down">推論エンジン：使用不可 · %1$s</string>
+    <string name="mdl_abi_missing">この ABI は組み込まれていません</string>
+    <string name="mdl_backend_suffix"> · バックエンド %1$s（%2$s）</string>
+    <string name="mdl_local_llama">ローカル llama.cpp</string>
+    <string name="mdl_cloud_api">クラウド API</string>
+    <string name="mdl_ds_fail">読み込み失敗：</string>
+    <string name="mdl_import_fail">読み込み失敗：</string>
+    <string name="mdl_backend">対話バックエンド：</string>
+    <string name="mdl_ready">準備完了：</string>
+    <string name="mdl_dl_fail">ダウンロード失敗：</string>
+    <string name="mdl_switched">切り替えました：</string>
+    <string name="mdl_rule_help_a">説明：「パス」はリクエスト本文内の位置で、ドットで階層化します（thinking.type は {\"thinking\":{\"type\":…}} の意味）；</string>
+    <string name="mdl_ds_step1">① DeepSeek を開き、左上のサイドバー → プロフィール → データ管理
+</string>
+    <string name="mdl_ds_step2">② 「すべての履歴を書き出す」を押し、完了後にダウンロードリンクをコピー
+</string>
+    <string name="mdl_ds_step3">③ ここに戻ってリンクを貼り、「読み込み開始」を押す
+
+</string>
+    <string name="mdl_ds_step4">リンクは署名付きの一時 URL（約 7 日で失効）。切れたら再書き出ししてください。
+</string>
+    <string name="mdl_probe_image">
+画像試行：</string>
+    <string name="mdl_probe_text_body">テストテスト</string>
+    <string name="ia_lan_accept"> 受付</string>
+    <string name="ia_lan_listening">待ち受け中</string>
+    <string name="ia_lan_stopped">受付を停止しました</string>
+    <string name="ia_port_range">ポートは 1024〜65535 の数値にしてください</string>
+    <string name="ia_done_prefix">完了</string>
+    <string name="ia_lan_stop_listen">待ち受けを停止しました</string>
+    <string name="ia_pair_refreshed">ペアリングコードを更新しました。古いコードは無効です</string>
+    <string name="ia_scanning">スキャン中…</string>
+    <string name="ia_pairing">ペアリング中…</string>
+    <string name="ia_probing">疎通確認中…</string>
+    <string name="ia_asking_peer">相手に問い合わせ中…</string>
+    <string name="ia_unpaired">ペアリングを解除しました</string>
+    <string name="ia_lin_busy">インストール中です。完了してから押してください</string>
+    <string name="ia_lin_need_env_left">先に Ubuntu 環境を入れてください。左の「環境をインストール」を押します</string>
+    <string name="ia_lin_need_env_top">先に Ubuntu 環境を入れてください。上の「環境をインストール」を押します</string>
+    <string name="ia_lin_apt_index"> · apt インデックス</string>
+    <string name="ia_lin_installed"> · インストール済み </string>
+    <string name="ia_lin_sysinfo">システム情報</string>
+    <string name="ia_lin_disk">ディスク使用量</string>
+    <string name="ia_lin_updates">更新あり</string>
+    <string name="ia_lin_clean">キャッシュ削除</string>
+    <string name="ia_lin_ranking">容量ランキング</string>
+    <string name="ia_lin_netdiag">ネットワーク診断</string>
+    <string name="ia_lin_first_install">初回インストール時は apt インデックスを更新します（1〜2 分、端末に進捗が出ます）。以降はすぐ終わります。</string>
+    <string name="ia_lin_term_placeholder">（端末の出力がここに表示されます）</string>
+    <string name="ia_mi_places"> 台）</string>
+    <string name="ia_mi_no_client">client_id が未設定のため認可リンクを作れません</string>
+    <string name="ia_mi_need_code">まず code を貼ってください</string>
+    <string name="ia_mi_signed_out">ログアウトしました。デバイス ID は保持されます（変更すると別クライアント扱い）</string>
+    <string name="ia_mi_signed_in">ログイン中：</string>
+    <string name="ia_mi_device">デバイス </string>
+    <string name="ia_mi_model_unknown">型番不明</string>
+    <string name="ia_mi_need_number">siid / piid は数値で指定してください</string>
+    <string name="ia_mi_timeout_range">タイムアウトは 1000〜20000 の整数（ミリ秒）のみ</string>
+    <string name="ia_mi_login_state">ログイン状態：</string>
+    <string name="ia_mi_identity">接続 ID：</string>
+    <string name="ia_sess_no_file">このファイルを読めません</string>
+    <string name="ia_sess_list">会話一覧</string>
+    <string name="ia_sess_empty">まだ会話がありません</string>
+    <string name="ia_rename">名前を変更</string>
+    <string name="ia_sess_summarize">要約を実行（コンテキスト圧縮）</string>
+    <string name="ia_sess_compact_fail">圧縮に失敗</string>
+    <string name="ia_sess_mem_all">記憶を整理（全会話を走査）</string>
+    <string name="ia_sess_scan_start">全会話を走査します。少し時間がかかります…</string>
+    <string name="ia_sess_mem_fail">整理に失敗</string>
+    <string name="ia_sess_export">会話を書き出す</string>
+    <string name="ia_sess_delete_hard">会話を削除（元に戻せません）</string>
+    <string name="ia_working">処理中…</string>
+    <string name="ia_sess_import">会話を読み込む</string>
+    <string name="ia_sess_import_sub">このアプリが書き出した JSON を選ぶと、新しい会話として再構築します</string>
+    <string name="ia_pick_file">ファイルを選択</string>
+    <string name="ia_sess_rename">会話名を変更</string>
+    <string name="ia_cancel">キャンセル</string>
+    <string name="ia_save">保存</string>
+    <string name="ia_sess_delete">会話を削除</string>
+    <string name="ia_delete">削除</string>
+    <string name="ia_deleted">削除しました</string>
+    <string name="ia_current">現在</string>
+    <string name="ia_pinned">ピン留め</string>
+    <string name="ia_sess_actions">会話の操作</string>
+    <string name="ia_lan_running_at">%1$s 受付中</string>
+    <string name="ia_pair_ok">ペアリング成功：%1$s</string>
+    <string name="ia_peer_online">%1$s オンライン</string>
+    <string name="ia_port_changed">ポートを %1$d に変更しました。スイッチを入れ直すと反映されます</string>
+    <string name="ia_conc_changed">同時実行を %1$d に変更</string>
+    <string name="ia_lin_bad_pkg">[パッケージ名が不正] %1$s</string>
+    <string name="ia_mi_ip_unknown">IP 不明</string>
+    <string name="ia_mi_lan_found">LAN で %1$d 台を検出</string>
+    <string name="ia_mi_current_value">現在の値：%1$s</string>
+    <string name="ia_mi_region_changed">リージョンを %1$s に変更しました。再ログインすると新しいリージョンの API を使います</string>
+    <string name="ia_mi_timeout_set">タイムアウトを %1$d ms に変更</string>
+    <string name="ia_sess_total">全 %1$d 件・現在の会話をピン留め</string>
+    <string name="ia_sess_switched">「%1$s」に切り替えました</string>
+    <string name="ia_sess_export_fmt">書き出し形式 · </string>
+    <string name="ia_sess_actions_dot">会話の操作 · </string>
+    <string name="ia_sess_show_more">さらに表示（残り %1$d 件）</string>
+    <string name="ia_sess_delete_confirm">「%1$s」を削除しますか？%2$d 件のメッセージも消え、元に戻せません。</string>
+    <string name="ia_sess_count">%1$d 件</string>
+    <string name="fl_name_ph">このフローに名前を付ける</string>
+    <string name="fl_need_step">少なくとも 1 ステップは内容を書いてください</string>
+    <string name="fl_bad_time">時刻の形式が違います。08:30 のように書いてください</string>
+    <string name="fl_step_suffix"> ステップ</string>
+    <string name="fl_untimed"> · 時刻未定</string>
+    <string name="gh_need_cookie">まず cookie を貼ってください</string>
+    <string name="gh_signed_in_at">已登录：@$u</string>
+    <string name="gh_account">GitHub アカウント</string>
+    <string name="gh_signed_in_saved">ログイン済み · cookie は端末に保存済み</string>
+    <string name="gh_relogin">再ログイン</string>
+    <string name="gh_sign_out">ログアウト</string>
+    <string name="gh_signed_out">ログアウトしました</string>
+    <string name="gh_step_inapp">① アプリ内ログイン（推奨）：完了後に自動で書き戻します</string>
+    <string name="gh_login_inapp">アプリ内で GitHub にログイン</string>
+    <string name="gh_step_browser">② 外部ブラウザでログイン：終わったら cookie を下に貼り付け</string>
+    <string name="gh_open_browser">ブラウザでログインページを開く</string>
+    <string name="gh_paste_hint">ログイン後にここへ戻り、github.com の cookie を下に貼ってください</string>
+    <string name="gh_paste">貼り付け</string>
+    <string name="gh_clip_empty">クリップボードにテキストがありません</string>
+    <string name="gh_verifying">確認中…</string>
+    <string name="gh_cookie_note">cookie は端末の暗号化ストアにのみ保存され、画面には出ません。アカウント変更は再ログインで行えます。</string>
+    <string name="gh_privacy_note">ログインは端末上の表示（アイコンとユーザー名）にのみ使われます。cookie は端末に暗号化保存され、当方のサーバーを経由しません。</string>
+    <string name="gh_web_auto_return">ログイン後は自動で戻ります。ページを閉じる必要はありません</string>
+    <string name="gh_web_got_cookie">cookie を取得しました。アカウントを確認中…</string>
+    <string name="gh_web_title">GitHub ログイン</string>
+    <string name="gh_web_sub">当方のサーバーは経由しません。cookie は端末の暗号化ストアにのみ保存します</string>
+    <string name="gh_web_signed_in">ログイン済み</string>
+    <string name="gh_web_not">未</string>
+    <string name="ps_share_fail">共有に失敗：共有リンクを作れません</string>
+    <string name="ps_share">ファイルを共有</string>
+    <string name="ps_share_none">共有できるアプリがありません</string>
+    <string name="ps_copy_all">全文をコピー</string>
+    <string name="ps_copied_all">全文をコピーしました</string>
+    <string name="ps_open_with">他のアプリで開く</string>
+    <string name="ps_gone">ファイルがありません。移動か削除された可能性があります</string>
+    <string name="ps_open_with_sub">MT マネージャー、ブラウザ、画像ビューアなどに渡します</string>
+    <string name="ps_inline_preview">アプリ内プレビュー</string>
+    <string name="ps_preview_page">このアプリ内でページを描画します</string>
+    <string name="ps_preview_image">このアプリ内で画像を表示します</string>
+    <string name="ps_preview_text">このアプリ内でテキストを読みます</string>
+    <string name="ps_preview_unsupported">この種類はプレビューに対応していません</string>
+    <string name="ps_read_fail">読み込めません。他のアプリで開いてください</string>
+    <string name="ps_share_sub">チャット・メール・クラウドに送ります</string>
+    <string name="ps_copy_path">パスをコピー</string>
+    <string name="ps_copy_path_sub">フルパスをクリップボードに入れます</string>
+    <string name="ps_path_copied">パスをコピーしました</string>
+    <string name="fl_steps">ステップ</string>
+    <string name="fl_last_run">前回 </string>
+    <string name="gh_web_verify_fail">確認に失敗：</string>
+    <string name="b4_width">幅</string>
+    <string name="b4_height">高さ</string>
+    <string name="b4_alpha">不透明度</string>
+    <string name="b4_font_size">文字サイズ</string>
+    <string name="b4_ask_extra">；補足：</string>
+    <string name="b4_prompt_tags">プロンプトタグ</string>
+    <string name="b4_native_search_off">この設定はネイティブ検索対応を宣言していません。設定で有効にしてから使ってください</string>
+    <string name="b4_open_drawer">会話ドロワーを開く</string>
+    <string name="b4_editing_cancel">このメッセージを編集中・タップで中止</string>
+    <string name="b4_opt_empty_in">まず内容を書いてください</string>
+    <string name="b4_opt_no_model">最適化モデルが未設定：設定 → モデル → プロンプト最適化</string>
+    <string name="b4_opt_empty_out">モデルが何も返しませんでした。別のモデルか後で再試行してください</string>
+    <string name="b4_popup_log_b">弹窗打开(兜底) attach=$showAttach cfg=$showCfg model=$showModel sdk=${android.os.Build.VERSION.SDK_INT}</string>
+    <string name="b4_onboard_a11y">AI が画面を操作するにはこのスイッチが必要です。今はオフのままでも使え、後で設定 → 権限 から有効にできます。</string>
+    <string name="b4_emoji_dir">图片放在 </string>
+    <string name="b4_default_white">既定の白</string>
+    <string name="b4_locating">位置情報：</string>
+    <string name="b4_cpu_60s">直近 60 秒の合計 CPU</string>
+    <string name="b4_official_link">公式の直リンク</string>
+    <string name="b4_manifest_empty">マニフェストが空です</string>
+    <string name="b4_pref_code">コーディング</string>
+    <string name="b4_pref_ops">システム運用</string>
+    <string name="b4_pref_role">ロールプレイ</string>
+    <string name="b4_pref_write">執筆</string>
+    <string name="b4_pref_study">学習相談</string>
+    <string name="b4_pref_daily">日常生活</string>
+    <string name="b4_a11y_step1">下の「有効にする」を押すと、システムのユーザー補助画面が開きます</string>
+    <string name="b4_a11y_step2">「ダウンロード済みのサービス」→「Baicodex 画面操作」を選びます</string>
+    <string name="b4_a11y_step3">スイッチをオンにし、ダイアログで「許可」を選びます</string>
+    <string name="b4_a11y_grey">スイッチが灰色の場合：設定 → アプリ → Baicodex → 右上の ⋮ → 制限付き設定を許可 を選んでから戻ってください</string>
+    <string name="b4_a11y_go1">下の「ユーザー補助を有効にする」でシステム画面が開きます</string>
+    <string name="b4_a11y_open">有効にする</string>
+    <string name="b4_checking">確認中…</string>
+    <string name="b4_failed">失敗</string>
+    <string name="b4_off_state">オフ</string>
+    <string name="b4_auto_fill">空欄なら自動生成</string>
+    <string name="b4_can_be_blank">空欄可</string>
+    <string name="b4_a2a_warn_a">注意：サーバーはアプリのプロセス内で動くため、終了されると切断されます。外部リクエストでは確認ダイアログが出ません。</string>
+    <string name="b4_a2a_warn_b">「ツールポリシー = 常に許可」のツールのみ実行され、それ以外は拒否されます。</string>
+    <string name="b4_days">日数</string>
+    <string name="b4_no_plugin_rows">表示できるプラグイン行がありません。</string>
+    <string name="b4_not_started">未起動</string>
+    <string name="b4_dsh_booting">起動中…（初回は Node 24 を用意し dsh を導入するため数分かかります）</string>
+    <string name="b4_stopped">停止しました</string>
+    <string name="b4_entry">エントリ：</string>
+    <string name="b4_starting">起動中</string>
+    <string name="b4_start_failed">起動失敗：</string>
+    <string name="b4_local_service">ローカルサービス：</string>
+    <string name="b4_persona_note_a">両方は同時に適用されます。キャラクターカードのプロンプトとここのプリセットはどちらもシステムプロンプトに入り、</string>
+    <string name="b4_persona_note_b">ここでは順序だけを決めます。キャラクターが強い場合は「カスタムを先に」を選び、上書きできない部分を先頭に置きます。</string>
+    <string name="b4_wipe_webview_a">WebView の Cookie・WebStorage・キャッシュ・フォーム履歴を消します。各サイトで再ログインが必要です。</string>
+    <string name="b4_wipe_webview_b">音楽エリアのログイン状態は暗号化ストアにあり、影響を受けません。</string>
+    <string name="b4_wipe_webview_c">WebView の Cookie・WebStorage・キャッシュ・フォーム履歴を消します。各サイトで再ログインが必要です。</string>
+    <string name="b4_wipe_webview_d">音楽エリアのログイン状態は暗号化ストアにあり影響しません。消す場合は各プラットフォームのカードから行ってください。</string>
+    <string name="b4_vbai_official">Vbai 公式リレー</string>
+    <string name="b4_create_failed">作成に失敗</string>
+    <string name="b4_katex_fallback">（KaTeX が使えないため、数式は JLaTeXMath に切り替わります）</string>
+    <string name="b4_diff_path">%1$s
+
+－ 元のコード
+</string>
+    <string name="b4_task_suffix">
+
+タスク：</string>
+    <string name="b5_snippet_sub">よく使う断片を入力欄に挿入します。今回の発言にのみ適用</string>
+    <string name="b5_emoji_note">。インデックスは設定と一緒に保存されます。削除したモデルは呼び出せなくなり、画像の変更は表示にのみ影響します。</string>
+    <string name="b5_inherit_glass">リキッドグラスを継承</string>
+    <string name="b5_moved_up">%1$s を上へ移動しました</string>
+    <string name="b5_quality_switched">音質を %1$s に切り替えました</string>
+    <string name="b5_cleared">削除しました：</string>
+    <string name="b5_chars_close"> 文字）</string>
+    <string name="b5_sending_code">認証コードを送信中…</string>
+    <string name="b5_logging_in">ログイン中…</string>
+    <string name="b5_login_ok">ログインしました</string>
+    <string name="b5_checking_account">アカウントを確認中…</string>
+    <string name="b5_cookie_saved">%1$s の cookie を暗号化ストアに保存しました</string>
+    <string name="b5_cookie_cleared">%1$s の cookie を削除しました</string>
+    <string name="b5_sched">スケジュール </string>
+    <string name="b5_flow"> · フロー </string>
+    <string name="b5_trigger"> · トリガー </string>
+    <string name="b5_total">全 </string>
+    <string name="b5_flow_dot">フロー · </string>
+    <string name="b5_ext_browser">外部リンクをシステムブラウザで開きます：%1$s</string>
+    <string name="b5_loading_entry">エントリを読み込み中 %1$s…</string>
+    <string name="b5_running_at">実行中 · %1$s</string>
+    <string name="b5_entry_url">エントリ：%1$s</string>
+    <string name="b5_write_cookie">この cookie を書き戻す</string>
+    <string name="b5_signed_in_at">ログイン中：@%1$s</string>
+    <string name="b5_invalid">無効</string>
+    <string name="b6_created_ok">—— 作成して導入しました：%1$s</string>
+    <string name="b6_create_failed">—— 作成に失敗：%1$s</string>
+    <string name="b6_inherit_accent">アクセントを継承</string>
+    <string name="b6_count_enabled"> 件、有効 </string>
+    <string name="b6_running_dot">実行中 · </string>
+    <string name="b6_pkg_suffix">%1$s パッケージ</string>
+    <string name="b6_cannot_switch">「%1$s」に切り替えられません：%2$s</string>
+    <string name="b6_checking_channel">%1$s チャネルを確認中…</string>
+    <string name="b6_check_done">確認完了：%1$s</string>
+    <string name="b6_expired">期限切れ</string>
+    <string name="b6_page_of">%1$d / %2$d（全 %3$d 件）</string>
+    <string name="b6_path_with_dir">フルパス；フォルダ：%1$s</string>
+    <string name="b6_done_prefix">完了：</string>
+    <string name="b6_enabled_named">%1$s を有効にしました</string>
+    <string name="b6_disabled_named">%1$s を無効にしました</string>
+    <string name="b7_unsaved_title">未保存の変更があります</string>
+    <string name="b7_unsaved_body">モデル設定フォームに未保存の内容があります。戻ると失われます。「編集を続ける」を押し、その後「現在の設定に保存」を押してください。</string>
+    <string name="b7_keep_editing">編集を続ける</string>
+    <string name="b7_discard">破棄して戻る</string>
+    <string name="b9_flow_stat">全 %1$d 件、有効 %2$d</string>
+    <string name="md_preview_sample">## 小見出し\n\n本文例：インライン `コード`、**太字**、*斜体*、行内数式 \$a^2+b^2=c^2\$ も同じ行に入ります。\n\n- 第一階層の項目\n  - 第二階層の項目\n- 別の項目\n\n> 引用の一行\n\n$$\n\\int_0^1 x^2\\,dx=\\frac{1}{3}\n$$\n\n```kotlin\nval hello = \"world\"\n```\n\n```mindmap\n# マインドマップ\n## 構文\n- # 階層を指定\n- - ノードを開始\n## 描画\n- バブル内で折りたたみ展開\n- 高さ超過で全画面\n```</string>
+    <string name="se_orch_off" formatted="false">オフ</string>
+    <string name="se_orch_none" formatted="false">オフです：このページの設定はプロンプトに反映されません</string>
+    <string name="se_sa_model_t" formatted="false">モデル</string>
+    <string name="se_sa_model_d" formatted="false">このサブエージェントが使うモデル。既定はセッションに追従。高速化したいときだけ変更します。</string>
+    <string name="se_sa_model_follow" formatted="false">セッションのモデルに追従</string>
+    <string name="se_sa_model_search" formatted="false">設定名・プロバイダ・モデルを検索</string>
+    <string name="se_sa_model_empty" formatted="false">モデル設定がありません。先に「モデル」ページで追加してください</string>
+    <string name="se_sa_model_current" formatted="false">現在</string>
+    <string name="se_sa_more_t" formatted="false">実行パラメータ</string>
+    <string name="se_sa_more_d" formatted="false">既定はすべてセッションに追従。このサブエージェントだけ変えたいときだけ変更します。</string>
+    <string name="se_sa_follow" formatted="false">追従</string>
+    <string name="se_sa_rounds_t" formatted="false">ラウンド上限</string>
+    <string name="se_sa_rounds_d" formatted="false">このサブエージェントのツール呼び出し回数上限。追従なら全体の既定値を使います。</string>
+    <string name="se_sa_rounds_n">%1$d ラウンド</string>
+    <string name="se_sa_temp_t" formatted="false">サンプリング温度</string>
+    <string name="se_sa_temp_d" formatted="false">検索や整理は 0 が安定、執筆は高めに。追従ならセッション値を使います。</string>
+    <string name="se_sa_think_t" formatted="false">思考レベル</string>
+    <string name="se_sa_think_d" formatted="false">追従ならセッションのレベル。並列実行は思考オフのほうが速いです。</string>
+    <string name="se_sa_think_off" formatted="false">思考オフ</string>
+    <string name="se_sa_timeout_t" formatted="false">ツールタイムアウト</string>
+    <string name="se_sa_timeout_d" formatted="false">このサブエージェントの 1 回あたりの制限秒数。追従なら全体設定かモデル指定値を使います。</string>
+    <string name="se_sa_timeout_n">%1$d 秒</string>
+    <string name="se_sa_weight_t" formatted="false">並列の重み</string>
+    <string name="se_sa_weight_d" formatted="false">タスクの優先度を上書きしますが、タスクが指定していない場合のみ有効です。</string>
+    <string name="se_sa_weight_high" formatted="false">高</string>
+    <string name="se_sa_weight_low" formatted="false">低</string>
+    <string name="se_sa_untitled" formatted="false">無題</string>
 </resources>

@@ -58,7 +58,7 @@ object BalNote {
             val title = c.getString(R.string.bal_note_title)
             val body = c.getString(R.string.bal_note_text, text, threshold)
             val n = NotificationCompat.Builder(c, CH)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_baicodex)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))

@@ -82,6 +82,7 @@ import java.io.File
 import androidx.compose.ui.res.stringResource
 import b.ai.R
 import b.ai.ui.theme.OnAccent
+import b.ai.App
 
 /** 更新弹窗的全局状态：启动时静默检查与设置里手动检查都写这里，由根弹窗层统一渲染 */
 object UpdateUi {
@@ -172,11 +173,11 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
             //节点全部由服务端清单下发，客户端不硬编码任何镜像地址；按本机 ABI 取对应那一块
             val manifest = withContext(Dispatchers.IO) { UpdateMirror.fetchManifest(abi = picked?.abi) }
             val nodes = manifest?.nodes ?: direct.takeIf { it.isNotBlank() }
-                ?.let { listOf(UpdateMirror.Node("direct", "官方直链", it)) }
+                ?.let { listOf(UpdateMirror.Node("direct", App.self.getString(R.string.b4_official_link), it)) }
                 .orEmpty()
             if (nodes.isEmpty()) {
                 stage = 0
-                msg = ctx.getString(R.string.up_no_mirror, UpdateMirror.lastError.ifBlank { "清单为空" })
+                msg = ctx.getString(R.string.up_no_mirror, UpdateMirror.lastError.ifBlank { App.self.getString(R.string.b4_manifest_empty) })
                 return@launch
             }
             if (manifest == null) msg = ctx.getString(R.string.up_probe_fallback, UpdateMirror.lastError)
@@ -281,7 +282,7 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                 ctx.getString(R.string.up_ver, info.latestVersion),
                 info.updateDate,
                 //本机自动选中的包：让用户知道下的是哪个架构，出问题好排查
-                picked?.abi?.let { "$it 包" } ?: ""
+                picked?.abi?.let { App.self.getString(R.string.b6_pkg_suffix, it) } ?: ""
             ).filter { it.isNotBlank() }.joinToString(" · "),
             fontSize = 11.sp,
             color = TextSecondary

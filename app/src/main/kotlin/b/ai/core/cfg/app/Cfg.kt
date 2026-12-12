@@ -14,6 +14,7 @@
 
 package b.ai.core.cfg.app
 import b.ai.core.cfg.io.Store
+import b.ai.core.data.log.Logs
 import b.ai.core.model.chat.WorkMode
 import b.ai.native.security.Vault
 import b.ai.net.api.llm.text
@@ -28,28 +29,81 @@ import java.io.File
 private const val TERM_FG_DEFAULT: Int = 0xFFD5DBE5.toInt()
 private const val TERM_BG_DEFAULT: Int = 0xFF0E1116.toInt()
 
+/**
+ * 全局配置单例：内存状态（Compose MutableState）+ SharedPreferences 持久化。
+ *
+ * 【持久化架构：单向自动回读】
+ * - 每个配置就是一个普通属性：getter 读 `mem(key, 默认值)`，setter 写同一处并 `put(key, v)` 落盘。
+ * - 启动时 `init` 只做一次 `loadAll(p)`：把 sp 里所有键按真实类型灌进缓存，
+ *   因此 **新增配置项不必再往 init 里补一行回读**（以前漏写 = 改完重启回默认，反复出事故）。
+ * - 默认值只有一处真相：属性声明里的字面量；sp 缺键时自然用它。
+ * - 只有三类项需要在 init 里显式覆盖（写在 loadAll 之后）：范围保护 `coerceIn`、
+ *   来源迁移（`bg_img` 失效清理、`system_prompt` 落文件）、敏感值来自 `Vault`。
+ *
+ * 【新增一个配置项】
+ * 1) 加属性：
+ *    ```
+ *    var xxx: Int
+ *        get() = mem("xxx", 12).value
+ *        set(v) { mem("xxx", 12).value = v; put("xxx", v) }
+ *    ```
+ * 2) 设置页直接用 `Cfg.xxx` 读写；搜索索引由 `tools/gen_setting_index.py` 在 preBuild 自动重生成。
+ * 3) 需要时跑 `python3 tools/check_cfg.py`：抓「getter/setter key 不一致」与「两个属性抢同一 key」。
+ */
 object Cfg {
     const val SYSTEM_PROMPT_FILE = "system_prompt.md"
-
-    /* 压缩判定的可调边界：条数阈值滑块 10~150，滑到最右 150 视为「无限制」 */
     const val CTX_COUNT_MIN = 10
     const val CTX_COUNT_MAX = 150
-
-    /* 压缩触发方式：0 多分支（用量/条数先到先压，默认）、1 仅看用量、2 仅看条数 */
     const val CTX_MODE_BOTH = 0
     const val CTX_MODE_USAGE = 1
     const val CTX_MODE_COUNT = 2
+    /** Retry pseudo code for failures without an HTTP status (connect error / timeout / reset) */
+    const val RETRY_NET = 0
+    /** Freeze windows offered in settings, in minutes: 10m / 30m / 1h / 5h / 10h / 24h */
+    val KEY_FREEZE_CHOICES: List<Int> = listOf(10, 30, 60, 300, 600, 1440)
+    /**
+     * Preset retry codes shown in settings; the whole list ticked = retry on any failure.
+     * Covers client errors that resolve on their own (402 balance top-up, 408 timeout, 409 conflict,
+     * 425 too early, 429 rate limit) plus the full 5xx family including the Cloudflare 520-530 band.
+     */
+    val RETRY_ALL: List<Int> = listOf(
+        0, 400, 401, 402, 403, 404, 405, 407, 408, 409, 410, 413, 415, 418,
+        421, 422, 423, 425, 426, 428, 429, 451, 500, 501, 502, 503, 504, 505,
+        506, 507, 508, 510, 511, 520, 521, 522, 523, 524, 525, 527, 529, 530
+    )
+    /** Pre-4.0.1 preset list, kept only so the migration can tell "all ticked" apart from a partial pick */
+    val RETRY_LEGACY: List<Int> =
+        listOf(0, 400, 401, 403, 404, 408, 409, 413, 422, 429, 500, 502, 503, 504, 529)
+    /** Accepted range for a user supplied retry code; anything else is rejected outright */
+    const val RETRY_CODE_MIN = 100
+    const val RETRY_CODE_MAX = 599
+    /** Upper bound on custom codes so the chip row cannot grow without limit */
+    const val RETRY_CUSTOM_MAX = 32
     private var sp: Prefs? = null
-    private val cache = HashMap<String, MutableState<Any?>>()
+    //Concurrent: the agent thread reads / writes freeze slots while the UI thread reads the same
+    //state objects, a plain HashMap can corrupt its buckets when both sides insert new keys
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, MutableState<Any?>>()
 
     @Suppress("UNCHECKED_CAST")
     private fun <T> mem(key: String, def: T): MutableState<T> =
         cache.getOrPut(key) { mutableStateOf(def as Any?) } as MutableState<T>
 
+    private fun loadAll(p: Prefs) {
+        var n = 0
+        for ((k, v) in p.all()) {
+            if (v !is Boolean && v !is Int && v !is Long && v !is Float && v !is String) continue
+            if (cache.containsKey(k)) continue
+            cache[k] = mutableStateOf(v as Any?)
+            n++
+        } //逐个灌入
+        Logs.i("Cfg", "auto load $n keys")
+    } //全自动回读
+
     fun init(c: Context) {
         if (sp != null) return
         val p = Prefs.get(c)
         sp = p
+        loadAll(p)
         val legacy = LinkedHashMap<String, String>()
         listOf("api_key", "asr_key", "tts_key", "a2a_token", "tavily_key").forEach { k ->
             p.getString(k, "")?.takeIf { it.isNotEmpty() }?.let { v -> legacy[k] = v }
@@ -83,53 +137,18 @@ object Cfg {
             Vault.put("ssh_pass", "", Vault.USER)
             p.edit().remove("ssh_host").remove("ssh_port").remove("ssh_user").apply()
         }
-        mem("onboarded", false).value = p.getBoolean("onboarded", false)
-        //引导停在哪一步也要恢复：中途退回桌面/被系统回收后再进来，接着上次的步骤走
-        mem("onboard_step", 0).value = p.getInt("onboard_step", 0)
-        //旧自有服务器账号体系已删除：清掉残留的 acc_* 与加密库里的 token
         runCatching {
             Vault.put("acc_token", "", Vault.USER)
             p.edit().remove("acc_token").remove("acc_uid").remove("acc_uname")
                 .remove("acc_nick").remove("acc_avatar").remove("acc_onboarded").apply()
         }
-        mem("a11y_done", false).value = p.getBoolean("a11y_done", false)
-        mem("join_dismissed", false).value = p.getBoolean("join_dismissed", false)
-        mem("join_seen", 0).value = p.getInt("join_seen", 0)
-        mem("join_joined", false).value = p.getBoolean("join_joined", false)
-        mem("used_sec", 0).value = p.getInt("used_sec", 0)
-        mem("star_shown", false).value = p.getBoolean("star_shown", false)
-        mem("no_rate", false).value = p.getBoolean("no_rate", false)
         mem("fb_token", "").value = Vault.get("fb_token", Vault.USER)
         mem("fb_email", "").value = p.getString("fb_email", "") ?: ""
-        mem("tos_agreed", 0).value = p.getInt("tos_agreed", 0)
-        mem("tos_sent", 0).value = p.getInt("tos_sent", 0)
-        mem("work_mode", WorkMode.NORMAL.id).value = p.getString("work_mode", WorkMode.NORMAL.id)!!
-        mem("agent_mode", AgentMode.STANDARD.id).value = p.getString("agent_mode", AgentMode.STANDARD.id)!!
-        mem("zero_width", false).value = p.getBoolean("zero_width", false)
-        mem("llm_threads", 0).value = p.getInt("llm_threads", 0)
-        mem("llm_ctx", 4096).value = p.getInt("llm_ctx", 4096)
-        mem("llm_gpu", 0).value = p.getInt("llm_gpu", 0)
-        mem("llm_temp", 0.8f).value = p.getFloat("llm_temp", 0.8f)
-        mem("llm_top_p", 0.9f).value = p.getFloat("llm_top_p", 0.9f)
-        mem("llm_rep", 1.1f).value = p.getFloat("llm_rep", 1.1f)
-        mem("llm_model", "").value = p.getString("llm_model", "")!!
-        mem("provider_id", "deepseek").value = p.getString("provider_id", "deepseek")!!
-        mem("base_url", "").value = p.getString("base_url", "")!!
-        mem("http_confirmed", false).value = p.getBoolean("http_confirmed", false)
         mem("profile_models", emptyList<String>())
-        mem("pet_model_tip", false).value = p.getBoolean("pet_model_tip", false)
         mem("api_key", "").value = Vault.get("api_key")
-        mem("model", "").value = p.getString("model", "")!!
-        mem("workflow", "general").value = p.getString("workflow", "general")!!
-        mem("ctx_auto", true).value = p.getBoolean("ctx_auto", true)
-        mem("ctx_budget", 12000).value = p.getInt("ctx_budget", 12000)
-        mem("ctx_keep", 4).value = p.getInt("ctx_keep", 4)
-        mem("ctx_msg_count", 16).value = p.getInt("ctx_msg_count", 16)
-        mem("summary_prompt", "").value = p.getString("summary_prompt", "")!!
         if (p.contains("summary_level")) {
             mem("summary_level", 2).value = p.getInt("summary_level", 1).coerceIn(0, 2)
         } else {
-            //新装用户没有旧的字数配置：直接给「全面」，跟 getter 默认值保持一致
             if (!p.contains("summary_words")) {
                 mem("summary_level", 2).value = 2
             } else {
@@ -142,109 +161,96 @@ object Cfg {
                 }
             }
         }
-        mem("summary_profile", "").value = p.getString("summary_profile", "")!!
-        mem("tool_budget_tokens", 0).value = p.getInt("tool_budget_tokens", 0)
-        mem("think", false).value = p.getBoolean("think", false)
-        mem("think_effort", "medium").value = p.getString("think_effort", "medium")!!
-        mem("temperature", -1f).value = p.getFloat("temperature", -1f)
-        mem("model_vision", true).value = p.getBoolean("model_vision", true)
-        mem("model_tool_call", true).value = p.getBoolean("model_tool_call", true)
-        mem("model_reasoning", true).value = p.getBoolean("model_reasoning", true)
         mem("tavily_key", "").value = Vault.get("tavily_key")
-        mem("search_provider", "").value = p.getString("search_provider", "")!!
-        mem("persona_id", "").value = p.getString("persona_id", "")!!
-        mem("system_prompt", "").value = p.getString("system_prompt", "")!!
-        mem("extra_params", "").value = p.getString("extra_params", "")!!
-        mem("workspace", "").value = p.getString("workspace", "")!!
-        mem("default_workspace", "").value = p.getString("default_workspace", "")!!
-        mem("font_scale", 1f).value = p.getFloat("font_scale", 1f)
-        mem("float_input", false).value = p.getBoolean("float_input", false)
-        //极简外观：标题栏（透明 + 滚动渐隐）与简约输入框态，两个开关互相独立
-        mem("ui_minimal_bar", false).value = p.getBoolean("ui_minimal_bar", false)
-        mem("ui_minimal_input", false).value = p.getBoolean("ui_minimal_input", false)
-        //回车发送开关：默认开（与旧行为一致），关掉后回车只换行
-        mem("enter_send", true).value = p.getBoolean("enter_send", true)
-        mem("voice_input", false).value = p.getBoolean("voice_input", false)
-        mem("predictive_back", true).value = p.getBoolean("predictive_back", true)
-        mem("auto_bind_workspace", true).value = p.getBoolean("auto_bind_workspace", true)
-        mem("session_workspace", "").value = p.getString("session_workspace", "")!!
-        mem("session_ws_manual", false).value = p.getBoolean("session_ws_manual", false)
-        mem("ws_migrated", false).value = p.getBoolean("ws_migrated", false)
-        mem("hint_text", "").value = p.getString("hint_text", "")!!
-        mem("profile_id", "default").value = p.getString("profile_id", "default")!!
-        mem("max_tokens", 0).value = p.getInt("max_tokens", 0)
-        mem("lang", "").value = p.getString("lang", "")!!
-        mem("ann_seen", "").value = p.getString("ann_seen", "")!!
         mem("ssh_host", "").value = Vault.get("host", Vault.SSH)
         mem("ssh_port", 22).value = Vault.get("port", Vault.SSH).toIntOrNull()?.takeIf { it in 1..65535 } ?: 22
         mem("ssh_user", "").value = Vault.get("user", Vault.SSH)
         mem("ssh_pass", "").value = Vault.get("pass", Vault.SSH)
         mem("gh_user", "").value = Vault.get("gh_user", Vault.SSH)
         mem("gh_token", "").value = Vault.get("gh_token", Vault.SSH)
-        mem("max_mode", false).value = p.getBoolean("max_mode", false)
-        mem("ctx_total", 128000).value = p.getInt("ctx_total", 128000)
-        mem("ctx_pct", 70).value = p.getInt("ctx_pct", 70)
-        mem("preset_seed", 0).value = p.getInt("preset_seed", 0)
-        mem("persona_seed", 0).value = p.getInt("persona_seed", 0)
-        mem("dark_theme", 0).value = p.getInt("dark_theme", 0)
-        mem("inject_time", true).value = p.getBoolean("inject_time", true)
-        //编排：这几项不回读就会「改完重启回默认」，必须逐个对齐同名 key
-        mem("plan_first", false).value = p.getBoolean("plan_first", false)
-        mem("plan_dag", false).value = p.getBoolean("plan_dag", false)
-        mem("plan_complex_only", true).value = p.getBoolean("plan_complex_only", true)
-        mem("plan_show", true).value = p.getBoolean("plan_show", true)
-        mem("plan_retry", true).value = p.getBoolean("plan_retry", true)
-        mem("plan_max_steps", 0).value = p.getInt("plan_max_steps", 0)
         mem("plan_extra", "").value = p.getString("plan_extra", "").orEmpty()
-        mem("inject_battery", false).value = p.getBoolean("inject_battery", false)
-        mem("inject_place", false).value = p.getBoolean("inject_place", false)
-        mem("inject_precise", false).value = p.getBoolean("inject_precise", false)
-        mem("place_geo", true).value = p.getBoolean("place_geo", true)
-        mem("inject_noti", false).value = p.getBoolean("inject_noti", false)
-        mem("noti_limit", 0).value = p.getInt("noti_limit", 0)
-        mem("inject_usage", false).value = p.getBoolean("inject_usage", false)
-        mem("auto_a11y", false).value = p.getBoolean("auto_a11y", false)
-        mem("show_usage", true).value = p.getBoolean("show_usage", true)
-        mem("price_in", 0f).value = p.getFloat("price_in", 0f)
-        mem("price_out", 0f).value = p.getFloat("price_out", 0f)
-        mem("price_cache", 0f).value = p.getFloat("price_cache", 0f)
-        mem("show_meta", true).value = p.getBoolean("show_meta", true)
-        mem("no_stream", false).value = p.getBoolean("no_stream", false)
-        mem("mask_out", false).value = p.getBoolean("mask_out", false)
-        mem("no_shot", false).value = p.getBoolean("no_shot", false)
-        mem("speak_replies", false).value = p.getBoolean("speak_replies", false)
-        mem("profile_name", "").value = p.getString("profile_name", "")!!
-        mem("profile_custom", false).value = p.getBoolean("profile_custom", false)
-        mem("avatar_on", true).value = p.getBoolean("avatar_on", true)
-        //不使用双方头像：必须跟着一起回读，否则重启后开关显示成关、头像又冒出来
-        mem("no_avatar", false).value = p.getBoolean("no_avatar", false)
-        mem("avatar_user", "").value = p.getString("avatar_user", "")!!
-        mem("avatar_ai_mode", "persona").value = p.getString("avatar_ai_mode", "persona")!!
-        mem("avatar_ai", "").value = p.getString("avatar_ai", "")!!
-        mem("bubble_capsule", false).value = p.getBoolean("bubble_capsule", false)
-        mem("chat_card_style", 0).value = p.getInt("chat_card_style", 0)
-        mem("glass_card", false).value = p.getBoolean("glass_card", false)
-        mem("tactile_btn", false).value = p.getBoolean("tactile_btn", false)
-        mem("glass_bar", false).value = p.getBoolean("glass_bar", false)
-        mem("glass_blur", 4).value = p.getInt("glass_blur", 4)
-        mem("glass_lens", 8).value = p.getInt("glass_lens", 8)
-        mem("glass_hi", 50).value = p.getInt("glass_hi", 50)
-        mem("glass_veil", 12).value = p.getInt("glass_veil", 12)
-        mem("theme_tint", 0).value = p.getInt("theme_tint", 0)
-        mem("bg_style", 0).value = p.getInt("bg_style", 0)
+        // Migration: chain and DAG used to share one flat set of keys. If the new per-form
+        // keys are absent, copy the old values into whichever form was selected.
+        runCatching {
+            val hadDag = p.getBoolean("plan_dag", false)
+            if (!p.contains("orch_chain_on")) {
+                val on = !hadDag
+                mem("orch_chain_on", true).value = on
+                put("orch_chain_on", on)
+            }
+            if (!p.contains("orch_dag_on")) {
+                mem("orch_dag_on", false).value = hadDag
+                put("orch_dag_on", hadDag)
+            }
+            if (!p.contains("chain_show")) {
+                val v = p.getBoolean("plan_show", true)
+                mem("chain_show", true).value = v
+                put("chain_show", v)
+            }
+            if (!p.contains("chain_retry")) {
+                val v = p.getBoolean("plan_retry", true)
+                mem("chain_retry", true).value = v
+                put("chain_retry", v)
+            }
+            if (!p.contains("chain_max_steps")) {
+                val v = p.getInt("plan_max_steps", 0)
+                mem("chain_max_steps", 0).value = v
+                put("chain_max_steps", v)
+            }
+            if (!p.contains("chain_extra")) {
+                val v = p.getString("plan_extra", "").orEmpty()
+                mem("chain_extra", "").value = v
+                put("chain_extra", v)
+            }
+            if (!p.contains("dag_show")) {
+                val v = p.getBoolean("plan_show", true)
+                mem("dag_show", true).value = v
+                put("dag_show", v)
+            }
+            if (!p.contains("dag_retry")) {
+                val v = p.getBoolean("plan_retry", true)
+                mem("dag_retry", true).value = v
+                put("dag_retry", v)
+            }
+            if (!p.contains("dag_max_nodes")) {
+                val v = p.getInt("plan_max_steps", 0)
+                mem("dag_max_nodes", 0).value = v
+                put("dag_max_nodes", v)
+            }
+            if (!p.contains("dag_extra")) {
+                val v = p.getString("plan_extra", "").orEmpty()
+                mem("dag_extra", "").value = v
+                put("dag_extra", v)
+            }
+            // One-time move from the two independent booleans to the single exclusive form.
+            // Priority: DAG only -> dag, chain (or both) -> chain, neither -> off.
+            if (!p.contains("orch_form")) {
+                val chain = mem("orch_chain_on", true).value
+                val dag = mem("orch_dag_on", false).value
+                val f = when {
+                    dag && !chain -> "dag"
+                    chain -> "chain"
+                    else -> "off"
+                }
+                mem("orch_form", "chain").value = f
+                put("orch_form", f)
+            }
+        } // per-form migration
+        // One-time widening of the retry code preset: a user who had the old 15 codes fully ticked
+        // meant "retry on anything", so keep that intent instead of leaving the new codes unticked.
+        runCatching {
+            if (!p.contains("retry_widened")) {
+                val cur = retryCodes
+                if (cur.isNotEmpty() && cur == RETRY_LEGACY.toSet()) {
+                    retryCodes = RETRY_ALL.toSet()
+                }
+                put("retry_widened", true)
+            }
+        } // retry preset widening
         val bg = p.getString("bg_img", "")!!
         val bgAlive = bg.isNotBlank() && java.io.File(bg).exists()
         if (bg.isNotBlank() && !bgAlive) put("bg_img", "")
         mem("bg_img", "").value = if (bgAlive) bg else ""
-        mem("bg_blur", 0).value = p.getInt("bg_blur", 0)
-        mem("wall_tint", false).value = p.getBoolean("wall_tint", false)
-        mem("wall_tint_seed", 0).value = p.getInt("wall_tint_seed", 0)
-        mem("profile_seed", 0).value = p.getInt("profile_seed", 0)
-        mem("waifu_mode", false).value = p.getBoolean("waifu_mode", false)
-        mem("waifu_bounce", true).value = p.getBoolean("waifu_bounce", true)
-        mem("waifu_real", false).value = p.getBoolean("waifu_real", false)
-        mem("waifu_type_ms", 45).value = p.getInt("waifu_type_ms", 45)
-        mem("waifu_typing", true).value = p.getBoolean("waifu_typing", true)
         if (!Store.exists(SYSTEM_PROMPT_FILE)) {
             val v = p.getString("system_prompt", "")!!
             if (v.isNotBlank()) {
@@ -254,174 +260,29 @@ object Cfg {
         } else {
             mem("system_prompt", "").value = Store.read(SYSTEM_PROMPT_FILE) ?: p.getString("system_prompt", "")!!
         }
-        mem("pet_on", false).value = p.getBoolean("pet_on", false)
-        mem("pet_global", false).value = p.getBoolean("pet_global", false)
-        mem("pet_x", -1).value = p.getInt("pet_x", -1)
-        mem("pet_y", -1).value = p.getInt("pet_y", -1)
-        mem("pet_size", 120).value = p.getInt("pet_size", 120)
-        mem("pet_seen", 0).value = p.getInt("pet_seen", 0)
-        mem("pet_alpha", 100).value = p.getInt("pet_alpha", 100)
-        mem("pet_flip", false).value = p.getBoolean("pet_flip", false)
-        mem("pet_shadow", true).value = p.getBoolean("pet_shadow", true)
-        mem("pet_card", false).value = p.getBoolean("pet_card", false)
-        mem("pet_font", 14).value = p.getInt("pet_font", 14)
-        mem("pet_font_bold", true).value = p.getBoolean("pet_font_bold", true)
-        mem("pet_bubble_w", 210).value = p.getInt("pet_bubble_w", 210)
-        mem("pet_bubble_r", 14).value = p.getInt("pet_bubble_r", 14)
-        mem("pet_bubble_dark", false).value = p.getBoolean("pet_bubble_dark", false)
-        mem("pet_float", true).value = p.getBoolean("pet_float", true)
-        mem("pet_float_amp", 4).value = p.getInt("pet_float_amp", 4)
-        mem("pet_float_ms", 1600).value = p.getInt("pet_float_ms", 1600)
-        mem("pet_swim", false).value = p.getBoolean("pet_swim", false)
-        mem("pet_swim_speed", 60).value = p.getInt("pet_swim_speed", 60)
-        mem("pet_swim_bounce", true).value = p.getBoolean("pet_swim_bounce", true)
-        mem("pet_bounce", true).value = p.getBoolean("pet_bounce", true)
-        mem("pet_bounce_pct", 14).value = p.getInt("pet_bounce_pct", 14)
-        mem("pet_talk", true).value = p.getBoolean("pet_talk", true)
-        mem("pet_bubble_ms", 2600).value = p.getInt("pet_bubble_ms", 2600)
-        mem("pet_timed_pct", 35).value = p.getInt("pet_timed_pct", 35)
-        mem("pet_dbl_bal", true).value = p.getBoolean("pet_dbl_bal", true)
-        mem("pet_sound", true).value = p.getBoolean("pet_sound", true)
-        mem("pet_sound_vol", 70).value = p.getInt("pet_sound_vol", 70)
-        mem("fc_on", false).value = p.getBoolean("fc_on", false)
-        mem("fc_w", 300).value = p.getInt("fc_w", 300)
-        mem("fc_h", 430).value = p.getInt("fc_h", 430)
-        mem("fc_font", 13).value = p.getInt("fc_font", 13)
-        mem("fc_alpha", 100).value = p.getInt("fc_alpha", 100)
-        mem("fc_x", -1).value = p.getInt("fc_x", -1)
-        mem("fc_y", -1).value = p.getInt("fc_y", -1)
-        mem("dev_show", false).value = p.getBoolean("dev_show", false)
-        mem("dev_on", false).value = p.getBoolean("dev_on", false)
-        mem("mig_clean", false).value = p.getBoolean("mig_clean", false)
-        mem("linux_mirror_node", "").value = p.getString("linux_mirror_node", "")!!
-        mem("a2a_on", false).value = p.getBoolean("a2a_on", false)
-        mem("a2a_port", 8720).value = p.getInt("a2a_port", 8720)
         mem("a2a_token", "").value = Vault.get("a2a_token")
-        mem("tts_mode", "sys").value = p.getString("tts_mode", "sys")!!
-        mem("tts_base", "").value = p.getString("tts_base", "")!!
         mem("tts_key", "").value = Vault.get("tts_key")
-        mem("tts_model", "tts-1").value = p.getString("tts_model", "tts-1")!!
-        mem("tts_voice", "alloy").value = p.getString("tts_voice", "alloy")!!
-        mem("asr_mode", "sys").value = p.getString("asr_mode", "sys")!!
-        mem("asr_base", "").value = p.getString("asr_base", "")!!
         mem("asr_key", "").value = Vault.get("asr_key")
-        mem("asr_model", "whisper-1").value = p.getString("asr_model", "whisper-1")!!
-        mem("asr_lang", "zh-CN").value = p.getString("asr_lang", "zh-CN")!!
-        mem("asr_vendor", "openai").value = p.getString("asr_vendor", "openai")!!
-        mem("asr_rate", 16000).value = p.getInt("asr_rate", 16000)
-        mem("asr_max_sec", 60).value = p.getInt("asr_max_sec", 60)
-        mem("asr_offline", false).value = p.getBoolean("asr_offline", false)
-        //语音整组都要回读：之前只读了 asr_offline，引擎/目录/自定义下载地址改完重启全回默认
-        mem("asr_engine", "").value = p.getString("asr_engine", "")!!
-        mem("asr_mode", "sys").value = p.getString("asr_mode", "sys")!!
-        mem("asr_vendor", "openai").value = p.getString("asr_vendor", "openai")!!
-        mem("asr_model", "whisper-1").value = p.getString("asr_model", "whisper-1")!!
-        mem("asr_base", "").value = p.getString("asr_base", "")!!
-        mem("asr_lang", "zh-CN").value = p.getString("asr_lang", "zh-CN")!!
-        mem("asr_dg_model", "nova-3").value = p.getString("asr_dg_model", "nova-3")!!
-        mem("asr_dg_url", "https://api.deepgram.com").value = p.getString("asr_dg_url", "https://api.deepgram.com")!!
-        mem("asr_sherpa_dir", "").value = p.getString("asr_sherpa_dir", "")!!
-        mem("asr_sherpa_src", "").value = p.getString("asr_sherpa_src", "")!!
         mem("asr_key", "").value = Vault.get("asr_key")
         mem("asr_dg_key", "").value = Vault.get("asr_dg_key")
-        mem("plg_installed", "").value = p.getString("plg_installed", "")!!
-        mem("pl_email", "").value = p.getString("pl_email", "")!!
-        mem("paste_to_file", true).value = p.getBoolean("paste_to_file", true)
-        mem("paste_limit", 3000).value = p.getInt("paste_limit", 3000)
-        // 少了这几行，改完重启就回默认（C 端后缀 / 余额通知开关 / 余额阈值 / 余额查询来源）
-        mem("import_suffix", true).value = p.getBoolean("import_suffix", true)
-        mem("bal_notify", true).value = p.getBoolean("bal_notify", true)
-        mem("bal_threshold", 2).value = p.getInt("bal_threshold", 2)
-        mem("bal_profile_id", "").value = p.getString("bal_profile_id", "")!!
-        mem("full_input_new", true).value = p.getBoolean("full_input_new", true)
-        mem("island_on", true).value = p.getBoolean("island_on", true)
-        mem("island_done", true).value = p.getBoolean("island_done", true)
-        mem("island_done_sec", 20).value = p.getInt("island_done_sec", 20)
-        mem("card_alpha", 100).value = p.getInt("card_alpha", 100)
-        mem("bk_secrets", true).value = p.getBoolean("bk_secrets", true)
-        mem("models_rev", 0L).value = p.getLong("models_rev", 0L)
-        mem("models_file_at", 0L).value = p.getLong("models_file_at", 0L)
-        mem("models_snap", "").value = p.getString("models_snap", "")!!
-        mem("skills_rev", 0L).value = p.getLong("skills_rev", 0L)
-        mem("skills_file_at", 0L).value = p.getLong("skills_file_at", 0L)
-        mem("title_profile", "").value = p.getString("title_profile", "")!!
-        mem("llm_local", false).value = p.getBoolean("llm_local", false)
-        mem("llm_max_tok", 512).value = p.getInt("llm_max_tok", 512)
-        mem("card_corner", 16).value = p.getInt("card_corner", 16)
-        mem("term_font", 10).value = p.getInt("term_font", 10)
-        mem("term_font_file", "").value = p.getString("term_font_file", "")!!
-        mem("term_fg", TERM_FG_DEFAULT).value = p.getInt("term_fg", TERM_FG_DEFAULT)
-        mem("term_bg", TERM_BG_DEFAULT).value = p.getInt("term_bg", TERM_BG_DEFAULT)
-        mem("ui_font_file", "").value = p.getString("ui_font_file", "")!!
-        mem("user_font_file", "").value = p.getString("user_font_file", "")!!
-        mem("ai_font_file", "").value = p.getString("ai_font_file", "")!!
-        mem("global_indent", 0).value = p.getInt("global_indent", 0)
-        mem("dialog_corner", 20).value = p.getInt("dialog_corner", 20)
-        mem("slider_accent", false).value = p.getBoolean("slider_accent", false)
-        mem("slider_track", 18).value = p.getInt("slider_track", 18)
         mem("slider_track_h", 12).value = p.getInt("slider_track_h", 12).coerceIn(8, 22)
-        mem("md_font", 13).value = p.getInt("md_font", 13)
-        mem("md_line", 155).value = p.getInt("md_line", 155)
-        mem("md_gap", 6).value = p.getInt("md_gap", 6)
-        mem("md_indent", 12).value = p.getInt("md_indent", 12)
-        mem("md_pad", 0).value = p.getInt("md_pad", 0)
-        mem("md_code", 12).value = p.getInt("md_code", 12)
-
-        //本轮补齐：这些键以前只写盘、启动时没回读，重启后会退回默认值
-        mem("draft_days", 7).value = p.getInt("draft_days", 7)
-        mem("draft_keep_img", false).value = p.getBoolean("draft_keep_img", false)
-        mem("dsh_engine", false).value = p.getBoolean("dsh_engine", false)
-        mem("frequency_penalty", -9f).value = p.getFloat("frequency_penalty", -9f)
-        mem("inject_device", true).value = p.getBoolean("inject_device", true)
-        mem("inject_mem", true).value = p.getBoolean("inject_mem", true)
-        mem("inject_mem_count", 35).value = p.getInt("inject_mem_count", 35)
-        mem("mem_profile_id", "").value = p.getString("mem_profile_id", "")!!
-        mem("model_native_search", false).value = p.getBoolean("model_native_search", false)
-        //两个采样参数能力开关：老用户没有这两个键时默认 true，行为跟升级前一致
-        mem("model_creative", false).value = p.getBoolean("model_creative", false)
-        mem("model_repeat", false).value = p.getBoolean("model_repeat", false)
-        mem("model_protocol", "chat").value = p.getString("model_protocol", "chat")!!
-        mem("presence_penalty", -9f).value = p.getFloat("presence_penalty", -9f)
-        mem("prompt_opt_on", true).value = p.getBoolean("prompt_opt_on", true)
-        mem("prompt_opt_extra_on", false).value = p.getBoolean("prompt_opt_extra_on", false)
-        mem("prompt_opt_keep", true).value = p.getBoolean("prompt_opt_keep", true)
-        mem("prompt_opt_lang", "auto").value = p.getString("prompt_opt_lang", "auto")!!
-        mem("prompt_opt_level", "auto").value = p.getString("prompt_opt_level", "auto")!!
-        mem("prompt_opt_noask", true).value = p.getBoolean("prompt_opt_noask", true)
-        mem("prompt_opt_pref_on", false).value = p.getBoolean("prompt_opt_pref_on", false)
-        mem("prompt_opt_profile", "").value = p.getString("prompt_opt_profile", "")!!
-        mem("prompt_opt_style", "").value = p.getString("prompt_opt_style", "")!!
-        mem("prompt_opt_tone", "auto").value = p.getString("prompt_opt_tone", "auto")!!
-        mem("prompt_order", 0).value = p.getInt("prompt_order", 0)
-        mem("repeat_penalty", 0f).value = p.getFloat("repeat_penalty", 0f)
-        mem("reply_style", "").value = p.getString("reply_style", "")!!
-        mem("scroll_btn_style", 0).value = p.getInt("scroll_btn_style", 0)
-        mem("show_first", true).value = p.getBoolean("show_first", true)
-        mem("show_latency", true).value = p.getBoolean("show_latency", true)
-        mem("show_model", true).value = p.getBoolean("show_model", true)
-        mem("show_provider", true).value = p.getBoolean("show_provider", true)
-        mem("show_speed", true).value = p.getBoolean("show_speed", true)
-        mem("show_time", true).value = p.getBoolean("show_time", true)
-        mem("think_level", 0).value = p.getInt("think_level", 0)
-        mem("think_rules", "").value = p.getString("think_rules", "")!!
-        mem("top_k", 0).value = p.getInt("top_k", 0)
-        mem("top_p", -1f).value = p.getFloat("top_p", -1f)
-        //回读补齐：以下 14 项此前只有 setter 往 sp 里写、init 里从不读，导致改完重启回默认。
-        //默认值与各自 getter 内联的默认值必须逐字一致，否则旧存档缺 key 时行为会变。
         mem("ctx_mode", CTX_MODE_BOTH).value = p.getInt("ctx_mode", CTX_MODE_BOTH).coerceIn(CTX_MODE_BOTH, CTX_MODE_COUNT)
-        mem("native_search_on", false).value = p.getBoolean("native_search_on", false)
         mem("native_search_tool", "").value = p.getString("native_search_tool", "").orEmpty()
         mem("tool_timeout_sec", 180).value = p.getInt("tool_timeout_sec", 180).coerceIn(0, 3600)
-        mem("tool_timeout_follow_ai", true).value = p.getBoolean("tool_timeout_follow_ai", true)
-        mem("backup_edit_on", true).value = p.getBoolean("backup_edit_on", true)
         mem("backup_edit_days", 0).value = p.getInt("backup_edit_days", 0).coerceIn(0, 3650)
-        mem("backup_delete_on", true).value = p.getBoolean("backup_delete_on", true)
         mem("backup_delete_days", 0).value = p.getInt("backup_delete_days", 0).coerceIn(0, 3650)
-        mem("log_on", true).value = p.getBoolean("log_on", true)
         mem("log_days", 0).value = p.getInt("log_days", 0).coerceIn(0, 3650)
         mem("md_math", 1).value = p.getInt("md_math", 1).coerceIn(0, 2)
-        mem("haptic_switch", true).value = p.getBoolean("haptic_switch", true)
-        mem("attach_copy_max", 16).value = p.getInt("attach_copy_max", 16)
+        //冻结时间戳是一次性的：过期的槽留在盘上只会一直变多，启动时顺手清掉一遍
+        runCatching {
+            val now = System.currentTimeMillis()
+            val dead = p.all().filter { (k, v) -> k.startsWith("frz_") && ((v as? Long) ?: 0L) <= now }.keys
+            if (dead.isNotEmpty()) {
+                val e = p.edit()
+                dead.forEach { e.remove(it); cache.remove(it) }
+                e.apply()
+            }
+        }
     } //init
 
     private fun put(k: String, v: Any?) {
@@ -429,6 +290,9 @@ object Cfg {
         when (v) {
             is Boolean -> e.putBoolean(k, v)
             is Int -> e.putInt(k, v)
+            //Long must be matched before the String fallback: freeze timestamps are millis and
+            //would otherwise be written as an empty string and blow up when read back as Long
+            is Long -> e.putLong(k, v)
             is Float -> e.putFloat(k, v)
             else -> e.putString(k, v as? String ?: "")
         }
@@ -468,7 +332,6 @@ object Cfg {
     var onboarded: Boolean
         get() = mem("onboarded", false).value
         set(v) { mem("onboarded", false).value = v; put("onboarded", v) }
-    /** 引导流程停在哪一步（0..7）：中途退出/进程被杀后回来接着走，不再从语言页重来 */
     var onboardStep: Int
         get() = mem("onboard_step", 0).value
         set(v) { mem("onboard_step", 0).value = v; put("onboard_step", v) }
@@ -736,10 +599,40 @@ object Cfg {
     var titleProfileId: String
         get() = mem("title_profile", "").value
         set(v) { mem("title_profile", "").value = v; put("title_profile", v) }
-
     var memProfileId: String
         get() = mem("mem_profile_id", "").value
         set(v) { mem("mem_profile_id", "").value = v; put("mem_profile_id", v) }
+
+    /** Model profile used by the preference wizard; blank means follow the chat model. */
+    var prefProfileId: String
+        get() = mem("pref_profile", "").value
+        set(v) { mem("pref_profile", "").value = v; put("pref_profile", v) }
+
+    /** Questionnaire answers as JSON; stable keys only, rendered into the system prompt. */
+    var prefJson: String
+        get() = mem("pref_json", "").value
+        set(v) { mem("pref_json", "").value = v; put("pref_json", v) }
+
+    /** Free text summary of the profile, editable from the settings page. */
+    var prefSummary: String
+        get() = mem("pref_summary", "").value
+        set(v) { mem("pref_summary", "").value = v; put("pref_summary", v) }
+
+    /** Set once the wizard has been finished at least once; gates the cold start prompt. */
+    var prefDone: Boolean
+        get() = mem("pref_done", false).value
+        set(v) { mem("pref_done", false).value = v; put("pref_done", v) }
+
+    /** Checkbox from the cold start prompt: never offer the wizard again. */
+    var prefNever: Boolean
+        get() = mem("pref_never", false).value
+        set(v) { mem("pref_never", false).value = v; put("pref_never", v) }
+
+    /** Whether the profile block is appended to the system prompt. */
+    var prefInject: Boolean
+        get() = mem("pref_inject", true).value
+        set(v) { mem("pref_inject", true).value = v; put("pref_inject", v) }
+
 
     var think: Boolean
         get() = mem("think", false).value
@@ -782,37 +675,114 @@ object Cfg {
             put("prompt_order", n)
         }
 
-    /**编排：接到模糊目标先拆子任务再执行，并按执行反馈调整后续计划（设置 →模型 →编排）*/
+    /**编排：接到模糊目标先拆子任务再执行（设置 →模型 →编排）。这是总开关，下面两个形式各自独立开关 */
     var planFirst: Boolean
         get() = mem("plan_first", false).value
         set(v) { mem("plan_first", false).value = v; put("plan_first", v) }
 
-    /**拆解形式：false =步骤链， true = DAG（带依赖边与并行分支）*/
+    /**
+     * Legacy selector kept for migration only: true = the user had DAG selected.
+     * Chain and DAG are now two independent toggles, so this key is no longer edited by the UI.
+     */
     var planDag: Boolean
         get() = mem("plan_dag", false).value
         set(v) { mem("plan_dag", false).value = v; put("plan_dag", v) }
 
-    /**只在复杂目标时拆解：一句话能做完的直接做，避免为拆解而拆解 */
+    /**
+     * Orchestration form, the single source of truth: "off" / "chain" / "dag".
+     * Chain and DAG are mutually exclusive by construction, so no code path can
+     * ever inject both planning blocks into one system prompt.
+     */
+    var orchForm: String
+        get() = mem("orch_form", "chain").value.let {
+            if (it == "chain" || it == "dag") it else "off"
+        }
+        set(v) {
+            val f = if (v == "chain" || v == "dag") v else "off"
+            mem("orch_form", "chain").value = f
+            put("orch_form", f)
+        }
+
+    /** Derived read of the chain form; kept so existing prompt code needs no rewrite */
+    val orchChainOn: Boolean get() = orchForm == "chain"
+
+    /** Derived read of the DAG form; mutually exclusive with [orchChainOn] by construction */
+    val orchDagOn: Boolean get() = orchForm == "dag"
+
+    /** 只在复杂目标时拆解：两种情况共用，一句话能做完的直接做 */
     var planComplexOnly: Boolean
         get() = mem("plan_complex_only", true).value
         set(v) { mem("plan_complex_only", true).value = v; put("plan_complex_only", v) }
 
-    /**是否把计划展示给用户：关掉时计划只在模型内部用，回复里不贴清单 */
+    /** 步骤链：是否把步骤清单展示给用户 */
+    var chainShow: Boolean
+        get() = mem("chain_show", true).value
+        set(v) { mem("chain_show", true).value = v; put("chain_show", v) }
+
+    /** 步骤链：失败时是否自行调整后续步骤 */
+    var chainRetry: Boolean
+        get() = mem("chain_retry", true).value
+        set(v) { mem("chain_retry", true).value = v; put("chain_retry", v) }
+
+    /** 步骤链：子任务上限，0 = 不限 */
+    var chainMaxSteps: Int
+        get() = mem("chain_max_steps", 0).value
+        set(v) {
+            val n = v.coerceIn(0, 50)
+            mem("chain_max_steps", 0).value = n
+            put("chain_max_steps", n)
+        }
+
+    /** 步骤链：额外要求，原样拼进该段末尾 */
+    var chainExtra: String
+        get() = mem("chain_extra", "").value
+        set(v) { mem("chain_extra", "").value = v; put("chain_extra", v) }
+
+    /** DAG：是否把节点图展示给用户 */
+    var dagShow: Boolean
+        get() = mem("dag_show", true).value
+        set(v) { mem("dag_show", true).value = v; put("dag_show", v) }
+
+    /** DAG：节点失败时是否重排下游 */
+    var dagRetry: Boolean
+        get() = mem("dag_retry", true).value
+        set(v) { mem("dag_retry", true).value = v; put("dag_retry", v) }
+
+    /** DAG：节点数上限，0 = 不限 */
+    var dagMaxNodes: Int
+        get() = mem("dag_max_nodes", 0).value
+        set(v) {
+            val n = v.coerceIn(0, 50)
+            mem("dag_max_nodes", 0).value = n
+            put("dag_max_nodes", n)
+        }
+
+    /** DAG：是否允许互不依赖的分支并行推进 */
+    var dagParallel: Boolean
+        get() = mem("dag_parallel", true).value
+        set(v) { mem("dag_parallel", true).value = v; put("dag_parallel", v) }
+
+    /** DAG：额外要求，原样拼进该段末尾 */
+    var dagExtra: String
+        get() = mem("dag_extra", "").value
+        set(v) { mem("dag_extra", "").value = v; put("dag_extra", v) }
+
+    /**
+     * Legacy flat keys, kept so old installs do not lose their settings.
+     * Read only during migration in init(); the UI edits the per-form keys above.
+     */
     var planShow: Boolean
         get() = mem("plan_show", true).value
         set(v) { mem("plan_show", true).value = v; put("plan_show", v) }
 
-    /**失败时自动调整后续计划：关掉时要求停下手说明，不自行重排 */
     var planRetry: Boolean
         get() = mem("plan_retry", true).value
         set(v) { mem("plan_retry", true).value = v; put("plan_retry", v) }
 
-    /**子任务上限：0 =不限，其余值要求先在内部合并同类项 */
     var planMaxSteps: Int
         get() = mem("plan_max_steps", 0).value
         set(v) { mem("plan_max_steps", v.coerceIn(0, 50)).value = v.coerceIn(0, 50); put("plan_max_steps", v.coerceIn(0, 50)) }
 
-    /**额外规划要求：原样拼进编排段，留给用户写自己的约束 */
     var planExtra: String
         get() = mem("plan_extra", "").value
         set(v) { mem("plan_extra", "").value = v; put("plan_extra", v) }
@@ -982,12 +952,45 @@ object Cfg {
         get() = mem("bubble_capsule", false).value
         set(v) { mem("bubble_capsule", false).value = v; put("bubble_capsule", v) }
 
+    /** 气泡左右内边距（dp）：胶囊模式下自动再 +4，给弧线留余量 */
+    var bubblePadH: Int
+        get() = mem("bubble_pad_h", 12).value
+        set(v) { mem("bubble_pad_h", 12).value = v; put("bubble_pad_h", v) }
+
+    /** 气泡上下内边距（dp）：胶囊模式下自动 -1，避免整体显得过胖 */
+    var bubblePadV: Int
+        get() = mem("bubble_pad_v", 12).value
+        set(v) { mem("bubble_pad_v", 12).value = v; put("bubble_pad_v", v) }
+
+    /** 气泡圆角（dp）：胶囊模式在此值上 +2，默认为 16dp 的大圆角 */
+    var bubbleRadius: Int
+        get() = mem("bubble_radius", 14).value
+        set(v) { mem("bubble_radius", 14).value = v; put("bubble_radius", v) }
+
+    /** 聊天头像边长（dp）：AI 与用户两侧共用，气泡左缘缩进按它推算 */
+    var avatarSize: Int
+        get() = mem("avatar_size", 28).value
+        set(v) { mem("avatar_size", 28).value = v; put("avatar_size", v) }
+
+    /** 输入框最大高度（dp）：浮窗/展开输入区超过后内部滚动，而不是继续顶掉消息列表 */
+    var inputMaxH: Int
+        get() = mem("input_max_h", 380).value
+        set(v) { mem("input_max_h", 380).value = v; put("input_max_h", v) }
+
+    /** 输入框最大行数：超出的文字在输入框内滚动 */
+    var inputLines: Int
+        get() = mem("input_lines", 5).value
+        set(v) { mem("input_lines", 5).value = v; put("input_lines", v) }
+
     /**
      * 聊天卡片样式：0 = 分式；1 = 整体式；2 = 无卡片（消息与工具内容贴边显示）。
+     * Default is 2 (no card): a bubble face would cause one background / radius jump
+     * when streaming hands over to the persisted message, so cards are off by default.
+     * Users who already saved an old value keep their own choice; only fresh installs see 2.
      */
     var chatCardStyle: Int
-        get() = mem("chat_card_style", 0).value
-        set(v) { mem("chat_card_style", 0).value = v; put("chat_card_style", v) }
+        get() = mem("chat_card_style", 2).value
+        set(v) { mem("chat_card_style", 2).value = v; put("chat_card_style", v) }
 
     var avatarAi: String
         get() = mem("avatar_ai", "").value
@@ -1079,11 +1082,26 @@ object Cfg {
     var uiMinimalBar: Boolean
         get() = mem("ui_minimal_bar", false).value
         set(v) { mem("ui_minimal_bar", false).value = v; put("ui_minimal_bar", v) }
-
     /** 简约输入框态：无底胶囊输入框 + 圆形语音键 + 运行模式收进模型面板 */
     var uiMinimalInput: Boolean
         get() = mem("ui_minimal_input", false).value
         set(v) { mem("ui_minimal_input", false).value = v; put("ui_minimal_input", v) }
+    // Minimal home: empty chat keeps only a centered two-line greeting, no typewriter, no feature tiles
+    var uiMinimalHome: Boolean
+        get() = mem("ui_minimal_home", true).value
+        set(v) { mem("ui_minimal_home", true).value = v; put("ui_minimal_home", v) }
+
+    // Update source for the history page: "github" pulls the public release list, "official" uses
+    // the project endpoint. GitHub stays the default because it needs no build-time configuration.
+    var updSrc: String
+        get() = mem("upd_src", "github").value
+        set(v) { mem("upd_src", "github").value = v; put("upd_src", v) }
+
+    /** 文件显示偏好：开启后聊天正文里识别到的绝对路径不再是蓝字，而是「图标 +文件名」小卡片 */
+    var fileChip: Boolean
+        get() = mem("file_chip", false).value
+        set(v) { mem("file_chip", false).value = v; put("file_chip", v) }
+
 
     /** 回车键是否直接发送；关掉时回车只换行（外接键盘/物理键盘场景用） */
     var enterSend: Boolean
@@ -1094,9 +1112,19 @@ object Cfg {
         get() = mem("voice_input", false).value
         set(v) { mem("voice_input", false).value = v; put("voice_input", v) }
 
+    /** Master switch for the whole full-screen input feature: off means no entry point at all */
+    var fullInputOn: Boolean
+        get() = mem("full_input_on", true).value
+        set(v) { mem("full_input_on", true).value = v; put("full_input_on", v) }
+
     var fullInputNew: Boolean
         get() = mem("full_input_new", true).value
         set(v) { mem("full_input_new", true).value = v; put("full_input_new", v) }
+
+    /** Character count that makes the full-screen entry appear when the new logic is on */
+    var fullInputTh: Int
+        get() = mem("full_input_th", 15).value
+        set(v) { mem("full_input_th", 15).value = v; put("full_input_th", v) }
 
     var pasteToFile: Boolean
         get() = mem("paste_to_file", true).value
@@ -1125,10 +1153,54 @@ object Cfg {
     var cardCorner: Int
         get() = mem("card_corner", 16).value
         set(v) { mem("card_corner", 16).value = v.coerceIn(0, 32); put("card_corner", v.coerceIn(0, 32)) }
-
     var scrollBtnStyle: Int
         get() = mem("scroll_btn_style", 0).value
         set(v) { mem("scroll_btn_style", 0).value = v.coerceIn(0, 2); put("scroll_btn_style", v.coerceIn(0, 2)) }
+
+    /** Whether the upward message jump key is shown above the scroll down key */
+    var scrollJumpOn: Boolean
+        get() = mem("scroll_jump_on", true).value
+        set(v) { mem("scroll_jump_on", true).value = v; put("scroll_jump_on", v) }
+
+    /** How many conversation rounds the jump panel shows at most */
+    var scrollJumpCount: Int
+        get() = mem("scroll_jump_count", 7).value.coerceIn(3, 20)
+        set(v) {
+            val n = v.coerceIn(3, 20)
+            mem("scroll_jump_count", 7).value = n
+            put("scroll_jump_count", n)
+        }
+
+    /** Jump pill text source: 0 = user message, 1 = first sentence of the AI reply, 2 = both */
+    var scrollJumpText: Int
+        get() = mem("scroll_jump_text", 2).value.coerceIn(0, 2)
+        set(v) { mem("scroll_jump_text", 2).value = v.coerceIn(0, 2); put("scroll_jump_text", v.coerceIn(0, 2)) }
+
+    /** Whether the jump pill text is truncated to scrollJumpChars characters */
+    var scrollJumpClip: Boolean
+        get() = mem("scroll_jump_clip", true).value
+        set(v) { mem("scroll_jump_clip", true).value = v; put("scroll_jump_clip", v) }
+
+    /** Character budget of one jump pill when truncation is on */
+    var scrollJumpChars: Int
+        get() = mem("scroll_jump_chars", 40).value.coerceIn(10, 120)
+        set(v) {
+            val n = v.coerceIn(10, 120)
+            mem("scroll_jump_chars", 40).value = n
+            put("scroll_jump_chars", n)
+        } //jump pill char budget
+
+    /**
+     * Model preference when re-sending after a context compaction.
+     * false = inherit the profile frozen when the round started (default).
+     * true = resolve the backend again on every re-send, so a profile switched from the
+     * three-line picker while the round was running is picked up immediately.
+     */
+    var ctxResendLive: Boolean
+        get() = mem("ctx_resend_live", false).value
+        set(v) { mem("ctx_resend_live", false).value = v; put("ctx_resend_live", v) }
+
+
 
     var termFont: Int
         get() = mem("term_font", 10).value
@@ -1216,6 +1288,46 @@ object Cfg {
         get() = mem("md_math", 1).value
         set(v) { mem("md_math", 1).value = v.coerceIn(0, 2); put("md_math", v.coerceIn(0, 2)) }
 
+    /** Mind map node font size in sp. Default 12. */
+    var mmFont: Int
+        get() = mem("mm_font", 12).value
+        set(v) { mem("mm_font", 12).value = v.coerceIn(9, 18); put("mm_font", v.coerceIn(9, 18)) }
+
+    /** Horizontal gap between sibling nodes in dp. Default 14. */
+    var mmGapX: Int
+        get() = mem("mm_gapx", 14).value
+        set(v) { mem("mm_gapx", 14).value = v.coerceIn(4, 40); put("mm_gapx", v.coerceIn(4, 40)) }
+
+    /** Vertical gap between parent and child levels in dp. Default 34. */
+    var mmGapY: Int
+        get() = mem("mm_gapy", 34).value
+        set(v) { mem("mm_gapy", 34).value = v.coerceIn(16, 80); put("mm_gapy", v.coerceIn(16, 80)) }
+
+    /** Node inner padding in dp, i.e. distance from text to node border. Default 8. */
+    var mmPad: Int
+        get() = mem("mm_pad", 8).value
+        set(v) { mem("mm_pad", 8).value = v.coerceIn(4, 20); put("mm_pad", v.coerceIn(4, 20)) }
+
+    /** Node corner radius in dp. Default 10. */
+    var mmRadius: Int
+        get() = mem("mm_radius", 10).value
+        set(v) { mem("mm_radius", 10).value = v.coerceIn(0, 24); put("mm_radius", v.coerceIn(0, 24)) }
+
+    /** Connector style: 0 = straight line, 1 = orthogonal elbow, 2 = bezier curve. Default 2. */
+    var mmLink: Int
+        get() = mem("mm_link", 2).value
+        set(v) { mem("mm_link", 2).value = v.coerceIn(0, 2); put("mm_link", v.coerceIn(0, 2)) }
+
+    /** Layout direction: 0 = top-down tree, 1 = left/right split around the root. Default 0. */
+    var mmLayout: Int
+        get() = mem("mm_layout", 0).value
+        set(v) { mem("mm_layout", 0).value = v.coerceIn(0, 1); put("mm_layout", v.coerceIn(0, 1)) }
+
+    /** Max inline canvas height in dp before the map collapses into a full screen view. Default 360. */
+    var mmMaxH: Int
+        get() = mem("mm_maxh", 360).value
+        set(v) { mem("mm_maxh", 360).value = v.coerceIn(180, 900); put("mm_maxh", v.coerceIn(180, 900)) }
+
     var islandOn: Boolean
         get() = mem("island_on", true).value
         set(v) { mem("island_on", true).value = v; put("island_on", v) }
@@ -1291,9 +1403,37 @@ object Cfg {
         get() = mem("hint_text", "").value
         set(v) { mem("hint_text", "").value = v; put("hint_text", v) }
 
+    /**
+     * 全局侧滑返回：系统给不了进度时，由应用自己在屏幕左边缘接管横向拖拽，
+     * 直接驱动返回跟手动画。默认开，所有二级页都能侧滑。
+     */
+    var edgeSwipe: Boolean
+        get() = mem("edge_swipe", true).value
+        set(v) { mem("edge_swipe", true).value = v; put("edge_swipe", v) }
+
+    /**
+     * 预测性返回：系统手势按住时先把当前页缩小、露出下一层，中途松手还能取消。
+     * 只有系统支持（Android 13+ 且开发者选项开了预测性返回动画）时才有跟手动画，
+     * 其余设备退回普通返回，所以这里只管「应用侧要不要跟手」，不决定系统行为。
+     */
     var predictiveBack: Boolean
         get() = mem("predictive_back", true).value
         set(v) { mem("predictive_back", true).value = v; put("predictive_back", v) }
+
+    /** 渐变式模糊：关闭后聊天顶栏改为半透明实色，省掉逐帧重算的渐进模糊 */
+    var gradBlur: Boolean
+        get() = mem("grad_blur", true).value
+        set(v) { mem("grad_blur", true).value = v; put("grad_blur", v) }
+
+    /** 新版设置 UI（实验性）：大标题 + 玻璃模糊顶栏，关闭则回原顶栏 */
+    var seNewUi: Boolean
+        get() = mem("se_new_ui", false).value
+        set(v) { mem("se_new_ui", false).value = v; put("se_new_ui", v) }
+
+    /** New drawer UI: borderless rows, title only, grouped by last activity time */
+    var seNewDrawer: Boolean
+        get() = mem("se_new_drawer", true).value
+        set(v) { mem("se_new_drawer", true).value = v; put("se_new_drawer", v) }
 
     var priceIn: Float
         get() = mem("price_in", 0f).value
@@ -1366,6 +1506,16 @@ object Cfg {
     var injectBattery: Boolean
         get() = mem("inject_battery", false).value
         set(v) { mem("inject_battery", false).value = v; put("inject_battery", v) }
+
+    /** Append the elapsed time to every real tool result the model receives. */
+    var toolStampTime: Boolean
+        get() = mem("tool_stamp_time", true).value
+        set(v) { mem("tool_stamp_time", true).value = v; put("tool_stamp_time", v) }
+
+    /** Append the current battery level to every real tool result. */
+    var toolStampBattery: Boolean
+        get() = mem("tool_stamp_battery", false).value
+        set(v) { mem("tool_stamp_battery", false).value = v; put("tool_stamp_battery", v) }
 
     var injectPlace: Boolean
         get() = mem("inject_place", false).value
@@ -1600,6 +1750,158 @@ object Cfg {
     var noStream: Boolean
         get() = mem("no_stream", false).value
         set(v) { mem("no_stream", false).value = v; put("no_stream", v) }
+
+    /**
+     * Master switch for send-failure retry. While it is off nothing below is applied and the agent
+     * never re-issues a failed request; the settings page hides the dependent rows as well.
+     */
+    var retryOn: Boolean
+        get() = mem("retry_on", false).value
+        set(v) {
+            mem("retry_on", false).value = v
+            put("retry_on", v)
+        }
+
+    /**
+     * Retry count for a failed send: how many re-issues are allowed on top of the first request,
+     * range 1..10, default 5. Each retry rotates to the next API key, so a single-key profile
+     * simply retries the same key.
+     */
+    var msgRetry: Int
+        get() = mem("msg_retry", 5).value
+        set(v) {
+            val n = v.coerceIn(1, 10)
+            mem("msg_retry", 5).value = n
+            put("msg_retry", n)
+        }
+
+    /**
+     * Seconds to wait between two attempts, range 1..15, default 3. A short gap on a rate limited
+     * endpoint just hammers the same upstream again, so the default is deliberately gentle.
+     */
+    var retryGap: Int
+        get() = mem("retry_gap", 3).value
+        set(v) {
+            val n = v.coerceIn(1, 15)
+            mem("retry_gap", 3).value = n
+            put("retry_gap", n)
+        }
+
+    /**
+     * Master switch for API key rotation: while off only the first configured key is used, exactly
+     * like the single key era. While on the agent walks the key list and skips frozen keys.
+     */
+    var keyRotate: Boolean
+        get() = mem("key_rotate", false).value
+        set(v) {
+            mem("key_rotate", false).value = v
+            put("key_rotate", v)
+        }
+
+    /** Freeze a key that just failed (auth / rate limit / server error) so rotation skips it */
+    var keyFreeze: Boolean
+        get() = mem("key_freeze", true).value
+        set(v) {
+            mem("key_freeze", true).value = v
+            put("key_freeze", v)
+        }
+
+    /** How long a frozen key stays out of rotation, in minutes. 60 = one hour, the default. */
+    var keyFreezeMin: Int
+        get() = mem("key_freeze_min", 60).value
+        set(v) {
+            val n = if (v in KEY_FREEZE_CHOICES) v else 60
+            mem("key_freeze_min", 60).value = n
+            put("key_freeze_min", n)
+        }
+
+    /**
+     * Unix millis until which [key] stays frozen; 0 = usable. The stored key name is a hash of the
+     * secret so the plaintext never reaches the prefs file.
+     */
+    fun keyFrozenAt(key: String): Long =
+        mem(freezeSlot(key), 0L).value.let { if (it <= System.currentTimeMillis()) 0L else it }
+
+    /** Freeze one key for the configured window; returns the moment it becomes usable again */
+    fun freezeKey(key: String): Long {
+        if (key.isBlank()) return 0L
+        val until = System.currentTimeMillis() + keyFreezeMin * 60_000L
+        mem(freezeSlot(key), 0L).value = until
+        put(freezeSlot(key), until)
+        return until
+    } //冻结一个 Key
+
+    private fun freezeSlot(key: String): String =
+        "frz_" + Integer.toHexString(key.trim().hashCode())
+
+    /**
+     * HTTP status codes worth retrying; [RETRY_NET] (0) means "no status code at all" (connect
+     * failure / timeout / reset). Stored as a comma separated string because the prefs bridge only
+     * carries primitive types. All codes ticked = retry on every failure.
+     */
+    var retryCodes: Set<Int>
+        get() {
+            val raw = mem("retry_codes", RETRY_ALL.joinToString(",")).value
+            //空串 = 用户把所有码都取消了，此时不重试任何错误（不要回退到全选）
+            return raw.split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
+        }
+        set(v) {
+            val s = v.sorted().joinToString(",")
+            mem("retry_codes", RETRY_ALL.joinToString(",")).value = s
+            put("retry_codes", s)
+        }
+
+    /**
+     * User supplied retry codes that are not in [RETRY_ALL], stored as a comma separated string.
+     * They behave like any preset code on the agent side, they only live in a separate list so the
+     * settings page can render them as removable chips instead of the fixed preset row.
+     */
+    var retryCustom: Set<Int>
+        get() {
+            val raw = mem("retry_custom", "").value
+            return sanitizeCodes(raw.split(',').mapNotNull { it.trim().toIntOrNull() }).toSet()
+        }
+        set(v) {
+            val s = sanitizeCodes(v.toList()).sorted().joinToString(",")
+            mem("retry_custom", "").value = s
+            put("retry_custom", s)
+        }
+
+    /**
+     * Effective retry set the agent reads: preset codes plus custom codes, minus anything the user
+     * cleared. A code that shows up in both lists (the user typed 429 after ticking it) counts once.
+     */
+    val retryAll: Set<Int> get() = retryCodes + retryCustom
+
+    /**
+     * Adds one custom code after clamping it into [RETRY_CODE_MIN]..[RETRY_CODE_MAX]. Returns false
+     * when the code is out of range or the list is already full, so the UI can show an inline error
+     * instead of silently swallowing the input.
+     */
+    fun addRetryCustom(code: Int): Boolean {
+        if (code !in RETRY_CODE_MIN..RETRY_CODE_MAX) return false
+        val cur = retryCustom
+        if (code in cur) return true
+        if (cur.size >= RETRY_CUSTOM_MAX) return false
+        retryCustom = cur + code
+        return true
+    } //添加自定义状态码
+
+    /** Removes one custom code; returns false when it was not there to begin with */
+    fun removeRetryCustom(code: Int): Boolean {
+        val cur = retryCustom
+        if (code !in cur) return false
+        retryCustom = cur - code
+        return true
+    } //删除自定义状态码
+
+    /** Keeps only in range codes, de-duplicated and capped at [RETRY_CUSTOM_MAX]; order preserved */
+    private fun sanitizeCodes(list: List<Int>): List<Int> =
+        list.asSequence()
+            .filter { it in RETRY_CODE_MIN..RETRY_CODE_MAX }
+            .distinct()
+            .take(RETRY_CUSTOM_MAX)
+            .toList()
 
     /** chat 引擎：true = 整轮对话交给 dsh 的 agent 循环（插件工具全部可用），false = 用自家循环 */
     var dshEngine: Boolean

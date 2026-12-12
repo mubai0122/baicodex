@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.core.dsh.DshCore
+import b.ai.core.dsh.DshInstall
 import b.ai.core.dsh.DshPlugin
 import b.ai.core.dsh.DshPlugins
 import b.ai.core.dsh.DshSdk
@@ -59,6 +61,7 @@ import b.ai.ui.widget.SectionTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import b.ai.App
 
 /** 分类名：只影响分组标题（走资源，随语言切换） */
 @Composable
@@ -102,6 +105,8 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
     var showCore by remember { mutableStateOf(false) }   //是否展开内部服务
     var needRestart by remember { mutableStateOf(false) } //有改动待重启
     var busyId by remember { mutableStateOf("") }         //正在写盘的那一行
+    var initBusy by remember { mutableStateOf(false) } //环境初始化进行中
+    var initLog by remember { mutableStateOf("") }     //初始化阶段文本（失败即现场）
 
     //读清单：文件 IO，走 IO 线程
     suspend fun reload() {
@@ -167,6 +172,49 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
             stringResource(R.string.dh_show_core_sub),
             showCore
         ) { showCore = it }
+    }
+
+    //0.1 环境没初始化：与其只丢一句「未初始化」，不如给一个能点的初始化按钮
+    if (!loading && err.isBlank() && !DshPlugins.ready()) {
+        Spacer(Modifier.height(10.dp))
+        SeCard {
+            Text(
+                stringResource(R.string.dh_init_title),
+                fontSize = 13.sp,
+                color = TextPrimary,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.dh_init_body), fontSize = 11.sp, color = TextSecondary)
+            if (initLog.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(initLog, fontSize = 9.sp, color = AccentBlue)
+            }
+            Spacer(Modifier.height(10.dp))
+            PrimaryButton(
+                if (initBusy) stringResource(R.string.dh_init_running) else stringResource(R.string.dh_init_btn),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (initBusy) return@PrimaryButton
+                initBusy = true
+                initLog = ""
+                scope.launch {
+                    //两个阶段都要联网：pnpm 一次、dsh 本体一次，全部落在 IO 线程
+                    val r = withContext(Dispatchers.IO) {
+                        DshInstall.ensurePnpm().mapCatching {
+                            val ok = DshCore.start { line -> initLog = (initLog + line + "\n").takeLast(400) }
+                            if (!ok) throw IllegalStateException(DshCore.lastErrorOr("start failed"))
+                        }
+                    }
+                    initLog = r.fold(
+                        onSuccess = { ctx.getString(R.string.dh_init_done) },
+                        onFailure = { (it.message ?: ctx.getString(R.string.dh_init_failed)).take(400) }
+                    )
+                    initBusy = false
+                    reload()
+                }
+            }
+        }
     }
 
     //1. 按分类分组列出：items 已按 KIND_ORDER 排好，groupBy 保留顺序
@@ -235,7 +283,7 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
     if (!loading && shown.isEmpty() && err.isBlank()) {
         Spacer(Modifier.height(12.dp))
         SeCard {
-            Text("没有可显示的插件行。", fontSize = 12.sp, color = TextSecondary)
+            Text(stringResource(R.string.b4_no_plugin_rows), fontSize = 12.sp, color = TextSecondary)
         }
     }
     Spacer(Modifier.height(16.dp))

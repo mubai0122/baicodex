@@ -122,6 +122,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -301,19 +302,20 @@ internal fun MoreRoundsPill(text: String, onClick: () -> Unit) {
     }
 } //展开更多轮次胶囊
 
-/**分支切换条：‹ n/m ›，点箭头在同父的几条回答之间翻，翻到哪条 head 就跟到哪条；end=true 时贴右边（用户消息） */
+/**
+ * Branch switcher: `‹ n/m ›` sits right below the message it belongs to and is aligned with
+ * that message's tail, so a resent message keeps its version switch at the bottom-right.
+ * Clicking an arrow walks to the sibling message and moves the session head with it.
+ *
+ * @param tailPad end inset matching the message tail, see [branchTailPad]
+ */
 @Composable
-internal fun BranchBar(idx: Int, total: Int, end: Boolean, onSwitch: (Int) -> Unit) {
+internal fun BranchBar(idx: Int, total: Int, tailPad: Dp, onSwitch: (Int) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(
-                start = if (end) 0.dp else 42.dp,
-                end = if (end) 16.dp else 0.dp,
-                top = 1.dp,
-                bottom = 1.dp
-            ),
-        horizontalArrangement = if (end) Arrangement.End else Arrangement.Start,
+            .padding(end = tailPad, top = 1.dp, bottom = 1.dp),
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically
     ) {
         BranchArrow("‹") { onSwitch(-1) }
@@ -325,7 +327,18 @@ internal fun BranchBar(idx: Int, total: Int, end: Boolean, onSwitch: (Int) -> Un
         )
         BranchArrow("›") { onSwitch(1) }
     }
-} //分支切换条
+} //branch switcher
+
+/**
+ * End inset for [BranchBar] so the arrows stop exactly at the message tail:
+ * a user message that still draws its avatar on the right reserves the avatar lane,
+ * every other message keeps the usual 16dp breathing room.
+ */
+internal fun branchTailPad(user: Boolean): Dp = when {
+    user && Cfg.showAvatar -> avatarLane()
+    user -> 0.dp
+    else -> 16.dp
+} //branch tail inset
 
 /** 箭头小块：只留一个透明点击区，按下变蓝，不再套背景方块 */
 @Composable
@@ -358,13 +371,16 @@ internal fun TypingBubble() {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         //无卡片模式下头像按轮只出现一次，占位气泡不再重复挂头像
         if (Cfg.showAvatar && Cfg.chatCardStyle != 2) {
-            AvatarView(Avatar.aiPath(), 28.dp)
+            AvatarView(Avatar.aiPath(), Cfg.avatarSize.dp)
             Spacer(Modifier.width(6.dp))
         }
         Row(
             Modifier
-                .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.baiCardBg(bubbleShape(14.dp)))
-                .padding(horizontal = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(12.dp), vertical = if (Cfg.chatCardStyle == 2) 0.dp else 9.dp),
+                .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.baiCardBg(bubbleShape()))
+                .padding(
+                    horizontal = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(),
+                    vertical = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadV()
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(stringResource(R.string.cs_typing), fontSize = 11.sp, color = TextSecondary)
@@ -419,6 +435,61 @@ internal fun BubbleBounce(id: Long, end: Boolean, content: @Composable () -> Uni
     ) { content() }
 } //分句气泡 Q弹
 
+/**
+ * Shared AI bubble frame: the single implementation used by both the committed
+ * message item and the streaming placeholder.
+ *
+ * Keeping one frame guarantees the avatar lane, corner radius, padding and
+ * background stay identical the moment a streamed reply is committed to the
+ * message list, so the bubble never visually jumps.
+ *
+ * @param showAvatar true to draw the avatar, false to only reserve its lane
+ * @param onBubbleLongPress long press on the bubble itself (copy / menu)
+ * @param trailing content rendered below the bubble inside the same lane, e.g. meta line
+ * @param content bubble body
+ */
+@Composable
+internal fun AiBubbleFrame(
+    showAvatar: Boolean = true,
+    onBubbleLongPress: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        // Avatar lane: either the avatar itself or the same reserved indent
+        if (Cfg.showAvatar) {
+            if (showAvatar) {
+                AvatarView(Avatar.aiPath(), Cfg.avatarSize.dp)
+                Spacer(Modifier.width(6.dp))
+            } else {
+                Spacer(Modifier.width(avatarLane()))
+            }
+        }
+        // Real sentence engine narrows the bubble to 3/7 of the width
+        val narrow = Cfg.waifuMode && Cfg.waifuReal
+        val maxW = (LocalConfiguration.current.screenWidthDp * 3 / 7).dp
+        Column(
+            Modifier
+                .weight(1f, fill = !narrow)
+                .then(if (narrow) Modifier.widthIn(max = maxW) else Modifier)
+        ) {
+            Column(
+                Modifier
+                    // No-card mode draws no background at all, keeping the text flush
+                    .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.baiCardBg(bubbleShape()))
+                    .then(if (onBubbleLongPress != null) Modifier.longPress { onBubbleLongPress() } else Modifier)
+                    .padding(
+                        horizontal = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(),
+                        vertical = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadV()
+                    ),
+                content = content
+            )
+            trailing?.invoke()
+        }
+    }
+} //共用 AI 气泡壳
+
 @Composable
 internal fun MessageItem(
     m: ChatMsg,
@@ -434,76 +505,52 @@ internal fun MessageItem(
     showAvatar: Boolean = true
 ) {
     val ctx = LocalContext.current
+    val thinkLatestId = remember(Agent.messages) { latestReasonId(Agent.messages) }
     when (m.role) {
-        //用户消息：分式与整体式共用同一个 composer，整体式下样式完全不变
+        // User messages share one composer between the split and the whole-round styles
         "user" -> UserMsg(m, onLongPress = onLongPress)
 
         "tool" -> ToolMsg(m, onOpen = { onToolDetail(m) })
         "summary" -> SummaryMsg(m) { onSumLong(m) }
 
-        else -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            //AI 头像：设置里选「跟角色卡」就用当前角色那张，否则用自定义图
-            if (Cfg.showAvatar) {
-                if (showAvatar) {
-                    AvatarView(Avatar.aiPath(), 28.dp)
-                    Spacer(Modifier.width(6.dp))
-                } else {
-                    //不画头像也要留同样的宽度，同一轮里多条回复的左边缘才对得齐
-                    Spacer(Modifier.width(34.dp))
-                }
-            }
-            //真实分句引擎下 AI 气泡收窄到屏幕的 3/7，更像真人一条条发短消息；普通模式仍占满可用宽度
-            val narrow = Cfg.waifuMode && Cfg.waifuReal
-            val maxW = (LocalConfiguration.current.screenWidthDp * 3 / 7).dp
+        else -> {
+            // AI bubble body only; the shared frame owns avatar lane, background and padding
             val mt = m.meta
-            //外层只负责宽度与统计行；气泡背景/内边距放在内层，统计才能落在框外
-            Column(
-                Modifier
-                    .weight(1f, fill = !narrow)
-                    .then(if (narrow) Modifier.widthIn(max = maxW) else Modifier)
+            AiBubbleFrame(
+                showAvatar = showAvatar,
+                onBubbleLongPress = { if (m.content.isNotBlank()) copyText(ctx, m.content); onLongPress(m) },
+                // Sentence mode draws the meta line below the bubble, outside the frame body
+                trailing = if (mt != null && Cfg.waifuMode && (Cfg.showUsage || Cfg.showMeta)) {
+                    {
+                        Spacer(Modifier.height(4.dp))
+                        MetaLine(mt)
+                    }
+                } else null
             ) {
-            Column(
-                Modifier
-                    .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.baiCardBg(bubbleShape(14.dp)))
-                    //长按即复制：先进剪贴板，再弹操作菜单
-                    .longPress { if (m.content.isNotBlank()) copyText(ctx, m.content); onLongPress(m) }
-                    //无卡片模式不留气泡内边距，文字直接贴边
-                    .padding(
-                        horizontal = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(12.dp),
-                        vertical = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadV(12.dp)
-                    )
-                    ) {
-                if (m.reasoning.isNotBlank()) ThinkBlock(m)
-                //正文里出现的本地图片路径（AI 生成的图 / 截图）：直接渲染成卡片，不用再回文件管理器找
+                if (m.reasoning.isNotBlank()) ThinkBlock(m, latest = thinkLatestId == m.id)
+                // Inline local image paths: render as cards instead of raw text
                 val pics = remember(m.content) { MsgPics.scan(m.content) }
                 if (pics.isNotEmpty()) {
                     MsgPicCards(pics) { ImgView.open(it) }
                     Spacer(Modifier.height(6.dp))
                 }
                 if (m.content.isNotBlank()) {
-                    //无卡片模式：正文不再吃 Markdown 自带内边距，与上面的思考块左边缘对齐
+                    // No-card mode: markdown body must not add its own padding, so the
+                    // body left edge aligns with the thinking block above it
                     MdText(
                         m.content,
                         color = if (m.isError) DangerRed else TextPrimary,
                         flush = Cfg.chatCardStyle == 2
                     )
                 }
-                //错误回复：正文下方挂按钮——重发 / 仍然重发，缺配置类再多一个「去配置」
-                //工具调用的「→ 执行命令」胶囊和参数 JSON 原文不再铺在正文里：
-                //执行入口统一走上面的 ToolLine 一行 + 详情弹窗，正文只留模型说的话
+                // Error reply: recovery actions pinned under the body
                 if (m.isError) {
                     Spacer(Modifier.height(8.dp))
                     ErrActions(m, onFix)
                 }
-                //分句模式下统计行不进气泡：这里只在非分句模式画在框内
+                // Non-sentence mode keeps the meta line inside the bubble
                 if (mt != null && !Cfg.waifuMode && (Cfg.showUsage || Cfg.showMeta)) {
                     Spacer(Modifier.height(6.dp))
-                    MetaLine(mt)
-                }
-                }
-                //分句模式：所有分句发完之后，统计行挂在最后一条气泡外面（下方），像聊天时间戳
-                if (mt != null && Cfg.waifuMode && (Cfg.showUsage || Cfg.showMeta)) {
-                    Spacer(Modifier.height(4.dp))
                     MetaLine(mt)
                 }
             }
@@ -527,21 +574,31 @@ internal fun RoundCard(
     onToolDetail: (ChatMsg) -> Unit,
     onLongPress: (ChatMsg) -> Unit,
     onSumLong: (ChatMsg) -> Unit,
-    onFix: (String) -> Unit
+    onFix: (String) -> Unit,
+    /** Outer modifier so the caller can attach the branch-switch reveal */
+    modifier: Modifier = Modifier
 ) {
     val user = round.firstOrNull { it.role == "user" }
     val rest = round.filter { it.role != "user" }
     //一轮一张卡：卡头不再放摘要标题 / 条数 / 折叠箭头。
     //之前那行标题是把用户原话又缩了一遍，和卡里的真实气泡重复，所以整行去掉，卡始终展开。
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             //无卡片模式下整轮按透明内容流排版，头像与工具调用仍沿用原有结构。
             .then(if (Cfg.chatCardStyle == 2) Modifier else Modifier.baiCardBg(bubbleShape(18.dp), gate = 0.dp))
             .padding(horizontal = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(12.dp), vertical = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadV(10.dp))
     ) {
         //你的原话：走和分式完全同一个 UserMsg，样式一字不改
-        if (user != null) UserMsg(user, onLongPress = onLongPress, onCard = true)
+        if (user != null) {
+            UserMsg(user, onLongPress = onLongPress, onCard = true)
+            // A resent user message keeps its own version switch, pinned under the bubble tail
+            if (user.bTotal > 1) {
+                BranchBar(user.bIdx, user.bTotal, branchTailPad(user = true)) { d ->
+                    Agent.switchBranch(user.id, d)
+                }
+            }
+        }
         //本轮回复左侧统一挂一张 AI 头像（整轮一张，和 ChatGPT 一致；多条消息各挂一张会刷屏）
         val body: @Composable () -> Unit = {
             //本轮所有回复：思考块 / 正文 / 工具入口 / 错误按钮，按到达顺序铺
@@ -552,9 +609,11 @@ internal fun RoundCard(
                     "summary" -> SummaryMsg(m) { onSumLong(m) }
                     else -> RoundAiBody(m, onLongPress = onLongPress, onFix = onFix)
                 }
-                //重发 / 重新生成后出现的 ‹ n/m › 切换条：贴卡片右下角，跟消息尾巴同一侧
+                // Resent / regenerated reply: keep `‹ n/m ›` under the message, aligned to its tail
                 if (m.bTotal > 1) {
-                    BranchBar(m.bIdx, m.bTotal, true) { d -> Agent.switchBranch(m.id, d) }
+                    BranchBar(m.bIdx, m.bTotal, branchTailPad(user = false)) { d ->
+                        Agent.switchBranch(m.id, d)
+                    }
                 }
             }
             //卡片最下方：整轮用量汇总（token 合计 / 耗时 / 模型，只露出一行）
@@ -567,7 +626,7 @@ internal fun RoundCard(
         //关注头像开关：关掉时行为和之前完全一致，一点位移都没有
         if (Cfg.showAvatar && rest.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
-                AvatarView(Avatar.aiPath(), 28.dp)
+                AvatarView(Avatar.aiPath(), Cfg.avatarSize.dp)
                 Spacer(Modifier.width(6.dp))
                 Column(Modifier.weight(1f)) { body() }
             }
@@ -645,6 +704,7 @@ internal fun mergeMeta(list: List<MsgMeta>): MsgMeta {
 @Composable
 internal fun RoundAiBody(m: ChatMsg, onLongPress: (ChatMsg) -> Unit, onFix: (String) -> Unit) {
     val ctx = LocalContext.current
+    val thinkLatestId = remember(Agent.messages) { latestReasonId(Agent.messages) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -654,8 +714,8 @@ internal fun RoundAiBody(m: ChatMsg, onLongPress: (ChatMsg) -> Unit, onFix: (Str
                 onLongPress(m)
             }
     ) {
-        //卡内思考块走不透明实底，不再叠第二层玻璃
-        if (m.reasoning.isNotBlank()) ThinkBlock(m, onCard = true)
+        // Card variant uses an opaque fill: no second glass layer inside the round card
+        if (m.reasoning.isNotBlank()) ThinkBlock(m, onCard = true, latest = thinkLatestId == m.id)
         //同分开式气泡：正文里的图片路径直接出卡片
         val pics = remember(m.content) { MsgPics.scan(m.content) }
         if (pics.isNotEmpty()) {
@@ -697,15 +757,15 @@ internal fun UserMsg(
                 //无卡片模式不画用户消息背景，其余模式维持原样。
                 .then(
                     if (Cfg.chatCardStyle == 2) Modifier
-                    else if (onCard) Modifier.background(AccentBlueSoft, bubbleShape(14.dp))
-                    else Modifier.baiCardBg(bubbleShape(14.dp), tint = AccentBlueSoft)
+                    else if (onCard) Modifier.background(AccentBlueSoft, bubbleShape())
+                    else Modifier.baiCardBg(bubbleShape(), tint = AccentBlueSoft)
                 )
                 //长按即复制：先进剪贴板，再弹操作菜单
                 .longPress { if (m.content.isNotBlank()) copyText(ctx, m.content); onLongPress(m) }
                 //左右内边距额外加上「全局缩进」
                 .padding(
-                    horizontal = (if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH(12.dp)) + Cfg.globalIndent.dp,
-                    vertical = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadV(12.dp)
+                    horizontal = (if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH()) + Cfg.globalIndent.dp,
+                    vertical = if (Cfg.chatCardStyle == 2) 0.dp else bubblePadV()
                 )
         ) {
             Column {
@@ -734,19 +794,23 @@ internal fun UserMsg(
         }
         if (Cfg.showAvatar) {
             Spacer(Modifier.width(6.dp))
-            AvatarView(Cfg.avatarUser, 28.dp)
+            AvatarView(Cfg.avatarUser, Cfg.avatarSize.dp)
         }
     }
 } //用户消息气泡
 
-/**消息气泡圆角：开了「消息强制高圆角」就用 16dp 大圆角，否则用常规圆角 */
-internal fun bubbleShape(regular: Dp): RoundedCornerShape =
-    if (Cfg.bubbleCapsule) RoundedCornerShape(16.dp) else RoundedCornerShape(regular)
+/**消息气泡圆角：开了「消息强制高圆角」就在配置圆角上 +2dp，否则用配置的常规圆角 */
+internal fun bubbleShape(regular: Dp = Cfg.bubbleRadius.dp): RoundedCornerShape =
+    if (Cfg.bubbleCapsule) RoundedCornerShape(regular + 2.dp) else RoundedCornerShape(regular)
 
 /**气泡内边距：大圆角要留余量，否则文字会顶到弧线上 */
-internal fun bubblePadH(regular: Dp): Dp = if (Cfg.bubbleCapsule) regular + 4.dp else regular
+internal fun bubblePadH(regular: Dp = Cfg.bubblePadH.dp): Dp = if (Cfg.bubbleCapsule) regular + 4.dp else regular
 
-internal fun bubblePadV(regular: Dp): Dp = if (Cfg.bubbleCapsule) 11.dp else regular
+internal fun bubblePadV(regular: Dp = Cfg.bubblePadV.dp): Dp =
+    if (Cfg.bubbleCapsule) (regular - 1.dp).coerceAtLeast(0.dp) else regular
+
+/**聊天头像位宽：头像本身边长 + 6dp 间距；无头像时留同样的宽度，保证同一轮左边缘对齐 */
+internal fun avatarLane(): Dp = Cfg.avatarSize.dp + 6.dp
 /**回复底部那行小字：用量与请求信息，按设置里的两个开关拼 */
 @Composable
 internal fun MetaLine(m: MsgMeta) {
@@ -783,13 +847,25 @@ internal fun secText(ms: Long): String =
 internal fun msText(ms: Long): String = String.format(Locale.US, "%.3f ms", ms / 1000.0)
 
 /**
- * 思考过程块：默认一行，点开看全文。
- * onCard = true 表示铺在整体式 RoundCard 内部：外层卡本身已是玻璃，
- * 这里再叠一层 baiCardBg 就会出现「卡里套卡」，视觉上思考块像是脱离了合并框，
- * 所以卡内改用不透明 SurfaceMuted 实底（和 UserMsg 的 onCard 分支同一套处理）。
+ * Latest reasoning id in the current session: only this block keeps a preview line,
+ * every earlier block collapses to its header row.
+ */
+internal fun latestReasonId(msgs: List<ChatMsg>): Long? =
+    msgs.lastOrNull { it.reasoning.isNotBlank() }?.id
+
+/**
+ * Reasoning block.
+ * The newest block keeps the current look: header row + a 90 char preview + tap to expand.
+ * Older blocks collapse to the header row only (no preview text at all), tap to expand.
+ *
+ * onCard = true means it is rendered inside the whole-round card, whose outer surface is
+ * already glass; a second baiCardBg here would look like a card inside a card, so the card
+ * variant uses an opaque SurfaceMuted fill instead.
+ *
+ * @param latest true when this block belongs to the newest reasoning message of the session
  */
 @Composable
-internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false) {
+internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false, latest: Boolean = true) {
     var open by remember(m.id) { mutableStateOf(false) }
     Column(
         Modifier
@@ -816,15 +892,18 @@ internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false) {
                 color = TextSecondary
             )
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            if (open) m.reasoning else m.reasoning.replace("\n", " ").take(90) + "…",
-            fontSize = 11.sp,
-            color = TextSecondary,
-            modifier = if (open) Modifier.heightIn(max = 240.dp).verticalScroll(glassScrollState()) else Modifier
-        )
+        // Older blocks show no body until expanded: one header row is all they take
+        if (open || latest) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (open) m.reasoning else m.reasoning.replace("\n", " ").take(90) + "…",
+                fontSize = 11.sp,
+                color = TextSecondary,
+                modifier = if (open) Modifier.heightIn(max = 240.dp).verticalScroll(glassScrollState()) else Modifier
+            )
+        }
     }
-} //思考过程：默认一行，点开看全文
+} //Reasoning block: newest keeps a preview, older collapse to the header row
 
 @Composable
 internal fun ToolMsg(m: ChatMsg, onOpen: () -> Unit) {

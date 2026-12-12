@@ -24,6 +24,7 @@ import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.kit.*
 
 import b.ai.R
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -83,6 +84,7 @@ import b.ai.ui.widget.tap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import b.ai.App
 
 /**
  * DshPage.kt — dsh（DeepSeek Harness）Web UI 宿主页
@@ -107,7 +109,7 @@ fun DshPage(
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf("未启动") }
+    var state by remember { mutableStateOf(App.self.getString(R.string.b4_not_started)) }
     var running by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) } //启动流程中：防重入 + 显示进度
     var err by remember { mutableStateOf("") } //页面级错误：白屏时先看这里
@@ -169,7 +171,7 @@ fun DshPage(
                 val u = request?.url?.toString().orEmpty()
                 return if (u.startsWith("http://127.0.0.1") || u.startsWith("http://localhost")) false
                 else {
-                    Logs.i(TAG_WEB, "外链交给系统浏览器：$u")
+                    Logs.i(TAG_WEB, App.self.getString(R.string.b5_ext_browser, u))
                     runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request?.url)) }
                     true
                 }
@@ -200,7 +202,7 @@ fun DshPage(
         if (loading) return
         loading = true
         err = ""
-        state = "启动中…（首次会自举 Node 24 并安装 dsh，可能需要几分钟）"
+        state = App.self.getString(R.string.b4_dsh_booting)
         scope.launch {
             val buff = StringBuilder()
             val ok = DshCore.start { line ->
@@ -213,9 +215,9 @@ fun DshPage(
             running = ok
             if (ok) {
                 val url = DshCore.webUrl()
-                Logs.i(TAG_WEB, "装载入口 ${url.take(80)}…")
+                Logs.i(TAG_WEB, App.self.getString(R.string.b5_loading_entry, url.take(80)))
                 webView.loadUrl(url)
-                state = "运行中 · ${DshCore.status()}"
+                state = App.self.getString(R.string.b5_running_at, DshCore.status())
             } else {
                 val st = DshCore.status()
                 val tail = DshCore.logs().takeLast(800)
@@ -232,7 +234,7 @@ fun DshPage(
         scope.launch {
             DshCore.stop()
             running = false
-            state = "已停止"
+            state = App.self.getString(R.string.b4_stopped)
         }
     } //停止
 
@@ -244,7 +246,7 @@ fun DshPage(
         LaunchedEffect(Unit) {
             val url = runCatching { DshCore.webUrl() }.getOrDefault("http://127.0.0.1:3080")
             webView.loadUrl(url)
-            if (state == "未启动") state = "入口：$url"
+            if (state == App.self.getString(R.string.b4_not_started)) state = App.self.getString(R.string.b5_entry_url, url)
         }
     }
 
@@ -265,12 +267,12 @@ fun DshPage(
 
     //状态行显示文本：state 内部只作状态键（中文哨兵值），这里映射成当前语言文案
     val stateText = when {
-        state.startsWith("入口：") -> stringResource(R.string.dh_state_entry, state.removePrefix("入口："))
-        state == "未启动" -> stringResource(R.string.dh_not_started)
-        state.startsWith("启动中") -> stringResource(R.string.dh_state_starting)
-        state.startsWith("运行中 · ") -> stringResource(R.string.dh_state_running, state.removePrefix("运行中 · "))
-        state == "已停止" -> stringResource(R.string.dh_state_stopped)
-        state.startsWith("启动失败：") -> stringResource(R.string.dh_state_start_failed, state.removePrefix("启动失败："))
+        state.startsWith(App.self.getString(R.string.b4_entry)) -> stringResource(R.string.dh_state_entry, state.removePrefix(App.self.getString(R.string.b4_entry)))
+        state == App.self.getString(R.string.b4_not_started) -> stringResource(R.string.dh_not_started)
+        state.startsWith(App.self.getString(R.string.b4_starting)) -> stringResource(R.string.dh_state_starting)
+        state.startsWith(App.self.getString(R.string.b6_running_dot)) -> stringResource(R.string.dh_state_running, state.removePrefix(App.self.getString(R.string.b6_running_dot)))
+        state == App.self.getString(R.string.b4_stopped) -> stringResource(R.string.dh_state_stopped)
+        state.startsWith(App.self.getString(R.string.b4_start_failed)) -> stringResource(R.string.dh_state_start_failed, state.removePrefix(App.self.getString(R.string.b4_start_failed)))
         else -> state
     } //状态行文本
 
@@ -566,8 +568,20 @@ internal fun probeWeb(view: WebView?, tag: String) {
 
 /** 侧边栏入口用的全屏包装：进页自动拉起 dsh，返回回到对话 */
 @Composable
-fun DshScreen(onBack: () -> Unit) {
-    DshPage(fullScreen = true, autoStart = true, onBack = onBack)
+fun DshScreen(onBack: () -> Unit, backProgress: Float = 0f) {
+    //全屏 dsh 页也吃返回手势跟手：整页右移 + 轻微缩小 + 淡出
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                translationX = size.width * 0.22f * backProgress
+                scaleX = 1f - 0.05f * backProgress
+                scaleY = 1f - 0.05f * backProgress
+                alpha = (1f - 0.55f * backProgress).coerceIn(0f, 1f)
+            }
+    ) {
+        DshPage(fullScreen = true, autoStart = true, onBack = onBack)
+    }
 } //dsh 全屏入口
 
 /** 日志仓 tag：内核侧 / 页面侧分开，便于 grep */

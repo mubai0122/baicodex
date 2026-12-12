@@ -25,6 +25,8 @@ crashlogs/
 
 #本机配置与密钥（模板见 local.properties.todo；种子索引在 gradle/seeds.gradle.kts）
 local.properties
+#提示词正文仓库（模板见 gradle/prompt.gradle.kts.todo），内容不入库
+gradle/prompt.gradle.kts
 scripts/.up.token
 #产物与备份
 *.apk
@@ -89,6 +91,9 @@ windows/target/
 
 baicodex.rar
 
+# 本地整包归档（2.4 GB，只在本地留存，绝不入库）
+Baicodex.zip
+
 # 发布凭据（token）不入库
 .config/
 # 原型目录的 cargo 镜像配置（rsproxy 第三方，按约定不入库）
@@ -101,3 +106,4 @@ installer/server/
 installer/build.sh
 installer/README.md
 
+build.log

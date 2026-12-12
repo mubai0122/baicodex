@@ -270,6 +270,11 @@ internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit) {
     val args = remember(m.id, m.toolCallId) { argsOf(m) }
     //详情里的输出同样拆成摘要 + 改动行，不然 [[diff]] 标记会原文漏出来
     val split = remember(m.id, m.content) { splitDiff(m.content) }
+    // Line count is derived once; a 4000 line dump must not be re-split on every frame
+    val outLines = remember(split) {
+        val ls = split.first.split("\n")
+        if (ls.isNotEmpty() && ls.last().isEmpty()) ls.dropLast(1) else ls
+    }
     var copied by remember(m.id) { mutableStateOf(false) }
     ScrimCard(onDismiss = onClose) {
         //内容区自己滚：参数 + 输出再长也只滚不挤，按钮行始终钉在底部
@@ -305,23 +310,37 @@ internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
         }
-        Text(stringResource(R.string.cs_out_chars, split.first.length), fontSize = 11.sp, color = TextSecondary)
+        // Real line count, so the header tells the user how big the output is before scrolling
+        Text(
+            stringResource(R.string.cs_out_stat, outLines.size, split.first.length),
+            fontSize = 11.sp,
+            color = TextSecondary
+        )
         Spacer(Modifier.height(4.dp))
         Box(
             Modifier
                 .fillMaxWidth()
-                .heightIn(max = 300.dp)
+                // Raised from 300dp: shell transcripts and compiler logs got cut far too early
+                .heightIn(max = 420.dp)
                 .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
                 .padding(10.dp)
                 .verticalScroll(glassScrollState())
         ) {
             Column {
-                Text(
-                    if (split.first.isBlank()) stringResource(R.string.cs_no_output) else split.first,
-                    fontSize = 11.sp,
-                    color = if (m.isError) DangerRed else TextPrimary,
-                    fontFamily = FontFamily.Monospace
-                )
+                if (split.first.isBlank()) {
+                    Text(
+                        stringResource(R.string.cs_no_output),
+                        fontSize = 11.sp,
+                        color = if (m.isError) DangerRed else TextPrimary,
+                        fontFamily = FontFamily.Monospace
+                    )
+                } else {
+                    // Gutter + bash oriented colouring; plain tools get flat text
+                    NumberedOutput(
+                        text = split.first,
+                        highlight = isShellTool(m.toolName) || m.isError
+                    )
+                }
                 if (split.second.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     DiffView(split.second, scroll = false)

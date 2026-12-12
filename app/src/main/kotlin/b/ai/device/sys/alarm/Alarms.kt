@@ -138,7 +138,7 @@ object Alarms {
         val c = b.ai.App.self
         flowChannel(c)
         val n = NotificationCompat.Builder(c, FLOW_CH)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_baicodex)
             .setContentTitle("工作流「" + f.name.take(16) + "」")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -161,7 +161,7 @@ object Alarms {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val n = NotificationCompat.Builder(c, CH)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_baicodex)
             .setContentTitle((if (ok) "工作流完成：" else "工作流失败：") + f.name.take(16))
             .setContentText(text.replace("\n", " ").take(80))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.take(1500)))
@@ -219,7 +219,7 @@ object Alarms {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val n = NotificationCompat.Builder(c, CH)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_baicodex)
             .setContentTitle("定时任务到点")
             .setContentText(t.prompt.replace("\n", " ").take(80))
             .setStyle(NotificationCompat.BigTextStyle().bigText(t.prompt))
@@ -246,7 +246,7 @@ object Alarms {
         val title = (if (ok) "定时任务完成：" else "定时任务失败：") +
             (t?.prompt?.replace("\n", " ")?.take(16) ?: "任务")
         val n = NotificationCompat.Builder(c, CH)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_baicodex)
             .setContentTitle(title)
             .setContentText(text.replace("\n", " ").take(80))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text.take(1500)))

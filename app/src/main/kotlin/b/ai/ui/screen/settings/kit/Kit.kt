@@ -850,6 +850,69 @@ internal fun LazyListScope.mdSec() {
                 stringResource(R.string.md_math_off_sub),
                 Cfg.mdMath == b.ai.ui.widget.MathKit.OFF
             ) { Cfg.mdMath = b.ai.ui.widget.MathKit.OFF }
+            // Mind map sub-section: geometry sliders plus two exclusive-choice rows.
+            // Everything maps 1:1 onto Cfg.mm* and re-lays out the map live.
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.md_mm_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Spacer(Modifier.height(2.dp))
+            Text(stringResource(R.string.md_mm_desc), fontSize = 10.sp, color = TextSecondary)
+            Spacer(Modifier.height(6.dp))
+            GlassSlider(stringResource(R.string.md_mm_font), "${Cfg.mmFont} sp", Cfg.mmFont.toFloat(), 9f..18f, step = 1f) {
+                Cfg.mmFont = it.toInt()
+            }
+            Spacer(Modifier.height(8.dp))
+            GlassSlider(stringResource(R.string.md_mm_gapx), "${Cfg.mmGapX} dp", Cfg.mmGapX.toFloat(), 4f..40f, step = 2f) {
+                Cfg.mmGapX = it.toInt()
+            }
+            Spacer(Modifier.height(8.dp))
+            GlassSlider(stringResource(R.string.md_mm_gapy), "${Cfg.mmGapY} dp", Cfg.mmGapY.toFloat(), 16f..80f, step = 2f) {
+                Cfg.mmGapY = it.toInt()
+            }
+            Spacer(Modifier.height(8.dp))
+            GlassSlider(stringResource(R.string.md_mm_pad), "${Cfg.mmPad} dp", Cfg.mmPad.toFloat(), 4f..20f, step = 1f) {
+                Cfg.mmPad = it.toInt()
+            }
+            Spacer(Modifier.height(8.dp))
+            GlassSlider(stringResource(R.string.md_mm_radius), "${Cfg.mmRadius} dp", Cfg.mmRadius.toFloat(), 0f..24f, step = 1f) {
+                Cfg.mmRadius = it.toInt()
+            }
+            Spacer(Modifier.height(8.dp))
+            GlassSlider(stringResource(R.string.md_mm_maxh), "${Cfg.mmMaxH} dp", Cfg.mmMaxH.toFloat(), 180f..900f, step = 30f) {
+                Cfg.mmMaxH = it.toInt()
+            }
+            Text(stringResource(R.string.md_mm_maxh_sub), fontSize = 10.sp, color = TextSecondary)
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.md_mm_link_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Spacer(Modifier.height(6.dp))
+            // Connector style is a single-choice enum: 0 straight / 1 elbow / 2 bezier.
+            ChoiceRow(
+                stringResource(R.string.md_mm_link_line),
+                stringResource(R.string.md_mm_link_line_sub),
+                Cfg.mmLink == 0
+            ) { Cfg.mmLink = 0 }
+            ChoiceRow(
+                stringResource(R.string.md_mm_link_step),
+                stringResource(R.string.md_mm_link_step_sub),
+                Cfg.mmLink == 1
+            ) { Cfg.mmLink = 1 }
+            ChoiceRow(
+                stringResource(R.string.md_mm_link_curve),
+                stringResource(R.string.md_mm_link_curve_sub),
+                Cfg.mmLink == 2
+            ) { Cfg.mmLink = 2 }
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.md_mm_layout_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Spacer(Modifier.height(6.dp))
+            ChoiceRow(
+                stringResource(R.string.md_mm_layout_tree),
+                stringResource(R.string.md_mm_layout_tree_sub),
+                Cfg.mmLayout == 0
+            ) { Cfg.mmLayout = 0 }
+            ChoiceRow(
+                stringResource(R.string.md_mm_layout_lr),
+                stringResource(R.string.md_mm_layout_lr_sub),
+                Cfg.mmLayout == 1
+            ) { Cfg.mmLayout = 1 }
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.tx_645dbc55), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Spacer(Modifier.height(6.dp))
