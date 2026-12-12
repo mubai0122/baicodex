@@ -34,6 +34,8 @@ object PromptI18n {
             src.startsWith("en") -> "en"
             src.startsWith("ja") -> "ja"
             src.startsWith("fr") -> "fr"
+            // Russian UI reuses the English prompt table until a Russian one ships.
+            src.startsWith("ru") -> "en"
             else -> "zh-CN"
         }
     } // resolved prompt language
