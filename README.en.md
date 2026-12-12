@@ -2,7 +2,7 @@
 
 # Baicodex
 
-[简体中文](README.md) · **English** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
+[简体中文](README.md) · **English** · [Русский](README.ru.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
 **An Android Agent.** It does more than chat: tell it "build me an app and compile it", "help me locate this error", or "write a script and run it", and it will read the screen, break down steps, call tools, write code, and build — then hand the result back to you.
 
@@ -140,7 +140,7 @@
 - **Floating chat window**: chat right on top of other apps, style configurable
 - **Session management**: pin, long-press multi-select, rename, delete, cross-session favorites, per-session drafts
 - **Plugin plaza**: browse, install, upload, version history, comments
-- **Five languages**: 简体中文 / 繁體中文 / English / 日本語 / Français
+- **Six languages**: 简体中文 / 繁體中文 / English / Русский / 日本語 / Français
 
 ### Data & Release
 
