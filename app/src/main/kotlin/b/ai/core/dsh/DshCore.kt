@@ -59,6 +59,9 @@ object DshCore {
     @Volatile private var lastError = ""
     @Volatile private var startTimeMs = 0L
 
+    /** Last failure text, or the caller supplied fallback when nothing was recorded */
+    fun lastErrorOr(fallback: String): String = lastError.ifBlank { fallback }
+
     /** dsh web 启动后打印的带 token 的完整 URL（认证入口），解析一次后缓存 */
     @Volatile private var cachedUrl = ""
 

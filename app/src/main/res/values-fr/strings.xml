@@ -301,10 +301,15 @@
     <string name="cs_think_chars">Réflexion · %1$d car.</string>
     <string name="cs_reason_chars">%1$d car. · développer</string>
     <string name="cs_out_chars">Sortie · %1$d car.</string>
+    <string name="cs_out_stat">Sortie · %1$d lignes · %2$d car.</string>
     <string name="cs_elapsed">Durée\u0020</string>
     <string name="cs_first">Premier\u0020</string>
     <string name="cs_regen_hint2">Régénérer avec consigne</string>
     <string name="ip_title">Ajouter du contenu</string>
+    <string name="ip_camera">Appareil photo</string>
+    <string name="ip_camera_d">Prenez une photo, le modèle la voit</string>
+    <string name="cs_cam_none">Aucune application photo disponible</string>
+    <string name="cs_cam_empty">L\'appareil photo n\'a renvoyé aucune photo, réessayez</string>
     <string name="ip_img">Image</string>
     <string name="ip_img_d">Multimodal : le modèle voit l\'image</string>
     <string name="ip_file">Fichier</string>
@@ -672,12 +677,17 @@
     <string name="se_195">Le mode flottant ne soulève que le champ de saisie, avec de l\'espace autour</string>
     <string name="se_196">Champ flottant</string>
     <string name="se_fullin_t">Utiliser la nouvelle saisie plein écran</string>
+    <string name="se_fullin_on_t">Activer la saisie plein écran</string>
+    <string name="se_fullin_on_d">Désactivé, aucune entrée plein écran n\'apparaît dans la zone de saisie du chat</string>
+    <string name="se_fullin_th">Seuil d\'apparition (caractères)</string>
+    <string name="se_fullin_th_v">%1$d caractères</string>
+    <string name="se_fullin_th_d">De 5 à 200 caractères ; l\'entrée apparaît au-delà de ce seuil</string>
     <string name="se_paste_t">Convertir les longs collages en fichier</string>
     <string name="se_paste_d">Le texte collé au-delà du seuil est enregistré dans un fichier du espace de travail ; la zone de saisie garde seulement une ligne</string>
     <string name="se_paste_limit">Seuil (caractères)</string>
     <string name="se_paste_limit_v">%1$d caractères</string>
     <string name="se_paste_limit_d">De 500 à 20000 caractères, par défaut 3000</string>
-    <string name="se_fullin_d">Au-delà de 700 caractères, un bouton plein écran apparaît à droite de la dictée ; désactive-le pour le garder affiché</string>
+    <string name="se_fullin_d">Au-delà du seuil, une entrée plein écran apparaît en haut à droite du champ ; désactive-la pour la garder affichée</string>
     <string name="cs_fullscreen_entry">Plein écran</string>
     <string name="cs_paste_file">« %1$d caractères collés, enregistrés dans : %2$s »</string>
     <string name="cs_tool_sub">Sous-agent </string>
@@ -944,6 +954,26 @@
     <string name="se2_back_sub">Les animations système back-to-home et inter-tâches sont actives par défaut à partir de targetSdk 36+ et l\'app ne peut pas les couper ; ceci ne règle que le suivi du geste dans l\'app</string>
     <string name="se2_back_title">Geste prédictif</string>
     <string name="se2_back_desc">Activé, les réglages suivent le geste de retour avec un fondu et ne reviennent au chat qu\'au-delà du seuil ; désactivé, le retour est immédiat</string>
+    <string name="se_edge_swipe_t">Retour par glissement global</string>
+    <string name="se_edge_swipe_d">Quand le système ne fournit pas la progression du geste de retour (la plupart des ROM chinoises), l\'application prend en charge le glissement depuis le bord gauche pour que chaque page suive le doigt. À laisser désactivé si votre appareil transmet bien la progression</string>
+    <string name="se_grad_blur_t">Flou progressif</string>
+    <string name="se_grad_blur_d">La barre supérieure du chat dissout le contenu qui défile avec un flou progressif ; désactivé, elle devient une bande translucide et supprime le recalcul par image</string>
+    <string name="se_new_ui_t">Utiliser la nouvelle interface des réglages</string>
+    <string name="se_log_wipe_ask_t">Effacer tous les journaux ?</string>
+    <string name="se_log_wipe_ask_d">Les enregistrements d\'appels d\'outils et les traces d\'erreurs disparaîtront. En cas de problème, les développeurs ne pourront plus diagnostiquer.</string>
+    <string name="se_log_wipe_wait">Patientez %1$d s</string>
+    <string name="se_log_wipe_now">Effacer</string>
+    <string name="se_log_wipe_cancel">Annuler</string>
+    <string name="se_log_share_today">Partager le journal du jour</string>
+    <string name="se_log_share_today_d">Envoyer le journal chiffré du jour vers un chat, un e-mail ou le cloud</string>
+    <string name="se_log_share_other">Autres journaux</string>
+    <string name="se_log_share_other_d">Partager les journaux par date, ou les ouvrir avec une autre application</string>
+    <string name="se_log_open_dir">Ouvrir le dossier des journaux</string>
+    <string name="se_log_open_dir_d">Aller dans baicode/logs pour gérer les fichiers vous-même</string>
+    <string name="se_log_act_share">Partager</string>
+    <string name="se_log_act_open">Ouvrir avec</string>
+    <string name="se_log_none_today">Aucun journal pour aujourd\'hui</string>
+    <string name="se_log_fail">Échec : %1$s</string>
     <string name="se2_task_sub">Notifie à l\'heure dite ; si « exécuter automatiquement » est coché et le modèle libre, un tour est lancé</string>
     <string name="se2_task_none">Aucune tâche</string>
     <string name="se2_task_n">%1$d planifiées (%2$d actives)</string>
@@ -1237,6 +1267,10 @@
     <string name="tos_ver">Version %1$d.0</string>
     <string name="tos_read">J\'ai lu et compris les conditions d\'utilisation</string>
     <string name="tos_agree">Accepter et continuer</string>
+    <string name="tos_scroll_hint">Faites défiler jusqu\'à la fin des conditions pour accepter</string>
+    <string name="ob_done_title">Configuration terminée</string>
+    <string name="ob_done_sub">Bienvenue dans Baicodex</string>
+    <string name="ob_done_btn">Entrer dans Baicodex</string>
     <string name="tos_loading">Chargement des conditions…</string>
     <string name="rate_title">Évaluation et retours</string>
     <string name="rate_title_d">La seule invitation promotionnelle de l\'app, désactivable</string>
@@ -1393,6 +1427,18 @@
     <string name="pet_tab_fx">Mouvement</string>
     <string name="pet_tab_line">Répliques</string>
     <string name="pet_tab_act">Comportement</string>
+    <string name="pet_tab_home">Accueil</string>
+    <string name="pet_home_sub">Interrupteur principal et lieu d\'affichage</string>
+    <string name="pet_master">Interrupteur de la mascotte</string>
+    <string name="pet_master_on">Activé : touchez-la pour qu\'elle rebondisse et parle</string>
+    <string name="pet_master_off">Désactivé : la mascotte reste cachée, les réglages sont conservés</string>
+    <string name="pet_state_hidden">Non affichée pour l\'instant</string>
+    <string name="pet_off_hint">L\'interrupteur de la mascotte est désactivé ; activez-le d\'abord dans Accueil</string>
+    <string name="pet_tab_about">À propos</string>
+    <string name="pet_ab_what_t">Ce que c\'est</string>
+    <string name="pet_ab_what_d">La mascotte est une petite baleine qui flotte sur l\'écran. Un tap la fait rebondir et parler, un double tap donne le solde DeepSeek. Mouvements, bulles et répliques se règlent ici.</string>
+    <string name="pet_ab_libs_t">Bibliothèques et stack</string>
+    <string name="pet_ab_links_t">Liens</string>
     <string name="pet_tab_perm">Permission</string>
     <string name="pet_look_sub">Taille, opacité, miroir et mise en page de la bulle</string>
     <string name="pet_fx_sub">Flottement, nage et réaction au toucher</string>
@@ -1422,6 +1468,7 @@
     <string name="pet_dbl_bal">Double tap pour le solde</string>
     <string name="pet_dbl_bal_sub">Deux taps rapides annoncent le solde DeepSeek</string>
     <string name="pet_sound">Son rebondissant</string>
+    <string name="pet_sound_sub">Un petit boing à chaque tap, et aussi au relevé du solde</string>
     <string name="pet_sound_vol">Volume %1$d%%</string>
     <string name="pet_perm_state">Accès actuel</string>
     <string name="pet_perm_auto">Autoriser automatiquement</string>
@@ -1587,76 +1634,6 @@
     <string name="plg_inst_empty">Aucun plugin installé</string>
     <string name="plg_edit_wait">Paquet remplacé, effectif après validation</string>
     <string name="plg_del_ok">Supprimé</string>
-    <string name="acc_login">Connexion</string>
-    <string name="acc_reg">Inscription</string>
-    <string name="acc_account">Compte</string>
-    <string name="acc_account_ph">Nom d\'utilisateur ou e-mail</string>
-    <string name="acc_pass">Mot de passe</string>
-    <string name="acc_pass_ph">6 caractères minimum</string>
-    <string name="acc_logging">Connexion…</string>
-    <string name="acc_later">Plus tard</string>
-    <string name="acc_login_tip">Connectez-vous pour publier, aimer, enregistrer et commenter</string>
-    <string name="acc_reg_tip">Trois étapes, modifiable ensuite</string>
-    <string name="acc_pick_face">Choisir un avatar</string>
-    <string name="acc_face_tip">Choisissez un avatar</string>
-    <string name="acc_face_sub">Vous pouvez passer et changer plus tard</string>
-    <string name="acc_face_bad">Image illisible, essayez-en une autre</string>
-    <string name="acc_nick">Pseudo</string>
-    <string name="acc_nick_ph">Le nom visible par les autres</string>
-    <string name="acc_uname">Nom d\'utilisateur</string>
-    <string name="acc_uname_ph">Commence par une lettre, 3-24 caractères</string>
-    <string name="acc_uname_bad">Lettre au début, 3-24 lettres/chiffres/_</string>
-    <string name="acc_email">E-mail</string>
-    <string name="acc_email_ph">Pour le code et la récupération</string>
-    <string name="acc_email_bad">Adresse e-mail invalide</string>
-    <string name="acc_code">Code</string>
-    <string name="acc_code_ph">6 chiffres</string>
-    <string name="acc_sending">Envoi…</string>
-    <string name="acc_send">Envoyer le code</string>
-    <string name="acc_wait">Renvoyer dans %1$d s</string>
-    <string name="acc_mail_tip">Code valable 10 minutes, vérifié une seule fois</string>
-    <string name="acc_bio">Bio</string>
-    <string name="acc_bio_ph">Une ligne sur vous (facultatif)</string>
-    <string name="acc_site">Site web</string>
-    <string name="acc_site_ph">Commence par https:// (facultatif)</string>
-    <string name="acc_site_tip">https:// ajouté automatiquement</string>
-    <string name="acc_back">Retour</string>
-    <string name="acc_next">Suivant</string>
-    <string name="acc_finish">Terminer</string>
-    <string name="acc_save">Enregistrer</string>
-    <string name="acc_saving">Enregistrement…</string>
-    <string name="acc_saved">Enregistré</string>
-    <string name="acc_close">Fermer</string>
-    <string name="acc_logout">Se déconnecter</string>
-    <string name="acc_edit">Modifier le profil</string>
-    <string name="acc_guest">Invité</string>
-    <string name="acc_home">Profil</string>
-    <string name="acc_joined">Inscrit le %1$s</string>
-    <string name="acc_stat_plugins">Plugins</string>
-    <string name="acc_stat_dl">Téléchargements</string>
-    <string name="acc_stat_like">J\'aime</string>
-    <string name="acc_stat_fav">Favoris</string>
-    <string name="acc_follow">Suivre</string>
-    <string name="acc_followed">Suivi</string>
-    <string name="acc_stat_views">Vues</string>
-    <string name="acc_stat_fans">Abonnés</string>
-    <string name="acc_stat_following">Abonnements</string>
-    <string name="acc_follow_empty">Personne pour le moment</string>
-    <string name="acc_up_list">Plugins publiés</string>
-    <string name="acc_up_hint">Touchez pour le trouver dans la place</string>
-    <string name="acc_no_plugin">Aucun plugin publié</string>
-    <string name="acc_find_in_market">Chercher dans la place</string>
-    <string name="acc_cmt">Commentaires</string>
-    <string name="acc_cmt_ph">Dites quelque chose…</string>
-    <string name="acc_cmt_send">Publier</string>
-    <string name="acc_cmt_empty">Aucun commentaire, soyez le premier</string>
-    <string name="acc_login_first">Connectez-vous pour continuer</string>
-    <string name="acc_need_upload">Connectez-vous pour publier ; l\'auteur va à votre compte</string>
-    <string name="acc_need_mine">Connectez-vous pour voir vos publications et favoris</string>
-    <string name="acc_mine_up">Mes publications</string>
-    <string name="acc_mine_fav">Mes favoris</string>
-    <string name="acc_up_empty">Aucune publication</string>
-    <string name="acc_fav_empty">Aucun favori</string>
     <string name="pm_top_p">Échantillonnage noyau</string>
     <string name="pm_top_k">Candidats top-k</string>
     <string name="pm_presence">Pénalité de présence</string>
@@ -2532,6 +2509,36 @@
     <string name="se_ns_t" formatted="false">Désactiver le streaming</string>
     <string name="se_ns_on" formatted="false">Désactivé : la réponse s\'affiche une fois terminée, sans rendu caractère par caractère</string>
     <string name="se_ns_off" formatted="false">Streaming actif : le texte apparaît au fil de la génération</string>
+    <string name="se_retry_t">Nombre de tentatives</string>
+    <string name="se_retry_v">%1$d essais</string>
+    <string name="se_retry_d">Combien de renvois après la première requête ; chacun attend l\'intervalle ci-dessus et change de clé</string>
+    <string name="se_retry_entry_t">Tentatives</string>
+    <string name="se_pg_retry">Tentatives</string>
+    <string name="se_pg_retry_sub">Renvoie les envois échoués, progression affichée en carte dans le chat</string>
+    <string name="se_retry_on_t">Réessayer les envois échoués</string>
+    <string name="se_retry_on_d">Désactivé, les codes, le nombre et l\'intervalle n\'ont aucun effet</string>
+    <string name="se_retry_codes_t">Codes déclenchant une tentative</string>
+    <string name="se_retry_codes_d">Tout coché = réessayer à chaque échec. Erreur réseau = échec de connexion ou délai sans code de statut</string>
+    <string name="se_retry_all">Tout</string>
+    <string name="se_retry_net">Réseau</string>
+    <string name="se_retry_custom_t">Codes personnalisés</string>
+    <string name="se_retry_custom_d">Ajoutez les codes absents des préréglages. Ils se comportent comme un code coché, jusqu\'à 32</string>
+    <string name="se_retry_custom_ph">100 à 599</string>
+    <string name="se_retry_custom_add">Ajouter</string>
+    <string name="se_retry_custom_bad">Un code doit être compris entre 100 et 599</string>
+    <string name="se_retry_custom_full">Maximum 32 codes personnalisés. Supprimez-en un d\'abord</string>
+    <string name="se_retry_gap_t">Intervalle</string>
+    <string name="se_retry_gap_v">%1$d s</string>
+    <string name="cs_retry_t">Nouvelle tentative</string>
+    <string name="cs_retry_nth">Tentative %1$d sur %2$d en cours</string>
+    <string name="cs_retry_ok">Tentative réussie</string>
+    <string name="cs_retry_fail">Tentative échouée</string>
+    <string name="cs_retry_code">Statut %1$d</string>
+    <string name="cs_retry_ok_n">Réussie à la tentative %1$d</string>
+    <string name="cs_retry_fail_n">Échec après %1$d tentatives</string>
+    <string name="cs_retry_abort">Tentative annulée</string>
+    <string name="cs_retry_abort_n">Annulée après %1$d tentatives</string>
+    <string name="cs_retry_net">Erreur réseau</string>
     <string name="ag_stream_off" formatted="false">En attente de la réponse complète</string>
     <string name="se_gd_pg_title" formatted="false">Activation du chiffrement maximal</string>
     <string name="se_gd_pg_keep" formatted="false">Cette fenêtre ne peut pas être fermée pendant l\'opération ; tuer l\'application laisserait des données à moitié chiffrées</string>
@@ -2551,6 +2558,8 @@
     <string name="ag_queue_next" formatted="false">Placé en tête : envoyé dès la fin de ce tour</string>
     <string name="ag_queue_other" formatted="false">Ce message appartient à une autre conversation ; revenez-y pour l\'envoyer</string>
     <string name="ag_par_fmt" >Exécution de %1$d outils en parallèle</string>
+    <string name="ag_par_done" >%1$d/%2$d outils terminés en parallèle</string>
+    <string name="ag_loop_stop" >L\'outil « %1$s » a échoué %2$d fois de suite avec les mêmes arguments : exécution arrêtée pour éviter des essais inutiles. Changez d\'approche ou corrigez la cause d\'abord.</string>
     <string name="se_pg_voice" formatted="false">Voix</string>
     <string name="se_pg_voice_sub" formatted="false">Reconnaissance vocale, synthèse et lecture des réponses</string>
     <string name="se_pg_mem" formatted="false">Mémoire</string>
@@ -2612,7 +2621,7 @@
     <string name="se_pg_model_param" formatted="false">Paramètres du modèle</string>
     <string name="se_pg_model_param_sub" formatted="false">Réflexion approfondie, température et paramètres de requête supplémentaires</string>
     <string name="se_pg_ui_person" formatted="false">Personnalisation</string>
-    <string name="se_pg_ui_person_sub" formatted="false">Avatars, bulles capsules et mascotte de bureau</string>
+    <string name="se_pg_ui_person_sub" formatted="false">Avatars et bulles capsules</string>
     <string name="island_ch_name" formatted="false">Progression des tâches</string>
     <string name="island_no_perm" formatted="false">Notifications désactivées : le système ignore les notifications de tâche, touchez pour les activer</string>
     <string name="island_ch_off" formatted="false">La catégorie « Progression des tâches » est désactivée ; aucune notification n\'apparaîtra, touchez pour l\'activer</string>
@@ -2651,6 +2660,8 @@
     <string name="dh_plug_sub">Extensions DeepSeek Harness</string>
     <string name="dh_back">Retour</string>
     <string name="dh_cancel">Annuler</string>
+    <string name="dh_prev">Précédent</string>
+    <string name="dh_next">Suivant</string>
     <string name="dh_need_restart">Modifications en attente — redémarrez le noyau DeepSeek Harness pour les appliquer (Paramètres → Extensions → Moteur DeepSeek Harness)</string>
     <string name="dh_confirm_install_title">Installer %1$s ?</string>
     <string name="dh_confirm_install_body">Commande : dsh plugin --profile sdk add -w %1$s\nUn plugin est du code Node arbitraire : l\'installer confie ses capacités au processus DeepSeek Harness. En cas d\'échec, tout est annulé automatiquement.</string>
@@ -2694,6 +2705,12 @@
     <string name="dh_plugins_sub">Plugins réellement chargés sur cet appareil (profil : %1$s)</string>
     <string name="dh_plugins_count">%1$d au total, %2$d activés</string>
     <string name="dh_plugins_not_init">DeepSeek Harness n\'a jamais été initialisé : lancez d\'abord « Auto-test SDK DeepSeek Harness » dans les outils développeur</string>
+    <string name="dh_init_failed">Échec de l’installation</string>
+    <string name="dh_init_done">Installation terminée, liste mise à jour</string>
+    <string name="dh_init_running">Installation en cours, gardez l’app au premier plan</string>
+    <string name="dh_init_btn">Installer maintenant</string>
+    <string name="dh_init_body">L’installation installe pnpm, DeepSeek Harness et le profil sdk. Connexion requise, quelques minutes la première fois. Ensuite cette page devient votre liste de plugins.</string>
+    <string name="dh_init_title">DeepSeek Harness n’est pas encore installé</string>
     <string name="dh_need_restart_short">Modifications en attente — redémarrez le noyau</string>
     <string name="dh_core_state">État du noyau : %1$s</string>
     <string name="dh_core_running">En cours</string>
@@ -2762,7 +2779,7 @@
     <string name="tx_5c1e0a76" formatted="false">Contrôle de répétition désactivé pour cette configuration : les valeurs ci-dessous sont enregistrées mais non envoyées</string>
     <string name="tx_icon_title">Icône de l\'app</string>
     <string name="tx_icon_sub">Icône personnalisée du raccourci d\'accueil</string>
-    <string name="tx_icon_tip">Choisissez une photo : un raccourci d\'écran d\'accueil avec cette icône sera créé. Android ne permet pas de remplacer l\'icône de l\'application elle-même, l\'originale est conservée.</string>
+    <string name="tx_icon_tip">Choisissez une photo : un raccourci d\'écran d\'accueil avec cette icône sera créé.</string>
     <string name="tx_icon_pick">Choisir dans la galerie</string>
     <string name="tx_icon_note">Créé immédiatement ; le lanceur demandera de l\'ajouter</string>
     <string name="tx_icon_decodefail">Impossible de lire cette image, essayez-en une autre</string>
@@ -2917,4 +2934,820 @@
     <string name="se_card_style_none_d">Les messages et les appels outil affiches sans fond de carte ; le contenu est aligne au bord. Les avatars suivent le reglage.</string>
     <string name="se_no_avatar">Masquer les deux avatars</string>
     <string name="se_no_avatar_d">Cache votre avatar et celui de IA en meme temps ; active automatiquement quand les cartes de discussion sont desactivees.</string>
+    <!-- Mesures d'apparence du chat (bulle / avatar / saisie) -->
+    <string name="ui_avatar_size">Taille des avatars</string>
+    <string name="ui_avatar_size_d">Commune aux deux côtés ; indisponible quand les avatars sont masqués.</string>
+    <string name="ui_bubble_pad_h">Marge horizontale des bulles</string>
+    <string name="ui_bubble_pad_v">Marge verticale des bulles</string>
+    <string name="ui_bubble_radius">Rayon des bulles</string>
+    <string name="ui_bubble_note">Avec les grands arrondis forcés : rayon +2, marge horizontale +4, verticale −1.</string>
+    <string name="ui_input_lines">Lignes max de saisie</string>
+    <string name="ui_input_lines_v">%1$d lignes</string>
+    <string name="ui_input_max_h">Hauteur max de la saisie flottante</string>
+    <string name="ui_input_note">Le nombre de lignes limite la hauteur du champ ; le reste défile dans le champ. La hauteur concerne la saisie flottante et étendue.</string>
+    <string name="se_file_chip">Affichage des fichiers</string>
+    <string name="se_file_chip_d">Afficher les chemins detectes en pastille icone + nom de fichier ; l appui ouvre toujours le panneau d actions</string>
+    <string name="ms_key_rotate_t">Utiliser la rotation des cles API</string>
+    <string name="ms_key_rotate_d">Active, vous pouvez stocker plusieurs cles et les faire tourner ; une cle en echec peut etre gelee automatiquement et les autres continuent</string>
+    <string name="ms_keys_multi">Cle API (plusieurs possibles)</string>
+    <string name="ms_keys_add">Ajouter une cle</string>
+    <string name="ms_keys_del">Supprimer cette cle</string>
+    <string name="ms_key_freeze_t">Geler une cle en cas d echec</string>
+    <string name="ms_key_freeze_d">Une cle en echec est mise de cote ; la rotation l ignore pendant ce delai</string>
+    <string name="ms_key_freeze_time">Duree du gel</string>
+    <string name="ms_key_freeze_time_sub">A la fin du delai la cle revient dans la rotation</string>
+    <string name="ms_freeze_10m">10 minutes</string>
+    <string name="ms_freeze_30m">30 minutes</string>
+    <string name="ms_freeze_1h">1 heure</string>
+    <string name="ms_freeze_5h">5 heures</string>
+    <string name="ms_freeze_10h">10 heures</string>
+    <string name="ms_freeze_24h">24 heures</string>
+
+    <string name="se_jump_t">Saut vers les messages précédents</string>
+    <string name="se_jump_d">Ajoute une touche vers le haut au-dessus de la touche de descente pour rejoindre un tour antérieur</string>
+    <string name="se_jump_count">Nombre de pastilles</string>
+    <string name="se_jump_text">Contenu des pastilles</string>
+    <string name="se_jump_src_user">Mon texte</string>
+    <string name="se_jump_src_ai">Première phrase de l\'IA</string>
+    <string name="se_jump_src_both">Les deux</string>
+    <string name="se_jump_clip">Tronquer</string>
+    <string name="se_jump_clip_d">Coupe le texte avec une ellipse au-delà de la limite</string>
+    <string name="se_jump_chars">Caractères</string>
+    <string name="se_jump_chars_v">%1$d car.</string>
+    <string name="ctx_resend_t">Modèle au renvoi après compression</string>
+    <string name="ctx_resend_note">Par défaut le profil figé au début du tour est conservé ; en direct le profil actuellement choisi dans le menu trois lignes est utilisé</string>
+    <string name="ctx_resend_inherit">Par défaut (hérité)</string>
+    <string name="ctx_resend_live">Direct (actuel)</string>
+    <string name="pe_a11y_t">Accès à l\'écran</string>
+    <string name="pe_a11y_d">L\'IA lit et touche l\'écran. Sans cette option, seuls les outils d\'écran échouent.</string>
+    <string name="pe_overlay_t">Superposition</string>
+    <string name="pe_overlay_d">Garde la pastille d\'activité au-dessus des autres applications.</string>
+    <string name="pe_battery_t">Arrière-plan actif</string>
+    <string name="pe_battery_d">Exempte l\'application de l\'optimisation de batterie pour que les tâches survivent à l\'écran verrouillé.</string>
+    <string name="pe_files_t">Tous les fichiers</string>
+    <string name="pe_files_d">Lire et écrire n\'importe quel dossier. Sans cette option, l\'accès se limite au bac à sable de l\'application.</string>
+    <string name="pe_storage_t">Accès au stockage</string>
+    <string name="pe_storage_d">Nécessaire sous Android 10 et antérieur pour accéder au stockage externe.</string>
+    <string name="pe_mic_t">Microphone</string>
+    <string name="pe_mic_d">Utilisé pour la saisie vocale. Sans cette option, le clavier uniquement.</string>
+    <string name="pe_notice_t">Notifications</string>
+    <string name="pe_notice_d">Alertes de fin de tâche et rappels programmés.</string>
+    <string name="pe_alarm_t">Alarmes exactes</string>
+    <string name="pe_alarm_d">Les tâches programmées en ont besoin pour partir à l\'heure, sinon le système les décale.</string>
+    <string name="pre_title">Préférences personnelles</string>
+    <string name="pre_step_fmt">Étape %1$d sur %2$d</string>
+    <string name="pre_next">Suivant</string>
+    <string name="pre_prev">Retour</string>
+    <string name="pre_save">Enregistrer</string>
+    <string name="pre_finish">Commencer</string>
+    <string name="pre_model_t">Modèle pour les questions</string>
+    <string name="pre_model_d">Les questions et le résumé utilisent ce profil, gardez「suivre l\'actuel」pour le modèle du chat</string>
+    <string name="pre_model_note">Utilisé uniquement pour les questions et le résumé, le modèle du chat reste inchangé.</string>
+    <string name="pre_model_follow">Suivre l\'actuel</string>
+    <string name="pre_model_empty">Aucun profil de modèle, configurez-en un d\'abord.</string>
+    <string name="pre_mbti_t">Votre MBTI</string>
+    <string name="pre_mbti_d">Choisissez-le, ou laissez l\'IA créer un test</string>
+    <string name="pre_mbti_none">Non défini</string>
+    <string name="pre_quiz_start">Créer le test</string>
+    <string name="pre_quiz_running">Génération…</string>
+    <string name="pre_quiz_note">L\'IA écrit dix questions à deux choix et convertit vos réponses en type, à titre indicatif.</string>
+    <string name="pre_quiz_progress">Question %1$d sur %2$d</string>
+    <string name="pre_quiz_short">Trop peu de réponses, le résultat serait peu fiable, choisissez manuellement.</string>
+    <string name="pre_gen_fail">Impossible de récupérer les questions, vérifiez la configuration ou choisissez manuellement.</string>
+    <string name="pre_use_t">À quoi sert l\'IA</string>
+    <string name="pre_use_d">Plusieurs choix, cela fixe le ton et la profondeur</string>
+    <string name="pre_use_note">Les usages choisis entrent dans le prompt système et orientent les réponses.</string>
+    <string name="pre_use_code">Code</string>
+    <string name="pre_use_ops">Admin système</string>
+    <string name="pre_use_rp">Jeu de rôle</string>
+    <string name="pre_use_write">Rédaction</string>
+    <string name="pre_use_study">Apprentissage</string>
+    <string name="pre_use_life">Vie quotidienne</string>
+    <string name="pre_code_t">Style de code</string>
+    <string name="pre_code_d">Plusieurs choix, comment écrire les commentaires</string>
+    <string name="pre_code_none">Peu de commentaires, mais précis</string>
+    <string name="pre_code_why">Les commentaires expliquent pourquoi</string>
+    <string name="pre_code_doc">Commentaires de doc sur les points clés</string>
+    <string name="pre_style_t">Style de sortie</string>
+    <string name="pre_style_d">Choix unique, règle le niveau de détail</string>
+    <string name="pre_style_terse">Concis, conclusion seule</string>
+    <string name="pre_style_detail">Détaillé avec explications</string>
+    <string name="pre_style_step">Étape par étape, actionnable</string>
+    <string name="pre_ask_t">En cas d\'ambiguïté</string>
+    <string name="pre_ask_d">Choix unique, demander ou décider seul</string>
+    <string name="pre_ask_always">Me demander d\'abord</string>
+    <string name="pre_ask_self">Décider seul</string>
+    <string name="pre_ask_mix">Petites décisions seul, grandes à moi</string>
+    <string name="pre_extra_t">Autre chose</string>
+    <string name="pre_extra_d">Facultatif, notez vos habitudes et interdits</string>
+    <string name="pre_extra_ph">ex. pas d\'émoji ; conclusion d\'abord ; ne touche pas à mes dossiers système.</string>
+    <string name="pre_sum_t">Résumé par l\'IA</string>
+    <string name="pre_sum_d">Compresser les réponses en un paragraphe pour le prompt système</string>
+    <string name="pre_sum_none">Pas encore généré, appuyez ci-dessous.</string>
+    <string name="pre_sum_gen">Résumer</string>
+    <string name="pre_sum_running">Résumé…</string>
+    <string name="pre_sum_edit">Écrire moi-même</string>
+    <string name="pre_sum_fail">Échec du résumé, vérifiez la configuration ou écrivez-le.</string>
+    <string name="pre_done_t">Terminé</string>
+    <string name="pre_done_d">Le profil est dans le prompt système, modifiable dans Réglages → Chat → Préférences personnelles.</string>
+    <string name="pre_ask_title">Aidez l\'IA à vous connaître</string>
+    <string name="pre_ask_body">Deux minutes de questions : usage, style de code, niveau de détail, demander en cas de doute. Le résultat entre dans le prompt système.</string>
+    <string name="pre_ask_never">Ne plus jamais afficher</string>
+    <string name="pre_ask_later">Plus tard</string>
+    <string name="pre_ask_go">Configurer</string>
+    <string name="pre_page_t">Préférences personnelles</string>
+    <string name="pre_page_d">Ce bloc est ajouté au prompt système</string>
+    <string name="pre_inject_t">Injecter dans le prompt système</string>
+    <string name="pre_inject_d">Désactivez pour ne plus envoyer le profil, le contenu est conservé</string>
+    <string name="pre_edit">Modifier le profil</string>
+    <string name="pre_clear">Effacer le profil</string>
+    <string name="pre_empty">Aucun profil. Appuyez ci-dessous, deux minutes suffisent.</string>
+    <string name="pre_clear_t">Effacer le profil</string>
+    <string name="pre_clear_d">Une fois effacé, le profil n\'est plus injecté et la proposition revient au prochain lancement. Irréversible.</string>
+    <string name="pre_mbti_show">MBTI</string>
+    <string name="pre_use_show">Usages</string>
+    <string name="pre_sum_show">Profil</string>
+    <string name="se_min_home">Accueil minimal</string>
+    <string name="se_min_home_d">Les nouvelles conversations n\'affichent qu\'un titre centré, sans animation de saisie ni cartes de fonctions</string>
+    <string name="cs_home_1a">Bon retour</string>
+    <string name="cs_home_1b">Que puis-je faire aujourd\'hui ?</string>
+    <string name="cs_home_2a">Comment se passe ta journée</string>
+    <string name="cs_home_2b">Besoin de faire quelque chose ?</string>
+    <string name="cs_home_3a">Ravi de te revoir</string>
+    <string name="cs_home_3b">Puis-je t\'aider en quelque chose ?</string>
+    <string name="cs_home_4a">On se revoit</string>
+    <string name="cs_home_4b">De quoi veux-tu parler ?</string>
+    <string name="cs_home_5a">Je suis là</string>
+    <string name="cs_home_5b">Qu\'est-ce que je peux prendre en charge ?</string>
+    <string name="upd_page_t">Vérifier les mises à jour</string>
+    <string name="upd_page_d">Aperçu, recherche des versions passées et bascule entre GitHub et l’API officielle</string>
+    <string name="upd_ov_total">Versions</string>
+    <string name="upd_ov_latest">Dernière</string>
+    <string name="upd_ov_oldest">Plus ancienne</string>
+    <string name="upd_ov_dl">Téléchargements</string>
+    <string name="upd_ov_size">Taille totale</string>
+    <string name="upd_src_t">Source des mises à jour</string>
+    <string name="upd_src_d">GitHub renvoie l’historique complet, l’API officielle seulement la dernière version</string>
+    <string name="upd_src_gh">GitHub</string>
+    <string name="upd_src_gh_d">Source par défaut, liste complète des versions et journal des modifications</string>
+    <string name="upd_src_off">API officielle</string>
+    <string name="upd_src_off_d">Récupère uniquement la dernière version, idéal pour savoir s’il y a une mise à jour</string>
+    <string name="upd_refresh">Obtenir la dernière</string>
+    <string name="upd_full">Tout actualiser</string>
+    <string name="upd_loading">Chargement…</string>
+    <string name="upd_err">Échec de la requête : %1$s</string>
+    <string name="upd_search">Rechercher</string>
+    <string name="upd_search_h">Saisir une version ou un mot-clé</string>
+    <string name="upd_list_t">Historique</string>
+    <string name="upd_list_d">%1$d versions</string>
+    <string name="upd_empty">Aucun enregistrement, utilisez un bouton ci-dessus</string>
+    <string name="upd_no_body">Cette version n’a pas de notes</string>
+    <string name="upd_open_gh">Ouvrir dans le navigateur</string>
+    <string name="upd_cur">Actuelle</string>
+    <string name="upd_pre">Préversion</string>
+    <string name="upd_dl_unit">téléchargements</string>
+    <string name="upd_is_latest">Vous avez la dernière version</string>
+    <string name="se_new_drawer_t">Utiliser la nouvelle interface du tiroir</string>
+    <string name="se_pg_pref">Préférences</string>
+    <string name="se_pg_pref_sub">Retour haptique, affichage des fichiers, compagnon de bureau et comportement de la touche Entrée</string>
+    <string name="se_enter_send">La touche Entrée envoie</string>
+    <string name="se_enter_send_on">Entrée envoie directement, Maj+Entrée pour un saut de ligne</string>
+    <string name="se_enter_send_off">Entrée ajoute seulement une ligne, sans envoyer</string>
+    <string name="dw_grp_pin">Épinglées</string>
+    <string name="dw_grp_today">Aujourd\'hui</string>
+    <string name="dw_grp_yday">Hier</string>
+    <string name="dw_grp_week">7 derniers jours</string>
+    <string name="dw_grp_month">Dernier mois</string>
+    <string name="dw_grp_year">Dernière année</string>
+    <string name="dw_grp_old">Plus anciennes</string>
+    <string name="se_new_ui_d">L\'interface des réglages a été entièrement repensée ; activée, elle offre un rendu plus confortable</string>
+    <string name="se_new_drawer_d">Le tiroir latéral a été entièrement repensé ; activé, il offre un rendu plus confortable</string>
+    <string name="se_orch_chain_d">Une liste ordonnée : 1 \u2192 2 \u2192 3 exécutés l\&#8217;un après l\&#8217;autre</string>
+    <string name="se_orch_dag_d">Un graphe de nœuds avec des arêtes de dépendance : les branches indépendantes avancent en parallèle</string>
+    <string name="se_orch_parallel_t">Autoriser les branches parallèles</string>
+    <string name="se_orch_parallel_d">Désactivé, les nœuds s\&#8217;exécutent en série dans l\&#8217;ordre topologique même sans dépendance</string>
+    <string name="se_orch_both_none">Les deux formes de décomposition sont désactivées : cette page ne produit aucun texte de consigne</string>
+    <string name="se_orch_plan_t">Décomposition et planification des tâches</string>
+    <string name="se_orch_plan_on">Activé : un objectif flou est d\'abord découpé en sous-tâches, puis exécuté étape par étape</string>
+    <string name="se_orch_plan_off">Désactivé : exécution directe selon la consigne actuelle</string>
+    <string name="se_orch_shape">Forme de décomposition</string>
+    <string name="se_orch_chain">Chaîne d\'étapes</string>
+    <string name="se_orch_dag">DAG</string>
+    <string name="se_orch_shape_d">Chaîne = une liste ordonnée ; DAG = branches parallèles et arêtes de dépendance autorisées</string>
+    <string name="se_orch_complex_t">Décomposer seulement les objectifs complexes</string>
+    <string name="se_orch_complex_d">Ce qui tient en une phrase est fait directement, sans découper pour découper</string>
+    <string name="se_orch_show_t">Afficher le plan à l\'utilisateur</string>
+    <string name="se_orch_show_d">Activé : lister les sous-tâches avant d\'exécuter ; désactivé : le plan reste interne au modèle</string>
+    <string name="se_orch_retry_t">Ajuster automatiquement la suite du plan après un échec</string>
+    <string name="se_orch_retry_d">Activé : le plan est corrigé puis l\'exécution reprend ; désactivé : arrêt et attente de votre décision</string>
+    <string name="se_orch_steps">Nombre maximal de sous-tâches</string>
+    <string name="se_orch_steps_d">Au-delà de la limite, les éléments similaires sont fusionnés en interne au lieu de réduire artificiellement la granularité</string>
+    <string name="se_orch_steps_none">Illimité</string>
+    <string name="se_orch_steps_n">%1$d au maximum</string>
+    <string name="se_orch_extra">Exigences de planification supplémentaires</string>
+    <string name="se_orch_extra_ph">ex. : lister d\'abord les points de risque ; ajouter une commande d\'auto-vérification par étape ; ne pas dépasser deux niveaux</string>
+    <string name="se_orch_extra_d">Ajouté tel quel à la fin du bloc de planification, priorité maximale ; vide = aucune exigence supplémentaire</string>
+    <string name="se_orch_note">Activé, la consigne « décomposer, exécuter, ajuster selon le retour » entre dans le prompt système ; cela change seulement la façon de planifier, sans élargir les droits des outils</string>
+    <string name="se_pg_orch">Planification</string>
+    <string name="se_pg_orch_sub">Décomposition et planification des tâches, exécution en plusieurs étapes et ajustement selon le retour</string>
+    <string name="se_pg_log">Journal système</string>
+    <string name="se_pg_log_sub">Appels d\'outils et anomalies archivés par jour, contenu chiffré</string>
+    <string name="tx_star_page">Favoris</string>
+    <string name="tx_star_page_sub">Conversations et messages enregistrés</string>
+    <string name="se_pg_subagent">Sous-agents</string>
+    <string name="se_pg_subagent_sub">Noms de préréglages, description en une ligne et outils disponibles ; choisissez par nom au moment de déléguer</string>
+    <string name="se_sa_intro">Chaque préréglage est une liste blanche d\&#8217;outils : indiquez son nom lors de la délégation et le sous-agent ne reçoit que ces outils. Sans nom, il reçoit tous les outils (sauf délégation imbriquée, question et contrôle d\&#8217;écran).</string>
+    <string name="se_sa_count">%1$d préréglages</string>
+    <string name="se_sa_empty">Aucun préréglage, touchez Nouveau pour en créer un</string>
+    <string name="se_sa_manage">Gérer</string>
+    <string name="se_sa_new">Nouveau</string>
+    <string name="se_sa_reset">Restaurer les préréglages</string>
+    <string name="se_sa_edit">Modifier</string>
+    <string name="se_sa_edit_title">Modifier le préréglage</string>
+    <string name="se_sa_copy">Dupliquer</string>
+    <string name="se_sa_del">Supprimer</string>
+    <string name="se_sa_cancel">Annuler</string>
+    <string name="se_sa_save">Enregistrer</string>
+    <string name="se_sa_name">Nom</string>
+    <string name="se_sa_name_ph">ex. : Code - retouche simple</string>
+    <string name="se_sa_desc">Description en une ligne</string>
+    <string name="se_sa_desc_ph">ex. : Petites retouches qui suivent le style existant</string>
+    <string name="se_sa_no_desc">Sans description</string>
+    <string name="se_sa_tools">%1$d outils disponibles</string>
+    <string name="se_sa_tools_t">Outils disponibles</string>
+    <string name="se_sa_tools_d">Ne cochez que les outils nécessaires ; moins il y en a, plus c\&#8217;est sûr</string>
+    <string name="se_sa_readonly">Lecture seule</string>
+    <string name="se_sa_readonly_t">Préréglage en lecture seule</string>
+    <string name="se_sa_readonly_d">Activé, tout outil qui modifie des fichiers est refusé</string>
+    <string name="se_sa_prompt">Exigences supplémentaires</string>
+    <string name="se_sa_prompt_ph">ex. : Ne toucher que les lignes nécessaires ; lister les changements à la fin</string>
+
+    <!-- Chat stream tool status -->
+    <string name="cs_tool_args_live">%1$s caractères reçus</string>
+    <string name="cs_tool_args_pending">Les paramètres sont encore en cours de génération…</string>
+    <string name="cs_tool_doing">En cours d\'exécution</string>
+
+    <!-- Markdown renderer labels -->
+    <string name="md_code">Code</string>
+    <string name="md_fullscreen">Plein écran</string>
+    <string name="md_preview">Aperçu</string>
+
+    <!-- Mind map renderer settings -->
+    <string name="md_mm_title">Rendu de carte mentale</string>
+    <string name="md_mm_desc">Détecte les blocs de code clôturés par ```mindmap : # indique la hiérarchie, - indique un nœud, et la carte repliable est dessinée directement dans la bulle</string>
+    <string name="md_mm_font">Taille de police des nœuds</string>
+    <string name="md_mm_gapx">Espacement horizontal entre nœuds d\'un même niveau</string>
+    <string name="md_mm_gapy">Espacement vertical entre niveaux</string>
+    <string name="md_mm_pad">Marge interne des nœuds</string>
+    <string name="md_mm_radius">Arrondi des nœuds</string>
+    <string name="md_mm_maxh">Hauteur maximale en ligne</string>
+    <string name="md_mm_maxh_sub">Au-delà de cette hauteur, la carte bascule automatiquement en affichage plein écran pour éviter qu\'une carte longue ne déforme la liste de chat</string>
+    <string name="md_mm_link_title">Style de liaison</string>
+    <string name="md_mm_link_line">Ligne droite</string>
+    <string name="md_mm_link_line_sub">Connexion directe entre les centres des nœuds parent et enfant, bruit visuel minimal</string>
+    <string name="md_mm_link_step">Ligne brisée</string>
+    <string name="md_mm_link_step_sub">Angles orthogonaux horizontaux et verticaux, hiérarchie la plus lisible</string>
+    <string name="md_mm_link_curve">Courbe</string>
+    <string name="md_mm_link_curve_sub">Recommandé : transition de Bézier fluide, la plus proche des outils de carte mentale courants</string>
+    <string name="md_mm_layout_title">Direction de disposition</string>
+    <string name="md_mm_layout_tree">Arborescence</string>
+    <string name="md_mm_layout_tree_sub">Racine en haut, enfants vers le bas, adapté à la lecture verticale sur écran étroit</string>
+    <string name="md_mm_layout_lr">Horizontale</string>
+    <string name="md_mm_layout_lr_sub">Racine à gauche, enfants vers la droite, adapté aux contenus à peu de niveaux mais beaucoup de branches</string>
+
+    <!-- Navigation actions -->
+    <string name="new_ui_action_conversation_history">Historique des conversations</string>
+    <string name="new_ui_action_new_conversation">Nouvelle conversation</string>
+
+    <!-- Native search declaration -->
+    <string name="ns_custom_label">Déclaration de recherche web personnalisée (JSON, laisser vide pour les règles intégrées)</string>
+    <string name="ns_custom_tip">Trois formes cumulables : {\"body\":{...}} fusionné dans le corps de requête / {\"tools\":[...]} ajoute des outils / {\"type\":\"web_search\",...} un seul outil ; le tool_choice de premier niveau est écrit également</string>
+
+    <!-- Plugin tabs -->
+    <string name="plg_tab_create">Créer</string>
+    <string name="plg_tab_installed">Installés</string>
+
+    <!-- Search clearing -->
+    <string name="se_061">Effacer la recherche</string>
+
+    <!-- File backup -->
+    <string name="se_backup_edit">Sauvegarde auto avant modification</string>
+    <string name="se_backup_edit_sub">Enregistre un instantané avant chaque édition, restaurable à tout moment</string>
+    <string name="se_backup_del">Sauvegarde auto avant suppression</string>
+    <string name="se_backup_del_sub">Conserve l\'original avant suppression, récupérable ensuite</string>
+    <string name="se_backup_view">Sauvegardes enregistrées</string>
+    <string name="se_backup_none">Aucune sauvegarde</string>
+    <string name="se_backup_show">Développer</string>
+    <string name="se_backup_hide">Réduire</string>
+    <string name="se_backup_restore">Restaurer</string>
+    <string name="se_backup_ok">%1$s restauré</string>
+    <string name="se_backup_fail">Échec de la restauration</string>
+    <string name="se_backup_act_del">Supprimer</string>
+    <string name="se_backup_act_edit">Modifier</string>
+    <string name="se_backup_keep">Durée de conservation</string>
+    <string name="se_backup_days">%1$d jours</string>
+    <string name="se_backup_forever">Conservation permanente</string>
+    <string name="se_backup_apply">Appliquer</string>
+    <string name="se_custom">Personnalisé</string>
+
+    <!-- Chat card style -->
+    <string name="se_card_style">Style de carte de chat</string>
+    <string name="se_card_style_whole">Unifiée</string>
+    <string name="se_card_style_split">Séparée</string>
+    <string name="se_card_style_note">En mode unifié, la ligne de statistiques, le changement de branche, les pièces jointes et les boutons d\'erreur sont tous alignés en bas à l\'intérieur de la carte</string>
+
+    <!-- Context compaction trigger -->
+    <string name="se_cmp_mode">Déclencheur de compression</string>
+    <string name="se_cmp_mode_note">Multi-branches = compression si le seuil d\'usage est atteint, ou si le nombre de messages est dépassé et que l\'usage dépasse un quart du budget ; usage seul ne compresse que selon le pourcentage ci-dessus, le nombre de messages n\'intervient pas ; nombre seul ne compresse que selon le nombre, mais pas tant que l\'usage reste sous un quart du budget, afin de ne pas fragmenter les conversations courtes.</string>
+    <string name="se_cmp_both">Multi-branches (par défaut)</string>
+    <string name="se_cmp_usage">Usage seul</string>
+    <string name="se_cmp_count">Nombre seul</string>
+    <string name="se_cmp_cnt_label">Seuil de messages non compressés</string>
+    <string name="se_cmp_nolimit">Illimité</string>
+    <string name="se_cmp_cnt_note">10 à 150 messages ; tout à droite signifie illimité (le nombre n\'intervient plus du tout) ; ne s\'applique qu\'en « Multi-branches » ou « Nombre seul ».</string>
+
+    <!-- System log -->
+    <string name="se_log_on">Journal global</string>
+    <string name="se_log_on_sub">Une fois désactivé, plus aucun journal n\'est écrit</string>
+    <string name="se_log_crypt">Chiffrement des journaux</string>
+    <string name="se_log_crypt_sub">Sel aléatoire indépendant par ligne et chiffrement en flux, illisible même copié sur un ordinateur</string>
+    <string name="se_log_stat">Espace occupé par les journaux</string>
+    <string name="se_log_stat_none">Aucun fichier de journal</string>
+    <string name="se_log_stat_v">%1$d fichiers · %2$s</string>
+    <string name="se_log_view">Voir le journal du jour</string>
+    <string name="se_log_none">Aucun journal aujourd\'hui</string>
+    <string name="se_log_wipe">Effacer tous les journaux</string>
+    <string name="se_log_wipe_ok">%1$d fichiers de journal effacés</string>
+
+    <!-- Minimal appearance -->
+    <string name="se_min_t">Apparence minimale</string>
+    <string name="se_min_bar">Barre de titre minimale</string>
+    <string name="se_min_bar_d">Inspirée du design épuré des grands acteurs étrangers : l\'expérience devient plus aérée, mais les gestes demandent un temps d\'adaptation. La barre supérieure devient transparente et perd le sous-titre et la pastille de rôle, l\'anneau de budget passe à gauche des trois barres de la zone de saisie, et l\'entrée de l\'espace de travail rejoint le tiroir latéral</string>
+    <string name="se_min_input">Zone de saisie épurée</string>
+    <string name="se_min_input_d">Supprime les boutons « Réflexion » et « Max », regroupe les cinq modes d\'exécution dans le panneau du modèle, transforme la voix en bouton rond à côté du bouton d\'envoi et rend la zone de saisie en capsule transparente</string>
+    <string name="se_min_note">Chaque interrupteur est indépendant et peut être activé séparément ; les changements prennent effet immédiatement, sans redémarrage</string>
+
+    <!-- Execution history -->
+    <string name="se_run_hist">Historique d\'exécution</string>
+    <string name="se_run_hist_sub">Dernier résultat des tâches planifiées et des workflows</string>
+    <string name="se_run_none">Aucun enregistrement d\'exécution</string>
+    <string name="se_run_ok">Réussi</string>
+    <string name="se_run_fail">Échoué</string>
+    <string name="se_run_clear">Effacer l\'historique</string>
+
+    <!-- Tool execution timeout -->
+    <string name="se_tool_to">Délai d\'exécution des outils</string>
+    <string name="se_tool_to_off">Illimité</string>
+    <string name="se_tool_to_sec">%1$d secondes</string>
+    <string name="se_tool_to_note">Si l\'appel n\'a pas encore abouti à l\'échéance, il est considéré comme échoué et l\'attente est abandonnée, afin qu\'un outil bloqué ne fige pas toute la conversation. Écrire de gros fichiers ou lancer de longs scripts dépasse parfois ce délai ; augmentez-le si nécessaire.</string>
+    <string name="se_tool_follow_ai">Suivre en priorité le paramètre de l\'IA</string>
+    <string name="se_tool_follow_ai_sub">Une fois activé, si l\'appel de l\'IA contient son propre délai, celui-ci est utilisé ; sinon la valeur par défaut ci-dessus s\'applique ; avec « Illimité », l\'IA est toujours suivie.</string>
+    <string name="se_tool_stamp">Pied de resultat d outil</string>
+    <string name="se_tool_stamp_note">Ajoute une ligne de faits a chaque resultat d outil reel pour que le modele sache combien de temps l appel a pris et quel niveau de batterie restait</string>
+    <string name="se_tool_stamp_time">Ajouter la duree</string>
+    <string name="se_tool_stamp_time_sub">Ecrire la duree mesuree de cet appel</string>
+    <string name="se_tool_stamp_batt">Ajouter la batterie</string>
+    <string name="se_tool_stamp_batt_sub">Ecrire le pourcentage de batterie et l etat de charge au moment de l appel</string>
+    <string name="se_tool_pref">Préférences des outils</string>
+    <string name="se_tool_pref_sub">Enregistre automatiquement un instantané avant de modifier ou supprimer un fichier</string>
+
+    <!-- Reasoning level fallback -->
+    <string name="think_no_level">Le modèle actuel ne fournit pas de niveau d\'intensité de raisonnement (déclarable dans Configuration du modèle → Niveau de réflexion)</string>
+    <string name="cs2_sum_name_key">Nom du niveau de résumé actuel : bref / détaillé / complet</string>
+    <string name="cs2_sum_words_key">Limite de caractères, 0 signifie illimité</string>
+    <string name="cs2_sum_words_whole_key">Forme complète, par ex. jusqu à 800 caractères ; une note si illimité</string>
+    <string name="cs2_sum_keep_key">Conserve les N derniers messages, suit le réglage de conservation</string>
+    <string name="cs2_sum_ctx_key">Budget de contexte en tokens, suit le réglage du budget</string>
+    <string name="cs2_sum_extra_ph">Ajoutez des exigences de résumé ; les originales restent</string>
+    <string name="cs2_sum_vars">Variables disponibles (appuyez pour ajouter au champ ci-dessus)</string>
+    <string name="cs2_inj_time">Heure</string>
+    <string name="cs2_inj_batt">Batterie</string>
+    <string name="cs2_inj_place">Position</string>
+    <string name="cs2_inj_mem_n">Nombre de mémoires injectées</string>
+    <string name="cs2_inj_none">Rien nest injecté pour le moment</string>
+    <string name="cs2_inj_mem_free"> (mémoires illimitées)</string>
+    <string name="cs2_star_sub">Groupé par conversation ; appuyez sur Ouvrir pour y accéder</string>
+    <string name="cs2_star_empty2">Aucun favori. Appuyez longuement sur un message pour l enregistrer.</string>
+    <string name="cs2_sec_input">Entrée</string>
+    <string name="cs2_sec_output">Sortie</string>
+    <string name="cs2_meta_title">Joindre les infos de requête</string>
+    <string name="cs2_meta_sub">Ce que montre la petite ligne sous chaque réponse ; chaque élément est désactivable</string>
+    <string name="cs2_meta_speed">Vitesse</string>
+    <string name="cs2_meta_latency">Durée</string>
+    <string name="cs2_meta_first">Premier token</string>
+    <string name="cs2_meta_time">Heure</string>
+    <string name="cs2_lv_min">Minimal</string>
+    <string name="cs2_lv_full">Complet</string>
+    <string name="cs2_lv_detail">Détaillé</string>
+    <string name="cs2_sty_rigor">Rigoureux</string>
+    <string name="cs2_sty_draw">Dessin</string>
+    <string name="cs2_sty_sci">Science</string>
+    <string name="cs2_po_on_sub">Affiche une baguette pour réécrire le prompt en un geste</string>
+    <string name="cs2_po_lang">Langue par défaut</string>
+    <string name="cs2_po_noask">Ne jamais demander de direction</string>
+    <string name="cs2_po_noask_sub">Aucune question ; avec trop peu d infos il prend la lecture la plus courte</string>
+    <string name="cs2_po_pref">Préférence d optimisation</string>
+    <string name="cs2_po_pref_on">Réécrit selon le niveau et le style ci-dessous</string>
+    <string name="cs2_po_style">Style</string>
+    <string name="cs2_po_extra">Activer les instructions personnalisées</string>
+    <string name="cs2_po_extra_sub">La direction personnalisée ci-dessous est ajoutée au prompt d optimisation</string>
+    <string name="cs2_inj_time_sub">La date entre dans le prompt système, l heure se rafraîchit à chaque requête</string>
+    <string name="cs2_inj_batt_sub">Pourcentage de batterie actuel et état de charge</string>
+    <string name="cs2_inj_place_sub">Position approximative ; la première activation demande la permission</string>
+    <string name="cs2_inj_noti_sub">Titres et contenus des notifications récentes ; accès requis</string>
+    <string name="cs2_inj_usage_sub">Temps d usage par app aujourd hui ; accès requis</string>
+    <string name="cs2_inj_dev_sub">Résolution, mémoire, ABI et cœurs CPU</string>
+    <string name="cs2_inj_mem_sub">Entrées de mémoire long terme ; ajustez le nombre ci-dessous</string>
+    <string name="cs2_meta_speed_sub">tok/s, uniquement en streaming</string>
+    <string name="cs2_meta_req_sub">Durée, premier token, heure, fournisseur, modèle</string>
+    <string name="cs2_meta_model_sub">Le nom exact du modèle</string>
+    <string name="cs2_meta_prov_sub">Quel fournisseur a répondu</string>
+    <string name="cs2_meta_latency_sub">Durée de la génération complète</string>
+    <string name="cs2_meta_first_sub">Quand le premier token est arrivé</string>
+    <string name="cs2_meta_time_sub">Horodatage de cette réponse</string>
+    <string name="cs2_meta_usage_sub">Nombre de tokens de ce tour</string>
+    <string name="new_ui_speech_language_chinese">中文</string>
+    <string name="cs2_po_off_sub">Désactivé : pas de baguette et les options ci-dessous sont masquées</string>
+    <string name="cs2_po_keep_lang_b">Désactivé, la sortie suit la langue choisie ici ; Auto laisse le modèle décider.</string>
+    <string name="cs2_po_ask_on">Avec trop peu d infos, il demande une confirmation avant de continuer</string>
+    <string name="cs2_po_pref_off">Désactivé : le modèle choisit lui-même le niveau de détail</string>
+    <string name="cs2_po_extra_off">Désactivé : aucune instruction personnalisée ajoutée</string>
+    <string name="cs2_inj_mem_n_v"> (%1$d mémoires)</string>
+    <string name="cs2_list_sep">, </string>
+    <string name="cs2_star_count">%1$d éléments · </string>
+    <string name="cs2_inj_done">Injecté : </string>
+    <string name="cs2_po_keep_lang_a">Avec la langue d origine conservée, le texte reste dans sa langue ; </string>
+    <string name="cs2_lang_en">Anglais</string>
+    <string name="cs2_lang_ja">Japonais</string>
+    <string name="cs2_lang_ko">Coréen</string>
+    <string name="cs2_lang_fr">Français</string>
+    <string name="cs2_lang_de">Allemand</string>
+    <string name="cs2_lang_ru">Russe</string>
+    <string name="cs2_lang_es">Espagnol</string>
+    <string name="cs2_lang_pt">Portugais</string>
+    <string name="mdl_ds_import">Importer depuis DeepSeek</string>
+    <string name="mdl_ds_import_sub">Collez le lien d export ; téléchargement, analyse et liaison au workspace</string>
+    <string name="mdl_ds_need_url">Collez d abord le lien d export</string>
+    <string name="mdl_ds_parsing">Téléchargé, analyse en cours…</string>
+    <string name="mdl_ds_no_file">Impossible de lire ce fichier</string>
+    <string name="mdl_ds_title">Importer l historique DeepSeek</string>
+    <string name="mdl_ds_step5">Les conversations importées sont de nouvelles conversations. L interrupteur C ci-dessous gère le titre. Le workspace courant est lié et les images vont dans deepseek_import.</string>
+    <string name="mdl_ds_url_ph">Collez le lien d export https://…zip?…</string>
+    <string name="mdl_ds_csuffix">Suffixe C</string>
+    <string name="mdl_ds_suffix_on">Les titres importés reçoivent (DeepSeek) pour rester distincts</string>
+    <string name="mdl_ds_suffix_off">Désactivé : les titres restent tels quels et se mélangent aux anciens</string>
+    <string name="mdl_ds_suffix_warn">Suffixe C désactivé : les conversations importées ne sont plus marquées et se mélangent.</string>
+    <string name="mdl_ds_done">Importé</string>
+    <string name="mdl_busy">En cours…</string>
+    <string name="mdl_ds_pick_zip">Choisir un zip local</string>
+    <string name="mdl_file_stream_fail">Flux illisible : permission ou fichier déplacé</string>
+    <string name="mdl_try_prompt">Présentez-vous en une phrase</string>
+    <string name="mdl_loading">Chargement… (le premier chargement prend un moment)</string>
+    <string name="mdl_load_first">Chargez d abord un modèle</string>
+    <string name="mdl_generating">Génération…</string>
+    <string name="mdl_load_first_test">Chargez un modèle avant le test</string>
+    <string name="mdl_conn_testing">Test de connectivité…</string>
+    <string name="mdl_dl_busy">Un téléchargement est en cours ; attendez ou annulez-le</string>
+    <string name="mdl_importing">Importation…</string>
+    <string name="mdl_unloaded">Modèle déchargé, mémoire libérée</string>
+    <string name="mdl_mirror_wait">En attente du test de vitesse…</string>
+    <string name="mdl_done">Terminé</string>
+    <string name="mdl_stt_off">Désactivé (pas de saisie vocale)</string>
+    <string name="mdl_stt_sys">Reconnaissance système (locale, gratuite)</string>
+    <string name="mdl_stt_sherpa">Sherpa NCNN (locale)</string>
+    <string name="mdl_stt_openai">OpenAI STT (distant)</string>
+    <string name="mdl_stt_deepgram">Deepgram STT (distant)</string>
+    <string name="mdl_stt_sys_fallback">Reconnaissance système (runtime sherpa indisponible)</string>
+    <string name="mdl_sherpa_dir_bad">Dossier incomplet : sept fichiers requis (encoder, decoder, joiner en param et bin, plus tokens.txt)</string>
+    <string name="mdl_sherpa_builtin">Runtime et modèle intégrés ; laissez vide pour les utiliser</string>
+    <string name="mdl_sherpa_no_model">Aucun modèle intégré ; téléchargez-en un ou indiquez un dossier</string>
+    <string name="mdl_dl_url">URL de téléchargement du modèle</string>
+    <string name="mdl_preparing">Préparation…</string>
+    <string name="mdl_use_downloaded">Utiliser le téléchargement</string>
+    <string name="mdl_none_downloaded">Aucun modèle téléchargé</string>
+    <string name="mdl_fetch_fail">Échec de récupération</string>
+    <string name="mdl_unnamed">Sans nom</string>
+    <string name="mdl_kind_bool">Interrupteur</string>
+    <string name="mdl_rule_help_b">La valeur s écrit en JSON : chaînes entre guillemets, true ou false, nombres bruts. Plusieurs modèles possibles, séparés par des virgules.</string>
+    <string name="mdl_no_model">Aucun modèle choisi</string>
+    <string name="mdl_pick_local">Choisir un modèle local</string>
+    <string name="mdl_probe_text">Tour texte : </string>
+    <string name="mdl_sa_need_name">Le nom ne peut pas être vide</string>
+    <string name="mdl_sa_need_tool">Choisissez au moins un outil</string>
+    <string name="mdl_ds_count">%1$d conversations, %2$d messages et %3$d pièces jointes importées</string>
+    <string name="mdl_ds_progress">Téléchargement %1$s Mo%2$s</string>
+    <string name="mdl_ds_start">Commencer</string>
+    <string name="mdl_unknown_reason">raison inconnue</string>
+    <string name="mdl_load_fail">Échec du chargement : </string>
+    <string name="mdl_gen_fail">Échec de génération (%1$d) : </string>
+    <string name="mdl_conn_fail">Échec du test de connectivité (%1$d) : </string>
+    <string name="mdl_mirror_best">Meilleur actuellement : %1$s</string>
+    <string name="mdl_mirror_none">aucun nœud disponible</string>
+    <string name="mdl_sherpa_no_abi">Cette version n a pas de runtime sherpa pour %1$s ; la reconnaissance système sera utilisée</string>
+    <string name="mdl_sherpa_ext">Modèle externe : %1$s</string>
+    <string name="mdl_dl_pct">Téléchargement %1$d%%</string>
+    <string name="mdl_dl_start">Télécharger le modèle</string>
+    <string name="mdl_rules_on">%1$d sur %2$d activées</string>
+    <string name="mdl_no_value">aucune valeur</string>
+    <string name="mdl_kind_enum">Énumération</string>
+    <string name="mdl_local_gguf"> · GGUF local</string>
+    <string name="mdl_file_at">Les fichiers sont dans %1$s ; ajoutez-les avec un gestionnaire de fichiers</string>
+    <string name="mdl_backend_switched">
+Backend de discussion basculé vers %1$s</string>
+    <string name="mdl_mem_risk_high">Cette taille dépasse 90 pour cent de la mémoire totale. Le chargement va bloquer longtemps, les applis en arrière-plan seront tuées et les animations saccaderont.
+
+Préférez un quant Q4_K_M en 1.5B ou 3B.</string>
+    <string name="mdl_mem_risk_mid">Plus de 60 pour cent de la mémoire totale. La mémoire libre baisse nettement et les applis en arrière-plan peuvent être tuées.
+
+Préférez un quant plus petit.</string>
+    <string name="mdl_dir_offline">%1$s, fonctionne aussi hors ligne</string>
+    <string name="mdl_engine_ready">Moteur d inférence : prêt (llama.cpp, %1$s)</string>
+    <string name="mdl_engine_down">Moteur d inférence : indisponible, %1$s</string>
+    <string name="mdl_abi_missing">cet ABI n est pas compilé</string>
+    <string name="mdl_backend_suffix"> · backend %1$s (%2$s)</string>
+    <string name="mdl_local_llama">llama.cpp local</string>
+    <string name="mdl_cloud_api">API cloud</string>
+    <string name="mdl_ds_fail">Échec de l import : </string>
+    <string name="mdl_import_fail">Échec de l import : </string>
+    <string name="mdl_backend">Backend de discussion : </string>
+    <string name="mdl_ready">Prêt : </string>
+    <string name="mdl_dl_fail">Échec du téléchargement : </string>
+    <string name="mdl_switched">Basculé : </string>
+    <string name="mdl_rule_help_a">Remarque : le chemin est la position dans le corps de requête, séparé par des points (thinking.type = {\"thinking\":{\"type\":…}}) ; </string>
+    <string name="mdl_ds_step1">1. Ouvrez DeepSeek, ouvrez le tiroir en haut à gauche, puis Profil, puis Données
+</string>
+    <string name="mdl_ds_step2">2. Appuyez sur Exporter toutes les conversations, puis copiez le lien
+</string>
+    <string name="mdl_ds_step3">3. Revenez ici, collez le lien et appuyez sur Commencer
+
+</string>
+    <string name="mdl_ds_step4">Le lien est signé et expire en sept jours environ ; exportez à nouveau.
+</string>
+    <string name="mdl_probe_image">
+Tour image : </string>
+    <string name="mdl_probe_text_body">test test</string>
+    <string name="ia_lan_accept"> accepter</string>
+    <string name="ia_lan_listening">En écoute</string>
+    <string name="ia_lan_stopped">Acceptation arrêtée</string>
+    <string name="ia_port_range">Le port doit être un nombre entre 1024 et 65535</string>
+    <string name="ia_done_prefix">Fait</string>
+    <string name="ia_lan_stop_listen">Écoute arrêtée</string>
+    <string name="ia_pair_refreshed">Code d appairage renouvelé ; l ancien est invalide</string>
+    <string name="ia_scanning">Analyse…</string>
+    <string name="ia_pairing">Appairage…</string>
+    <string name="ia_probing">Vérification…</string>
+    <string name="ia_asking_peer">Interrogation du pair…</string>
+    <string name="ia_unpaired">Appairage supprimé</string>
+    <string name="ia_lin_busy">Installation déjà en cours, attendez la fin</string>
+    <string name="ia_lin_need_env_left">Installez d abord l environnement Ubuntu avec le bouton à gauche</string>
+    <string name="ia_lin_need_env_top">Installez d abord l environnement Ubuntu avec le bouton ci-dessus</string>
+    <string name="ia_lin_apt_index"> · index apt</string>
+    <string name="ia_lin_installed"> · installé </string>
+    <string name="ia_lin_sysinfo">Infos système</string>
+    <string name="ia_lin_disk">Espace disque</string>
+    <string name="ia_lin_updates">Mises à jour</string>
+    <string name="ia_lin_clean">Vider le cache</string>
+    <string name="ia_lin_ranking">Les plus volumineux</string>
+    <string name="ia_lin_netdiag">Diagnostic réseau</string>
+    <string name="ia_lin_first_install">La première installation met à jour l index apt (1 à 2 minutes, progression dans le terminal) ; les suivantes sont immédiates.</string>
+    <string name="ia_lin_term_placeholder">(la sortie du terminal apparaît ici)</string>
+    <string name="ia_mi_places"> appareils)</string>
+    <string name="ia_mi_no_client">client_id absent, impossible de construire le lien</string>
+    <string name="ia_mi_need_code">Collez d abord le code</string>
+    <string name="ia_mi_signed_out">Déconnecté ; l identité de l appareil est conservée (une nouvelle identité = un nouveau client)</string>
+    <string name="ia_mi_signed_in">Connecté en tant que </string>
+    <string name="ia_mi_device">Appareil </string>
+    <string name="ia_mi_model_unknown">modèle inconnu</string>
+    <string name="ia_mi_need_number">siid et piid doivent être des nombres</string>
+    <string name="ia_mi_timeout_range">Le délai doit être un entier entre 1000 et 20000 ms</string>
+    <string name="ia_mi_login_state">Session : </string>
+    <string name="ia_mi_identity">Identité : </string>
+    <string name="ia_sess_no_file">Impossible de lire ce fichier</string>
+    <string name="ia_sess_list">Liste des conversations</string>
+    <string name="ia_sess_empty">Aucune conversation</string>
+    <string name="ia_rename">Renommer</string>
+    <string name="ia_sess_summarize">Lancer le résumé (compaction du contexte)</string>
+    <string name="ia_sess_compact_fail">Échec de la compaction</string>
+    <string name="ia_sess_mem_all">Organiser la mémoire (toutes les conversations)</string>
+    <string name="ia_sess_scan_start">Analyse de toutes les conversations, cela peut prendre du temps…</string>
+    <string name="ia_sess_mem_fail">Échec de l organisation</string>
+    <string name="ia_sess_export">Exporter la conversation</string>
+    <string name="ia_sess_delete_hard">Supprimer la conversation (irréversible)</string>
+    <string name="ia_working">En cours…</string>
+    <string name="ia_sess_import">Importer une conversation</string>
+    <string name="ia_sess_import_sub">Choisissez un JSON exporté par cette appli ; il sera recréé comme nouvelle conversation</string>
+    <string name="ia_pick_file">Choisir un fichier</string>
+    <string name="ia_sess_rename">Renommer la conversation</string>
+    <string name="ia_cancel">Annuler</string>
+    <string name="ia_save">Enregistrer</string>
+    <string name="ia_sess_delete">Supprimer la conversation</string>
+    <string name="ia_delete">Supprimer</string>
+    <string name="ia_deleted">Supprimé</string>
+    <string name="ia_current">Actuel</string>
+    <string name="ia_pinned">Épinglé</string>
+    <string name="ia_sess_actions">Actions de conversation</string>
+    <string name="ia_lan_running_at">%1$s accepte</string>
+    <string name="ia_pair_ok">Appairé : %1$s</string>
+    <string name="ia_peer_online">%1$s en ligne</string>
+    <string name="ia_port_changed">Port réglé sur %1$d ; réactivez l interrupteur</string>
+    <string name="ia_conc_changed">Parallélisme réglé sur %1$d</string>
+    <string name="ia_lin_bad_pkg">[nom de paquet invalide] %1$s</string>
+    <string name="ia_mi_ip_unknown">IP inconnue</string>
+    <string name="ia_mi_lan_found">%1$d appareils trouvés sur le LAN</string>
+    <string name="ia_mi_current_value">Valeur actuelle : %1$s</string>
+    <string name="ia_mi_region_changed">Région changée pour %1$s ; reconnectez-vous pour utiliser la nouvelle région</string>
+    <string name="ia_mi_timeout_set">Délai réglé sur %1$d ms</string>
+    <string name="ia_sess_total">%1$d au total, conversation actuelle épinglée</string>
+    <string name="ia_sess_switched">Basculé vers %1$s</string>
+    <string name="ia_sess_export_fmt">Format d export · </string>
+    <string name="ia_sess_actions_dot">Actions de conversation · </string>
+    <string name="ia_sess_show_more">Afficher plus (%1$d restants)</string>
+    <string name="ia_sess_delete_confirm">Supprimer %1$s ? Ses %2$d messages seront perdus définitivement.</string>
+    <string name="ia_sess_count">%1$d msgs</string>
+    <string name="fl_name_ph">Nommez ce flux</string>
+    <string name="fl_need_step">Décrivez au moins une étape</string>
+    <string name="fl_bad_time">Format d heure invalide, écrivez par ex. 08:30</string>
+    <string name="fl_step_suffix"> étapes</string>
+    <string name="fl_untimed"> · non planifié</string>
+    <string name="gh_need_cookie">Collez d abord le cookie</string>
+    <string name="gh_signed_in_at">已登录：@$u</string>
+    <string name="gh_account">Compte GitHub</string>
+    <string name="gh_signed_in_saved">Connecté · cookie stocké sur cet appareil</string>
+    <string name="gh_relogin">Se reconnecter</string>
+    <string name="gh_sign_out">Se déconnecter</string>
+    <string name="gh_signed_out">Déconnecté</string>
+    <string name="gh_step_inapp">1. Connexion dans l appli (recommandé) : le cookie est enregistré automatiquement</string>
+    <string name="gh_login_inapp">Se connecter à GitHub dans l appli</string>
+    <string name="gh_step_browser">2. Connexion via navigateur externe : collez ensuite le cookie ci-dessous</string>
+    <string name="gh_open_browser">Ouvrir la page de connexion dans un navigateur</string>
+    <string name="gh_paste_hint">Une fois connecté, revenez coller le cookie github.com ci-dessous</string>
+    <string name="gh_paste">Coller</string>
+    <string name="gh_clip_empty">Le presse-papiers est vide</string>
+    <string name="gh_verifying">Vérification…</string>
+    <string name="gh_cookie_note">Le cookie est stocké chiffré sur l appareil et jamais affiché ; reconnectez-vous pour changer de compte.</string>
+    <string name="gh_privacy_note">La connexion ne sert qu à l affichage local (avatar et nom). Le cookie reste chiffré sur l appareil.</string>
+    <string name="gh_web_auto_return">Le retour est automatique après connexion, inutile de fermer la page</string>
+    <string name="gh_web_got_cookie">Cookie reçu, vérification du compte…</string>
+    <string name="gh_web_title">Connexion GitHub</string>
+    <string name="gh_web_sub">Aucun serveur tiers ; le cookie reste chiffré sur cet appareil</string>
+    <string name="gh_web_signed_in">Connecté</string>
+    <string name="gh_web_not">non </string>
+    <string name="ps_share_fail">Échec du partage : lien impossible à créer</string>
+    <string name="ps_share">Partager le fichier</string>
+    <string name="ps_share_none">Aucune application ne peut partager</string>
+    <string name="ps_copy_all">Tout copier</string>
+    <string name="ps_copied_all">Copié</string>
+    <string name="ps_open_with">Ouvrir avec une autre appli</string>
+    <string name="ps_gone">Fichier absent : déplacé ou supprimé</string>
+    <string name="ps_open_with_sub">Passer à MT Manager, un navigateur, une visionneuse d images</string>
+    <string name="ps_inline_preview">Aperçu intégré</string>
+    <string name="ps_preview_page">Afficher la page dans cette appli</string>
+    <string name="ps_preview_image">Afficher l image dans cette appli</string>
+    <string name="ps_preview_text">Lire le texte dans cette appli</string>
+    <string name="ps_preview_unsupported">Ce type n a pas d aperçu intégré</string>
+    <string name="ps_read_fail">Lecture impossible ; ouvrez-le avec une autre appli</string>
+    <string name="ps_share_sub">Envoyer vers un chat, un mail ou le cloud</string>
+    <string name="ps_copy_path">Copier le chemin</string>
+    <string name="ps_copy_path_sub">Copier le chemin complet</string>
+    <string name="ps_path_copied">Chemin copié</string>
+    <string name="fl_steps">Étapes</string>
+    <string name="fl_last_run">Dernière </string>
+    <string name="gh_web_verify_fail">Échec de la vérification : </string>
+    <string name="b4_width">Largeur</string>
+    <string name="b4_height">Hauteur</string>
+    <string name="b4_alpha">Opacité</string>
+    <string name="b4_font_size">Taille de police</string>
+    <string name="b4_ask_extra"> ; complément : </string>
+    <string name="b4_prompt_tags">Tags de prompt</string>
+    <string name="b4_native_search_off">Ce profil ne déclare pas la recherche native ; activez-la dans les réglages</string>
+    <string name="b4_open_drawer">Ouvrir le tiroir des conversations</string>
+    <string name="b4_editing_cancel">Modification du message · appuyez pour annuler</string>
+    <string name="b4_opt_empty_in">Écrivez d abord quelque chose</string>
+    <string name="b4_opt_no_model">Aucun modèle d optimisation : Réglages, Modèles, Optimisation de prompt</string>
+    <string name="b4_opt_empty_out">Le modèle n a rien renvoyé ; essayez-en un autre ou réessayez</string>
+    <string name="b4_popup_log_b">弹窗打开(兜底) attach=$showAttach cfg=$showCfg model=$showModel sdk=${android.os.Build.VERSION.SDK_INT}</string>
+    <string name="b4_onboard_a11y">Cet interrupteur permet à l IA d agir sur l écran. Vous pouvez l activer plus tard dans Réglages, Autorisations.</string>
+    <string name="b4_emoji_dir">图片放在 </string>
+    <string name="b4_default_white">blanc par défaut</string>
+    <string name="b4_locating">Localisation : </string>
+    <string name="b4_cpu_60s">CPU total sur 60 s</string>
+    <string name="b4_official_link">Lien direct officiel</string>
+    <string name="b4_manifest_empty">Le manifeste est vide</string>
+    <string name="b4_pref_code">Programmation</string>
+    <string name="b4_pref_ops">Administration système</string>
+    <string name="b4_pref_role">Jeu de rôle</string>
+    <string name="b4_pref_write">Rédaction</string>
+    <string name="b4_pref_study">Aide aux études</string>
+    <string name="b4_pref_daily">Vie quotidienne</string>
+    <string name="b4_a11y_step1">Appuyez sur Activer ci-dessous pour ouvrir l écran d accessibilité</string>
+    <string name="b4_a11y_step2">Ouvrez Services téléchargés puis Contrôle d écran Baicodex</string>
+    <string name="b4_a11y_step3">Activez l interrupteur et choisissez Autoriser</string>
+    <string name="b4_a11y_grey">Interrupteur grisé ? Réglages, Applications, Baicodex, menu ⋮, Autoriser les paramètres restreints, puis revenez.</string>
+    <string name="b4_a11y_go1">Appuyez sur Activer l accessibilité ci-dessous</string>
+    <string name="b4_a11y_open">Activer</string>
+    <string name="b4_checking">Vérification…</string>
+    <string name="b4_failed">Échec</string>
+    <string name="b4_off_state">Désactivé</string>
+    <string name="b4_auto_fill">Laisser vide pour générer</string>
+    <string name="b4_can_be_blank">Facultatif</string>
+    <string name="b4_a2a_warn_a">Remarque : le serveur vit dans le processus de l appli et s arrête avec lui. Les requêtes externes ne demandent pas de confirmation ; </string>
+    <string name="b4_a2a_warn_b">seuls les outils en politique toujours autoriser s exécutent ; le reste est refusé.</string>
+    <string name="b4_days">jours</string>
+    <string name="b4_no_plugin_rows">Aucune ligne de plugin à afficher.</string>
+    <string name="b4_not_started">Non démarré</string>
+    <string name="b4_dsh_booting">Démarrage… (le premier lancement installe Node 24 et dsh, cela peut prendre des minutes)</string>
+    <string name="b4_stopped">Arrêté</string>
+    <string name="b4_entry">Entrée : </string>
+    <string name="b4_starting">Démarrage</string>
+    <string name="b4_start_failed">Échec du démarrage : </string>
+    <string name="b4_local_service">Serveur local : </string>
+    <string name="b4_persona_note_a">Les deux s appliquent ensemble : le prompt de la fiche et le préréglage entrent tous deux dans le prompt système ; </string>
+    <string name="b4_persona_note_b">cela ne décide que de l ordre. Si la fiche est forte, choisissez personnalisé en premier.</string>
+    <string name="b4_wipe_webview_a">Cela efface cookies, stockage web, cache et formulaires de WebView ; chaque site demandera une reconnexion.</string>
+    <string name="b4_wipe_webview_b">Les connexions des plateformes musicales restent dans le stockage chiffré.</string>
+    <string name="b4_wipe_webview_c">Efface cookies, stockage web, cache et formulaires ; chaque site demandera une reconnexion ; </string>
+    <string name="b4_wipe_webview_d">les connexions musicales restent chiffrées ; effacez-les depuis chaque carte de plateforme.</string>
+    <string name="b4_vbai_official">Relais officiel Vbai</string>
+    <string name="b4_create_failed">Échec de la création</string>
+    <string name="b4_katex_fallback">(KaTeX indisponible, les formules utilisent JLaTeXMath)</string>
+    <string name="b4_diff_path">%1$s
+
+- ancien code
+</string>
+    <string name="b4_task_suffix">
+
+Tâche : </string>
+    <string name="b5_snippet_sub">Insère un extrait dans le champ pour ce message uniquement</string>
+    <string name="b5_emoji_note">, l index est stocké avec la configuration. Un modèle supprimé ne peut plus être appelé ; changer l image ne modifie que l affichage.</string>
+    <string name="b5_inherit_glass">Hériter du verre liquide</string>
+    <string name="b5_moved_up">%1$s déplacé vers le haut</string>
+    <string name="b5_quality_switched">Qualité réglée sur %1$s</string>
+    <string name="b5_cleared">Effacé : </string>
+    <string name="b5_chars_close"> caractères)</string>
+    <string name="b5_sending_code">Envoi du code…</string>
+    <string name="b5_logging_in">Connexion…</string>
+    <string name="b5_login_ok">Connecté</string>
+    <string name="b5_checking_account">Vérification du compte…</string>
+    <string name="b5_cookie_saved">cookie %1$s enregistré dans le stockage chiffré</string>
+    <string name="b5_cookie_cleared">cookie %1$s effacé</string>
+    <string name="b5_sched">Planifications </string>
+    <string name="b5_flow"> · flux </string>
+    <string name="b5_trigger"> · déclencheurs </string>
+    <string name="b5_total">Total </string>
+    <string name="b5_flow_dot">Flux · </string>
+    <string name="b5_ext_browser">Lien externe ouvert dans le navigateur système : %1$s</string>
+    <string name="b5_loading_entry">Chargement de l entrée %1$s…</string>
+    <string name="b5_running_at">En cours · %1$s</string>
+    <string name="b5_entry_url">Entrée : %1$s</string>
+    <string name="b5_write_cookie">Réécrire ce cookie</string>
+    <string name="b5_signed_in_at">Connecté en tant que @%1$s</string>
+    <string name="b5_invalid">Invalide</string>
+    <string name="b6_created_ok">Créé et installé : %1$s</string>
+    <string name="b6_create_failed">Échec de la création : %1$s</string>
+    <string name="b6_inherit_accent">Hériter de l accent</string>
+    <string name="b6_count_enabled"> entrées, </string>
+    <string name="b6_running_dot">En cours · </string>
+    <string name="b6_pkg_suffix">paquet %1$s</string>
+    <string name="b6_cannot_switch">Impossible de passer à %1$s : %2$s</string>
+    <string name="b6_checking_channel">Vérification du canal %1$s…</string>
+    <string name="b6_check_done">Vérification terminée : %1$s</string>
+    <string name="b6_expired">Expiré</string>
+    <string name="b6_page_of">%1$d sur %2$d (%3$d au total)</string>
+    <string name="b6_path_with_dir">Chemin complet ; dossier : %1$s</string>
+    <string name="b6_done_prefix">Fait : </string>
+    <string name="b6_enabled_named">%1$s activé</string>
+    <string name="b6_disabled_named">%1$s désactivé</string>
+    <string name="b7_unsaved_title">Modifications non enregistrées</string>
+    <string name="b7_unsaved_body">Le formulaire contient des modifications non enregistrées. Appuyez sur Continuer, puis Enregistrer dans le profil actuel.</string>
+    <string name="b7_keep_editing">Continuer</string>
+    <string name="b7_discard">Abandonner</string>
+    <string name="b9_flow_stat">%1$d entrées, %2$d activées</string>
+    <string name="md_preview_sample">## Sous-titre\n\nExemple de corps : du `code` en ligne, du **gras** et de l *italique* ; une formule \$a^2+b^2=c^2\$ tient sur la même ligne.\n\n- Élément de premier niveau\n  - Élément de second niveau\n- Un autre élément\n\n> Une ligne citée\n\n$$\n\\int_0^1 x^2\\,dx=\\frac{1}{3}\n$$\n\n```kotlin\nval hello = \"world\"\n```\n\n```mindmap\n# Carte mentale\n## Syntaxe\n- # fixe la profondeur\n- - démarre un nud\n## Rendu\n- Repli et dépli dans la bulle\n- Plein écran si trop haut\n```</string>
+    <string name="se_orch_off" formatted="false">Désactivé</string>
+    <string name="se_orch_none" formatted="false">Désactivé : rien de cette page n\'est injecté dans le prompt</string>
+    <string name="se_sa_model_t" formatted="false">Modèle</string>
+    <string name="se_sa_model_d" formatted="false">Modèle utilisé par ce sous-agent. Suit la session par défaut ; à changer seulement pour un modèle plus léger.</string>
+    <string name="se_sa_model_follow" formatted="false">Suivre le modèle de la session</string>
+    <string name="se_sa_model_search" formatted="false">Rechercher profil, fournisseur ou modèle</string>
+    <string name="se_sa_model_empty" formatted="false">Aucun profil de modèle, ajoutez-en un dans la page Modèle</string>
+    <string name="se_sa_model_current" formatted="false">Actif</string>
+    <string name="se_sa_more_t" formatted="false">Paramètres d\'exécution</string>
+    <string name="se_sa_more_d" formatted="false">Tout suit la session par défaut ; à modifier seulement si ce sous-agent doit se comporter autrement.</string>
+    <string name="se_sa_follow" formatted="false">Suivre</string>
+    <string name="se_sa_rounds_t" formatted="false">Budget de tours</string>
+    <string name="se_sa_rounds_d" formatted="false">Nombre maximal de tours d\'outils ; Suivre garde la valeur globale.</string>
+    <string name="se_sa_rounds_n">%1$d tours</string>
+    <string name="se_sa_temp_t" formatted="false">Température</string>
+    <string name="se_sa_temp_d" formatted="false">0 pour la recherche et le nettoyage, plus haut pour la rédaction ; Suivre garde la valeur de la session.</string>
+    <string name="se_sa_think_t" formatted="false">Niveau de réflexion</string>
+    <string name="se_sa_think_d" formatted="false">Suivre garde le niveau de la session ; les exécutions parallèles sont plus rapides sans réflexion.</string>
+    <string name="se_sa_think_off" formatted="false">Réflexion désactivée</string>
+    <string name="se_sa_timeout_t" formatted="false">Délai des outils</string>
+    <string name="se_sa_timeout_d" formatted="false">Secondes par appel d\'outil ; Suivre utilise le réglage global ou la valeur du modèle.</string>
+    <string name="se_sa_timeout_n">%1$d s</string>
+    <string name="se_sa_weight_t" formatted="false">Poids de file</string>
+    <string name="se_sa_weight_d" formatted="false">Remplace la priorité de la tâche, uniquement si celle-ci n\'est pas précisée.</string>
+    <string name="se_sa_weight_high" formatted="false">Élevé</string>
+    <string name="se_sa_weight_low" formatted="false">Faible</string>
+    <string name="se_sa_untitled" formatted="false">Sans titre</string>
 </resources>

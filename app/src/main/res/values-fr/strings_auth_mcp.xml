@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_ui_auth_err_codex_callback_start">Impossible de démarrer le rappel de connexion Codex. Terminez toute autre connexion en cours et réessayez.</string>
+    <string name="new_ui_auth_err_code_expired">Le code de vérification a expiré. Veuillez vous reconnecter.</string>
+    <string name="new_ui_auth_err_access_denied">La connexion n\'a pas été autorisée.</string>
+    <string name="new_ui_auth_err_account_mismatch">Le compte connecté ne correspond pas au compte d\'origine. Créez une nouvelle connexion fournisseur.</string>
+    <string name="new_ui_auth_err_account_context_mismatch">Le contexte du compte actualisé ne correspond pas. Veuillez vous reconnecter.</string>
+    <string name="new_ui_auth_err_session_expired">La session de connexion a expiré. Veuillez vous reconnecter.</string>
+    <string name="new_ui_auth_err_client_rejected">Le service d\'autorisation n\'a pas accepté ce client.</string>
+    <string name="new_ui_auth_err_request_failed">Échec de la requête d\'autorisation (HTTP %1$d). Veuillez réessayer plus tard.</string>
+    <string name="new_ui_auth_err_incomplete_response">Le service d\'autorisation a renvoyé des données incomplètes.</string>
+    <string name="new_ui_auth_err_invalid_response">Le service d\'autorisation a renvoyé des données invalides.</string>
+    <string name="new_ui_auth_err_login_required">Veuillez d\'abord vous connecter à ce compte fournisseur.</string>
+    <string name="new_ui_auth_err_plan_permission_required">Les identifiants de ce compte ne peuvent pas être utilisés pour cet abonnement. Veuillez vous reconnecter.</string>
+    <string name="new_ui_auth_err_provider_missing">Cette connexion fournisseur n\'existe pas.</string>
+    <string name="new_ui_auth_err_session_changed">L\'état de connexion a changé. Veuillez réessayer.</string>
+    <string name="new_ui_auth_err_unsupported_auth_mode">Cette connexion ne prend pas en charge l\'authentification par compte.</string>
+    <string name="new_ui_auth_err_response_too_large">Le service d\'autorisation a renvoyé trop de données.</string>
+    <string name="new_ui_auth_err_invalid_http_response">Le service d\'autorisation a renvoyé une réponse invalide (HTTP %1$d).</string>
+    <string name="new_ui_auth_err_network">Impossible de se connecter au service d\'autorisation. Vérifiez votre réseau et réessayez.</string>
+    <string name="new_ui_auth_err_codex_account_missing">Les identifiants Codex ne contiennent pas les informations d\'espace de travail. Veuillez vous reconnecter.</string>
+    <string name="new_ui_auth_err_key_unavailable">La clé de chiffrement des identifiants est indisponible. Déconnectez-vous puis reconnectez-vous.</string>
+    <string name="new_ui_auth_err_storage_failed">Impossible de lire ou d\'enregistrer les identifiants de connexion. Déconnectez-vous puis reconnectez-vous.</string>
+    <string name="new_ui_auth_callback_success_html">Autorisation reçue. Retournez dans Baicodex pour terminer la connexion.</string>
+    <string name="new_ui_auth_callback_failed_html">Autorisation incomplète. Retournez dans Baicodex et réessayez.</string>
+    <string name="new_ui_auth_err_login_timeout">Délai de connexion dépassé. Veuillez réessayer.</string>
+    <string name="new_ui_auth_err_callback_unavailable">Impossible de recevoir le rappel de connexion. Veuillez réessayer.</string>
+    <string name="new_ui_auth_err_callback_invalid">Rappel de connexion invalide.</string>
+    <string name="new_ui_auth_err_oidc_keys_unavailable">Impossible de vérifier l\'identité du compte pour le moment. Veuillez réessayer plus tard.</string>
+    <string name="new_ui_auth_err_oidc_invalid_keys">Le service d\'autorisation a renvoyé des clés de vérification d\'identité invalides.</string>
+    <string name="new_ui_auth_err_oidc_identity_invalid">Impossible de vérifier le compte connecté. Veuillez vous reconnecter.</string>
+    <string name="new_ui_auth_err_oidc_token_invalid">Le service d\'autorisation a renvoyé des identifiants d\'identité invalides.</string>
+
+    <string name="new_ui_mcp_err_server_not_found">Le serveur MCP n\'existe pas.</string>
+    <string name="new_ui_mcp_err_tool_empty">L\'outil MCP a renvoyé une réponse vide.</string>
+    <string name="new_ui_mcp_err_init_empty">L\'initialisation MCP a renvoyé une réponse vide.</string>
+    <string name="new_ui_mcp_err_unsupported_protocol">Le serveur MCP a renvoyé une version de protocole non prise en charge.</string>
+    <string name="new_ui_mcp_err_client_closed">Le client MCP est fermé.</string>
+    <string name="new_ui_mcp_err_tools_list_empty">La requête MCP tools/list a renvoyé une réponse vide.</string>
+    <string name="new_ui_mcp_err_tools_list_legacy">La requête MCP tools/list a renvoyé un format de protocole obsolète.</string>
+    <string name="new_ui_mcp_err_tools_list_unsupported">La requête MCP tools/list a renvoyé un type de résultat non pris en charge.</string>
+    <string name="new_ui_mcp_err_client_busy">Le client MCP exécute déjà une autre requête.</string>
+    <string name="new_ui_mcp_err_body_empty">Le corps de la réponse MCP est vide.</string>
+    <string name="new_ui_mcp_err_id_mismatch">L\'identifiant de réponse MCP ne correspond pas.</string>
+    <string name="new_ui_mcp_err_missing_result">Le champ résultat est absent de la réponse MCP.</string>
+    <string name="new_ui_mcp_err_response_too_large">La réponse MCP dépasse la taille maximale autorisée.</string>
+    <string name="new_ui_mcp_err_http_status">Échec de la requête MCP : HTTP %1$d %2$s</string>
+    <string name="new_ui_mcp_err_protocol_code">Erreur de protocole MCP : code=%1$d %2$s</string>
+    <string name="new_ui_mcp_err_invalid_url">URL MCP invalide.</string>
+</resources>

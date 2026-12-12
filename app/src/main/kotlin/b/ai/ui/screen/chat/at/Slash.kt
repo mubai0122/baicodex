@@ -17,7 +17,7 @@ import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
 import b.ai.ui.screen.chat.main.*
 import b.ai.ui.screen.chat.sheet.*
-import b.ai.ui.widget.CardBox
+import b.ai.ui.glass.panelGlass
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
 import b.ai.net.api.llm.text
@@ -25,9 +25,11 @@ import b.ai.net.api.llm.text
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -43,6 +45,7 @@ import b.ai.R
 import b.ai.agent.run.Agent
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.TextSecondary
+import top.yukonga.miuix.kmp.blur.Backdrop
 
 /**一条快捷指令：id 是匹配用的固定标识，name / desc 是给人看的可翻译文案 */
 data class SlashCmd(val id: String, val name: String, val desc: String)
@@ -69,25 +72,29 @@ fun slashToken(input: String): String? {
 
 /**命令候选：按前缀过滤，一条都不匹配就不弹 */
 @Composable
-fun SlashPanel(token: String, onPick: (SlashCmd) -> Unit) {
+fun SlashPanel(token: String, backdrop: Backdrop? = null, onPick: (SlashCmd) -> Unit) {
     val cmds = slashCmds(LocalContext.current)
     val q = token.removePrefix("/")
     val rows = cmds.filter { q.isEmpty() || it.name.contains(q, true) }
     if (rows.isEmpty()) return
-    CardBox {
-        SectionTitle(stringResource(R.string.sl_title), stringResource(R.string.sl_sub))
-        rows.forEach { c ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .tap { onPick(c) }
-                    .padding(vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("/" + c.name, fontSize = 13.sp, color = AccentBlue, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.width(10.dp))
-                Text(c.desc, fontSize = 11.sp, color = TextSecondary, maxLines = 1)
+    // Same glass as the composer: width and insets are controlled by the caller
+    Column(Modifier.fillMaxWidth().panelGlass(backdrop, PANEL_RADIUS)) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            SectionTitle(stringResource(R.string.sl_title), stringResource(R.string.sl_sub))
+            rows.forEach { c ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .tap { onPick(c) }
+                        .padding(vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("/" + c.name, fontSize = 13.sp, color = AccentBlue, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.width(10.dp))
+                    Text(c.desc, fontSize = 11.sp, color = TextSecondary, maxLines = 1)
+                }
             }
+            Spacer(Modifier.height(6.dp))
         }
     }
 } //快捷指令面板

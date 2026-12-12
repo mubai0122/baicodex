@@ -330,14 +330,27 @@ object Shiz {
         var code = -1
         val waiter = Thread { runCatching { code = p.waitFor() } }.apply { isDaemon = true }
         waiter.start()
-        waiter.join(timeoutMs)
-        val timeout = waiter.isAlive
+        //join 可中断：协程取消（用户点停止）会在这里抛出，先收掉远端进程再把中断还回去
+        var cut = false
+        try {
+            waiter.join(timeoutMs)
+        } catch (e: InterruptedException) {
+            cut = true
+            runCatching { p.destroy() }
+            runCatching { waiter.join(1500) }
+        }
+        val timeout = !cut && waiter.isAlive
         if (timeout) {
             runCatching { p.destroy() }
             waiter.join(1500)
         }
         Thread.sleep(60)
         val text = synchronized(sb) { sb.toString() }.trim()
+        if (cut) {
+            //把中断标志还回去，让上层的取消流程继续收尾（释放 ctxGate）
+            Thread.currentThread().interrupt()
+            return ShellResult(-1, ("[已中断] " + text).trim())
+        }
         return if (timeout) ShellResult(-1, "$text\n[超时 ${timeoutMs}ms，已强制结束]") else ShellResult(code, text)
     } //收远端进程输出
 

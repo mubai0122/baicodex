@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of ui_list_details.xml (accessibility labels for list item actions) -->
+<resources>
+    <string name="new_ui_ui_view_description">Voir la description</string>
+    <string name="new_ui_ui_description_named">Voir la description de %1$s</string>
+    <string name="new_ui_skills_more_named">Plus d\'actions pour %1$s</string>
+    <string name="new_ui_tools_manage_permissions">Gérer les autorisations</string>
+    <string name="new_ui_tools_view_enhancements">Voir les améliorations système</string>
+</resources>

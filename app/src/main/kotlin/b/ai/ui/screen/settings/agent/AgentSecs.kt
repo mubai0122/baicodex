@@ -261,6 +261,7 @@ import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
 import b.ai.ui.theme.OnAccent
+import b.ai.App
 
 //扩展分类：一张卡一个 item，没滚到的卡不组合（工具权限那张卡最重，几十个下拉）
 internal fun LazyListScope.extAutoSec(
@@ -276,9 +277,9 @@ internal fun LazyListScope.extAutoSec(
             val flows0 = Flows.list
             val rules0 = Triggers.list
             Text(
-                "定时任务 " + tasks0.count { it.on } + "/" + tasks0.size +
-                    " · 工作流 " + flows0.count { it.on } + "/" + flows0.size +
-                    " · 通知触发 " + rules0.count { it.on } + "/" + rules0.size,
+                App.self.getString(R.string.b5_sched) + tasks0.count { it.on } + "/" + tasks0.size +
+                    App.self.getString(R.string.b5_flow) + flows0.count { it.on } + "/" + flows0.size +
+                    App.self.getString(R.string.b5_trigger) + rules0.count { it.on } + "/" + rules0.size,
                 fontSize = 13.sp,
                 color = TextPrimary
             )
@@ -356,14 +357,14 @@ internal fun LazyListScope.extAutoSec(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "共 " + flows.size + " 条，启用 " + enabled + " 条",
+                        App.self.getString(R.string.b9_flow_stat, flows.size, enabled),
                         fontSize = 13.sp,
                         color = TextPrimary
                     )
                     Text(
                         if (flows.isEmpty()) stringResource(R.string.tx_df74b581)
                         else flows.take(2).joinToString("；") { f ->
-                            f.name + "（" + f.steps.size + " 步" +
+                            f.name + "（" + f.steps.size + App.self.getString(R.string.fl_step_suffix) +
                                 (if (f.at > 0L) " · " + Alarms.fmt(f.at) else "") + "）"
                         },
                         fontSize = 11.sp,
@@ -448,7 +449,7 @@ internal fun LazyListScope.extAutoSec(
         SectionTitle(stringResource(R.string.tx_9f2e930a), stringResource(R.string.tx_02895542))
         SeCard {
             val soon = (Schedules.active.map { it.at to it.prompt.replace("\n", " ").take(18) } +
-                Flows.list.filter { it.on && it.at > 0L }.map { it.at to ("工作流 · " + it.name) })
+                Flows.list.filter { it.on && it.at > 0L }.map { it.at to (App.self.getString(R.string.b5_flow_dot) + it.name) })
                 .sortedBy { it.first }
                 .take(3)
             if (soon.isEmpty()) {
@@ -582,7 +583,7 @@ internal fun LazyListScope.extLinkSec(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "本机服务：" + if (A2aSrv.running) stringResource(R.string.tx_d9524747) + A2aSrv.baseUrl() else stringResource(R.string.tx_b15d9127),
+                        App.self.getString(R.string.b4_local_service) + if (A2aSrv.running) stringResource(R.string.tx_d9524747) + A2aSrv.baseUrl() else stringResource(R.string.tx_b15d9127),
                         fontSize = 13.sp,
                         color = TextPrimary
                     )
@@ -695,8 +696,8 @@ internal fun LazyListScope.extAgentSec(
                 onSelect = { Cfg.promptOrder = it }
             )
             Text(
-                "两段是叠加关系，不是二选一：角色卡里的提示与这里的预设都会进系统提示，" +
-                    "这一段只决定谁在前面。角色提示写得强势时选「自定义在前」，把人设压不住的那部分放到前面。",
+                App.self.getString(R.string.b4_persona_note_a) +
+                    App.self.getString(R.string.b4_persona_note_b),
                 fontSize = 10.sp,
                 color = TextSecondary
             )
@@ -834,6 +835,24 @@ internal fun LazyListScope.extToolSec() {
             }
         }
     }
+    //Tool result footer: elapsed time and battery, both localised. Sits right after
+    //the timeout block because it also describes how a call is reported back.
+    item {
+        SectionTitle(stringResource(R.string.se_tool_stamp), stringResource(R.string.se_tool_stamp_note))
+        SeCard {
+            CapSwitch(
+                stringResource(R.string.se_tool_stamp_time),
+                stringResource(R.string.se_tool_stamp_time_sub),
+                Cfg.toolStampTime
+            ) { Cfg.toolStampTime = it }
+            Spacer(Modifier.height(6.dp))
+            CapSwitch(
+                stringResource(R.string.se_tool_stamp_batt),
+                stringResource(R.string.se_tool_stamp_batt_sub),
+                Cfg.toolStampBattery
+            ) { Cfg.toolStampBattery = it }
+        }
+    }
     //Tool preferences (auto backup) sit between the timeout block and the global card.
     toolPrefSec()
     //全局主控永远排在最前：一次点击就能定全站，再往下才是逐工具细调
@@ -906,8 +925,8 @@ internal fun LazyListScope.extToolSec() {
                     Text(stringResource(R.string.tx_9ca1cb1f), fontSize = 16.sp, color = TextPrimary)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "会清掉 WebView 的 Cookie、WebStorage、缓存与表单记录，之后各网站都要重新登录。" +
-                            "音乐专区的登录态在加密库里，不受影响。",
+                        App.self.getString(R.string.b4_wipe_webview_a) +
+                            App.self.getString(R.string.b4_wipe_webview_b),
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
@@ -936,8 +955,8 @@ internal fun LazyListScope.extToolSec() {
         }
         SeCard {
             Text(
-                "会清 WebView 的 Cookie、WebStorage、缓存与表单记录。清完各网站要重新登录；" +
-                    "音乐专区的登录态存在加密库里，不受影响，要清请到对应平台卡片单独清。",
+                App.self.getString(R.string.b4_wipe_webview_c) +
+                    App.self.getString(R.string.b4_wipe_webview_d),
                 fontSize = 11.sp,
                 color = TextSecondary
             )
@@ -987,19 +1006,16 @@ internal fun LazyListScope.extLinuxSec() {
     }
 } //Linux 沙箱子页
 
-/** dsh 插件广场单独一页：列出本机真实装载行，可开关（改动后需重启内核生效） */
-internal fun LazyListScope.extDshPlugSec() {
+/**
+ * DeepSeek Harness 单入口：进页就是插件列表（本机 profile 真实装载行，可开关）。
+ * 引擎相关的东西（全屏界面入口 + 总开关）收在同一页底部，避免设置里出现两个 dsh 入口。
+ */
+internal fun LazyListScope.extDshSec(onOpen: () -> Unit) {
     item {
         DshPluginsPage()
     }
-} //dsh 插件广场子页
-
-/**
- * dsh 引擎入口：这里只给一行「打开」，真正的 dsh 界面是全屏页（MainActivity 的 screen="dsh"）。
- * 嵌入 LazyColumn 会把 WebView 塞进滚动区，滚动与输入法都会打架。
- */
-internal fun LazyListScope.extDshEngineSec(onOpen: () -> Unit) {
     item {
+        Spacer(Modifier.height(18.dp))
         SectionTitle(stringResource(R.string.dh_engine_title), stringResource(R.string.dh_engine_sub))
         SeCard {
             Text(
@@ -1031,7 +1047,7 @@ internal fun LazyListScope.extDshEngineSec(onOpen: () -> Unit) {
             }
         }
     }
-} //dsh 引擎子页
+} //DeepSeek Harness 子页
 
 //还剩文件沙箱一个专区的计划清单：页面上先讲清会有什么，别点进去一片空白
 /** 文件沙箱专区的计划清单：存资源 id，交给 extPlanSec 在 Composable 里解析 */

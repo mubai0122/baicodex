@@ -60,6 +60,7 @@ import b.ai.ui.widget.FloatTab
 import b.ai.ui.widget.FloatTabBar
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.IcChevron
+import b.ai.ui.widget.IcLink
 import b.ai.ui.widget.IcTrash
 import b.ai.ui.widget.LocalPicker
 import b.ai.ui.widget.MdText
@@ -470,6 +471,9 @@ internal fun LinkRow(label: String, value: String, enabled: Boolean = true, onCl
     ) {
         Text(label, fontSize = 13.sp, color = TextPrimary)
         Spacer(Modifier.weight(1f))
+        // Chain glyph ahead of the URL so outbound links are readable at a glance
+        IcLink(color = if (enabled) AccentBlue else TextSecondary, side = 13.dp)
+        Spacer(Modifier.width(4.dp))
         Text(
             value,
             fontSize = 11.sp,
@@ -825,4 +829,3 @@ internal fun SkillDialog(
         }
     }
 } //技能编辑弹窗
-

@@ -19,10 +19,9 @@ import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.screen.settings.perm.A11yPermCard
+import b.ai.ui.screen.settings.perm.PermList
 import b.ai.ui.screen.settings.model.ModelSetupPanel
 import b.ai.ui.dialog.HostInOverlay
-import b.ai.ui.screen.user.VbaiIntroCard
-import b.ai.ui.screen.user.vbaiWriteProfile
 import b.ai.ui.screen.settings.model.MirrorPickerDialog
 import b.ai.ui.screen.settings.perm.SpecialPermCard
 import b.ai.ui.widget.CardBox
@@ -38,6 +37,17 @@ import android.Manifest
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -76,7 +86,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -85,6 +97,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
+import b.ai.ui.screen.pref.PrefUi
 import b.ai.core.cfg.app.Lang
 import b.ai.core.perm.Perms
 import b.ai.net.doc.Consent
@@ -103,13 +116,15 @@ import b.ai.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import b.ai.ui.theme.OnAccent
+import b.ai.App
 
 /** 引导流程：语言 → 工作方式 → 权限检查（含零宽弹窗）→ 工作流 → 装环境（可跳过）→ API key（可跳过）→ 用户协议 */
 @Composable
 fun OnboardingScreen(onDone: () -> Unit) {
     // 步骤持久化在 Cfg 里：切语言重建 Activity、退到桌面被系统回收，都不会再被打回语言页
-    var step by remember { mutableIntStateOf(Cfg.onboardStep.coerceIn(0, 7)) }
+    var step by remember { mutableIntStateOf(Cfg.onboardStep.coerceIn(0, DONE)) }
+    // 返回键逐步后退，第 0 步交回系统
+    BackHandler(enabled = step >= 1) { step-- }
     var tick by remember { mutableIntStateOf(0) }
     //协议步的勾选：没勾就不给「同意并进入」
     var tosOk by remember { mutableStateOf(false) }
@@ -118,13 +133,20 @@ fun OnboardingScreen(onDone: () -> Unit) {
     var modeMsg by remember { mutableStateOf<String?>(null) }
     var modeOk by remember { mutableStateOf(false) }
     var showZwPrompt by remember { mutableStateOf(false) }
-    /** Vbai 宣传页：引导页里点「了解并登录」才弹 */
-    var showVbai by remember { mutableStateOf(false) }
+    // 中转站宣传页已下线，引导流程不再挂这块弹窗
+    // var showVbai by remember { mutableStateOf(false) }
     var shizMsg by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(step) {
         //每次翻页都落盘：退出App/进程被杀后回来从这一页继续
         if (Cfg.onboardStep != step) Cfg.onboardStep = step
+    }
+
+    // A preference wizard opened from the API key step returns here; move on to the agreement
+    LaunchedEffect(PrefUi.backToSetup) {
+        if (!PrefUi.backToSetup) return@LaunchedEffect
+        PrefUi.backToSetup = false
+        if (step == 6) step = 7
     }
 
     LaunchedEffect(tick) {
@@ -178,15 +200,16 @@ fun OnboardingScreen(onDone: () -> Unit) {
     } //零宽弹窗挂到根弹窗层，卡片背后才能真正模糊
 
     //宣传页挂在根弹窗层：卡片背后能真正模糊，和设置页里的弹窗观感一致
-    HostInOverlay(showVbai) {
-        VbaiIntroCard(
-            onDone = { _, _ ->
-                vbaiWriteProfile()
-                showVbai = false
-            },
-            onClose = { showVbai = false }
-        )
-    }
+    //中转站宣传页已下线，入口与弹窗一并注释
+    //HostInOverlay(showVbai) {
+    //    VbaiIntroCard(
+    //        onDone = { _, _ ->
+    //            vbaiWriteProfile()
+    //            showVbai = false
+    //        },
+    //        onClose = { showVbai = false }
+    //    )
+    //}
 
     Column(
         Modifier
@@ -199,23 +222,26 @@ fun OnboardingScreen(onDone: () -> Unit) {
         Text("Baicodex", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
         Text(stringResource(R.string.ob_sub), fontSize = 12.sp, color = TextSecondary)
         Spacer(Modifier.height(20.dp))
-        Text(
-            stringResource(
-                when (step) {
-                    0 -> R.string.ob_step_lang
-                    1 -> R.string.ob_step1
-                    2 -> R.string.ob_step2
-                    3 -> R.string.ob_step_grant
-                    4 -> R.string.ob_step3
-                    5 -> R.string.ob_step4
-                    6 -> R.string.ob_step5
-                    else -> R.string.ob_step_tos
-                }
-            ),
-            fontSize = 13.sp,
-            color = TextSecondary
-        )
-        Spacer(Modifier.height(10.dp))
+        // 完成页自带大标题，这行步骤说明在最后一步就不占了
+        if (step < DONE) {
+            Text(
+                stringResource(
+                    when (step) {
+                        0 -> R.string.ob_step_lang
+                        1 -> R.string.ob_step1
+                        2 -> R.string.ob_step2
+                        3 -> R.string.ob_step_grant
+                        4 -> R.string.ob_step3
+                        5 -> R.string.ob_step4
+                        6 -> R.string.ob_step5
+                        else -> R.string.ob_step_tos
+                    }
+                ),
+                fontSize = 13.sp,
+                color = TextSecondary
+            )
+            Spacer(Modifier.height(10.dp))
+        }
 
 //步骤切换的过渡：前进从右侧滑入、后退从左侧滑入，旧页反向淡出，方向感一致
         AnimatedContent(
@@ -271,27 +297,27 @@ fun OnboardingScreen(onDone: () -> Unit) {
                     4 -> StepWorkflow()
                     5 -> StepEnv()
                     6 -> Column {
-                        //推荐卡放最上面：引导阶段大多数人没有 Key，先给一条能直接跑通的路
-                        CardBox {
-                            Text(
-                                stringResource(R.string.vb_rec_title),
-                                fontSize = 14.sp,
-                                color = TextPrimary
-                            )
-                            Text(
-                                stringResource(R.string.vb_rec_body),
-                                fontSize = 11.sp,
-                                color = TextSecondary,
-                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Row {
-                                GhostButton(stringResource(R.string.vb_rec_btn), modifier = Modifier.height(36.dp)) {
-                                    showVbai = true
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
+                        // 中转站推荐卡已下线：这一步只剩自建供应商的模型配置表单
+                        // CardBox {
+                        //     Text(
+                        //         stringResource(R.string.vb_rec_title),
+                        //         fontSize = 14.sp,
+                        //         color = TextPrimary
+                        //     )
+                        //     Text(
+                        //         stringResource(R.string.vb_rec_body),
+                        //         fontSize = 11.sp,
+                        //         color = TextSecondary,
+                        //         modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                        //     )
+                        //     Spacer(Modifier.height(8.dp))
+                        //     Row {
+                        //         GhostButton(stringResource(R.string.vb_rec_btn), modifier = Modifier.height(36.dp)) {
+                        //             showVbai = true
+                        //         }
+                        //     }
+                        // }
+                        // Spacer(Modifier.height(10.dp))
                         CardBox { ModelSetupPanel() }
                         Spacer(Modifier.height(12.dp))
                         //藏在最后一步的小开关：不想被评价弹窗打扰就勾这里
@@ -304,12 +330,13 @@ fun OnboardingScreen(onDone: () -> Unit) {
                                     .size(15.dp)
                                     .liquidBg(RoundedCornerShape(5.dp), tint = if (Cfg.noRate) AccentBlue else SurfaceMuted),
                                 contentAlignment = Alignment.Center
-                            ) { if (Cfg.noRate) IcTick(OnAccent, 9.dp) }
+                            ) { if (Cfg.noRate) IcTick(Color.White, 9.dp) }
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.rate_off), fontSize = 10.sp, color = TextSecondary)
                         }
                     }
-                    else -> TosBody(tosOk, { tosOk = it }, Modifier.height(320.dp))
+                    7 -> TosBody(tosOk, { tosOk = it }, Modifier.height(320.dp))
+                    else -> StepDone()
                 }
             }
         } //步骤内容 + 过渡动画
@@ -334,18 +361,30 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 CircleArrowButton(
                     enabled = step < 6 || Cfg.ready,
                     desc = stringResource(R.string.ob_next)
-                ) { step++ }
-            } else {
+                ) {
+                    // Right after a working model exists, offer the preference wizard once
+                    if (step == 6 && Cfg.ready && !Cfg.prefDone && !Cfg.prefNever) {
+                        PrefUi.openFromSetup()
+                    } else step++
+                }
+            } else if (step == 7) {
+                // 同意协议只是往前走一步，真正的收尾在完成页
                 PrimaryButton(
                     text = stringResource(R.string.tos_agree),
                     enabled = tosOk
                 ) {
-                    //同意协议才进应用，并把同意状态上报一次
                     Cfg.tosAgreed = Tos.version()
+                    Consent.reportIfNeeded()
+                    step++
+                }
+            } else {
+                PrimaryButton(
+                    text = stringResource(R.string.ob_done_btn),
+                    enabled = true
+                ) {
                     //先清进度标记再置完成位：下次冷启动才不会又回引导
                     Cfg.onboardStep = 0
                     Cfg.onboarded = true
-                    Consent.reportIfNeeded()
                     onDone()
                 }
             }
@@ -405,14 +444,6 @@ private fun StepMode() {
 @Composable
 private fun StepGrant() {
     val ctx = LocalContext.current
-    //状态轮询：从系统设置页返回后自动刷新，不用手动点
-    var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(1500)
-            tick++
-        }
-    }
     //进入本步主动弹一次「所有文件访问」：Android 11+ 这个是特殊权限，只能跳系统页手动开
     var autoOpened by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -421,59 +452,8 @@ private fun StepGrant() {
             Perms.openAllFiles(ctx)
         }
     }
-    CardBox {
-        Text(stringResource(R.string.ob_grant_note), fontSize = 13.sp, color = TextPrimary)
-        Spacer(Modifier.height(10.dp))
-        //全部文件访问：Android 11+ 才有，开了工作区 / 备份 / 下载才能写进公共目录
-        if (Build.VERSION.SDK_INT >= 30) {
-            val filesOn = remember(tick) { Perms.allFiles() }
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.ob_grant_files), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(if (filesOn) R.string.ob_grant_on else R.string.ob_grant_off),
-                            fontSize = 11.sp,
-                            color = if (filesOn) OkGreen else DangerRed
-                        )
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Text(stringResource(R.string.ob_grant_files_desc), fontSize = 11.sp, color = TextSecondary)
-                }
-                Spacer(Modifier.width(10.dp))
-                if (filesOn) {
-                    Text("✓", fontSize = 14.sp, color = OkGreen)
-                } else {
-                    GhostButton(stringResource(R.string.ob_grant_go)) {
-                        Perms.openAllFiles(ctx)
-                        tick++
-                    }
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-        }
-        //电池保活 + 悬浮窗：交给通用特殊权限卡，内部自带 1.5s 轮询
-        SpecialPermCard(
-            listOf(Perms.SP_BATTERY, Perms.SP_OVERLAY),
-            stringResource(R.string.ob_grant_special)
-        )
-    }
-    Spacer(Modifier.height(12.dp))
-    //运行期权限：麦克风 / 通知（13+）等，走系统授权弹窗
-    CardBox {
-        Text(stringResource(R.string.ob_grant_runtime), fontSize = 13.sp, color = TextPrimary)
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            GhostButton(stringResource(R.string.ob_grant_runtime_go)) {
-                val act = ctx as? Activity ?: return@GhostButton
-                ActivityCompat.requestPermissions(act, Perms.runtime().toTypedArray(), 1002)
-            }
-        }
-    }
+    //权限清单只有一份实现：设置页和这里渲染的是同一个组件，不再各列一遍
+    CardBox { PermList() }
 } //权限授予步骤
 
 @Composable
@@ -532,16 +512,8 @@ private fun StepPermission(
             GhostButton(stringResource(R.string.shiz_open_app)) { onOpenShizuku() }
         }
         Spacer(Modifier.height(14.dp))
-        //特殊权限按模式给：普通用户三样都要，Root / Shizuku 只要悬浮窗
-        //无障碍卡在引导流程里也一律出现：Shizuku / Root 模式下它是「一键激活」入口
-        val needA11y = Perms.specials(Cfg.workMode).contains(Perms.SP_A11Y)
-        A11yPermCard("普通用户让 AI 代你操作屏幕，靠的就是这个开关。现在不开启也能先用，之后在设置 → 权限 里随时能开。")
-        Spacer(Modifier.height(12.dp))
-        SpecialPermCard(
-            Perms.specials(Cfg.workMode).filter { it != Perms.SP_A11Y },
-            if (needA11y) stringResource(R.string.tx_54763353)
-            else stringResource(R.string.tx_34d391e0)
-        )
+        //高权限模式下无障碍可以一键挂上，不必进系统页手点；具体条目统一在下一步的权限清单里
+        A11yPermCard(stringResource(R.string.b4_onboard_a11y))
     }
 }
 
@@ -644,3 +616,200 @@ private fun StepEnv() {
         }
     }
 } //装环境步骤：可选装内置 Ubuntu，不装直接下一步
+
+
+/** 最后一步的序号：协议页之后是完成页 */
+private const val DONE = 8
+
+// 完成页：标题 + 烟花，按钮统一走底部栏
+@Composable
+private fun StepDone() {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(18.dp))
+        Text(
+            stringResource(R.string.ob_done_title),
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.ob_done_sub), fontSize = 13.sp, color = TextSecondary)
+        Fireworks(Modifier.fillMaxWidth().height(320.dp))
+    }
+}
+
+// 烟花粒子：坐标与速度单位为像素，寿命按秒算；px/py 是上一帧位置，用来画拖尾线段
+private class Spark(
+    var x: Float,
+    var y: Float,
+    var vx: Float,
+    var vy: Float,
+    val life: Float,
+    val color: Color,
+    val width: Float
+) {
+    var age = 0f
+    var px = x
+    var py = y
+}
+
+// 升空火箭：从屏幕底部往上冲，冲到 targetY 或速度耗尽就炸开
+private class Rocket(
+    var x: Float,
+    var y: Float,
+    var vx: Float,
+    var vy: Float,
+    val targetY: Float,
+    val color: Color
+)
+
+// 烟花特效：火箭升空 -> 到点炸开 -> 粒子带拖尾扩散下落，全程帧循环驱动。
+// 粒子放在普通 ArrayList 里、只靠 tick 自增触发画布重绘，避免每帧改动快照列表带来的重组开销
+@Composable
+private fun Fireworks(modifier: Modifier = Modifier) {
+    val density = LocalDensity.current.density
+    val rockets = remember { ArrayList<Rocket>() }
+    val sparks = remember { ArrayList<Spark>() }
+    val rnd = remember { Random(20260101) }
+    val palette = remember {
+        listOf(AccentBlue, OkGreen, DangerRed, Color(0xFFFFC542), Color(0xFF9C6BFF))
+    }
+    // 画布尺寸在渲染后才有值，帧循环要等它拿到才发射
+    var canvas by remember { mutableStateOf(Size.Zero) }
+    // 帧计数：每帧自增一次，作为画布重绘的触发点
+    var tick by remember { mutableIntStateOf(0) }
+    var lastFrame by remember { mutableLongStateOf(0L) }
+    var nextLaunch by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            withFrameNanos { now ->
+                val dt = if (lastFrame == 0L) 0f else ((now - lastFrame) / 1e9f).coerceAtMost(0.05f)
+                lastFrame = now
+
+                if (dt > 0f && canvas.width > 0f) {
+                    // 发射：每 750ms 一发，起飞点横向随机，爆点落在屏幕上部
+                    if (now >= nextLaunch) {
+                        nextLaunch = now + 750_000_000L
+                        rockets += Rocket(
+                            x = canvas.width * (0.18f + 0.64f * rnd.nextFloat()),
+                            y = canvas.height * 1.02f,
+                            vx = (rnd.nextFloat() - 0.5f) * canvas.width * 0.06f,
+                            vy = -canvas.height * (0.9f + 0.25f * rnd.nextFloat()),
+                            targetY = canvas.height * (0.1f + 0.28f * rnd.nextFloat()),
+                            color = palette[rnd.nextInt(palette.size)]
+                        )
+                    }
+
+                    // 推进火箭：往上减速，到点或失速就炸
+                    val rit = rockets.iterator()
+                    while (rit.hasNext()) {
+                        val r = rit.next()
+                        r.vy += 320f * dt
+                        r.x += r.vx * dt
+                        r.y += r.vy * dt
+                        if (r.y <= r.targetY || r.vy >= -40f) {
+                            explode(r, sparks, rnd, density, canvas)
+                            rit.remove()
+                        }
+                    }
+
+                    // 推进粒子：空气阻力 + 重力，过期摘掉
+                    val sit = sparks.iterator()
+                    while (sit.hasNext()) {
+                        val sp = sit.next()
+                        sp.age += dt
+                        if (sp.age >= sp.life) {
+                            sit.remove()
+                            continue
+                        }
+                        sp.px = sp.x
+                        sp.py = sp.y
+                        val drag = 1f - 2.6f * dt
+                        sp.vx *= drag
+                        sp.vy = sp.vy * drag + 260f * dt
+                        sp.x += sp.vx * dt
+                        sp.y += sp.vy * dt
+                    }
+                    tick++
+                }
+            }
+        }
+    }
+
+    Canvas(
+        modifier.onSizeChanged { canvas = Size(it.width.toFloat(), it.height.toFloat()) }
+    ) {
+        // 读一下 tick 让画布每帧失效重绘；乘 0 只是为了让这个读取不被优化掉
+        val frameAlpha = 1f + tick * 0f
+
+        // 火箭：一小段尾迹加一颗亮头，看起来是一条上冲的光
+        for (r in rockets) {
+            drawLine(
+                color = r.color.copy(alpha = 0.55f),
+                start = Offset(r.x - r.vx * 0.02f, r.y - r.vy * 0.02f),
+                end = Offset(r.x, r.y),
+                strokeWidth = 2.4f * density,
+                cap = StrokeCap.Round
+            )
+            drawCircle(r.color, radius = 1.8f * density, center = Offset(r.x, r.y))
+        }
+
+        // 粒子：上一帧位置到当前位置连一条渐细的线段，末端再压一颗小亮点
+        for (sp in sparks) {
+            val t = ((1f - sp.age / sp.life).coerceIn(0f, 1f)) * frameAlpha
+            drawLine(
+                color = sp.color.copy(alpha = t * 0.85f),
+                start = Offset(sp.px, sp.py),
+                end = Offset(sp.x, sp.y),
+                strokeWidth = (0.8f + 1.6f * t) * sp.width,
+                cap = StrokeCap.Round
+            )
+            drawCircle(
+                color = sp.color.copy(alpha = t),
+                radius = sp.width * 0.9f * t + 0.4f * density,
+                center = Offset(sp.x, sp.y)
+            )
+        }
+    }
+}
+
+// 炸开一簇：外层快、内层慢，另混几颗白热的芯，扩散才有层次
+private fun explode(
+    r: Rocket,
+    sparks: ArrayList<Spark>,
+    rnd: Random,
+    density: Float,
+    canvas: Size
+) {
+    val base = canvas.width * 0.62f
+    val outer = 26 + rnd.nextInt(8)
+    val inner = 12 + rnd.nextInt(6)
+    for (i in 0 until outer) {
+        val a = (Math.PI * 2 * i / outer).toFloat() + rnd.nextFloat() * 0.12f
+        val speed = base * (0.55f + 0.45f * rnd.nextFloat())
+        sparks += Spark(
+            r.x, r.y,
+            cos(a) * speed,
+            sin(a) * speed,
+            1.1f + rnd.nextFloat() * 0.6f,
+            r.color,
+            (1.6f + rnd.nextFloat() * 1.4f) * density
+        )
+    }
+    for (i in 0 until inner) {
+        val a = (Math.PI * 2 * i / inner).toFloat() + rnd.nextFloat() * 0.3f
+        val speed = base * (0.22f + 0.2f * rnd.nextFloat())
+        sparks += Spark(
+            r.x, r.y,
+            cos(a) * speed,
+            sin(a) * speed,
+            0.65f + rnd.nextFloat() * 0.4f,
+            Color.White,
+            (1.4f + rnd.nextFloat()) * density
+        )
+    }
+}

@@ -24,6 +24,7 @@ import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.kit.*
 
 import androidx.compose.ui.res.stringResource
+import b.ai.App
 import b.ai.R
 import android.content.Context
 import android.net.Uri
@@ -127,9 +128,9 @@ internal fun importGguf(ctx: Context, uri: Uri): Pair<File?, String> = runCatchi
     }
     ctx.contentResolver.openInputStream(uri)?.use { input ->
         out.outputStream().use { o -> input.copyTo(o, 1 shl 20) }
-    } ?: return@runCatching Pair(null, "读不出文件流，可能是权限或文件已被移走")
+    } ?: return@runCatching Pair(null, App.self.getString(R.string.mdl_file_stream_fail))
     Pair(out, "")
-}.getOrElse { Pair(null, "导入失败：" + (it.message ?: "未知错误")) } //导入结果：文件名或原因
+}.getOrElse { Pair(null, App.self.getString(R.string.mdl_import_fail) + (it.message ?: App.self.getString(R.string.mdl_unknown_reason))) } //导入结果：文件名或原因
 
 internal fun LazyListScope.modelLocalSec() {
     item { LocalModelBody() }
@@ -144,7 +145,7 @@ internal fun LocalModelBody() {
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var out by remember { mutableStateOf("") }
-    var prompt by remember { mutableStateOf("用一句话介绍你自己") }
+    var prompt by remember { mutableStateOf(App.self.getString(R.string.mdl_try_prompt)) }
     var customUrl by remember { mutableStateOf("") }
     var handle by remember { mutableStateOf(0L) }
     var sess by remember { mutableStateOf(0L) }
@@ -175,7 +176,7 @@ internal fun LocalModelBody() {
         sess = 0L
         handle = 0L
         busy = true
-        note = "加载中…（首次加载大模型要十几秒）"
+        note = App.self.getString(R.string.mdl_loading)
         out = ""
         scope.launch(Dispatchers.IO) {
             val h = Llama.load(f.absolutePath, Cfg.llmThreads, Cfg.llmGpu)
@@ -187,7 +188,7 @@ internal fun LocalModelBody() {
                 busy = false
                 if (h == 0L || c == 0L) {
                     if (h != 0L) Llama.free(h)
-                    note = "加载失败：" + err.ifBlank { "未知原因" }
+                    note = App.self.getString(R.string.mdl_load_fail) + err.ifBlank { App.self.getString(R.string.mdl_unknown_reason) }
                 } else {
                     handle = h
                     sess = c
@@ -197,7 +198,7 @@ internal fun LocalModelBody() {
                     //加载即用：顺手把聊天后端切到这条本地模型，省得用户回聊天页还要去「模型配置」里再选一遍
                     val lbl = runCatching { Profiles.useLocal(f) }.getOrDefault("")
                     note = b.ai.App.self.getString(R.string.tx_0d011d38, f.name) +
-                        if (lbl.isNotEmpty()) "\n聊天后端已切到「$lbl」" else ""
+                        if (lbl.isNotEmpty()) App.self.getString(R.string.mdl_backend_switched, lbl) else ""
                 }
             }
         }
@@ -217,11 +218,11 @@ internal fun LocalModelBody() {
     fun runOnce() {
         val c = sess
         if (c == 0L) {
-            note = "先加载一个模型"
+            note = App.self.getString(R.string.mdl_load_first)
             return
         }
         out = ""
-        note = "生成中…"
+        note = App.self.getString(R.string.mdl_generating)
         val h = handle
         val q = prompt
         scope.launch(Dispatchers.IO) {
@@ -235,7 +236,7 @@ internal fun LocalModelBody() {
                     val tps = if (ms > 0) rc * 1000L / ms else 0L
                     b.ai.App.self.getString(R.string.tx_651eb991, ms, rc, tps)
                 } else {
-                    "生成失败($rc)：" + when (rc) {
+                    App.self.getString(R.string.mdl_gen_fail, rc) + when (rc) {
                         -2 -> b.ai.App.self.getString(R.string.tx_76d88dfc)
                         -3 -> b.ai.App.self.getString(R.string.tx_2111ccbb)
                         -5 -> b.ai.App.self.getString(R.string.tx_06e12adc)
@@ -250,14 +251,15 @@ internal fun LocalModelBody() {
     fun connTest() {
         val c = sess
         if (c == 0L) {
-            note = "先加载一个模型再测"
+            note = App.self.getString(R.string.mdl_load_first_test)
             return
         }
         out = ""
-        note = "连通性测试中…"
+        note = App.self.getString(R.string.mdl_conn_testing)
         val h = handle
+        val probeText = App.self.getString(R.string.mdl_probe_text_body)
         scope.launch(Dispatchers.IO) {
-            val p = Llama.chat(h, listOf("user" to "测试测试"), true) ?: "测试测试"
+            val p = Llama.chat(h, listOf("user" to probeText), true) ?: probeText
             val t0 = System.currentTimeMillis()
             val sb = StringBuilder()
             val rc = Llama.run(c, p, 32) { t -> sb.append(t).also { _ -> main.post { out += t } } }
@@ -269,7 +271,7 @@ internal fun LocalModelBody() {
                     val tps = if (ms > 0) rc * 1000L / ms else 0L
                     b.ai.App.self.getString(R.string.tx_8164359b, ms, txt.length, txt.take(40))
                 } else {
-                    "连通性测试失败($rc)：" + when (rc) {
+                    App.self.getString(R.string.mdl_conn_fail, rc) + when (rc) {
                         -5 -> b.ai.App.self.getString(R.string.tx_06e12adc)
                         else -> err.ifBlank { b.ai.App.self.getString(R.string.tx_3066b700) }
                     }
@@ -281,7 +283,7 @@ internal fun LocalModelBody() {
     /** 下载到模型目录：url 必填，mirror 可选（推荐模型才有备源），file 是落盘文件名 */
     fun downloadTo(url: String, mirror: String?, file: String, label: String) {
         if (dl.running) {
-            note = "已有下载在进行，先等它下完或取消"
+            note = App.self.getString(R.string.mdl_dl_busy)
             return
         }
         val free = ModelHub.freeBytes()
@@ -306,7 +308,7 @@ internal fun LocalModelBody() {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         busy = true
-        note = "导入中…"
+        note = App.self.getString(R.string.mdl_importing)
         scope.launch(Dispatchers.IO) {
             val (f, why) = importGguf(ctx, uri)
             withContext(Dispatchers.Main) {
@@ -343,9 +345,9 @@ internal fun LocalModelBody() {
                     (if (mem.total > 0L) stringResource(R.string.tx_957699dd, human(mem.total), (ratio * 100).toInt()) else "") +
                     "。\n\n" +
                     if (gateLevel >= 2) {
-                        "这个体积已经超过总内存的 90%：加载时会长时间无响应，之后后台应用会被系统杀掉、输入法与动画掉帧，最坏情况是 App 被 OOM 直接结束、手机短时间无法操作。\n\n强烈建议改用 1.5B 或 3B 的 Q4_K_M 量化。"
+                        App.self.getString(R.string.mdl_mem_risk_high)
                     } else {
-                        "超过总内存的 60%：加载后可用内存会明显减少，可能出现后台应用被杀、切换应用重载、输入法掉帧。\n\n建议优先选更小的量化或更小的参数量。"
+                        App.self.getString(R.string.mdl_mem_risk_mid)
                     },
                 fontSize = 12.sp,
                 color = TextPrimary
@@ -380,13 +382,13 @@ internal fun LocalModelBody() {
     }
 
     Column {
-        SectionTitle(stringResource(R.string.tx_0d22d46a), stringResource(R.string.tx_a9997318) + ModelHub.dir().absolutePath + "，断网也能用")
+        SectionTitle(stringResource(R.string.tx_0d22d46a), App.self.getString(R.string.mdl_dir_offline, ModelHub.dir().absolutePath))
         SeCard {
             Text(
                 if (supported) {
-                    "推理引擎：已就绪（llama.cpp · " + (if (Cfg.llmGpu > 0) stringResource(R.string.tx_fe42d9b6, Cfg.llmGpu) else stringResource(R.string.tx_bc083719)) + "）"
+                    App.self.getString(R.string.mdl_engine_ready, if (Cfg.llmGpu > 0) App.self.getString(R.string.tx_fe42d9b6, Cfg.llmGpu) else App.self.getString(R.string.tx_bc083719))
                 } else {
-                    "推理引擎：不可用 · " + Llama.loadError().ifBlank { "当前 ABI 没编进来" }
+                    App.self.getString(R.string.mdl_engine_down, Llama.loadError().ifBlank { App.self.getString(R.string.mdl_abi_missing) })
                 },
                 fontSize = 12.sp,
                 color = if (supported) TextPrimary else AccentBlue
@@ -408,7 +410,7 @@ internal fun LocalModelBody() {
             Text(
                 stringResource(R.string.tx_a33a9bb0, DevMem.soc()) +
                     (if (mem.total > 0L) stringResource(R.string.tx_3108ce07, human(mem.total), human(mem.avail)) else "") +
-                    " · 后端 ${if (Cfg.llmLocal) "本地 llama.cpp" else "云端 API"}（${LocalEngine.status()}）",
+                    App.self.getString(R.string.mdl_backend_suffix, if (Cfg.llmLocal) App.self.getString(R.string.mdl_local_llama) else App.self.getString(R.string.mdl_cloud_api), LocalEngine.status()),
                 fontSize = 10.sp,
                 color = TextSecondary
             )
@@ -566,7 +568,7 @@ internal fun LocalModelBody() {
         SeCard {
             //后端只由「模型配置」决定（选本地模型那条就本地，选云端厂商就云端），这里只显示状态，避免两处开关打架
             Text(
-                "对话后端：" + if (Cfg.llmLocal) stringResource(R.string.tx_0d22d46a) else stringResource(R.string.tx_040a63aa),
+                App.self.getString(R.string.mdl_backend) + if (Cfg.llmLocal) stringResource(R.string.tx_0d22d46a) else stringResource(R.string.tx_040a63aa),
                 fontSize = 13.sp,
                 color = TextPrimary
             )
@@ -679,7 +681,7 @@ internal fun LocalModelBody() {
                     handle = 0L
                     LocalEngine.release() //对话链路那份句柄一起收掉，不然内存还是占着
                     out = ""
-                    note = "已卸载模型，内存已释放"
+                    note = App.self.getString(R.string.mdl_unloaded)
                 }
             }
             Spacer(Modifier.height(8.dp))

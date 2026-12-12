@@ -61,6 +61,7 @@ import b.ai.ui.widget.SectionTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import b.ai.App
 
 /** 音乐专区页：平台开关与优先级、音质档位、缓存、登录态；播放器没接，这里先把配置落到实处 */
 fun LazyListScope.musicSec() {
@@ -96,7 +97,7 @@ internal fun MusicBody() {
                     if (i > 0) {
                         GhostButton(stringResource(R.string.tx_315eacd1), modifier = Modifier.height(32.dp).width(64.dp)) {
                             val err = MusicCfg.moveUp(id)
-                            msg = if (err.isEmpty()) "$name 已上移" else err
+                            msg = if (err.isEmpty()) App.self.getString(R.string.b5_moved_up, name) else err
                             tick++
                         }
                         Spacer(Modifier.width(8.dp))
@@ -108,7 +109,9 @@ internal fun MusicBody() {
                             val next = LinkedHashMap(c.on)
                             next[id] = on
                             val err = MusicCfg.save(MusicCfg.Cfg(c.order, next, c.quality))
-                            msg = if (err.isEmpty()) "$name 已${if (on) "启用" else "停用"}" else err
+                            msg = if (err.isEmpty()) App.self.getString(
+                                if (on) R.string.b6_enabled_named else R.string.b6_disabled_named, name
+                            ) else err
                             tick++
                         },
                         colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
@@ -117,7 +120,7 @@ internal fun MusicBody() {
             }
             if (msg.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (msg.contains("已") || msg.contains(stringResource(R.string.tx_330363df))) OkGreen else DangerRed)
+                Text(msg, fontSize = 11.sp, color = if (msg.startsWith(App.self.getString(R.string.b6_done_prefix)) || msg.contains(stringResource(R.string.tx_330363df))) OkGreen else DangerRed)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -127,7 +130,7 @@ internal fun MusicBody() {
                 if (i > 0) Spacer(Modifier.height(4.dp))
                 ChoiceRow(q, null, c.quality == q) {
                     val err = MusicCfg.save(MusicCfg.Cfg(c.order, c.on, q))
-                    msg = if (err.isEmpty()) "音质已切到 $q" else err
+                    msg = if (err.isEmpty()) App.self.getString(R.string.b5_quality_switched, q) else err
                     tick++
                 }
             }
@@ -141,7 +144,7 @@ internal fun MusicBody() {
             Spacer(Modifier.height(8.dp))
             GhostButton(stringResource(R.string.tx_79e1bb3f), modifier = Modifier.height(38.dp)) {
                 val freed = MusicCfg.clearCache()
-                msg = "已清掉 " + MusicCfg.sizeText(freed)
+                msg = App.self.getString(R.string.b5_cleared) + MusicCfg.sizeText(freed)
                 tick++
             }
         }
@@ -155,7 +158,7 @@ internal fun MusicBody() {
                     Text(name, fontSize = 14.sp, color = TextPrimary)
                     val has = MusicCfg.cookie(id).isNotEmpty()
                     Text(
-                        if (has) stringResource(R.string.tx_b26eb8c0) + MusicCfg.cookie(id).length + " 字符）" else stringResource(R.string.tx_c46e3a43),
+                        if (has) stringResource(R.string.tx_b26eb8c0) + MusicCfg.cookie(id).length + App.self.getString(R.string.b5_chars_close) else stringResource(R.string.tx_c46e3a43),
                         fontSize = 10.sp,
                         color = if (has) OkGreen else TextSecondary
                     )
@@ -177,7 +180,7 @@ internal fun MusicBody() {
                         Row {
                             GhostButton(stringResource(R.string.tx_d5bd674d), modifier = Modifier.height(38.dp)) {
                                 val ph = drafts["${id}_phone"].orEmpty()
-                                msg = "正在发验证码…"
+                                msg = App.self.getString(R.string.b5_sending_code)
                                 scope.launch {
                                     val r = withContext(Dispatchers.IO) { NeteaseLogin.sendCaptcha(ph) }
                                     msg = if (r.isEmpty()) b.ai.App.self.getString(R.string.tx_a1122f98) else r
@@ -187,17 +190,17 @@ internal fun MusicBody() {
                             GhostButton(stringResource(R.string.tx_402d19e5), modifier = Modifier.height(38.dp)) {
                                 val ph = drafts["${id}_phone"].orEmpty()
                                 val cd = drafts["${id}_code"].orEmpty()
-                                msg = "正在登录…"
+                                msg = App.self.getString(R.string.b5_logging_in)
                                 scope.launch {
                                     val r = withContext(Dispatchers.IO) { NeteaseLogin.loginByCaptcha(ph, cd) }
-                                    if (r.startsWith("登录成功")) drafts = drafts + ("${id}_code" to "")
+                                    if (r.startsWith(App.self.getString(R.string.b5_login_ok))) drafts = drafts + ("${id}_code" to "")
                                     msg = r
                                     tick++
                                 }
                             }
                             Spacer(Modifier.width(10.dp))
                             GhostButton(stringResource(R.string.tx_c46cea79), modifier = Modifier.height(38.dp)) {
-                                msg = "正在查账号…"
+                                msg = App.self.getString(R.string.b5_checking_account)
                                 scope.launch {
                                     msg = withContext(Dispatchers.IO) { NeteaseLogin.me() }
                                 }
@@ -217,14 +220,14 @@ internal fun MusicBody() {
                     Row {
                         GhostButton(stringResource(R.string.tx_be5fbbe3), modifier = Modifier.height(38.dp)) {
                             val err = MusicCfg.setCookie(id, drafts[id].orEmpty())
-                            msg = if (err.isEmpty()) "$name cookie 已存进加密库" else err
+                            msg = if (err.isEmpty()) App.self.getString(R.string.b5_cookie_saved, name) else err
                             if (err.isEmpty()) drafts = drafts + (id to "")
                             tick++
                         }
                         Spacer(Modifier.width(10.dp))
                         GhostButton(stringResource(R.string.tx_4403fca0), modifier = Modifier.height(38.dp)) {
                             MusicCfg.clearCookie(id)
-                            msg = "$name cookie 已清除"
+                            msg = App.self.getString(R.string.b5_cookie_cleared, name)
                             tick++
                         }
                     }

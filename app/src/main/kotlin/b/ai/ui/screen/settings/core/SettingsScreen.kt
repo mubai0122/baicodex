@@ -226,6 +226,9 @@ import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BgGray
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixBackdrop
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import b.ai.ui.theme.BorderGray
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
@@ -251,12 +254,15 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import b.ai.ui.theme.FontStore
 import b.ai.ui.theme.LocalAiFont
 import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
+import b.ai.App
 
 internal val SettingsTabs = listOf(
     FloatTab(R.string.se_002) { c -> Icon(Icons.Filled.Email, null, tint = c, modifier = Modifier.size(18.dp)) },
@@ -267,8 +273,8 @@ internal val SettingsTabs = listOf(
     FloatTab(R.string.se_006) { c -> Icon(Icons.Filled.Info, null, tint = c, modifier = Modifier.size(18.dp)) }
 ) //设置分类：模型 / 对话 / 外观 / 扩展 / 统计 / 关于（权限已并入对话，语音并入模型；索引按标签匹配）
 
-/** Markdown 排版预览用的样例：标题、正文、行内样式、列表、引用、代码块各一段，改参数立刻能看出差别 */
-internal const val MD_PREVIEW = "## 小标题\n\n正文示例：这里有 `行内代码`、**加粗**和 *斜体*，行内公式如 \$a^2+b^2=c^2\$ 也是一行里的成员。\n\n- 一级列表项\n  - 二级列表项\n- 另一项\n\n> 引用的一行话\n\n$$\n\\int_0^1 x^2\\,dx=\\frac{1}{3}\n$$\n\n```kotlin\nval hello = \"world\"\n```"
+/** Markdown 排版预览用的样例：标题、正文、行内样式、列表、引用、代码块、思维导图各一段，改参数立刻能看出差别 */
+internal val MD_PREVIEW get() = App.self.getString(R.string.md_preview_sample)
 
 /** 色系主题名字，索引与 theme 的 ThemeTint 一一对应 */
 internal val TINT_NAMES = listOf(
@@ -286,47 +292,47 @@ internal val TINT_NAMES = listOf(
 internal data class SettingEntry(val labelRes: Int, val tabRes: Int, val hintRes: Int = 0, val hintRaw: String = "", val pageId: String? = null)
 /** 页面级搜索词：新增子页只要加进 SePages 就能被搜到，不用再手写索引 */
 internal val PageHints = mapOf(
-    "model_cfg" to "提供商 APIKey 模型 能力 深度思考 切换",
-    "model_param" to "温度 top_p token 参数 思考强度",
+    "model_cfg" to "提供商 APIKey 模型 能力 深度思考 切换 provider api key model capability thinking switch",
+    "model_param" to "温度 top_p token 参数 思考强度 temperature top_p token params thinking effort",
     //思考配置页此前漏了关键词，搜索「思考规则」找不到，补上
-    "model_think" to "思考 思考规则 深度思考 reasoning 模型名匹配 下发字段 强度 预算 规则引擎",
-    "model_orch" to "编排 任务分解 规划 拆解 DAG 步骤链 子任务 计划",
-    "model_mm" to "多模态 生图 文生图 图像生成 生视频 文生视频 生语音 语音合成 决策模型 联网检索 搜索平台 搜索引擎 百度 搜狗 360 DuckDuckGo Jina Exa Tavily Serper Brave 博查 SearXNG Bing Google",
-    "model_voice" to "TTS 朗读 音色 语速 语音识别 STT 麦克风",
-    "model_mem" to "记忆 长期记忆 偏好 自动整理",
-    "model_local" to "GGUF 本地模型 离线 量化 推理",
-    "chat_ctx" to "上下文 轮数 压缩 摘要 用量",
+    "model_think" to "思考 思考规则 深度思考 reasoning 模型名匹配 下发字段 强度 预算 规则引擎 think thinking reasoning model match field effort budget rules",
+    "model_orch" to "编排 任务分解 规划 拆解 DAG 步骤链 子任务 计划 并行 依赖 orchestration task planning dag steps subtask plan parallel deps",
+    "model_subagent" to "子智能体 预设 分智能体 subagent 工具白名单 只读 subagent preset tools allowlist readonly",
+    "model_mm" to "多模态 生图 文生图 图像生成 生视频 文生视频 生语音 语音合成 决策模型 联网检索 搜索平台 搜索引擎 百度 搜狗 360 DuckDuckGo Jina Exa Tavily Serper Brave 博查 SearXNG Bing Google multimodal imagegen text2img video voice tts decision model search platforms",
+    "model_voice" to "TTS 朗读 音色 语速 语音识别 STT 麦克风 tts speak voice rate speech recognition stt microphone",
+    "model_mem" to "记忆 长期记忆 偏好 自动整理 memory long term preference auto organize",
+    "model_local" to "GGUF 本地模型 离线 量化 推理 gguf local model offline quant inference",
+    "chat_ctx" to "上下文 轮数 压缩 摘要 用量 context rounds compaction summary usage",
     //注入已并入「注入输入与输出」页，关键词合到 chat_inout 那条上
-    "chat_prompt" to "提示词优化 四芒星 模型 保留原语言 优化方向",
-    "chat_inout" to "注入输入与输出 注入 时间 电池 位置 通知 用量 系统提示 回复信息 元信息 waifu 流式 草稿 输出偏好 文风",
-    "chat_session" to "会话 历史 导出 收藏夹 工作区",
-    "chat_perm" to "权限 工作方式 Shizuku Root 无障碍 悬浮窗 实验性",
+    "chat_prompt" to "提示词优化 四芒星 模型 保留原语言 优化方向 prompt optimize wand model keep language direction",
+    "chat_inout" to "注入输入与输出 注入 时间 电池 位置 通知 用量 系统提示 回复信息 元信息 waifu 流式 草稿 输出偏好 文风 inject input output time battery location notification usage system prompt meta waifu streaming draft style",
+    "chat_session" to "会话 历史 导出 收藏夹 工作区 session history export favorites workspace",
+    "chat_perm" to "权限 工作方式 Shizuku Root 无障碍 悬浮窗 实验性 permission work mode shizuku root accessibility overlay experimental",
     //收藏夹页此前漏了关键词
-    "chat_star" to "收藏夹 收藏 星标 置顶 重要会话 归档",
-    "ui_look" to "语言 主题色 字号 背景 玻璃质感 卡片 圆角 输入框 字体 深色",
-    "ui_md" to "Markdown 行距 段间距 代码字号 留白 排版 公式 数学 LaTeX KaTeX JLaTeXMath 渲染引擎",
-    "ui_person" to "头像 气泡 胶囊 桌宠",
-    "ui_nav" to "悬浮聊天窗 手势 预测性返回 底栏 导航",
-    "ui_emoji" to "表情 自定义 贴纸 分类 重置",
-    "ext_auto" to "自动化 定时任务 工作流 通知触发",
-    "ext_agent" to "角色 人设 技能 系统提示 技能包 专区",
-    "ext_link" to "接入 MCP A2A 节点 服务",
-    "ext_tool" to "工具 权限 开关 能力 路由 工具链",
-    "ext_ws" to "工作区 目录 根目录 绑定 目录树",
-    "ext_linux" to "Linux Ubuntu 沙箱 终端 proot 镜像源 依赖 自检 测速",
-    "ext_dsh" to "DeepSeek Harness 引擎 打开 DeepSeek Harness 界面",
-    "ext_dsh_plug" to "DeepSeek Harness 插件 广场 工具 技能 联网 MCP 开关 装载 cordis",
-    "ext_hub" to "生态 专区 插件 广场 市场",
-    "ext_mi" to "小米 米家 IoT 智能家居 设备",
-    "ext_mi_login" to "小米 登录 账号 授权 扫码",
-    "ext_mi_dev" to "小米 设备 局域网 扫描 属性 台账",
-    "ext_mi_ch" to "小米 通道 区域 诊断",
-    "ext_music" to "音乐 网易云 QQ音乐 酷我 音质",
-    "ext_lan" to "局域网 配对码 发现 传输 端口",
-    "ext_box" to "盒子 目录 白名单 读写 越界",
-    "ext_log" to "系统日志 日志开关 加密 保留天数 滚动覆盖 查看日志 清空日志",
-    "stat" to "统计 用量 token 次数 分布 方格",
-    "about" to "关于 版本 更新 开源许可 反馈 开发者模式"
+    "chat_star" to "收藏夹 收藏 星标 置顶 重要会话 归档 favorites star pinned important archive",
+    "ui_look" to "语言 主题色 字号 背景 玻璃质感 卡片 圆角 输入框 字体 深色 language accent font size background glass card radius input font dark",
+    "ui_md" to "Markdown 行距 段间距 代码字号 留白 排版 公式 数学 LaTeX KaTeX JLaTeXMath 渲染引擎 markdown line spacing code size whitespace layout math latex katex renderer",
+    "ui_person" to "头像 气泡 胶囊 极简 开屏 avatar bubble capsule minimal splash",
+    "ui_nav" to "悬浮聊天窗 手势 预测性返回 底栏 导航 floating chat gesture predictive back bottom bar navigation",
+    "ui_emoji" to "表情 自定义 贴纸 分类 重置 emoji custom sticker category reset",
+    "ext_auto" to "自动化 定时任务 工作流 通知触发 automation schedule workflow trigger",
+    "ext_agent" to "角色 人设 技能 系统提示 技能包 专区 persona skill system prompt pack zone",
+    "ext_link" to "接入 MCP A2A 节点 服务 mcp a2a node service",
+    "ext_tool" to "工具 权限 开关 能力 路由 工具链 tool permission switch capability route chain",
+    "ext_ws" to "工作区 目录 根目录 绑定 目录树 workspace directory root bind tree",
+    "ext_linux" to "Linux Ubuntu 沙箱 终端 proot 镜像源 依赖 自检 测速 linux ubuntu sandbox terminal proot mirror dependency selftest speed",
+    "ext_dsh" to "DeepSeek Harness 插件 引擎 广场 工具 技能 联网 MCP 开关 装载 cordis deepseek harness plugin engine market tool skill network mcp switch load cordis",
+    "ext_hub" to "生态 专区 插件 广场 市场 ecosystem zone plugin market",
+    "ext_mi" to "小米 米家 IoT 智能家居 设备 xiaomi mijia iot smart home device",
+    "ext_mi_login" to "小米 登录 账号 授权 扫码 xiaomi login account auth scan",
+    "ext_mi_dev" to "小米 设备 局域网 扫描 属性 台账 xiaomi device lan scan property ledger",
+    "ext_mi_ch" to "小米 通道 区域 诊断 xiaomi channel region diagnose",
+    "ext_music" to "音乐 网易云 QQ音乐 酷我 音质 music netease qq kuwo quality",
+    "ext_lan" to "局域网 配对码 发现 传输 端口 lan pairing code discovery transfer port",
+    "ext_box" to "盒子 目录 白名单 读写 越界 box directory allowlist read write scope",
+    "ext_log" to "系统日志 日志开关 加密 保留天数 滚动覆盖 查看日志 清空日志 log switch encrypt retention rotate view clear",
+    "stat" to "统计 用量 token 次数 分布 方格 stats usage token count distribution grid",
+    "about" to "关于 版本 更新 开源许可 反馈 开发者模式 about version update license feedback developer mode"
 )
 
 /** 页面级索引：从 SePages 自动展开，命中后直接落到该子页 */
@@ -355,8 +361,8 @@ internal val SettingIndex = pageEntries + listOf(
     SettingEntry(R.string.se_015, R.string.se_002, R.string.se_016, pageId = "chat_ctx"),
     SettingEntry(R.string.se_017, R.string.se_002, R.string.se_018, pageId = "chat_inout"),
     SettingEntry(R.string.se_019, R.string.se_002, R.string.se_020, pageId = "chat_inout"),
-    SettingEntry(R.string.se_019, R.string.se_002, hintRaw = "草稿 图片 有效期 输入不丢", pageId = "chat_inout"),
-    SettingEntry(R.string.se_019, R.string.se_002, hintRaw = "输出偏好 文风 常驻提示", pageId = "chat_inout"),
+    SettingEntry(R.string.se_019, R.string.se_002, hintRaw = "草稿 图片 有效期 输入不丢 draft image expiry keep input", pageId = "chat_inout"),
+    SettingEntry(R.string.se_019, R.string.se_002, hintRaw = "输出偏好 文风 常驻提示 output style persistent prompt", pageId = "chat_inout"),
     SettingEntry(R.string.se_021, R.string.se_002, R.string.se_022, pageId = "chat_session"),
     SettingEntry(R.string.se_023, R.string.se_002, R.string.se_024, pageId = "chat_session"),
     SettingEntry(R.string.se_025, R.string.se_002, R.string.se_026, pageId = "chat_perm"),
@@ -366,17 +372,17 @@ internal val SettingIndex = pageEntries + listOf(
     SettingEntry(R.string.se_032, R.string.se_003, hintRaw = "", pageId = "ui_look"),
     SettingEntry(R.string.se_033, R.string.se_003, R.string.se_034, pageId = "ui_look"),
     SettingEntry(R.string.se_035, R.string.se_003, R.string.se_036, pageId = "ui_look"),
-    SettingEntry(R.string.se_037, R.string.se_003, hintRaw = "预测性返回 手势", pageId = "ui_nav"),
+    SettingEntry(R.string.se_037, R.string.se_003, hintRaw = "预测性返回 手势 predictive back gesture", pageId = "ui_nav"),
     //外观总页整包：Markdown 排版、卡片外观、玻璃质感都在这一页，搜索命中后直接落进去
-    SettingEntry(R.string.se_pg_ui_theme, R.string.se_003, hintRaw = "卡片圆角 玻璃 背景 主题色 字号 输入框 回到底部按钮", pageId = "ui_look"),
-    SettingEntry(R.string.se_pg_md, R.string.se_003, hintRaw = "Markdown 行距 段间距 缩进 留白 代码字号 排版 预览 公式 数学 LaTeX KaTeX JLaTeXMath 渲染引擎", pageId = "ui_md"),
+    SettingEntry(R.string.se_pg_ui_theme, R.string.se_003, hintRaw = "卡片圆角 玻璃 背景 主题色 字号 输入框 回到底部按钮 card radius glass background accent font size input scroll to bottom", pageId = "ui_look"),
+    SettingEntry(R.string.se_pg_md, R.string.se_003, hintRaw = "Markdown 行距 段间距 缩进 留白 代码字号 排版 预览 公式 数学 LaTeX KaTeX JLaTeXMath 渲染引擎 markdown line height spacing indent whitespace code size layout preview math latex katex renderer", pageId = "ui_md"),
     //外观新增的字体与控件外观：字体文件 / 各气泡字体 / 全局缩进 / 弹窗圆角 / miuix 滑块
-    SettingEntry(R.string.se_032, R.string.se_003, hintRaw = "字体 字体文件 气泡字体 导入 全局缩进 弹窗圆角 滑块 miuix 轨道 主题色", pageId = "ui_look"),
+    SettingEntry(R.string.se_032, R.string.se_003, hintRaw = "字体 字体文件 气泡字体 导入 全局缩进 弹窗圆角 滑块 miuix 轨道 主题色 font file bubble import indent dialog radius slider track accent", pageId = "ui_look"),
     //余额通知：个性化页最下方的开关与阈值滑块
-    SettingEntry(R.string.se_bal, R.string.se_003, hintRaw = "余额 余额通知 低余额提醒 阈值 DeepSeek 充值", pageId = "ui_person"),
+    SettingEntry(R.string.se_bal, R.string.se_003, hintRaw = "余额 余额通知 低余额提醒 阈值 DeepSeek 充值 balance notify low threshold recharge", pageId = "ui_person"),
     //会话列表：置顶 / 重命名 / 删除确认、C 端后缀、从 DeepSeek 导入历史
-    SettingEntry(R.string.se_pg_chat_session, R.string.se_002, hintRaw = "会话列表 重命名 删除 置顶 从 DeepSeek 导入历史 C 端 后缀 工作区", pageId = "chat_session"),
-    SettingEntry(R.string.tx_star_page, R.string.se_002, hintRaw = "收藏夹 收藏 星标", pageId = "chat_star"),
+    SettingEntry(R.string.se_pg_chat_session, R.string.se_002, hintRaw = "会话列表 重命名 删除 置顶 从 DeepSeek 导入历史 C 端 后缀 工作区 session list rename delete pin import history suffix workspace", pageId = "chat_session"),
+    SettingEntry(R.string.tx_star_page, R.string.se_002, hintRaw = "收藏夹 收藏 星标 favorites star", pageId = "chat_star"),
     SettingEntry(R.string.se_038, R.string.se_004, R.string.se_039, pageId = "stat"),
     SettingEntry(R.string.se_040, R.string.se_004, R.string.se_041, pageId = "stat"),
     SettingEntry(R.string.se_042, R.string.se_004, R.string.se_043, pageId = "stat"),
@@ -432,8 +438,16 @@ fun SettingsScreen(
     var triggerDraft by remember { mutableStateOf(false) }
     var find by remember { mutableStateOf(false) }
     var fq by remember { mutableStateOf("") }
-    //定位提示：从搜索结果跳进子页时，把「你要找的那一项」钉在页首，滚走了也知道找的是哪个
+    //定位：从搜索结果跳进子页后，把这行文案滚到页首（具体滚动见下方 LaunchedEffect）
     var locate by remember { mutableStateOf("") }
+    //定位失败（页内没渲染出这段文案）时，改在页首挂一条提示胶囊，至少说清在找什么
+    var locateTip by remember { mutableStateOf("") }
+    //每点一次搜索结果自增一次：同一页内再点另一条也要重新定位，只靠 pageId 变化会漏
+    var locateSeq by remember { mutableIntStateOf(0) }
+    //内容列表在屏幕上的位置与高度：定位滚动的换算基准，由 onGloballyPositioned 填
+    var listTop by remember { mutableStateOf(0f) }
+    var listH by remember { mutableStateOf(0f) }
+    val view = androidx.compose.ui.platform.LocalView.current
     //下拉选择面板的当前内容：非空时挂到根弹窗层，和其它弹窗互斥
     var pick by remember { mutableStateOf<Pair<String, List<PickItem>>?>(null) }
     //搜索结果在组合层算一次就够：SeSearch 会遍历上千条文案，别放进 LazyListScope 的 lambda 里每次重组都跑
@@ -446,9 +460,21 @@ fun SettingsScreen(
     //进页面这一次也按「刚换过内容」算：首帧先平涂，别在进页面那一帧同时建一堆离屏节点
     remember { GlassPerf.switched(); Unit }
     val scroll = glassLazyListState()
-    LaunchedEffect(tab, SeNav.top?.id) {
+    //搜索定位时要给新版顶栏让出的高度（px）：顶栏浮在列表上，滚到页首的行会被它盖住
+    val seBarPadPx = if (Cfg.seNewUi) with(LocalDensity.current) { SeNewBarExpanded.toPx() } else 0f
+    LaunchedEffect(tab, SeNav.top?.id, locateSeq) {
         GlassPerf.switched()
         scroll.scrollToItem(0)
+        //搜索结果把「要跳的那一行文案」带过来：页面摆好之后把它滚到页首，
+        //找不到（页内根本没渲染这段文案）才退回页首提示胶囊
+        val key = locate
+        if (key.isNotBlank()) {
+            //等一帧：新页面的 item 要先进组合、量完位置，语义树里才查得到这段文案
+            withFrameNanos { }
+            val ok = if (listH > 0f) SeLocate.scroll(view, scroll, key, listTop + seBarPadPx, listH) else false
+            locateTip = if (ok) "" else key
+            locate = ""
+        }
     }
     LaunchedEffect(Agent.messages.size, Agent.sessionId) {
         stats = withContext(Dispatchers.IO) { Agent.stats() }
@@ -469,6 +495,11 @@ fun SettingsScreen(
         drawRect(BgGray)
         drawContent()
     }
+    //新版设置顶栏的渐进模糊采样源：miuix 是另一套 Backdrop 体系，必须单独记一张同内容纹理
+    val barBackdrop: LayerBackdrop? = if (isRuntimeShaderSupported()) rememberMiuixBackdrop {
+        drawPageBg(bgDensity)
+        drawContent()
+    } else null
 
     ProvideCardBackdrop(cardBackdrop) {
     Box(
@@ -485,7 +516,9 @@ fun SettingsScreen(
         //背景单开一层给卡片取样；内容再套一层吃系统栏内边距
         Box(Modifier.fillMaxSize().layerBackdrop(cardBackdrop).pageBg())
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Column(Modifier.fillMaxSize().glassPageLayer(pageBackdrop)) {
+        Column(Modifier.fillMaxSize().glassPageLayer(pageBackdrop).captureSeBarBackdrop(barBackdrop)) {
+            //新版设置 UI：顶栏改为浮在列表之上的大标题栏，这里不再占位
+            if (!Cfg.seNewUi) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -509,7 +542,8 @@ fun SettingsScreen(
                     Icon(
                         Icons.Filled.Search,
                         contentDescription = stringResource(R.string.se_058),
-                        tint = if (find) AccentBlue else TextSecondary,
+                        //与返回键统一走主题色
+                        tint = AccentBlue,
                         modifier = Modifier.size(15.dp)
                     )
                 }
@@ -543,6 +577,7 @@ fun SettingsScreen(
                     Text(stringResource(R.string.se_059), fontSize = 11.sp, color = AccentBlue)
                 }
             }
+            } //原顶栏收尾：新版 UI 下整块让位给浮动大标题栏
 
             //搜索：点右上角放大镜后原位形变成一条横跨的长胶囊，自上而下撑开，不覆盖正文
             val focusSearch = remember { FocusRequester() }
@@ -554,6 +589,8 @@ fun SettingsScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        //新版 UI 的顶栏浮在页面之上：搜索条要落在栏下面，否则一展开就钻到标题栏底下
+                        .padding(top = if (Cfg.seNewUi) SeNewBarExpanded else 0.dp)
                         .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp)
                         .height(38.dp)
                         //长胶囊：全圆角；输入框不做玻璃（veil 在深色下是一层黑遮罩，看着像阴影）
@@ -606,16 +643,29 @@ fun SettingsScreen(
             LazyColumn(
                 Modifier
                     .fillMaxSize()
-                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp)
+                    //搜索定位要用列表在屏幕上的实际位置换算滚动距离，这里把它量下来
+                    .onGloballyPositioned { c ->
+                        val b = c.boundsInRoot()
+                        val loc = IntArray(2)
+                        view.getLocationOnScreen(loc)
+                        listTop = b.top + loc[1]
+                        listH = b.height
+                    },
                 state = scroll,
                 //底部让位必须走 contentPadding：列表要一直滚到屏幕底、从悬浮底栏下面穿过去，
                 //底栏的玻璃才有东西可采。以前写 Modifier.padding(bottom = 104.dp)，内容在底栏上方
                 //就被硬裁断，底栏和内容之间还剩一条空带，看着像底栏自带一块填充
-                contentPadding = PaddingValues(bottom = 86.dp)
+                contentPadding = PaddingValues(
+                    //新版 UI 的顶栏浮在列表之上，用 contentPadding 让位，内容才会从栏下滚过去被模糊吃掉；
+                    //搜索条展开时它自己已经占在栏下面，列表就不用再让位，否则搜索条与结果之间空出一大块
+                    top = if (Cfg.seNewUi && !find) SeNewBarExpanded + 4.dp else 4.dp,
+                    bottom = 86.dp
+                )
             ) {
-                //定位胶囊：从搜索结果跳进来时钉在页首，说清「你要找的是哪一项」，点×收起
-                if (locate.isNotBlank()) {
-                    item("locate") { LocatePill(locate) { locate = "" } }
+                //定位胶囊：自动滚动没找到目标（页内没渲染这段文案）时才出现，说清「你要找的是哪一项」，点一下收起
+                if (locateTip.isNotBlank()) {
+                    item("locate") { LocatePill(locateTip) { locateTip = "" } }
                 }
                 when {
                     find && fq.isNotBlank() -> {
@@ -641,8 +691,10 @@ fun SettingsScreen(
                                             GlassPerf.switched()
                                             find = false
                                             fq = ""
-                                            //记住命中的文案：进页后页首给一条定位胶囊
+                                            //记住命中的文案：进页后由 SeLocate 把这一行滚到页首
+                                            locateTip = ""
                                             locate = e.label
+                                            locateSeq++
                                             //命中项自带 pageId（页面文案命中也算），拿不到才退到分类默认子页
                                             val pid = e.pageId ?: seDefaultPage(e.cat)?.id
                                             val pg = pid?.let { sePage(it) }
@@ -656,13 +708,8 @@ fun SettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(e.label, fontSize = 13.sp, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        if (e.hint.isNotBlank()) {
-                                            Text(
-                                                e.hint,
-                                                fontSize = 10.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
+                                        //只留一行标题：结果列表里带描述会把半屏塞满句子，看不出哪条才是设置项
+                                        Text(e.label, fontSize = 13.sp, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     Text(
                                         stringResource(R.string.se_tab_jump, stringResource(SettingsTabs.getOrElse(e.cat) { SettingsTabs[0] }.labelRes)),
@@ -699,6 +746,7 @@ fun SettingsScreen(
                         "model_param" -> modelParamSec()
                         "model_think" -> modelThinkSec()
                         "model_orch" -> modelOrchSec()
+                        "model_subagent" -> modelSubAgentSec()
                         //多模态：能力 →模型档案绑定 + 联网检索
                         "model_mm" -> modelMmSec()
                         "model_voice" -> modelVoiceSec()
@@ -732,10 +780,10 @@ fun SettingsScreen(
                         "ext_tool" -> extToolSec()
                         "ext_ws" -> extWsSec()
                         "ext_linux" -> extLinuxSec()
-                        //dsh 引擎：点进去是全屏 dsh 界面（内核由页面自己拉起）
-                        "ext_dsh" -> extDshEngineSec(onOpenDsh)
-                        //dsh 插件广场：本机真实装载行（读 profile 的 bundle patch）
-                        "ext_dsh_plug" -> extDshPlugSec()
+                        //DeepSeek Harness：插件列表在前，引擎入口与总开关在后
+                        "ext_dsh" -> extDshSec(onOpenDsh)
+                        //旧 key 保留映射：升级前排进返回栈的页面不至于跳到分类首页
+                        "ext_dsh_plug" -> extDshSec(onOpenDsh)
                         //生态与专区：返回条虽然有标题，但这一页只有一张入口卡，页内还是补一行标题，不然进来是「光秃秃一片」
                         "ext_hub" -> item {
                             SectionTitle(stringResource(R.string.se_hub), stringResource(R.string.se_hub_sub))
@@ -750,13 +798,40 @@ fun SettingsScreen(
                         "ext_box" -> extPlanSec(R.string.se_hub_box, R.string.se_pg_box_sub, EX_BOX_PLAN)
                         "ext_log" -> logSec()
                         "stat" -> statTab(statUi)
-                        "about" -> aboutTab(onOpenFeedback) { rewardOpen = true }
+                        "about" -> aboutTab(onOpenFeedback, { rewardOpen = true }, { SeNav.push(sePage("about_upd")!!) })
+                        //检查更新二级页：概览 / 来源 / 刷新 / 搜索 / 版本列表
+                        "about_upd" -> aboutUpdSec()
                         else -> seCatHome(SettingsTabs[tab].labelRes, "", sePagesOf(tab)) { p -> SeNav.push(p) }
                     }
                     }
                 }
                 }
             }
+            }
+            //新版设置 UI：大标题栏浮在列表之上，滚出一点就开始收缩
+            if (Cfg.seNewUi) {
+                val collapsed by remember {
+                    androidx.compose.runtime.derivedStateOf {
+                        scroll.firstVisibleItemIndex > 0 || scroll.firstVisibleItemScrollOffset > 8
+                    }
+                }
+                SeNewTopBar(
+                    backdrop = barBackdrop,
+                    collapsed = collapsed,
+                    find = find,
+                    onToggleFind = { find = !find; fq = "" },
+                    onBack = {
+                        ModelDraft.guard {
+                            if (SeNav.top != null) {
+                                GlassPerf.switched()
+                                SeNav.pop()
+                            } else {
+                                SeNav.clear()
+                                onBack()
+                            }
+                        }
+                    }
+                )
             }
         FloatTabBar(
             tabs = SettingsTabs,
@@ -769,26 +844,26 @@ fun SettingsScreen(
     }
     }
     //技能/角色/定时任务弹窗共用一个挂载点，同一时刻只会有一个非空
-    HostInOverlay(active = ModelDraft.asking || draft != null || personaDraft != null || mcpDraft != null || taskDraft || flowDraft || a2aDraft || triggerDraft || pick != null || packDraft != null || PermAsk.kind.value != null || WsPurge.open || WorkspacePick.open || ThinkEdit.rule != null || rewardOpen || dsImportOpen || SessionDialogs.open) {
+    HostInOverlay(active = ModelDraft.asking || draft != null || personaDraft != null || mcpDraft != null || taskDraft || flowDraft || a2aDraft || triggerDraft || pick != null || packDraft != null || PermAsk.kind.value != null || WsPurge.open || WorkspacePick.open || ThinkEdit.rule != null || rewardOpen || dsImportOpen || SessionDialogs.open || PrefDraft.clearAsk || AgentDraft.opened) {
         //模型配置未保存就要走：先确认一句，选「继续编辑」就留在原地
         if (ModelDraft.asking) {
             ScrimCard(onDismiss = { ModelDraft.cancel() }) {
                 Text(
-                    "有未保存的改动",
+                    App.self.getString(R.string.b7_unsaved_title),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TextPrimary
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "模型配置表单里还有没保存的内容，返回会丢掉。要保留就点「继续编辑」，再去点「保存到当前配置」。",
+                    App.self.getString(R.string.b7_unsaved_body),
                     fontSize = 12.sp,
                     color = TextSecondary
                 )
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Text(
-                        "继续编辑",
+                        App.self.getString(R.string.b7_keep_editing),
                         fontSize = 13.sp,
                         color = TextPrimary,
                         modifier = Modifier
@@ -798,7 +873,7 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        "丢弃并返回",
+                        App.self.getString(R.string.b7_discard),
                         fontSize = 13.sp,
                         color = SurfaceWhite,
                         modifier = Modifier
@@ -886,6 +961,7 @@ fun SettingsScreen(
         }
         if (taskDraft) TaskDialog(onClose = { taskDraft = false })
         if (flowDraft) FlowSheet(onClose = { flowDraft = false })
+        if (AgentDraft.opened) AgentPresetSheet { AgentDraft.close() }
         if (a2aDraft) A2aPanel(onClose = { a2aDraft = false })
         if (triggerDraft) TriggerDialog(onClose = { triggerDraft = false })
         pick?.let { (t, l) -> PickSheet(t, l) { pick = null } }
@@ -895,6 +971,8 @@ fun SettingsScreen(
         //赞赏码 / DeepSeek 历史导入：都是独立整页弹窗，关掉即回到设置页
         if (rewardOpen) RewardDialog { rewardOpen = false }
         if (dsImportOpen) DeepSeekImportDialog { dsImportOpen = false }
+        // Personal preference wipe confirmation, rendered here so the card blurs the page below.
+        if (PrefDraft.clearAsk) PrefClearDialog { PrefDraft.clearAsk = false }
         //会话重命名 / 删除确认：必须在根弹窗层渲染，挂在列表 item 里会被 LazyColumn 裁剪到列表下方
         if (SessionDialogs.open) SessionDialogsHost()
     }

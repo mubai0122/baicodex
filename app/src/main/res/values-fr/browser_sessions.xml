@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of browser_sessions.xml (in-app browser session dialogs and errors) -->
+<resources>
+    <string name="new_ui_browser_clear_shared_data">Effacer toutes les données du navigateur</string>
+    <string name="new_ui_browser_clear_shared_data_message">Toutes les pages seront fermées. Les cookies, le cache et les données des sites, y compris les sessions de connexion, seront effacés.</string>
+    <string name="new_ui_browser_user_action_failed">L\'action du navigateur n\'a pas pu être effectuée. Veuillez réessayer.</string>
+</resources>

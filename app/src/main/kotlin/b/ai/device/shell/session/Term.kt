@@ -127,7 +127,15 @@ object Term {
             live.write("echo \"" + PID + t + "__\$!\"\n")
             live.write("wait \$!\n")
             live.write("echo \"" + DONE + t + "__\$?|\$(pwd)\"\n")
-            val finished = c.done.await(timeoutMs, TimeUnit.MILLISECONDS)
+            //await 可中断：用户点停止时把会话里的前台命令一起打断，再把中断标志还回去
+            val finished = try {
+                c.done.await(timeoutMs, TimeUnit.MILLISECONDS)
+            } catch (e: InterruptedException) {
+                runCatching { if (c.pid > 0) killPid(live.tag, c.pid) }
+                live.cur = null
+                Thread.currentThread().interrupt()
+                return ShellResult(-1, "已中断：命令已收到 SIGINT，会话「" + name + "」保留")
+            }
             live.cur = null
             val body = synchronized(c.lines) { ArrayList(c.lines) }.joinToString("\n").trim()
             val head = pre.joinToString("\n").trim()

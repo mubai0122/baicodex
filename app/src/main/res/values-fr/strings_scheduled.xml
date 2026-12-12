@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of strings_scheduled.xml (scheduled tasks list, detail, editor and runtime messages) -->
+<resources>
+    <!-- List screen and health banner -->
+    <string name="new_ui_scheduled_section_quick_start">Démarrage rapide</string>
+    <string name="new_ui_scheduled_empty_hint">Les tâches planifiées s\'exécutent silencieusement en arrière-plan et ne vous notifient que lorsqu\'il y a quelque chose qui mérite votre attention. Vous pouvez aussi le demander directement à Baicodex dans le chat, par ex. \"Résume chaque soir à 22 h les notifications importantes de la journée.\"</string>
+    <string name="new_ui_scheduled_section_all_tasks">Toutes les tâches · %1$d/%2$d activées</string>
+    <string name="new_ui_scheduled_unnamed_task">Tâche sans titre</string>
+    <string name="new_ui_scheduled_meta_next_run">Prochaine %1$s</string>
+    <string name="new_ui_scheduled_status_running_background">Exécution en arrière-plan…</string>
+    <string name="new_ui_scheduled_status_awaiting_first_run">En attente de la première exécution</string>
+    <string name="new_ui_scheduled_status_paused">En pause</string>
+    <string name="new_ui_scheduled_status_currently_paused">Actuellement en pause</string>
+    <string name="new_ui_scheduled_toast_toggle_failed">Échec de la mise à jour du commutateur de tâche planifiée</string>
+
+    <string name="new_ui_scheduled_health_battery_title">Autoriser la batterie sans restriction en arrière-plan</string>
+    <string name="new_ui_scheduled_health_battery_summary">Autorisez l\'activité en arrière-plan sans restriction pour que Doze n\'interrompe pas les tâches.</string>
+    <string name="new_ui_scheduled_health_battery_action">Ouvrir les paramètres</string>
+    <string name="new_ui_scheduled_health_exact_alarm_title">Autorisation d\'alarme exacte non accordée</string>
+    <string name="new_ui_scheduled_health_exact_alarm_summary">Accordez-la pour des exécutions à l\'heure ; sinon les tâches peuvent être retardées de plusieurs minutes.</string>
+    <string name="new_ui_scheduled_health_exact_alarm_action">Autoriser les alarmes exactes</string>
+    <string name="new_ui_scheduled_health_notification_title">Les notifications sont désactivées</string>
+    <string name="new_ui_scheduled_health_notification_summary">Les tâches planifiées s\'exécuteront toujours en arrière-plan, mais les résumés de résultats et les alertes d\'échec ne pourront pas être envoyés.</string>
+    <string name="new_ui_scheduled_health_notification_action">Activer les notifications</string>
+
+    <!-- Detail screen -->
+    <string name="new_ui_scheduled_detail_missing">Cette tâche planifiée n\'existe plus ou a été supprimée.</string>
+    <string name="new_ui_scheduled_detail_section_config">Consigne et configuration</string>
+    <string name="new_ui_scheduled_field_model">Modèle</string>
+    <string name="new_ui_scheduled_model_follow_default">Suivre le modèle par défaut global</string>
+    <string name="new_ui_scheduled_model_unavailable_fallback">Modèle indisponible (retour au modèle par défaut)</string>
+    <string name="new_ui_scheduled_model_current_default">Par défaut actuel : %1$s</string>
+    <string name="new_ui_scheduled_model_use_global_default">Utiliser le modèle par défaut des réglages globaux</string>
+    <string name="new_ui_scheduled_model_follow_default_named">Suivre la valeur par défaut (%1$s)</string>
+    <string name="new_ui_scheduled_detail_field_notify_session">Notifications et session</string>
+    <string name="new_ui_scheduled_progress_badge_show">Afficher la progression</string>
+    <string name="new_ui_scheduled_progress_badge_show_full">Afficher la progression d\'exécution</string>
+    <string name="new_ui_scheduled_progress_badge_silent">Exécution silencieuse</string>
+    <string name="new_ui_scheduled_session_badge_dedicated">Canal dédié</string>
+    <string name="new_ui_scheduled_session_badge_isolated">Archive isolée</string>
+    <string name="new_ui_scheduled_detail_field_capabilities">Capacités</string>
+    <string name="new_ui_scheduled_detail_model_meta">Modèle : %1$s · %2$s · %3$s</string>
+    <string name="new_ui_scheduled_detail_capabilities_meta">Capacités : %1$s</string>
+    <string name="new_ui_scheduled_detail_memo_title">Mémo de la tâche</string>
+    <string name="new_ui_scheduled_detail_memo_title_with_hint">Mémo de la tâche (utilisé pour la comparaison à la prochaine exécution)</string>
+    <string name="new_ui_scheduled_action_clear_memo">Effacer le mémo</string>
+    <string name="new_ui_scheduled_action_clear">Effacer</string>
+    <string name="new_ui_scheduled_detail_section_timeline">Historique d\'exécution</string>
+    <string name="new_ui_scheduled_detail_timeline_empty">Aucune exécution pour l\'instant. Appuyez sur \"Exécuter maintenant\" ci-dessus pour tester cette tâche.</string>
+    <string name="new_ui_scheduled_action_delete_task">Supprimer la tâche planifiée</string>
+    <string name="new_ui_scheduled_delete_dialog_message">Supprimer \"%1$s\" ? Les planifications futures seront annulées et son historique d\'exécution effacé. Les conversations déjà importées dans le chat principal seront conservées.</string>
+    <string name="new_ui_scheduled_clear_memo_dialog_title">Effacer le mémo de la tâche</string>
+    <string name="new_ui_scheduled_clear_memo_dialog_message">Après l\'effacement, la prochaine exécution planifiée ne référencera plus l\'état ni le curseur précédemment enregistrés.</string>
+    <string name="new_ui_scheduled_next_run_prefix">Prochaine exécution : %1$s</string>
+    <string name="new_ui_scheduled_detail_enable_schedule_title">Activer la planification</string>
+    <string name="new_ui_scheduled_detail_enable_schedule_on_summary">Se réveille et s\'exécute automatiquement en arrière-plan selon la planification ci-dessus</string>
+    <string name="new_ui_scheduled_detail_enable_schedule_off_summary">Déclenchements automatiques en pause ; vous pouvez toujours lancer manuellement à tout moment</string>
+    <string name="new_ui_scheduled_timeline_tap_live">Appuyez pour suivre la progression en direct</string>
+    <string name="new_ui_scheduled_timeline_tap_conversation">Appuyez pour voir la conversation complète et poursuivre</string>
+    <string name="new_ui_scheduled_toast_stopping">Arrêt de l\'exécution en cours…</string>
+    <string name="new_ui_scheduled_toast_manual_started">Exécution de test en arrière-plan démarrée</string>
+    <string name="new_ui_scheduled_toast_already_running">Cette tâche est déjà en cours d\'exécution</string>
+    <string name="new_ui_scheduled_toast_task_not_found">Tâche introuvable</string>
+    <string name="new_ui_scheduled_toast_memo_cleared">Mémo de la tâche effacé</string>
+    <string name="new_ui_scheduled_toast_save_failed">Échec de l\'enregistrement de la tâche planifiée</string>
+
+    <!-- Capabilities -->
+    <string name="new_ui_scheduled_cap_none">Raisonnement de chat uniquement</string>
+    <string name="new_ui_scheduled_cap_short_browser">Web et navigateur</string>
+    <string name="new_ui_scheduled_cap_short_terminal">Terminal et fichiers</string>
+    <string name="new_ui_scheduled_cap_short_gui">Contrôle de l\'interface des applications</string>
+    <string name="new_ui_scheduled_cap_browser_title">Recherche web et navigateur intégré</string>
+    <string name="new_ui_scheduled_cap_browser_summary">Récupère les pages web avec la WebView partagée connectée, même verrouillé</string>
+    <string name="new_ui_scheduled_cap_device_read_title">Lecture des informations de l\'appareil</string>
+    <string name="new_ui_scheduled_cap_device_read_summary">Historique des notifications, agenda, utilisation des applications, état du système et données personnelles</string>
+    <string name="new_ui_scheduled_cap_device_action_title">Contrôles de l\'appareil</string>
+    <string name="new_ui_scheduled_cap_device_action_summary">Autorise les actions d\'écriture comme les paramètres système, le volume et les alarmes</string>
+    <string name="new_ui_scheduled_cap_terminal_title">Terminal, fichiers et Linux</string>
+    <string name="new_ui_scheduled_cap_terminal_summary">Exécute des commandes Android/Linux et lit ou écrit les fichiers de l\'espace de travail</string>
+    <string name="new_ui_scheduled_cap_mcp_title">Outils distants MCP</string>
+    <string name="new_ui_scheduled_cap_mcp_summary">Appelle les outils des serveurs MCP activés dans Baicodex</string>
+    <string name="new_ui_scheduled_cap_gui_title">Automatisation de l\'interface (GUI)</string>
+    <string name="new_ui_scheduled_cap_gui_summary">Désactivé par défaut ; s\'exécute silencieusement sur un affichage virtuel si pris en charge, sinon envoie un rappel à lancer après déverrouillage</string>
+
+    <!-- Editor screen -->
+    <string name="new_ui_scheduled_editor_section_content">Contenu de la tâche</string>
+    <string name="new_ui_scheduled_editor_name_label">Nom de la tâche</string>
+    <string name="new_ui_scheduled_editor_name_placeholder">ex. Briefing quotidien du soir</string>
+    <string name="new_ui_scheduled_editor_name_label_with_example">Nom de la tâche (ex. Briefing quotidien du soir)</string>
+    <string name="new_ui_scheduled_editor_prompt_label">Ce que Baicodex doit faire</string>
+    <string name="new_ui_scheduled_editor_prompt_placeholder">Décrivez l\'objectif, les sources de données et le format de sortie attendu en langage naturel</string>
+    <string name="new_ui_scheduled_editor_section_schedule">Planification</string>
+    <string name="new_ui_scheduled_editor_trigger_time">Heure de déclenchement</string>
+    <string name="new_ui_scheduled_editor_interval_label">Intervalle de répétition</string>
+    <string name="new_ui_scheduled_editor_once_delay_label">Délai à partir de maintenant</string>
+    <string name="new_ui_scheduled_editor_cron_label">Expression Cron à 5 champs (min h jdu mois mois joursem)</string>
+    <string name="new_ui_scheduled_editor_schedule_preview">Aperçu de la planification</string>
+    <string name="new_ui_scheduled_editor_section_delivery">Notifications</string>
+    <string name="new_ui_scheduled_editor_result_notification">Notifications de résultat</string>
+    <string name="new_ui_scheduled_editor_show_progress_title">Afficher la notification de progression pendant l\'exécution</string>
+    <string name="new_ui_scheduled_editor_show_progress_summary">Si désactivé, s\'exécute silencieusement en arrière-plan sans capsule dans la barre d\'état et ne livre le résultat qu\'à la fin</string>
+    <string name="new_ui_scheduled_editor_advanced_collapse">Masquer les réglages avancés</string>
+    <string name="new_ui_scheduled_editor_advanced_expand">Réglages avancés (modèle, autorisations, session et heures calmes)</string>
+    <string name="new_ui_scheduled_editor_advanced_summary">Les valeurs par défaut sont optimisées pour une exécution silencieuse en arrière-plan lorsque l\'appareil est verrouillé</string>
+    <string name="new_ui_scheduled_editor_section_model">Modèle et raisonnement</string>
+    <string name="new_ui_scheduled_editor_reasoning_effort">Effort de raisonnement</string>
+    <string name="new_ui_scheduled_effort_follow_default">Suivre le réglage global par défaut</string>
+    <string name="new_ui_scheduled_effort_model_default">Valeur par défaut du modèle</string>
+    <string name="new_ui_scheduled_editor_section_capabilities">Capacités par tâche</string>
+    <string name="new_ui_scheduled_editor_section_session_policy">Session et garde-fous</string>
+    <string name="new_ui_scheduled_editor_session_mode">Destination du résultat</string>
+    <string name="new_ui_scheduled_editor_misfire_policy">En cas de manquement</string>
+    <string name="new_ui_scheduled_editor_quiet_hours_title">Heures calmes (23:00 – 07:30)</string>
+    <string name="new_ui_scheduled_editor_quiet_hours_summary">Les déclenchements récurrents tombant dans les heures calmes sont ignorés automatiquement</string>
+    <string name="new_ui_scheduled_editor_timeout">Durée maximale par exécution</string>
+
+    <string name="new_ui_scheduled_trigger_daily">Quotidien</string>
+    <string name="new_ui_scheduled_trigger_weekdays">Jours ouvrés</string>
+    <string name="new_ui_scheduled_trigger_weekly">Hebdomadaire</string>
+    <string name="new_ui_scheduled_trigger_interval">Intervalle</string>
+    <string name="new_ui_scheduled_trigger_once">Unique</string>
+    <string name="new_ui_scheduled_trigger_cron">Cron</string>
+
+    <string name="new_ui_scheduled_delivery_option_always">Notifier après chaque exécution</string>
+    <string name="new_ui_scheduled_delivery_option_on_change">Notifier uniquement en cas de changement</string>
+    <string name="new_ui_scheduled_delivery_option_silent">Archiver silencieusement sans notification</string>
+
+    <string name="new_ui_scheduled_session_option_isolated">Archive isolée à chaque exécution (pour garder le chat principal propre)</string>
+    <string name="new_ui_scheduled_session_option_dedicated">Canal dédié (ajout chronologique)</string>
+
+    <string name="new_ui_scheduled_misfire_option_catchup">Rattraper une fois dans les 3 heures</string>
+    <string name="new_ui_scheduled_misfire_option_skip">Ignorer si manqué</string>
+
+    <string name="new_ui_scheduled_timeout_2m">2 minutes</string>
+    <string name="new_ui_scheduled_timeout_5m_recommended">5 minutes (recommandé)</string>
+    <string name="new_ui_scheduled_timeout_10m">10 minutes</string>
+    <string name="new_ui_scheduled_timeout_15m">15 minutes</string>
+
+    <plurals name="new_ui_scheduled_delay_days">
+        <item quantity="one">Dans %1$d jour</item>
+        <item quantity="other">Dans %1$d jours</item>
+    </plurals>
+    <plurals name="new_ui_scheduled_delay_hours">
+        <item quantity="one">Dans %1$d heure</item>
+        <item quantity="other">Dans %1$d heures</item>
+    </plurals>
+    <plurals name="new_ui_scheduled_delay_minutes">
+        <item quantity="one">Dans %1$d min</item>
+        <item quantity="other">Dans %1$d min</item>
+    </plurals>
+
+    <string name="new_ui_scheduled_weekday_narrow_mon">Lu</string>
+    <string name="new_ui_scheduled_weekday_narrow_tue">Ma</string>
+    <string name="new_ui_scheduled_weekday_narrow_wed">Me</string>
+    <string name="new_ui_scheduled_weekday_narrow_thu">Je</string>
+    <string name="new_ui_scheduled_weekday_narrow_fri">Ve</string>
+    <string name="new_ui_scheduled_weekday_narrow_sat">Sa</string>
+    <string name="new_ui_scheduled_weekday_narrow_sun">Di</string>
+
+    <!-- UI formatting -->
+    <string name="new_ui_scheduled_delivery_badge_always">Notifier à chaque exécution</string>
+    <string name="new_ui_scheduled_delivery_badge_on_change">Uniquement en cas de changement</string>
+    <string name="new_ui_scheduled_delivery_badge_silent">Archive silencieuse</string>
+    <string name="new_ui_scheduled_session_mode_isolated_label">Archive isolée à chaque exécution (hors chat principal)</string>
+    <string name="new_ui_scheduled_session_mode_dedicated_label">Canal de conversation dédié</string>
+
+    <string name="new_ui_scheduled_status_running">En cours</string>
+    <string name="new_ui_scheduled_status_delivered">Envoyé</string>
+    <string name="new_ui_scheduled_status_no_change">Aucun changement</string>
+    <string name="new_ui_scheduled_status_skipped">Ignoré</string>
+    <string name="new_ui_scheduled_status_failed">Échec</string>
+    <string name="new_ui_scheduled_status_timeout">Délai dépassé</string>
+    <string name="new_ui_scheduled_status_cancelled">Arrêté</string>
+    <string name="new_ui_scheduled_status_never_run">Pas encore exécuté</string>
+
+    <string name="new_ui_scheduled_trigger_source_schedule">Planifié</string>
+    <string name="new_ui_scheduled_trigger_source_manual">Exécution manuelle</string>
+    <string name="new_ui_scheduled_trigger_source_misfire_catchup">Rattrapage</string>
+
+    <string name="new_ui_scheduled_timestamp_today">Aujourd\'hui %1$s</string>
+    <string name="new_ui_scheduled_timestamp_yesterday">Hier %1$s</string>
+    <string name="new_ui_scheduled_date_time_short">%1$d/%2$d %3$s</string>
+    <string name="new_ui_scheduled_duration_under_1s">&lt;1 s</string>
+    <string name="new_ui_scheduled_duration_seconds">%1$d s</string>
+    <string name="new_ui_scheduled_duration_minutes_seconds">%1$d min %2$d s</string>
+
+    <!-- Schedule calculator -->
+    <string name="new_ui_scheduled_error_invalid_timezone">Identifiant de fuseau horaire invalide : %1$s</string>
+    <string name="new_ui_scheduled_error_once_time_required">Veuillez définir une heure de déclenchement pour la tâche unique</string>
+    <string name="new_ui_scheduled_error_once_time_in_past">L\'heure de déclenchement unique doit être dans le futur</string>
+    <string name="new_ui_scheduled_error_time_out_of_range">L\'heure est hors de la plage valide</string>
+    <string name="new_ui_scheduled_error_weekly_days_required">Veuillez sélectionner au moins un jour de la semaine</string>
+    <string name="new_ui_scheduled_error_interval_out_of_range">L\'intervalle fixe doit être compris entre %1$d minutes et 7 jours</string>
+    <string name="new_ui_scheduled_error_cron_invalid">Expression Cron invalide. Utilisez 5 champs (min h jdu mois mois joursem), par ex. 0 9 * * 1-5</string>
+    <string name="new_ui_scheduled_error_cron_no_future_run">Cette expression Cron n\'a aucune heure d\'exécution correspondante dans les 4 prochaines années</string>
+
+    <string name="new_ui_scheduled_skip_quiet_hours">Ignoré pendant les heures calmes</string>
+    <string name="new_ui_scheduled_skip_misfire_policy">Heure planifiée manquée ; ignoré selon la politique</string>
+    <string name="new_ui_scheduled_skip_misfire_window_expired">Heure planifiée manquée au-delà de la fenêtre de rattrapage ; ignoré</string>
+
+    <string name="new_ui_scheduled_schedule_once_unset">Tâche unique</string>
+    <string name="new_ui_scheduled_schedule_daily">Chaque jour à %1$s</string>
+    <string name="new_ui_scheduled_schedule_weekdays">Les jours ouvrés à %1$s</string>
+    <string name="new_ui_scheduled_schedule_weekends">Les week-ends à %1$s</string>
+    <string name="new_ui_scheduled_schedule_weekly_generic">Chaque semaine à %1$s</string>
+    <string name="new_ui_scheduled_schedule_weekly_days">Chaque %1$s à %2$s</string>
+    <string name="new_ui_scheduled_day_list_separator">\", \"</string>
+    <string name="new_ui_scheduled_schedule_cron">Cron · %1$s</string>
+    <string name="new_ui_scheduled_cron_unset">Non configuré</string>
+
+    <string name="new_ui_scheduled_weekday_short_mon">lun.</string>
+    <string name="new_ui_scheduled_weekday_short_tue">mar.</string>
+    <string name="new_ui_scheduled_weekday_short_wed">mer.</string>
+    <string name="new_ui_scheduled_weekday_short_thu">jeu.</string>
+    <string name="new_ui_scheduled_weekday_short_fri">ven.</string>
+    <string name="new_ui_scheduled_weekday_short_sat">sam.</string>
+    <string name="new_ui_scheduled_weekday_short_sun">dim.</string>
+
+    <string name="new_ui_scheduled_next_run_unscheduled">Non planifié</string>
+    <string name="new_ui_scheduled_next_run_soon">Démarrage imminent</string>
+    <plurals name="new_ui_scheduled_next_run_in_minutes">
+        <item quantity="one">Dans %1$d min (%2$s)</item>
+        <item quantity="other">Dans %1$d min (%2$s)</item>
+    </plurals>
+    <string name="new_ui_scheduled_next_run_today">Aujourd\'hui %1$s</string>
+    <string name="new_ui_scheduled_next_run_tomorrow">Demain %1$s</string>
+    <string name="new_ui_scheduled_next_run_day_after_tomorrow">Dans 2 jours, %1$s</string>
+
+    <plurals name="new_ui_scheduled_interval_days">
+        <item quantity="one">Tous les %1$d jour</item>
+        <item quantity="other">Tous les %1$d jours</item>
+    </plurals>
+    <plurals name="new_ui_scheduled_interval_hours">
+        <item quantity="one">Toutes les %1$d heure</item>
+        <item quantity="other">Toutes les %1$d heures</item>
+    </plurals>
+    <string name="new_ui_scheduled_interval_hours_minutes">Toutes les %1$d h %2$d min</string>
+    <plurals name="new_ui_scheduled_interval_minutes">
+        <item quantity="one">Toutes les %1$d min</item>
+        <item quantity="other">Toutes les %1$d min</item>
+    </plurals>
+
+    <!-- Repository and runner runtime messages -->
+    <plurals name="new_ui_scheduled_auto_disabled_consecutive_failures">
+        <item quantity="one">Échec %1$d fois de suite ; mise en pause automatique pour éviter des tentatives répétées et une consommation de batterie</item>
+        <item quantity="other">Échec %1$d fois de suite ; mise en pause automatique pour éviter des tentatives répétées et une consommation de batterie</item>
+    </plurals>
+    <string name="new_ui_scheduled_run_interrupted_process_exit">Le processus de l\'application s\'est arrêté pendant l\'exécution ; tâche interrompue</string>
+    <string name="new_ui_scheduled_skip_overlap_running">L\'exécution précédente est toujours en cours ; déclenchement chevauchant ignoré</string>
+    <string name="new_ui_scheduled_skip_locked_gui_deferred">L\'appareil est verrouillé sans affichage virtuel en arrière-plan ; un rappel a été envoyé pour lancer après déverrouillage</string>
+    <string name="new_ui_scheduled_skip_fgs_denied">Le système a bloqué le démarrage du service de premier plan en arrière-plan. Vérifiez les autorisations d\'alarme exacte et de batterie sans restriction</string>
+    <string name="new_ui_scheduled_error_no_model_configured">Aucun modèle utilisable configuré. Configurez un modèle dans Fournisseurs de modèles et réessayez</string>
+    <string name="new_ui_scheduled_run_timeout_summary">Limite de %1$d secondes dépassée ; arrêt automatique</string>
+    <string name="new_ui_scheduled_run_cancelled_summary">Arrêté manuellement</string>
+    <string name="new_ui_scheduled_run_no_change_summary">Vérifié, aucun changement notable</string>
+    <string name="new_ui_scheduled_run_completed_summary">Exécution terminée</string>
+
+    <!-- Presets -->
+    <string name="new_ui_scheduled_preset_evening_briefing_title">Briefing quotidien du soir</string>
+    <string name="new_ui_scheduled_preset_evening_briefing_subtitle">Résume les notifications importantes manquées, l\'usage des applications et le programme de demain</string>
+    <string name="new_ui_scheduled_preset_evening_briefing_name">Briefing quotidien du soir</string>
+    <string name="new_ui_scheduled_preset_evening_briefing_prompt">Prépare un briefing du soir concis pour aujourd\'hui :\n1. Passe en revue les notifications importantes du jour et signale celles que j\'ai pu manquer et qui demandent un suivi (ignore les publicités et les invites système habituelles).\n2. Vérifie l\'agenda de demain pour les horaires clés et tout ce qui doit être préparé à l\'avance.\n3. Résume brièvement la répartition de mon usage des applications aujourd\'hui (si l\'autorisation est disponible).\nGarde la sortie assez concise pour tenir sur un écran, avec les points clés en premier.</string>
+
+    <string name="new_ui_scheduled_preset_morning_digest_title">Résumé matinal des jours ouvrés</string>
+    <string name="new_ui_scheduled_preset_morning_digest_subtitle">Points du matin combinant le programme du jour, la météo locale et les sujets suivis</string>
+    <string name="new_ui_scheduled_preset_morning_digest_name">Résumé matinal des jours ouvrés</string>
+    <string name="new_ui_scheduled_preset_morning_digest_prompt">Prépare mon résumé matinal du jour :\n1. Vérifie les événements et rappels de l\'agenda du jour.\n2. Consulte la météo du jour pour ma position actuelle ou ma ville habituelle, avec des conseils de tenue et de trajet.\n3. Si ma mémoire à long terme contient des projets en cours ou des sujets suivis, rappelle-moi les mises à jour importantes.\nGarde un ton naturel et concis, en allant droit au but.</string>
+
+    <string name="new_ui_scheduled_preset_web_watcher_title">Radar de changements web</string>
+    <string name="new_ui_scheduled_preset_web_watcher_subtitle">Surveille une page web selon la planification ; notifie dès qu\'un changement survient, reste silencieux sinon</string>
+    <string name="new_ui_scheduled_preset_web_watcher_name">Radar de changements web</string>
+    <string name="new_ui_scheduled_preset_web_watcher_prompt">Surveille les dernières mises à jour de ma page web cible (remplace ceci par l\'URL ou le sujet que tu veux suivre) :\n- Lis le contenu actuel de la page et compare-le à l\'état précédent enregistré dans le mémo de la tâche.\n- S\'il n\'y a aucune mise à jour significative, appelle scheduled_task_report avec no_change pour rester silencieux.\n- Si tu repères de nouvelles annonces, des changements de prix ou des mises à jour de statut, mets à jour le mémo et signale brièvement ce qui a changé.</string>
+
+    <string name="new_ui_scheduled_preset_weekly_review_title">Bilan hebdomadaire du téléphone et des habitudes</string>
+    <string name="new_ui_scheduled_preset_weekly_review_subtitle">Résumé du dimanche soir : temps d\'usage hebdomadaire, stockage et nettoyage de la mémoire</string>
+    <string name="new_ui_scheduled_preset_weekly_review_name">Bilan hebdomadaire du téléphone</string>
+    <string name="new_ui_scheduled_preset_weekly_review_prompt">Crée un bilan hebdomadaire léger pour moi :\n1. Résume l\'évolution de mon usage des applications cette semaine et les applications les plus chronophages.\n2. Vérifie l\'espace de stockage de l\'appareil et les fichiers volumineux notables ou les usages inhabituels (si les autorisations le permettent).\n3. Propose 3 améliorations concrètes et applicables pour la semaine prochaine.\nTiens-toi strictement aux faits observés, sans spéculation.</string>
+</resources>

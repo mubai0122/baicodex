@@ -17,13 +17,13 @@ import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
 import b.ai.ui.screen.chat.main.*
 import b.ai.ui.screen.chat.sheet.*
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.panelGlass
+import top.yukonga.miuix.kmp.blur.Backdrop
 import b.ai.ui.widget.tap
 import b.ai.net.api.llm.text
 import android.content.Context
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.agent.tool.Tools
@@ -68,6 +68,9 @@ import b.ai.R
 /** 一次 @ 提及：start 是 @ 的下标，token 是 @ 后面的内容 */
 data class Mention(val start: Int, val token: String)
 
+/** Corner radius shared by the chat candidate panels (@ and /): matches the composer surface */
+internal val PANEL_RADIUS = 20.dp
+
 /** 取文本末尾正在编辑的 @token；写完（带空格 / 换行）就不再弹面板 */
 fun mentionOf(text: String): Mention? {
     val at = text.lastIndexOf('@')
@@ -81,7 +84,15 @@ fun mentionOf(text: String): Mention? {
 } //扫描末尾 @token
 
 @Composable
-fun MentionPanel(token: String, onPick: (String) -> Unit) {
+fun MentionPanel(
+    token: String,
+    // Max height of the scrolling candidate list: the caller sizes it from the space above the
+    // keyboard, so the panel shrinks on its own when the IME takes over the screen
+    maxListH: Dp = 120.dp,
+    // Composer backdrop: the panel samples the same page layer so its glass matches the input box
+    backdrop: Backdrop? = null,
+    onPick: (String) -> Unit
+) {
     val ctx = LocalContext.current
     val fileMode = token == "files" || token.startsWith("files ")
     val raw = if (fileMode) token.removePrefix("files").trim() else token.trim()
@@ -118,10 +129,9 @@ fun MentionPanel(token: String, onPick: (String) -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 6.dp)
-            .liquidBg(RoundedCornerShape(14.dp))
-            .border(1.dp, BorderGray, RoundedCornerShape(14.dp))
+            // Same glass as the composer, glued to the input box: the width is controlled by the
+            // caller so the two share the same left and right inset
+            .panelGlass(backdrop, PANEL_RADIUS)
     ) {
         Row(
             Modifier
@@ -146,7 +156,7 @@ fun MentionPanel(token: String, onPick: (String) -> Unit) {
                 color = TextSecondary
             )
         }
-        LazyColumn(Modifier.heightIn(max = 120.dp)) {
+        LazyColumn(Modifier.heightIn(max = maxListH)) {
             if (fileMode) {
                 when {
                     !loaded -> item { Hint(stringResource(R.string.mn_loading)) }

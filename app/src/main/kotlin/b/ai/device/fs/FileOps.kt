@@ -235,6 +235,9 @@ object FileOps {
     }//snapshot text
 
     // Force write: same four routes as write(), but overwrites an existing target (restore path).
+    // Uniform stat suffix: real line count plus character count
+    private fun stat(content: String): String = "共 ${TextEdit.lineCount(content)} 行 / ${content.length} 字符"
+
     fun writeForce(rawPath: String, content: String): Out {
         val path = Workspace.resolve(rawPath)
         val route = Router.route(path)
@@ -248,7 +251,7 @@ object FileOps {
                 val wrote = runCatching { tmp.writeText(content) }.isSuccess
                 if (!wrote) return Out(false, "[root] 临时文件写入失败: ${tmp.absolutePath}", route)
                 val r = exec(route, "cp -f ${q(tmp.absolutePath)} ${q(path)}; rm -f ${q(tmp.absolutePath)}")
-                if (r.ok) Out(true, "[root] 已恢复 $path（${content.length} 字符）", route)
+                if (r.ok) Out(true, "[root] 已恢复 $path（${stat(content)}）", route)
                 else Out(false, "[root] 恢复失败(${r.code}): ${r.out}", route)
             }
             Route.SHIZUKU -> {
@@ -259,7 +262,7 @@ object FileOps {
                     return Out(false, "[Shizuku] 内容太大（${content.length} 字符），无法通过 Binder 恢复", route)
                 }
                 val r = exec(route, "base64 -d > ${q(path)}", b64)
-                if (r.ok) Out(true, "[Shizuku] 已恢复 $path（${content.length} 字符）", route)
+                if (r.ok) Out(true, "[Shizuku] 已恢复 $path（${stat(content)}）", route)
                 else Out(false, "[Shizuku] 恢复失败(${r.code}): ${r.out}", route)
             }
         }
@@ -294,6 +297,9 @@ object FileOps {
         }
         //写之前先留一份旧内容给界面算 diff；读不到（没权限/太大）就返回 null，跳过 diff
         val before = readTextForDiff(path, route)
+        // Append mode grows the existing body; the reported size must cover the whole file
+        val full = if (append && before != null) before + content else content
+        val size = stat(full)
         val redir = if (append) ">>" else ">"
         val out = when (route) {
             Route.SANDBOX, Route.ALL_FILES -> writeJava(path, File(path), content, route, append)
@@ -311,7 +317,7 @@ object FileOps {
                 //追加时用 cat >> 接在旧内容后面；覆盖仍走 cp -f
                 val mv = if (append) "cat ${q(tmp.absolutePath)} >> ${q(path)}" else "cp -f ${q(tmp.absolutePath)} ${q(path)}"
                 val r = exec(route, "$mv; rm -f ${q(tmp.absolutePath)}")
-                if (r.ok) Out(true, "[root] 已${if (append) "追加" else "写入"} $path（${content.length} 字符）", route)
+                if (r.ok) Out(true, "[root] 已${if (append) "追加" else "写入"} $path（$size）", route)
                 else Out(false, "[root] 写入失败(${r.code}): ${r.out}", route)
             }
             Route.SHIZUKU -> {
@@ -324,7 +330,7 @@ object FileOps {
                     return Out(false, "[Shizuku] 内容太大（${content.length} 字符）：Binder 单次事务放不下，请改 Root 或写小一点", route)
                 }
                 val r = exec(route, "base64 -d $redir ${q(path)}", b64)
-                if (r.ok) Out(true, "[Shizuku] 已${if (append) "追加" else "写入"} $path（${content.length} 字符）", route)
+                if (r.ok) Out(true, "[Shizuku] 已${if (append) "追加" else "写入"} $path（$size）", route)
                 else Out(false, "[Shizuku] 写入失败(${r.code}): ${r.out}", route)
             }
         } //四通道各自失败点都会提前 return
@@ -438,7 +444,9 @@ object FileOps {
         if (next == src) return Out(true, "内容和原来一样，没有改动：$path", route)
         val out = write(path, next)
         if (!out.ok) return out
-        return out.copy(text = "已替换第 ${hit.start + 1} 行起共 ${hit.count} 行\n" + out.text)
+        // Both line totals are useful: the hit tells where, the totals tell the new size
+        val head = "已替换第 ${hit.start + 1} 行起共 ${hit.count} 行（${TextEdit.lineCount(src)} → ${TextEdit.lineCount(next)} 行）"
+        return out.copy(text = head + "\n" + out.text)
     } //局部改文件
 
     /** 按行号插 / 删：insert 插到第 line 行（pos=after 默认插在该行后面，before 插在前面）；delete 从 line 起删 count 行 */
@@ -462,7 +470,7 @@ object FileOps {
                 if (!out.ok) return out
                 val n = TextEdit.lineCount(text.trim('\n'))
                 val at = if (after) lineNo else anchor
-                return out.copy(text = "已在第 $at 行处插入 $n 行（$total → ${total + n}）\n" + out.text)
+                return out.copy(text = "已在第 $at 行处插入 $n 行（$total → ${total + n} 行）\n" + out.text)
             }
             "delete" -> {
                 val n = count.coerceAtLeast(1)
@@ -470,7 +478,7 @@ object FileOps {
                 val real = minOf(n, total - lineNo + 1)
                 val out = write(path, TextEdit.cut(src, lineNo - 1, real))
                 if (!out.ok) return out
-                return out.copy(text = "已删除第 $lineNo 行起共 $real 行（$total → ${total - real}）\n" + out.text)
+                return out.copy(text = "已删除第 $lineNo 行起共 $real 行（$total → ${total - real} 行）\n" + out.text)
             }
             else -> return Out(false, "mode 只能是 insert 或 delete（replace 用 old/new 那套）", route)
         }

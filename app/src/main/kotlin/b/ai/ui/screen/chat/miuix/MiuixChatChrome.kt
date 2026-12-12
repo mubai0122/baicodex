@@ -3,6 +3,7 @@
 // 再叠一层从 50% 渐隐到 0 的 scrim，滚动内容从顶栏下方穿过时被“渐进吃掉”，不会再看到一条硬底色。
 package b.ai.ui.screen.chat.miuix
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,9 +53,12 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import b.ai.core.cfg.app.Cfg
 import b.ai.ui.glass.GlassPerf
 import b.ai.ui.glass.drawPageBg
 import b.ai.ui.theme.BgGray
+import b.ai.App
+import b.ai.R
 
 /** 聊天页根背景采样器：整页内容都画进这张离屏纹理，顶栏/输入栏玻璃再从中取样。
  *  注意必须画 drawPageBg()（底色 + 色系渐变 + 自定义背景图）而不是只垫一块 BgGray：
@@ -92,7 +96,7 @@ internal fun ChatTopBarBackdrop(
     //抽屉在场（含拖动与开合动画）期间一律平涂：顶栏是整条宽度的大面 + 20dp 溢出，
     //渐进模糊要按整页新变换每帧重算，是抽屉动画里最贵的一笔
     //这里只切 Modifier，不切结构：重组时子树节点全部复用，同一个 Box 只换背景层
-    val progressive = backdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy
+    val progressive = backdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy && Cfg.gradBlur
     val background = if (progressive) {
         val tint = remember(backgroundColor) { listOf(BlendColorEntry(backgroundColor.copy(alpha = 0.06f))) }
         //scrim：只负责轻微的对比度兜底。这里刻意压得很淡（最高 18%），
@@ -121,14 +125,11 @@ internal fun ChatTopBarBackdrop(
                 drawRect(brush = scrim)
             }
     } else {
-        //兜底：一条从上往下渐隐的底色带，比整块实色接近玻璃观感（0.78 起，别压成一条白条）
-        Modifier.background(
-            Brush.verticalGradient(
-                0f to backgroundColor.copy(alpha = 0.78f),
-                0.55f to backgroundColor.copy(alpha = 0.34f),
-                1f to backgroundColor.copy(alpha = 0f)
-            )
-        )
+        //Blur off or shader unsupported: use eta's bandBrush instead of a flat block.
+        //The band is semi transparent, alpha 0.9 at the top fading out downward with a
+        //smootherstep curve, so the page background and scrolling content stay visible
+        //underneath and no white or solid strip appears on top
+        Modifier.background(remember(backgroundColor) { GlassTopAppBarDefaults.bandBrush(backgroundColor) })
     }
     ChatBackdropLayout(
         modifier = modifier,
@@ -185,13 +186,22 @@ internal fun ChatTopBar(
     //浅色下 surface 恒为纯白，一旦换主题/换色系，顶栏就会压出一条白块
     ChatTopBarBackdrop(backdrop = backdrop, backgroundColor = BgGray, modifier = modifier) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
+            // Search bar starts a little further left so the enlarged touch target keeps the
+            // visible circle at the same place on screen
+            Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlassCircleButton(size = 40.dp, backdrop = backdrop, isDark = isDark, onClick = { onOpenDrawer() }) {
+            // Drawer key: visible circle stays 40dp, touch target grows to 52dp
+            GlassCircleButton(
+                size = 40.dp,
+                hitSize = 52.dp,
+                backdrop = backdrop,
+                isDark = isDark,
+                onClick = { onOpenDrawer() }
+            ) {
                 Icon(
                     imageVector = Icons.Filled.Menu,
-                    contentDescription = "打开会话抽屉",
+                    contentDescription = stringResource(R.string.b4_open_drawer),
                     tint = colors.onSurface,
                     modifier = Modifier.size(20.dp)
                 )
@@ -211,28 +221,37 @@ internal fun GlassCircleButton(
     backdrop: Backdrop?,
     isDark: Boolean,
     onClick: () -> Unit,
+    // Touch target may be larger than the visible circle so the button is easier to hit
+    hitSize: Dp = size,
     content: @Composable () -> Unit
 ) {
     val shape = remember(size) { GlassShape(size / 2) }
     val fallbackColor = GlassTopAppBarDefaults.buttonFill()
     Box(
         Modifier
-            .size(size)
-            .glassPanel(
-                backdrop = backdrop,
-                shape = shape,
-                style = GlassDefaults.style(isDark),
-                material = GlassTopAppBarDefaults.buttonMaterial(),
-                stroke = GlassTopAppBarDefaults.buttonStroke(),
-                shadow = GlassShadows.Regular,
-                shading = false,
-                fallback = Modifier
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .squircleSurface(color = fallbackColor, cornerRadius = size / 2)
-            )
+            .size(hitSize)
+            .clip(androidx.compose.foundation.shape.CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { content() }
+    ) {
+        Box(
+            Modifier
+                .size(size)
+                .glassPanel(
+                    backdrop = backdrop,
+                    shape = shape,
+                    style = GlassDefaults.style(isDark),
+                    material = GlassTopAppBarDefaults.buttonMaterial(),
+                    stroke = GlassTopAppBarDefaults.buttonStroke(),
+                    shadow = GlassShadows.Regular,
+                    shading = false,
+                    fallback = Modifier
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .squircleSurface(color = fallbackColor, cornerRadius = size / 2)
+                ),
+            contentAlignment = Alignment.Center
+        ) { content() }
+    }
 }//玻璃圆按钮
 
 /** 统一水波纹点击（沿用 foundation 默认 indication） */

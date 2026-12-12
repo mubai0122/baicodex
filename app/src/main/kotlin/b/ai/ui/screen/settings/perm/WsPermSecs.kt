@@ -260,6 +260,7 @@ import b.ai.ui.theme.FontStore
 import b.ai.ui.theme.LocalAiFont
 import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
+import b.ai.App
 
 /** 工作区信息：数据根下的哈希目录 + 会话绑定的目录，未被任何会话绑定的可以一键删除 */
 @Composable
@@ -467,7 +468,7 @@ internal fun LazyListScope.permTab() {
                             }
                             checking = null
                             if (err == null) commit(m)
-                            else blocked = "切不到「${ctx.getString(m.labelRes)}」：$err"
+                            else blocked = App.self.getString(R.string.b6_cannot_switch, ctx.getString(m.labelRes), err ?: "")
                         }
                     }
                 }
@@ -476,7 +477,7 @@ internal fun LazyListScope.permTab() {
         //体检中与失败原因都就地显示，避免点了没反应的错觉
         if (checking != null) {
             Spacer(Modifier.height(6.dp))
-            Text("正在检查 ${ctx.getString(checking!!.labelRes)} 通道…", fontSize = 11.sp, color = TextSecondary)
+            Text(App.self.getString(R.string.b6_checking_channel, ctx.getString(checking!!.labelRes)), fontSize = 11.sp, color = TextSecondary)
         }
         if (blocked != null) {
             Spacer(Modifier.height(6.dp))
@@ -489,47 +490,8 @@ internal fun LazyListScope.permTab() {
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_027), stringResource(R.string.se_147))
-    SeCard {
-        val ctx = LocalContext.current
-        var missing by remember { mutableStateOf(Perms.missing(ctx)) }
-        val launcher = rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestMultiplePermissions()
-        ) { missing = Perms.missing(ctx) }
-        Text(stringResource(R.string.se_148), fontSize = 14.sp, color = TextPrimary)
-        Text(
-            if (missing.isEmpty()) stringResource(R.string.se_149)
-            else stringResource(R.string.se_150) + missing.joinToString("、") { Perms.label(ctx, it) },
-            fontSize = 11.sp,
-            color = if (missing.isEmpty()) OkGreen else DangerRed
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GhostButton(if (missing.isEmpty()) stringResource(R.string.se_028) else stringResource(R.string.se_151), modifier = Modifier.height(38.dp)) {
-                launcher.launch(Perms.runtime().toTypedArray())
-            }
-            GhostButton(stringResource(R.string.se_152), modifier = Modifier.height(38.dp)) { Perms.openAppSettings(ctx) }
-        }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            stringResource(R.string.se_153) + if (Perms.allFiles()) stringResource(R.string.se_154) else stringResource(R.string.se_155),
-            fontSize = 11.sp,
-            color = if (Perms.allFiles()) OkGreen else TextSecondary
-        )
-        Spacer(Modifier.height(6.dp))
-        GhostButton(stringResource(R.string.se_156), modifier = Modifier.height(38.dp)) { Perms.openAllFiles(ctx) }
-    }
-    }
-
-    item {
-    Spacer(Modifier.height(14.dp))
-    SectionTitle(stringResource(R.string.tx_7fc624f8), stringResource(R.string.tx_ac0cdee7))
-    SeCard {
-        val specials = Perms.specials(Cfg.workMode)
-        //无障碍卡一律出现：Shizuku / Root 模式下它是「一键激活」入口，不需要去系统页手点
-        A11yPermCard("AI 读屏、点屏靠这个。没开也能聊，只是屏幕类工具会跑不通。")
-        Spacer(Modifier.height(12.dp))
-        SpecialPermCard(specials.filter { it != Perms.SP_A11Y })
-    }
+    // 一张清单收全部：运行期权限 + 特殊权限各占一行，和引导流程共用同一份实现
+    SeCard { PermList() }
     }
 
     item {
@@ -617,7 +579,7 @@ internal fun LazyListScope.permTab() {
                 probing = Router.isProbing
                 if (pending && !probing) {
                     pending = false
-                    note = if (Router.zoneOk()) "检测完成：${Router.dataZone(ctx)}" else Router.dataZone(ctx)
+                    note = if (Router.zoneOk()) App.self.getString(R.string.b6_check_done, Router.dataZone(ctx).orEmpty()) else Router.dataZone(ctx)
                 }
                 delay(300)
             }
@@ -631,7 +593,7 @@ internal fun LazyListScope.permTab() {
                     color = if (zoneOk) OkGreen else TextSecondary
                 )
                 if (probing) {
-                    Text("检测中…", fontSize = 10.sp, color = AccentBlue)
+                    Text(App.self.getString(R.string.b4_checking), fontSize = 10.sp, color = AccentBlue)
                 }
             }
             SeSwitch(
@@ -662,7 +624,7 @@ internal fun LazyListScope.permTab() {
         Spacer(Modifier.height(8.dp))
         //按钮永远可点：防连点靠的是探测代次（旧一轮结论会被丢弃），把按钮锁在「检测中」反而会点不动
         GhostButton(
-            if (probing) "检测中…" else stringResource(R.string.se_162),
+            if (probing) App.self.getString(R.string.b4_checking) else stringResource(R.string.se_162),
             modifier = Modifier.height(38.dp)
         ) {
             note = null

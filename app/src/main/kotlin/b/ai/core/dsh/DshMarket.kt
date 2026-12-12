@@ -128,6 +128,32 @@ object DshMarket {
         out
     } //读索引
 
+    /**
+     * Cached fetch for very large indexes (the community DSH catalogue is ~6.5 MB / 15k entries).
+     * Both the download and the JSON parse are expensive, so the parsed list is memoised per URL
+     * with a short TTL; callers still run this on Dispatchers.IO and never touch the UI thread.
+     */
+    private val indexCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<MarketItem>>>()
+    private const val INDEX_TTL_MS = 10 * 60 * 1000L
+
+    fun fetchIndexCached(indexUrl: String): Result<List<MarketItem>> {
+        val key = indexUrl.trim()
+        val now = System.currentTimeMillis()
+        indexCache[key]?.let { (at, list) -> if (now - at < INDEX_TTL_MS) return Result.success(list) }
+        return fetchIndex(key).onSuccess { indexCache[key] = now to it }
+    }
+
+    /** Hard cap for an index body, larger files are rejected instead of freezing the parser */
+    private const val MAX_INDEX_BYTES = 24 * 1024 * 1024
+
+    /** 分页切片：结果页每次只渲染这一批，避免 15k 行一次性全部进 Compose */
+    fun page(items: List<MarketItem>, page: Int, size: Int = 20): List<MarketItem> {
+        if (items.isEmpty()) return emptyList()
+        val from = (page.coerceAtLeast(0)) * size
+        if (from >= items.size) return emptyList()
+        return items.subList(from, (from + size).coerceAtMost(items.size))
+    }
+
     /** dsh 的 localized 文本：字符串或 { en: .., zh: .. } */
     private fun localized(v: Any?): String? = when (v) {
         is String -> v
@@ -136,11 +162,11 @@ object DshMarket {
     } //取本地化文本
 
     /** 最小 HTTP GET：不开压缩、不跟随奇怪跳转，超时给足（registry 偶发慢） */
-    private fun getText(url: String): String {
+    private fun getText(url: String, maxBytes: Int = MAX_INDEX_BYTES): String {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15_000
-            readTimeout = 25_000
+            readTimeout = 60_000
             instanceFollowRedirects = true
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", "Baicodex-PluginMarket/1.0")
@@ -148,7 +174,25 @@ object DshMarket {
         try {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            // Read with a hard byte cap: parsing a 6.5 MB catalogue is fine, but an
+            // accidentally huge or endless body must not stall the download thread forever.
+            val text = stream?.let { ins ->
+                val buf = java.io.ByteArrayOutputStream()
+                val chunk = ByteArray(64 * 1024)
+                var total = 0
+                ins.use { s ->
+                    while (true) {
+                        val n = s.read(chunk)
+                        if (n <= 0) break
+                        total += n
+                        if (total > maxBytes) throw IllegalStateException(
+                            "索引过大（超过 ${maxBytes / 1024 / 1024} MB），拒绝解析"
+                        )
+                        buf.write(chunk, 0, n)
+                    }
+                }
+                buf.toString("UTF-8")
+            }.orEmpty()
             if (code !in 200..299) throw IllegalStateException("HTTP $code：${text.take(160)}")
             return text
         } finally {

@@ -68,4 +68,51 @@ object Opener {
         if (ext == "apk") return "application/vnd.android.package-archive"
         return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
     } //推断 MIME
+
+    /**
+     * 分享文件：ACTION_SEND + FileProvider 换成 content://，选择器必须带 ClipData 授权。
+     * @return null 表示已拉起分享面板；否则返回失败原因
+     */
+    fun share(ctx: Context, path: String): String? {
+        val f = File(path)
+        if (!f.exists() || !f.isFile) return "文件不存在：${f.name}"
+        val uri = runCatching {
+            FileProvider.getUriForFile(ctx, AUTHORITY.format(ctx.packageName), f)
+        }.getOrNull() ?: return "无法生成共享链接（请确认文件在应用目录内）"
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = mimeOf(ctx, uri, path)
+            putExtra(Intent.EXTRA_STREAM, uri)
+            //选择器会丢掉授权，必须显式带上，否则对方收到的是打不开的链接
+            clipData = ClipData.newRawUri("", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(send, "分享到").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return runCatching { ctx.startActivity(chooser) }.exceptionOrNull()?.let {
+            "拉起分享面板失败：${it.message}"
+        }
+    } //分享文件
+
+    /**
+     * 打开某个目录：交给外部文件管理器（MT 管理器 / 系统文件）。
+     * 用 resource/folder 这个私有目录类型，能接的才接；接不了就返回失败原因给 UI 提示。
+     */
+    fun openDir(ctx: Context, path: String): String? {
+        val f = File(path)
+        if (!f.isDirectory) return "目录不存在：$path"
+        val uri = runCatching {
+            FileProvider.getUriForFile(ctx, AUTHORITY.format(ctx.packageName), f)
+        }.getOrNull() ?: return "无法生成目录链接（请确认该目录在应用可共享范围内）"
+        val view = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "resource/folder")
+            clipData = ClipData.newRawUri("", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching { ctx.startActivity(view) }.exceptionOrNull()?.let {
+            "没有能打开目录的应用：${it.message}"
+        }
+    } //打开目录
 } //外部打开

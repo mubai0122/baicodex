@@ -22,6 +22,8 @@ import b.ai.ui.screen.settings.perm.*
 import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.kit.*
+import b.ai.App
+import b.ai.R
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -132,7 +134,7 @@ fun LazyListScope.sessionListSec() {
                     ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
                 }.getOrNull()
                 if (txt == null) {
-                    toast("读不到这个文件")
+                    toast(App.self.getString(R.string.ia_sess_no_file))
                 } else {
                     val tmp = File(ctx.cacheDir, "session-import.json")
                     runCatching { tmp.writeText(txt) }
@@ -145,10 +147,10 @@ fun LazyListScope.sessionListSec() {
         } //导入会话
 
         Spacer(Modifier.height(14.dp))
-        SectionTitle("会话列表", "共 ${sorted.size} 个 · 当前会话置顶")
+        SectionTitle(App.self.getString(R.string.ia_sess_list), App.self.getString(R.string.ia_sess_total, sorted.size))
         SeCard {
             if (sorted.isEmpty()) {
-                Text("还没有会话", fontSize = 12.sp, color = TextSecondary)
+                Text(App.self.getString(R.string.ia_sess_empty), fontSize = 12.sp, color = TextSecondary)
             }
             sorted.take(limit).forEachIndexed { i, s ->
                 if (i > 0) {
@@ -168,33 +170,33 @@ fun LazyListScope.sessionListSec() {
                         sel = s.id
                         Agent.openSession(s.id)
                         Agent.refreshSessions()
-                        toast("已切到「${s.title.ifBlank { "未命名" }}」")
+                        toast(App.self.getString(R.string.ia_sess_switched, s.title.ifBlank { App.self.getString(R.string.mdl_unnamed) }))
                     },
                     onMenu = {
                         //菜单也用项目自己的下拉面板，不用系统 DropdownMenu
                         val items = listOf(
-                            PickItem("重命名", false) {
+                            PickItem(App.self.getString(R.string.ia_rename), false) {
                                 SessionDialogs.draft = s.title
                                 SessionDialogs.rename = s
                             },
-                            PickItem("触发总结（上下文压缩）", false) {
+                            PickItem(App.self.getString(R.string.ia_sess_summarize), false) {
                                 if (busy.isBlank()) {
                                     busy = s.id
                                     scope.launch {
-                                        val msg = runCatching { SessionOps.compact(s.id) }.getOrDefault("压缩失败")
+                                        val msg = runCatching { SessionOps.compact(s.id) }.getOrDefault(App.self.getString(R.string.ia_sess_compact_fail))
                                         busy = ""
                                         Agent.refreshSessions()
                                         toast(msg)
                                     }
                                 }
                             },
-                            PickItem("整理记忆（扫描全部会话）", false) {
+                            PickItem(App.self.getString(R.string.ia_sess_mem_all), false) {
                                 if (busy.isBlank()) {
                                     busy = s.id
                                     scope.launch {
-                                        toast("开始扫描全部会话，可能要一会儿…")
+                                        toast(App.self.getString(R.string.ia_sess_scan_start))
                                         val (org, msg) = runCatching { SessionOps.organizeMemory() }
-                                            .getOrDefault(null to "整理失败")
+                                            .getOrDefault(null to App.self.getString(R.string.ia_sess_mem_fail))
                                         //条目落进永久记忆表：重复的由 Memory.add 自己跳过
                                         org?.lines?.forEach { line -> Memory.add(line, org.sessionId) }
                                         busy = ""
@@ -203,7 +205,7 @@ fun LazyListScope.sessionListSec() {
                                     }
                                 }
                             },
-                            PickItem("导出会话", false) {
+                            PickItem(App.self.getString(R.string.ia_sess_export), false) {
                                 //二级下拉：选格式
                                 val fmts = SessionIo.Fmt.entries.map { fmt ->
                                     PickItem(fmt.label, false) {
@@ -212,11 +214,11 @@ fun LazyListScope.sessionListSec() {
                                         if (f == null) Unit
                                     }
                                 }
-                                picker("导出格式 · " + s.title.ifBlank { "未命名" }, fmts)
+                                picker(App.self.getString(R.string.ia_sess_export_fmt) + s.title.ifBlank { App.self.getString(R.string.mdl_unnamed) }, fmts)
                             },
-                            PickItem("删除会话（不可恢复）", false) { SessionDialogs.del = s }
+                            PickItem(App.self.getString(R.string.ia_sess_delete_hard), false) { SessionDialogs.del = s }
                         )
-                        picker("会话操作 · " + s.title.ifBlank { "未命名" }, items)
+                        picker(App.self.getString(R.string.ia_sess_actions_dot) + s.title.ifBlank { App.self.getString(R.string.mdl_unnamed) }, items)
                     }
                 )
             }
@@ -224,7 +226,7 @@ fun LazyListScope.sessionListSec() {
             if (sorted.size > limit) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "展开更多（还有 ${sorted.size - limit} 个）",
+                    App.self.getString(R.string.ia_sess_show_more, sorted.size - limit),
                     fontSize = 12.sp,
                     color = AccentBlue,
                     textAlign = TextAlign.Center,
@@ -237,7 +239,7 @@ fun LazyListScope.sessionListSec() {
             }
             if (busy.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text("正在处理…", fontSize = 11.sp, color = TextSecondary)
+                Text(App.self.getString(R.string.ia_working), fontSize = 11.sp, color = TextSecondary)
             }
 
             // Import
@@ -251,10 +253,10 @@ fun LazyListScope.sessionListSec() {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("导入会话", fontSize = 13.sp, color = TextPrimary)
-                    Text("选本应用导出的 JSON 文件，会重建为新的会话", fontSize = 10.sp, color = TextSecondary)
+                    Text(App.self.getString(R.string.ia_sess_import), fontSize = 13.sp, color = TextPrimary)
+                    Text(App.self.getString(R.string.ia_sess_import_sub), fontSize = 10.sp, color = TextSecondary)
                 }
-                GhostButton("选择文件", modifier = Modifier.height(34.dp)) {
+                GhostButton(App.self.getString(R.string.ia_pick_file), modifier = Modifier.height(34.dp)) {
                     importLauncher.launch("application/json")
                 }
             }
@@ -284,7 +286,7 @@ fun SessionDialogsHost() {
     val rn = SessionDialogs.rename
     if (rn != null) {
         ScrimCard(onDismiss = { SessionDialogs.rename = null }) {
-            Text("重命名会话", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Text(App.self.getString(R.string.ia_sess_rename), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = SessionDialogs.draft,
@@ -296,9 +298,9 @@ fun SessionDialogsHost() {
             )
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
-                GhostButton("取消", modifier = Modifier.height(36.dp)) { SessionDialogs.rename = null }
+                GhostButton(App.self.getString(R.string.ia_cancel), modifier = Modifier.height(36.dp)) { SessionDialogs.rename = null }
                 Spacer(Modifier.width(10.dp))
-                PrimaryButton("保存", modifier = Modifier.height(36.dp)) {
+                PrimaryButton(App.self.getString(R.string.ia_save), modifier = Modifier.height(36.dp)) {
                     Agent.renameSession(rn.id, SessionDialogs.draft)
                     SessionDialogs.rename = null
                     Agent.refreshSessions()
@@ -309,20 +311,24 @@ fun SessionDialogsHost() {
     val dr = SessionDialogs.del
     if (dr != null) {
         ScrimCard(onDismiss = { SessionDialogs.del = null }) {
-            Text("删除会话", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Text(App.self.getString(R.string.ia_sess_delete), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Spacer(Modifier.height(8.dp))
             Text(
-                "确定删除「${dr.title.ifBlank { "未命名" }}」？里面 ${dr.count} 条消息会一起删掉，删了找不回来。",
+                App.self.getString(
+                    R.string.ia_sess_delete_confirm,
+                    dr.title.ifBlank { App.self.getString(R.string.mdl_unnamed) },
+                    dr.count
+                ),
                 fontSize = 12.sp,
                 color = TextSecondary,
                 lineHeight = 19.sp
             )
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
-                GhostButton("取消", modifier = Modifier.height(36.dp)) { SessionDialogs.del = null }
+                GhostButton(App.self.getString(R.string.ia_cancel), modifier = Modifier.height(36.dp)) { SessionDialogs.del = null }
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "删除",
+                    App.self.getString(R.string.ia_delete),
                     fontSize = 13.sp,
                     color = DangerRed,
                     modifier = Modifier
@@ -331,7 +337,7 @@ fun SessionDialogsHost() {
                             Agent.deleteSession(dr.id)
                             SessionDialogs.del = null
                             Agent.refreshSessions()
-                            Toast.makeText(ctx, "已删除", Toast.LENGTH_LONG).show()
+                            Toast.makeText(ctx, App.self.getString(R.string.ia_deleted), Toast.LENGTH_LONG).show()
                         }
                         .padding(horizontal = 16.dp, vertical = 9.dp)
                 )
@@ -370,7 +376,7 @@ internal fun SessionLine(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    s.title.ifBlank { "未命名" },
+                    s.title.ifBlank { App.self.getString(R.string.mdl_unnamed) },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (current) AccentBlue else TextPrimary,
@@ -378,21 +384,21 @@ internal fun SessionLine(
                 )
                 if (current) {
                     Spacer(Modifier.width(6.dp))
-                    Tag("当前")
+                    Tag(App.self.getString(R.string.ia_current))
                 }
                 if (s.pinned) {
                     Spacer(Modifier.width(6.dp))
-                    Tag("置顶")
+                    Tag(App.self.getString(R.string.ia_pinned))
                 }
             }
             //正文预览已去掉：一行只留标题、时间与条数，列表更长也扫得快
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sessTime(s.updatedAt), fontSize = 10.sp, color = TextSecondary)
                 Spacer(Modifier.width(8.dp))
-                Text("${s.count} 条", fontSize = 10.sp, color = TextSecondary)
+                Text(App.self.getString(R.string.ia_sess_count, s.count), fontSize = 10.sp, color = TextSecondary)
                 if (busy) {
                     Spacer(Modifier.width(8.dp))
-                    Text("处理中…", fontSize = 10.sp, color = AccentBlue)
+                    Text(App.self.getString(R.string.ia_working), fontSize = 10.sp, color = AccentBlue)
                 }
             }
         }
@@ -402,7 +408,7 @@ internal fun SessionLine(
                 .clickable { onMenu() }
                 .padding(6.dp)
         ) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "会话操作", tint = TextSecondary, modifier = Modifier.size(16.dp))
+            Icon(Icons.Filled.MoreVert, contentDescription = App.self.getString(R.string.ia_sess_actions), tint = TextSecondary, modifier = Modifier.size(16.dp))
         }
     }
 } //单行会话

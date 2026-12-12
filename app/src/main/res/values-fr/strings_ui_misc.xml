@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- French translation of strings_ui_misc.xml (catalog, providers, stats, subagent and general UI strings) -->
+<resources>
+  <!-- Community catalog -->
+  <string name="new_ui_catalog_i18n_title">Ajouter depuis models.dev</string>
+  <string name="new_ui_catalog_i18n_entry_summary">Parcourez le catalogue communautaire models.dev et choisissez des modèles</string>
+  <string name="new_ui_catalog_i18n_refresh">Actualiser le catalogue de modèles</string>
+  <string name="new_ui_catalog_i18n_search_providers">Rechercher des fournisseurs</string>
+  <string name="new_ui_catalog_i18n_status_section">État du catalogue</string>
+  <string name="new_ui_catalog_i18n_community_title">Catalogue communautaire models.dev</string>
+  <string name="new_ui_catalog_i18n_community_privacy">La lecture du catalogue n\'envoie jamais vos clés d\'API Baicodex</string>
+  <string name="new_ui_catalog_i18n_candidate_title">Entrées candidates de la communauté</string>
+  <string name="new_ui_catalog_i18n_candidate_summary">La disponibilité dépend des autorisations de votre compte fournisseur et de l\'API en direct</string>
+  <string name="new_ui_catalog_i18n_loading_local">Lecture du catalogue local</string>
+  <string name="new_ui_catalog_i18n_unavailable">Catalogue indisponible</string>
+  <string name="new_ui_catalog_i18n_updating_online">Mise à jour du catalogue en ligne</string>
+  <string name="new_ui_catalog_i18n_update_failed">Échec de la mise à jour en ligne</string>
+  <string name="new_ui_catalog_i18n_update_failed_fallback">%1$s ; vous pouvez toujours utiliser le catalogue actuel</string>
+  <string name="new_ui_catalog_i18n_local_load_failed">Échec de la lecture du catalogue local</string>
+  <string name="new_ui_catalog_i18n_local_load_failed_summary">Veuillez réessayer ou vérifier l\'installation de l\'application</string>
+  <string name="new_ui_catalog_i18n_importable_providers">Fournisseurs importables (%1$d)</string>
+  <string name="new_ui_catalog_i18n_empty_no_catalog">Aucun catalogue disponible</string>
+  <string name="new_ui_catalog_i18n_empty_no_match">Aucun fournisseur correspondant trouvé</string>
+  <string name="new_ui_catalog_i18n_empty_no_catalog_summary">Appuyez sur Actualiser en haut à droite et réessayez</string>
+  <string name="new_ui_catalog_i18n_empty_no_match_summary">Essayez un autre nom ou une autre URL</string>
+  <plurals name="new_ui_catalog_i18n_importable_models_count">
+    <item quantity="one">%d modèle importable</item>
+    <item quantity="other">%d modèles importables</item>
+  </plurals>
+  <string name="new_ui_catalog_i18n_selection_expired">La sélection de modèles a expiré. Veuillez sélectionner à nouveau</string>
+  <string name="new_ui_catalog_i18n_save_provider_failed">Échec de l\'enregistrement du fournisseur. Veuillez réessayer</string>
+  <string name="new_ui_catalog_i18n_select_models">Sélectionner des modèles</string>
+  <string name="new_ui_catalog_i18n_import_count">Importer (%1$d)</string>
+  <string name="new_ui_catalog_i18n_provider_not_found">Fournisseur introuvable dans le catalogue</string>
+  <string name="new_ui_catalog_i18n_provider_not_found_summary">Le catalogue a peut-être été mis à jour. Revenez en arrière et sélectionnez à nouveau</string>
+  <string name="new_ui_catalog_i18n_provider_section">Fournisseur</string>
+  <string name="new_ui_catalog_i18n_field_name">Nom</string>
+  <string name="new_ui_catalog_i18n_search_models">Rechercher un nom ou un ID de modèle</string>
+  <string name="new_ui_catalog_i18n_models_count">Modèles (%1$d)</string>
+  <string name="new_ui_catalog_i18n_models_selected">Modèles (%1$d / %2$d sélectionnés)</string>
+  <string name="new_ui_catalog_i18n_no_matching_models">Aucun modèle correspondant trouvé</string>
+  <string name="new_ui_catalog_i18n_context_tokens">Contexte de %1$s tokens</string>
+  <string name="new_ui_catalog_i18n_source_snapshot">Instantané du catalogue intégré</string>
+  <string name="new_ui_catalog_i18n_source_cache">Catalogue local en cache</string>
+  <string name="new_ui_catalog_i18n_source_online">Catalogue en ligne</string>
+  <plurals name="new_ui_catalog_i18n_providers_count">
+    <item quantity="one">%d fournisseur importable</item>
+    <item quantity="other">%d fournisseurs importables</item>
+  </plurals>
+  <string name="new_ui_catalog_i18n_updated_at">Mis à jour %1$s</string>
+  <string name="new_ui_catalog_i18n_import_in_progress">Une importation du catalogue est déjà en cours</string>
+  <string name="new_ui_catalog_i18n_error_http">Le service du catalogue a renvoyé HTTP %1$s</string>
+  <string name="new_ui_catalog_i18n_error_timeout">Délai de connexion au service du catalogue dépassé</string>
+  <string name="new_ui_catalog_i18n_error_host">Impossible de résoudre l\'hôte du service du catalogue</string>
+  <string name="new_ui_catalog_i18n_error_ssl">Échec de la connexion sécurisée au service du catalogue</string>
+  <string name="new_ui_catalog_i18n_error_too_large">Le fichier du catalogue dépasse la limite de taille</string>
+  <string name="new_ui_catalog_i18n_error_invalid_format">Format de catalogue invalide</string>
+  <string name="new_ui_catalog_i18n_error_io">Erreur réseau ou échec de l\'écriture du cache local</string>
+  <string name="new_ui_catalog_i18n_error_generic">Échec de la mise à jour. Veuillez réessayer plus tard</string>
+
+  <!-- Providers -->
+  <string name="new_ui_provider_i18n_builtin_bailian">Alibaba Bailian</string>
+  <string name="new_ui_provider_i18n_builtin_siliconflow">SiliconFlow</string>
+  <string name="new_ui_provider_i18n_add_gemini">Ajouter Gemini</string>
+  <string name="new_ui_provider_i18n_add_gemini_summary">Prend en charge Google AI Studio et Vertex AI</string>
+  <string name="new_ui_provider_i18n_account_title">Compte %1$s</string>
+  <string name="new_ui_provider_i18n_login_loading">Vérification de l\'état de connexion…</string>
+  <string name="new_ui_provider_i18n_login_saving">Enregistrement de la configuration…</string>
+  <string name="new_ui_provider_i18n_login_disconnecting">Déconnexion…</string>
+  <string name="new_ui_provider_i18n_login_preparing">Préparation de l\'autorisation…</string>
+  <string name="new_ui_provider_i18n_login_browser_prompt">Terminez l\'autorisation dans votre navigateur</string>
+  <string name="new_ui_provider_i18n_login_syncing_models">Connecté. Récupération des derniers modèles…</string>
+  <string name="new_ui_provider_i18n_login_chatgpt_hint">Connectez-vous à Codex avec votre compte ChatGPT</string>
+  <string name="new_ui_provider_i18n_login_grok_hint">Connectez-vous pour utiliser le quota de votre abonnement Grok</string>
+  <string name="new_ui_provider_i18n_login_reauth">Veuillez vous reconnecter</string>
+  <string name="new_ui_provider_i18n_login_plan_disabled">Ce compte n\'a pas encore accès aux modèles</string>
+  <string name="new_ui_provider_i18n_logged_in_codex">Connecté à Codex</string>
+  <string name="new_ui_provider_i18n_logged_in_grok">Connecté à Grok</string>
+  <string name="new_ui_provider_i18n_open_browser">Ouvrir le navigateur</string>
+  <string name="new_ui_provider_i18n_reauthorize">Réautoriser</string>
+  <string name="new_ui_provider_i18n_sign_in_with">Se connecter avec %1$s</string>
+  <string name="new_ui_provider_i18n_manage_usage">Gérer l\'utilisation</string>
+  <string name="new_ui_provider_i18n_sign_out">Se déconnecter</string>
+  <string name="new_ui_provider_i18n_no_browser">Aucun navigateur disponible</string>
+  <string name="new_ui_provider_i18n_cannot_open_browser">Impossible d\'ouvrir le navigateur. Vérifiez les paramètres système</string>
+  <string name="new_ui_provider_i18n_custom_headers">En-têtes personnalisés</string>
+  <string name="new_ui_provider_i18n_headers_unset">Non défini</string>
+  <plurals name="new_ui_provider_i18n_headers_count">
+    <item quantity="one">%d en-tête défini</item>
+    <item quantity="other">%d en-têtes définis</item>
+  </plurals>
+  <string name="new_ui_provider_i18n_headers_summary">Peut remplacer le User-Agent ; les en-têtes d\'authentification et de transport sont gérés par le système.</string>
+  <string name="new_ui_provider_i18n_add_header">Ajouter un en-tête</string>
+  <string name="new_ui_provider_i18n_header_name">Nom</string>
+  <string name="new_ui_provider_i18n_header_value">Valeur</string>
+  <string name="new_ui_provider_i18n_gemini_platform">Plateforme</string>
+  <string name="new_ui_provider_i18n_gemini_vertex_summary">Point d\'accès Vertex AI standard (Gemini 4)</string>
+  <string name="new_ui_provider_i18n_gemini_ai_studio_summary">API Interactions native (clé d\'API AI Studio)</string>
+  <string name="new_ui_provider_i18n_auth_method">Authentification</string>
+  <string name="new_ui_provider_i18n_auth_account_login">Connexion au compte</string>
+  <string name="new_ui_provider_i18n_vertex_project_placeholder">Projet Google Cloud requis pour le point d\'accès officiel</string>
+  <string name="new_ui_provider_i18n_login_interrupted">La connexion a été interrompue. Veuillez réessayer</string>
+  <plurals name="new_ui_provider_i18n_login_synced_models">
+    <item quantity="one">Connecté, %d modèle distant synchronisé</item>
+    <item quantity="other">Connecté, %d modèles distants synchronisés</item>
+  </plurals>
+  <string name="new_ui_provider_i18n_logout_unconfirmed">Déconnecté ; révocation distante non confirmée</string>
+  <string name="new_ui_provider_i18n_logout_done">Déconnecté</string>
+  <string name="new_ui_provider_i18n_login_sync_failed">Connecté, mais la synchronisation des modèles a échoué. Récupérez à nouveau les modèles dans l\'onglet Modèles</string>
+  <string name="new_ui_provider_i18n_login_load_failed">Impossible de lire l\'état de connexion. Veuillez réessayer</string>
+  <string name="new_ui_provider_i18n_logout_failed">Échec de la déconnexion. Veuillez réessayer</string>
+  <string name="new_ui_provider_i18n_login_failed">Échec de la connexion. Veuillez réessayer</string>
+  <string name="new_ui_provider_i18n_connection_missing">La connexion au fournisseur n\'existe pas</string>
+  <string name="new_ui_provider_i18n_auth_mode_changed">Le mode d\'authentification du fournisseur a changé. Veuillez récupérer à nouveau les modèles</string>
+  <plurals name="new_ui_provider_i18n_synced_remote_models">
+    <item quantity="one">%d modèle distant synchronisé</item>
+    <item quantity="other">%d modèles distants synchronisés</item>
+  </plurals>
+  <string name="new_ui_provider_i18n_vertex_gemini4_only">Le chat Vertex AI ne prend en charge que les modèles de la série Gemini 4.</string>
+  <string name="new_ui_provider_i18n_gemini_thinking_levels">Configurer les niveaux de raisonnement</string>
+  <string name="new_ui_provider_i18n_gemini_thinking_summary">Si désactivé, seul Par défaut est utilisé sans envoyer de paramètre de niveau ; cela ne désactive pas le raisonnement interne du modèle.</string>
+  <string name="new_ui_provider_i18n_vertex_effort_help">Les niveaux sont fournis pour chaque modèle Gemini 4 ; Par défaut est toujours disponible.</string>
+  <string name="new_ui_provider_i18n_gemini_effort_help">Choisissez les niveaux manuellement ; la prise en charge est vérifiée par le serveur. Par défaut est toujours disponible.</string>
+  <string name="new_ui_provider_i18n_vertex_test_ok">Connecté (modèle vérifié : %1$s)</string>
+  <string name="new_ui_provider_i18n_vertex_config_invalid">Configuration de connexion Vertex AI invalide.</string>
+
+  <!-- Chat stats popover -->
+  <string name="new_ui_stats_session_title">Statistiques de session</string>
+  <plurals name="new_ui_stats_turns_count">
+    <item quantity="one">%d tour</item>
+    <item quantity="other">%d tours</item>
+  </plurals>
+  <plurals name="new_ui_stats_steps_count">
+    <item quantity="one">%d étape</item>
+    <item quantity="other">%d étapes</item>
+  </plurals>
+  <string name="new_ui_stats_turns_steps_join">%1$s · %2$s</string>
+  <string name="new_ui_stats_llm_time">Temps du modèle</string>
+  <string name="new_ui_stats_tool_time">Temps des outils</string>
+  <string name="new_ui_stats_avg_ttft">TTFT moyen</string>
+  <string name="new_ui_stats_output_speed">Vitesse de sortie (TPS)</string>
+  <string name="new_ui_stats_token_usage">Utilisation des tokens</string>
+  <string name="new_ui_stats_cache_hit">Cache atteint</string>
+  <string name="new_ui_stats_cache_miss">Non mis en cache</string>
+  <string name="new_ui_stats_cache_write">Écriture de cache</string>
+  <string name="new_ui_stats_cache_read">Lecture de cache</string>
+  <string name="new_ui_stats_last_compaction">Dernière compaction</string>
+  <string name="new_ui_stats_last_compaction_id">Dernière compaction (%1$s)</string>
+  <plurals name="new_ui_stats_compaction_requests">
+    <item quantity="one">Compaction (%d fois)</item>
+    <item quantity="other">Compaction (%d fois)</item>
+  </plurals>
+  <string name="new_ui_stats_hit_percent">%1$s%% d\'atteinte</string>
+  <string name="new_ui_stats_compaction_total">Total des compactions</string>
+  <string name="new_ui_stats_compaction_payback">Rentabilité de la compaction</string>
+  <plurals name="new_ui_stats_payback_done">
+    <item quantity="one">Rentabilisée (%d tour)</item>
+    <item quantity="other">Rentabilisée (%d tours)</item>
+  </plurals>
+  <string name="new_ui_stats_payback_needed">Nécessite %1$d tours (%2$d écoulés)</string>
+  <string name="new_ui_stats_subagent_single">Sous-agent</string>
+  <plurals name="new_ui_stats_subagent_count">
+    <item quantity="one">Sous-agent (%d exécution)</item>
+    <item quantity="other">Sous-agent (%d exécutions)</item>
+  </plurals>
+  <string name="new_ui_stats_non_incremental_miss">Échec de cache non incrémental</string>
+  <string name="new_ui_stats_output">Sortie</string>
+  <string name="new_ui_stats_output_reasoning_suffix">\" (dont %1$s tokens de raisonnement)\"</string>
+  <string name="new_ui_stats_duration_seconds">%1$s s</string>
+  <string name="new_ui_stats_duration_min_sec">%1$d min %2$d s</string>
+
+  <!-- Subagent -->
+  <string name="new_ui_subagent_i18n_explore_summary">Exploration en lecture seule et recherche multi-sources</string>
+  <string name="new_ui_subagent_i18n_coder_summary">Tâches d\'ingénierie, édition de fichiers et exécution en terminal</string>
+  <string name="new_ui_subagent_i18n_plan_summary">Analyse d\'architecture en lecture seule et planification étape par étape</string>
+  <string name="new_ui_subagent_i18n_ephemeral_summary">Sous-agent spécialisé temporaire</string>
+  <string name="new_ui_subagent_i18n_reasoning_auto">Auto</string>
+  <string name="new_ui_subagent_i18n_action_thinking">Réflexion…</string>
+  <string name="new_ui_subagent_i18n_action_thinking_round">Réflexion (tour %1$d)…</string>
+  <string name="new_ui_subagent_i18n_step_thinking">Réflexion</string>
+  <string name="new_ui_subagent_i18n_action_summarizing">Synthèse du rapport…</string>
+  <string name="new_ui_subagent_i18n_action_analyzing">Analyse des résultats…</string>
+  <string name="new_ui_subagent_i18n_action_failed">Échec de l\'exécution</string>
+
+  <!-- Work step outcome labels -->
+  <string name="new_ui_workstep_failure_label">Échec</string>
+  <string name="new_ui_workstep_success_label">Terminé</string>
+  <string name="new_ui_workstep_exec_done_label">Terminé</string>
+
+  <!-- General UI and misc -->
+  <string name="new_ui_ui_misc_route_subagents">Sous-agent</string>
+  <string name="new_ui_ui_misc_route_character_detail">Détails du personnage</string>
+  <string name="new_ui_ui_misc_route_character_editor">Modifier le personnage</string>
+  <string name="new_ui_ui_misc_route_character_persona">Ma personnalité</string>
+  <string name="new_ui_ui_misc_route_character_memory">Mémoire narrative</string>
+  <string name="new_ui_ui_misc_backup_stop_active_runs">Arrêtez d\'abord les tâches de l\'agent en cours</string>
+  <string name="new_ui_ui_misc_backup_runtime_unavailable">Impossible de vérifier l\'état du service Agent Runtime. Veuillez réessayer plus tard</string>
+  <string name="new_ui_ui_misc_backup_wait_persistence">Attendez la fin de l\'enregistrement des conversations</string>
+  <string name="new_ui_ui_misc_rewrite_interrupted">La régénération a été interrompue. La réponse d\'origine a été conservée.</string>
+  <string name="new_ui_ui_misc_compaction_interrupted">Compaction du contexte interrompue</string>
+  <string name="new_ui_ui_misc_compaction_completed">Compaction du contexte terminée</string>
+  <string name="new_ui_ui_misc_compaction_stopped">Compaction du contexte arrêtée</string>
+  <string name="new_ui_ui_misc_compaction_failed">Échec de la compaction du contexte</string>
+  <string name="new_ui_ui_misc_scheduled_task_default_title">Tâche planifiée</string>
+  <string name="new_ui_ui_misc_character_save_failed">Impossible d\'enregistrer les paramètres de conversation du personnage</string>
+  <string name="new_ui_ui_misc_character_prepare_failed">Impossible de charger ou d\'enregistrer les paramètres du personnage. Veuillez réessayer.</string>
+  <string name="new_ui_ui_misc_scheduled_run_no_conversation">Aucun historique de conversation disponible pour cette exécution</string>
+  <string name="new_ui_ui_misc_got_it">Compris</string>
+  <string name="new_ui_ui_misc_tool_set_clipboard_desc">Écrit du texte dans le presse-papiers système pour coller du texte long ou des caractères spéciaux.</string>
+  <string name="new_ui_ui_misc_tool_get_clipboard_desc">Lit le texte actuel du presse-papiers système.</string>
+  <string name="new_ui_ui_misc_tool_read_personal_item">Lire un élément de recherche</string>
+  <string name="new_ui_ui_misc_tool_read_personal_item_desc">Lit l\'entrée complète d\'un résultat de recherche précédent.</string>
+  <string name="new_ui_ui_misc_tool_summarize_bills">Résumer les relevés</string>
+  <string name="new_ui_ui_misc_tool_summarize_bills_desc">Agrège précisément les relevés indexés par période et par mots-clés.</string>
+  <string name="new_ui_ui_misc_tool_character_memory_get">Lire la mémoire narrative</string>
+  <string name="new_ui_ui_misc_tool_character_memory_get_desc">Conversations de personnage uniquement. Lit les événements narratifs et relations à long terme du personnage actuel.</string>
+  <string name="new_ui_ui_misc_tool_character_memory_write">Mettre à jour la mémoire narrative</string>
+  <string name="new_ui_ui_misc_tool_character_memory_write_desc">Conversations de personnage uniquement. Met à jour la mémoire narrative du personnage actuel sans écrire dans MEMORY.md.</string>
+  <string name="new_ui_ui_misc_perm_calendar_title">Accès à l\'agenda</string>
+  <string name="new_ui_ui_misc_perm_calendar_summary">Lit les plannings et crée ou modifie des événements et rappels ; bascule sur le canal Root uniquement si Root est accordé.</string>
+  <string name="new_ui_ui_misc_perm_action_authorize">Accorder</string>
+  <string name="new_ui_ui_misc_perm_dnd_title">Accès à Ne pas déranger</string>
+  <string name="new_ui_ui_misc_perm_dnd_summary">Permet de basculer entre les modes silencieux, vibreur et sonnerie sans Root.</string>
+  <string name="new_ui_ui_misc_not_enabled">Désactivé</string>
+  <string name="new_ui_ui_misc_enabled_with_value">Activé · %1$s</string>
+  <string name="new_ui_ui_misc_saving">Enregistrement…</string>
+  <string name="new_ui_ui_misc_image_saved_gallery">Enregistré dans la galerie Pictures/Baicodex</string>
+  <string name="new_ui_ui_misc_save_failed_retry">Échec de l\'enregistrement. Veuillez réessayer</string>
+  <string name="new_ui_ui_misc_share">Partager</string>
+  <string name="new_ui_ui_misc_share_failed">Échec du partage</string>
+  <string name="new_ui_ui_misc_continue_editing">Continuer la modification</string>
+  <string name="new_ui_ui_misc_web_deepseek_key_required">Saisissez une clé d\'API DeepSeek ou configurez d\'abord DeepSeek dans Fournisseurs de modèles</string>
+  <string name="new_ui_ui_misc_web_deepseek_url_invalid">L\'URL de base DeepSeek doit être une adresse HTTP(S) valide</string>
+  <string name="new_ui_ui_misc_web_custom_search_url_required">Saisissez une URL de point d\'accès de recherche personnalisé</string>
+  <string name="new_ui_ui_misc_web_custom_search_url_invalid">Le point d\'accès de recherche personnalisé doit être une adresse HTTP(S) valide</string>
+  <string name="new_ui_ui_misc_web_custom_search_headers_invalid">Format d\'en-tête de recherche personnalisé invalide</string>
+  <string name="new_ui_ui_misc_web_custom_fetch_url_required">Saisissez une URL de point d\'accès de récupération personnalisé</string>
+  <string name="new_ui_ui_misc_web_custom_fetch_url_invalid">Le point d\'accès de récupération personnalisé doit être une adresse HTTP(S) valide</string>
+  <string name="new_ui_ui_misc_web_custom_fetch_headers_invalid">Format d\'en-tête de récupération personnalisé invalide</string>
+  <string name="new_ui_ui_misc_filter_all">Tout</string>
+  <string name="new_ui_ui_misc_disable_all">Tout désactiver</string>
+  <string name="new_ui_ui_misc_enable_all">Tout activer</string>
+  <string name="new_ui_ui_misc_daemon_completed">Terminé</string>
+  <string name="new_ui_ui_misc_daemon_failed">Échec</string>
+  <string name="new_ui_ui_misc_daemon_timed_out">Délai dépassé</string>
+  <string name="new_ui_ui_misc_daemon_stopped">Arrêté</string>
+  <string name="new_ui_ui_misc_daemon_interrupted">Interrompu</string>
+  <string name="new_ui_ui_misc_mcp_tools_enabled_header">%1$s · %2$d activés</string>
+  <string name="new_ui_ui_misc_collapse_description">Réduire</string>
+  <string name="new_ui_ui_misc_expand_description">Développer</string>
+  <string name="new_ui_chat_sources_pill">Sources · %1$d</string>
+  <string name="new_ui_chat_sources_sheet_title">Sources (%1$d)</string>
+  <string name="new_ui_chat_sources_open_desc">Ouvrir dans le navigateur</string>
+  <string name="new_ui_chat_sources_open_failed">Impossible d\'ouvrir le lien</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of linux_environment_ui.xml (Linux environment setup screen) -->
+<resources>
+    <string name="new_ui_linux_environment_configuration">Configuration de l\'environnement</string>
+    <string name="new_ui_linux_environment_files">Fichiers et dossiers</string>
+    <string name="new_ui_linux_environment_base_ready">Environnement de base prêt ; installez ensuite les outils de base</string>
+    <string name="new_ui_linux_environment_tools_ready">Outils de base prêts ; installez les outils d\'extension selon vos besoins</string>
+    <string name="new_ui_linux_environment_shared_folders_summary">Monter les dossiers Android dans l\'environnement Linux</string>
+    <string name="new_ui_linux_debian_repair_failed">La vérification ou la récupération des paquets Debian ne s\'est pas terminée. Assurez-vous qu\'aucune autre tâche de gestionnaire de paquets n\'est en cours, puis réessayez. Si l\'échec persiste, exécutez dpkg --configure -a et apt-get --fix-broken install dans le terminal Debian pour examiner l\'erreur.</string>
+    <string name="new_ui_linux_debian_install_timeout">L\'installation des outils de base Debian a expiré. Réessayez pour vérifier et récupérer les opérations de paquets inachevées.</string>
+    <string name="new_ui_linux_debian_install_failed">L\'installation des outils de base Debian a échoué. Vérifiez les dépôts, les autres tâches de gestionnaire de paquets et l\'espace de stockage disponible dans le terminal Debian.</string>
+</resources>

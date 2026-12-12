@@ -75,6 +75,8 @@ val SePages = listOf(
     SePage("model_think", R.string.se_pg_think, R.string.se_pg_think_sub, 1),
     //编排：任务分解与规划（提示层开关，按在语音上面因为同属「模型怎么干活」）
     SePage("model_orch", R.string.se_pg_orch, R.string.se_pg_orch_sub, 1),
+    //子智能体预设：名字 + 一句话描述 + 工具白名单，模型派活时按名字挑
+    SePage("model_subagent", R.string.se_pg_subagent, R.string.se_pg_subagent_sub, 1),
     //多模态：生图 / 生视频 / 生语音 / 决策模型的能力绑定 + 联网检索平台
     SePage("model_mm", R.string.se_pg_mm, R.string.se_pg_mm_sub, 1),
     SePage("model_voice", R.string.se_pg_voice, R.string.se_pg_voice_sub, 1),
@@ -105,10 +107,8 @@ val SePages = listOf(
     SePage("ext_tool", R.string.se_050, R.string.se_235, 3),
     SePage("ext_ws", R.string.se_pg_ext_ws, R.string.se_pg_ext_ws_sub, 3),
     SePage("ext_linux", R.string.se_pg_linux, R.string.se_pg_linux_sub, 3),
-    //dsh 引擎：点进去是全屏 dsh 界面（用 dsh 本体）
-    SePage("ext_dsh", R.string.se_pg_dsh_engine, R.string.se_pg_dsh_engine_sub, 3),
-    //dsh 插件：列出本机 dsh profile 里真实装载的插件行，可开关（写 cordis.patch.yml）
-    SePage("ext_dsh_plug", R.string.se_pg_dsh_plug, R.string.se_pg_dsh_plug_sub, 3),
+    //DeepSeek Harness：一个入口直达插件列表，引擎开关与全屏界面收在同一页底部
+    SePage("ext_dsh", R.string.se_pg_dsh_plug, R.string.se_pg_dsh_plug_sub, 3),
     SePage("ext_hub", R.string.se_hub, R.string.se_hub_sub, 3),
     //System log: tool calls and errors are written per day and stored encrypted.
     SePage("ext_log", R.string.se_pg_log, R.string.se_pg_log_sub, 3),
@@ -122,7 +122,9 @@ val SePages = listOf(
     SePage("ext_box", R.string.se_hub_box, R.string.se_pg_box_sub, 3, parent = "ext_hub"),
     //统计 / 关于：分类里只有一页，点底栏直接进内容
     SePage("stat", R.string.se_004, 0, 4, direct = true),
-    SePage("about", R.string.se_006, 0, 5, direct = true)
+    SePage("about", R.string.se_006, 0, 5, direct = true),
+    //检查更新：写在关于页内的入口打开的二级页（关于分类下第二层）
+    SePage("about_upd", R.string.se_054, R.string.upd_page_d, 5, parent = "about")
 ) //子页定义
 
 /** 某个底栏分类下直接挂的子页（parent 不为空的挂在父页里，不进这一层） */

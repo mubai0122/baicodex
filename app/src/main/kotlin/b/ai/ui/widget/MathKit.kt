@@ -56,6 +56,8 @@ import org.json.JSONObject
 import ru.noties.jlatexmath.JLatexMathAndroid
 import ru.noties.jlatexmath.JLatexMathDrawable
 import b.ai.ui.theme.MathWatermark
+import b.ai.App
+import b.ai.R
 
 /**
  * 数学公式渲染：解析 + 双引擎（KaTeX / JLaTeXMath）+ 行内位图。
@@ -219,7 +221,7 @@ object MathKit {
         val fonts = runCatching { ctx.assets.list("katex/fonts")?.size ?: 0 }.getOrElse { 0 }
         val ok = names.contains("host.html") && names.contains("katex.min.js") && names.contains("katex.min.css")
         return "host/katex.min.js/css=${if (ok) "在" else "缺失"} 字体=$fonts 个" +
-            (if (ok && fonts > 0) "" else "（KaTeX 不可用，公式会退回 JLaTeXMath）")
+            (if (ok && fonts > 0) "" else App.self.getString(R.string.b4_katex_fallback))
     } //资产自检
 } //MathKit 公式渲染
 

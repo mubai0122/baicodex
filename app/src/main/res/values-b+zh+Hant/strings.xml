@@ -1497,4 +1497,15 @@
     <string name="se_card_style_none_d">訊息與工具呼叫不顯示卡片背景，內容貼齊螢幕邊緣；頭像依頭像設定顯示。</string>
     <string name="se_no_avatar">不使用雙方頭像</string>
     <string name="se_no_avatar_d">訊息列表同時隱藏你的頭像與 AI 頭像；選擇「不使用聊天卡片」時會自動勾選本項</string>
+    <!-- 聊天外觀數值項（氣泡 / 頭像 / 輸入框） -->
+    <string name="ui_avatar_size">頭像大小</string>
+    <string name="ui_avatar_size_d">AI 與你自己兩側共用；關掉頭像後不可調。</string>
+    <string name="ui_bubble_pad_h">氣泡左右內距</string>
+    <string name="ui_bubble_pad_v">氣泡上下內距</string>
+    <string name="ui_bubble_radius">氣泡圓角</string>
+    <string name="ui_bubble_note">開「訊息強制高圓角」時圓角自動 +2，內距左右 +4、上下 −1。</string>
+    <string name="ui_input_lines">輸入框最大行數</string>
+    <string name="ui_input_lines_v">%1$d 行</string>
+    <string name="ui_input_max_h">浮窗輸入最大高度</string>
+    <string name="ui_input_note">行數決定輸入列能長多高，超出後在框內捲動；高度項作用於浮窗與展開輸入區。</string>
 </resources>

@@ -20,6 +20,8 @@ import b.ai.ui.screen.settings.perm.*
 import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.kit.*
+import b.ai.App
+import b.ai.R
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -91,8 +93,8 @@ fun LazyListScope.dsImportEntry(onOpen: () -> Unit) {
                 Icon(Icons.Filled.List, null, tint = AccentBlue, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("从 DeepSeek 导入历史", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
-                    Text("粘贴导出链接，自动下载解析并绑定工作区", fontSize = 11.sp, color = TextSecondary)
+                    Text(App.self.getString(R.string.mdl_ds_import), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
+                    Text(App.self.getString(R.string.mdl_ds_import_sub), fontSize = 11.sp, color = TextSecondary)
                 }
                 Text("›", fontSize = 18.sp, color = TextSecondary)
             }
@@ -132,9 +134,9 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
             busy = false
             step = ""
             result = if (r.err != null) {
-                "导入失败：" + r.err
+                App.self.getString(R.string.mdl_ds_fail) + r.err
             } else {
-                "已导入 ${r.sessions} 个会话 · ${r.msgs} 条消息 · ${r.files} 个附件"
+                App.self.getString(R.string.mdl_ds_count, r.sessions, r.msgs, r.files)
             }
             if (r.err == null) Agent.refreshSessions()
         }
@@ -143,7 +145,7 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
     /** 下载后导入；链接带签名，过期就只能重新从 DeepSeek 导出 */
     fun startUrl() {
         if (url.isBlank()) {
-            result = "先把导出链接粘贴进来"
+            result = App.self.getString(R.string.mdl_ds_need_url)
             return
         }
         busy = true
@@ -154,16 +156,16 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 DeepSeekImport.download(url, f) { got, total ->
                     val pct = if (total > 0) " ${got * 100 / total}%" else ""
                     val mb = String.format("%.1f", got / 1048576.0)
-                    scope.launch { step = "正在下载 $mb MB$pct" }
+                    scope.launch { step = App.self.getString(R.string.mdl_ds_progress, mb, pct) }
                 }
             }
             if (err != null) {
                 busy = false
                 step = ""
-                result = "下载失败：$err"
+                result = App.self.getString(R.string.mdl_dl_fail) + err
                 return@launch
             }
-            step = "下载完成，正在解析…"
+            step = App.self.getString(R.string.mdl_ds_parsing)
             startZip(f)
         }
     } //下载并导入
@@ -174,7 +176,7 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
         val ok = runCatching {
             ctx.contentResolver.openInputStream(uri)?.use { ins -> f.outputStream().use { ins.copyTo(it) } } != null
         }.getOrDefault(false)
-        if (ok) startZip(f) else result = "读不到这个文件"
+        if (ok) startZip(f) else result = App.self.getString(R.string.mdl_ds_no_file)
     }
 
     ScrimCard(onDismiss = { if (!busy) onClose() }) {
@@ -184,7 +186,7 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 Icon(Icons.Filled.List, null, tint = AccentBlue, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    "导入 DeepSeek 历史",
+                    App.self.getString(R.string.mdl_ds_title),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TextPrimary,
@@ -200,11 +202,11 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                "① 打开 DeepSeek，左上角唤出侧边栏 → 个人信息 → 数据管理\n" +
-                    "② 点「导出所有历史对话」，导出完成后复制下载链接\n" +
-                    "③ 回到这里粘贴链接，点开始导入\n\n" +
-                    "链接是带签名的临时地址（约 7 天过期），过期了重新导出一次即可。\n" +
-                    "导入的会话会存成新会话，标题是否带后缀由下方「C 端」开关决定；导入后自动绑定当前工作区，图片附件放在工作区的 deepseek_import 目录下。",
+                App.self.getString(R.string.mdl_ds_step1) +
+                    App.self.getString(R.string.mdl_ds_step2) +
+                    App.self.getString(R.string.mdl_ds_step3) +
+                    App.self.getString(R.string.mdl_ds_step4) +
+                    App.self.getString(R.string.mdl_ds_step5),
                 fontSize = 11.sp,
                 color = TextSecondary,
                 lineHeight = 18.sp
@@ -214,16 +216,16 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 label = "",
                 value = url,
                 onValueChange = { url = it },
-                placeholder = "粘贴导出链接 https://…zip?…",
+                placeholder = App.self.getString(R.string.mdl_ds_url_ph),
                 singleLine = false,
                 minLines = 2
             )
             Spacer(Modifier.height(8.dp))
             //C 端后缀开关：默认开；关掉时提示来源会混在一起，2 秒后自动收起
             CapSwitch(
-                "C 端",
-                if (Cfg.importSuffix) "导入的会话标题自动带「（DeepSeek）」，和原有会话区分开"
-                else "已关闭：标题按原样导入，容易和原有会话混在一起",
+                App.self.getString(R.string.mdl_ds_csuffix),
+                if (Cfg.importSuffix) App.self.getString(R.string.mdl_ds_suffix_on)
+                else App.self.getString(R.string.mdl_ds_suffix_off),
                 Cfg.importSuffix
             ) { v ->
                 Cfg.importSuffix = v
@@ -232,7 +234,7 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
             if (suffixTip) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "已关闭 C 端后缀：导入的会话不再带来源标记，容易和原有会话混在一起，找起来会乱。",
+                    App.self.getString(R.string.mdl_ds_suffix_warn),
                     fontSize = 10.sp,
                     color = DangerRed,
                     modifier = Modifier
@@ -249,16 +251,16 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 Text(
                     result,
                     fontSize = 11.sp,
-                    color = if (result.startsWith("已导入")) OkGreen else TextSecondary,
+                    color = if (result.startsWith(App.self.getString(R.string.mdl_ds_done))) OkGreen else TextSecondary,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
             Row {
-                GhostButton(if (busy) "处理中…" else "开始导入", modifier = Modifier.height(38.dp)) {
+                GhostButton(if (busy) App.self.getString(R.string.mdl_busy) else App.self.getString(R.string.mdl_ds_start), modifier = Modifier.height(38.dp)) {
                     if (!busy) startUrl()
                 }
                 Spacer(Modifier.width(8.dp))
-                GhostButton("选本地 zip", modifier = Modifier.height(38.dp)) {
+                GhostButton(App.self.getString(R.string.mdl_ds_pick_zip), modifier = Modifier.height(38.dp)) {
                     if (!busy) runCatching { pickZip.launch(arrayOf("*" + "/" + "*")) }
                 }
             }

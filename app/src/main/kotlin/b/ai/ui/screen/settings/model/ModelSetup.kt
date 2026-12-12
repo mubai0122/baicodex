@@ -30,6 +30,7 @@ import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.BrandIcon
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.IcClose
+import b.ai.ui.widget.IcTrash
 import b.ai.ui.widget.PrimaryButton
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.widget.Field
@@ -38,11 +39,6 @@ import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.SelectField
 import b.ai.ui.widget.SquareIconBox
 import b.ai.ui.widget.tap
-import b.ai.ui.screen.user.VbaiInlineFill
-import b.ai.net.vbai.VbaiAuth
-import b.ai.ui.screen.user.VbaiIntro
-import b.ai.ui.screen.user.VbaiAskCard
-import b.ai.ui.screen.user.VbaiIntroCard
 import b.ai.ui.screen.user.vbaiWriteProfile
 import b.ai.net.api.llm.text
 
@@ -114,6 +110,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
+import b.ai.App
 import b.ai.R
 import b.ai.ui.theme.OnAccent
 
@@ -170,6 +167,9 @@ fun ModelSetupPanel() {
 
     val isLocal = fProv == Providers.LOCAL //本地模型这条：base_url 与 Key 都不用填
 
+    //表单里的 Key 可能是多行（轮换模式）：拉列表 / 测连通性只需要第一把可用的
+    fun firstKey(): String = fKey.split('\n').firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+
     //把一条配置装进表单；没保存的改动直接丢掉
     fun loadForm(p: ModelProfile?) {
         fId = p?.id ?: ""
@@ -193,7 +193,8 @@ fun ModelSetupPanel() {
     fun save() {
         formErr = null
         val base = fBase.trim()
-        val key = fKey.trim()
+        //多 Key 一行一把：空行与重复行统一在这里清掉，落库的永远是规范形态
+        val key = fKey.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString("\n")
         if (!isLocal && base.isEmpty()) {
             formErr = ctx.getString(R.string.ms_need_base)
             return
@@ -263,7 +264,7 @@ fun ModelSetupPanel() {
         scope.launch {
             val res = runCatching {
                 withContext(Dispatchers.IO) {
-                    LlmClient(fBase.trim(), fKey.trim(), Providers.byId(fProv).auth).listModels()
+                    LlmClient(fBase.trim(), firstKey(), Providers.byId(fProv).auth).listModels()
                 }
             }
             loading = false
@@ -302,36 +303,36 @@ fun ModelSetupPanel() {
 
     //弹窗挂在根弹窗层，卡片本身不会被录进模糊背景
     //列表那边点了「新建」且没有可用配置：把全局位翻译成本页的弹窗状态
-    LaunchedEffect(VbaiIntro.ask) {
-        if (VbaiIntro.ask) {
-            VbaiIntro.ask = false
-            dialog = "vbaiAsk"
-        }
-    }
+    // 中转站引导已下线：全局触发位不再消费
+    // LaunchedEffect(VbaiIntro.ask) {
+    //     if (VbaiIntro.ask) {
+    //         VbaiIntro.ask = false
+    //         dialog = "vbaiAsk"
+    //     }
+    // }
 
     HostInOverlay(dialog.isNotEmpty()) {
         when (dialog) {
-            //无配置新建的两步：先问要不要用中转站，再进宣传页（打开官网 / 登录账号）
-            "vbaiAsk" -> VbaiAskCard(
-                onYes = { dialog = "vbaiIntro" },
-                onNo = {
-                    Profiles.capture()
-                    Profiles.add()
-                    dialog = ""
-                }
-            )
-            "vbaiIntro" -> VbaiIntroCard(
-                onDone = { _, _ ->
-                    val n = vbaiWriteProfile()
-                    if (n.isNotBlank()) {
-                        //配置已经选中：表单立刻换成新配置，用户接着选模型点保存
-                        loadForm(Profiles.byId(Cfg.profileId))
-                        savedTo = b.ai.App.self.getString(R.string.vb_saved, n)
-                    }
-                    dialog = ""
-                },
-                onClose = { dialog = "" }
-            )
+            // 中转站的询问卡与宣传页已下线，新建直接走空白配置
+            // "vbaiAsk" -> VbaiAskCard(
+            //     onYes = { dialog = "vbaiIntro" },
+            //     onNo = {
+            //         Profiles.capture()
+            //         Profiles.add()
+            //         dialog = ""
+            //     }
+            // )
+            // "vbaiIntro" -> VbaiIntroCard(
+            //     onDone = { _, _ ->
+            //         val n = vbaiWriteProfile()
+            //         if (n.isNotBlank()) {
+            //             loadForm(Profiles.byId(Cfg.profileId))
+            //             savedTo = b.ai.App.self.getString(R.string.vb_saved, n)
+            //         }
+            //         dialog = ""
+            //     },
+            //     onClose = { dialog = "" }
+            // )
             "provider" -> ProviderDialog(
                 current = fProv,
                 onPick = { p ->
@@ -467,32 +468,33 @@ fun ModelSetupPanel() {
                 modifier = Modifier.padding(top = 10.dp)
             )
         } else {
-            //provider = Vbai 中转站：先给一键登录，登录后把 Key 与 base_url 直接填进表单
-            //间距由 VbaiInlineFill 自带的 12dp 顶距负责，这里不再叠 Spacer
-            if (fProv == "vbai") {
-                VbaiInlineFill { k, b ->
-                    fKey = k
-                    fBase = b
-                    formErr = null
-                    urlTick++ //base_url 变了，模型列表要重拉
-                }
-            }
+            // 中转站内联一键登录已下线，Key 与 base_url 一律手填
+            // if (fProv == "vbai") {
+            //     VbaiInlineFill { k, b ->
+            //         fKey = k
+            //         fBase = b
+            //         formErr = null
+            //         urlTick++
+            //     }
+            // }
             Field(
                 "base_url",
                 fBase,
                 { fBase = it; formErr = null; urlTick++ },
                 placeholder = "https://api.deepseek.com/v1"
             )
-            //可填多个 Key：一行一个，请求失败自动换下一个
-            Field(
-                "API key",
-                fKey,
-                { fKey = it; formErr = null },
-                secret = true,
-                singleLine = false,
-                minLines = 2,
-                placeholder = stringResource(R.string.ms_keys_hint)
-            )
+            //可填多个 Key：一行一个；轮换开关开着时改到保存按钮上方的多输入框里编辑
+            if (!Cfg.keyRotate) {
+                Field(
+                    "API key",
+                    fKey,
+                    { fKey = it; formErr = null },
+                    secret = true,
+                    singleLine = false,
+                    minLines = 2,
+                    placeholder = stringResource(R.string.ms_keys_hint)
+                )
+            }
         }
         Spacer(Modifier.height(10.dp))
         //模型多选：勾一批进表单，保存后才写进这条配置
@@ -612,6 +614,39 @@ fun ModelSetupPanel() {
             color = TextSecondary
         )
         Spacer(Modifier.height(10.dp))
+        //API key 轮换：开关本身是全局项，落在保存按钮上方，开着才展开多 Key 与冻结设置
+        if (!isLocal) {
+            CapSwitch(
+                stringResource(R.string.ms_key_rotate_t),
+                stringResource(R.string.ms_key_rotate_d),
+                Cfg.keyRotate
+            ) { Cfg.keyRotate = it }
+            FollowBlock(Cfg.keyRotate) {
+                Column(Modifier.fillMaxWidth()) {
+                    //多 Key 编辑器：每个 Key 一个输入框，最终仍拼成换行串写回表单
+                    KeyRotateFields(fKey) { fKey = it; formErr = null }
+                    Spacer(Modifier.height(6.dp))
+                    //所有 Key 输入框下方：失败即冻结，冻结期内轮换会跳过这把 Key
+                    CapSwitch(
+                        stringResource(R.string.ms_key_freeze_t),
+                        stringResource(R.string.ms_key_freeze_d),
+                        Cfg.keyFreeze
+                    ) { Cfg.keyFreeze = it }
+                    FollowBlock(Cfg.keyFreeze) {
+                        SelectField(
+                            stringResource(R.string.ms_key_freeze_time),
+                            freezeLabel(Cfg.keyFreezeMin),
+                            Cfg.KEY_FREEZE_CHOICES,
+                            desc = stringResource(R.string.ms_key_freeze_time_sub),
+                            optionLabel = { freezeLabel(it) },
+                            isSelected = { Cfg.keyFreezeMin == it },
+                            onSelect = { Cfg.keyFreezeMin = it }
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
         //保存才落盘：脏的时候按钮实心，存完给一句写回哪条
         val dirty = finger() != snap
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -625,7 +660,7 @@ fun ModelSetupPanel() {
                 val prov = fProv
                 val base = fBase.trim()
                 //Key 框常常是空的（真 Key 只在加密库里，读不出来），这时按这条配置已存的第一个 Key 去测
-                val key = fKey.trim().ifBlank { if (fId.isNotBlank()) Cfg.keyList(fId).firstOrNull().orEmpty() else "" }
+                val key = firstKey().ifBlank { if (fId.isNotBlank()) Cfg.keyList(fId).firstOrNull().orEmpty() else "" }
                 val md = fModel.trim()
                 val vis = Cfg.modelVision
                 scope.launch {
@@ -635,10 +670,10 @@ fun ModelSetupPanel() {
                     val v = o.vision
                     probeOk = t.ok && (v?.ok ?: true)
                     probeMsg = buildString {
-                        append("文字轮：")
+                        append(App.self.getString(R.string.mdl_probe_text))
                         if (t.ok) append(b.ai.App.self.getString(R.string.tx_e7f137f0, t.ms, t.reply.length, t.reply))
                         else append("✗ " + t.err + (if (t.ms > 0) "（${t.ms}ms）" else ""))
-                        append("\n图片轮：")
+                        append(App.self.getString(R.string.mdl_probe_image))
                         when {
                             v == null -> append(b.ai.App.self.getString(R.string.tx_73500eb7) + o.skipped)
                             v.ok -> append(b.ai.App.self.getString(R.string.tx_8d19f09c, v.ms, v.reply))
@@ -717,14 +752,9 @@ fun ProfileList() {
         Spacer(Modifier.height(2.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             GhostButton(stringResource(R.string.ms_add)) {
-                //一条可用配置都没有时先问一句：要不要用开发者自建的中转站（登录即用）
-                if (!Cfg.ready && !VbaiAuth.logged) {
-                    VbaiIntro.ask = true //本函数拿不到弹窗状态，置全局位交给 ModelSetupPanel
-                } else {
-                    //加的是空白供应商配置，填完在下面表单里点保存才生效
-                    Profiles.capture()
-                    Profiles.add()
-                }
+                // 中转站询问已下线：一律新建空白供应商配置，填完在下面表单里点保存才生效
+                Profiles.capture()
+                Profiles.add()
             }
             Spacer(Modifier.width(8.dp))
             Text(
@@ -748,7 +778,7 @@ internal fun ProfileRow(p: ModelProfile) {
     //卡片只反映已保存的内容：表单里改了一半的东西不会漏到这里
     val title = p.label
     val sub = if (p.providerId == Providers.LOCAL) {
-        p.model.ifBlank { "未选模型" } + " · 本地 GGUF"
+        p.model.ifBlank { stringResource(R.string.mdl_no_model) } + App.self.getString(R.string.mdl_local_gguf)
     } else {
         p.model.ifBlank { stringResource(R.string.ms_no_model) } + " · " +
             p.baseUrl.ifBlank { stringResource(R.string.ms_no_base) } +
@@ -813,7 +843,7 @@ internal fun LocalPickDialog(
 ) {
     BackHandler { onClose() }
     ScrimCard {
-        DialogHead("选本地模型", onClose)
+        DialogHead(stringResource(R.string.mdl_pick_local), onClose)
         Spacer(Modifier.height(8.dp))
         if (files.isEmpty()) {
             Text(stringResource(R.string.tx_20d3e7ce), fontSize = 12.sp, color = TextSecondary)
@@ -851,7 +881,7 @@ internal fun LocalPickDialog(
             Spacer(Modifier.height(8.dp))
         }
         Text(
-            "文件在 " + ModelHub.dir().absolutePath + "，可以用文件管理器直接放进来",
+            App.self.getString(R.string.mdl_file_at, ModelHub.dir().absolutePath),
             fontSize = 10.sp,
             color = TextSecondary
         )
@@ -1339,3 +1369,70 @@ internal fun SheetRow(
 } //吸附卡片里的一行
 
 //模型配置的说明文字在设置项里，这里不再单独弹提示
+
+/**
+ * Multi key editor used by the rotation mode: one single line box per key plus add / remove.
+ * The rows are still persisted as the classic newline separated string, so [Cfg.keyList] and the
+ * whole request chain keep working without any storage change.
+ */
+@Composable
+private fun KeyRotateFields(value: String, onChange: (String) -> Unit) {
+    //Trailing empty row is kept on purpose: clicking add appends a line and that line has to show
+    val rows = value.split('\n').map { it.trim() }.ifEmpty { listOf("") }
+    Column(Modifier.fillMaxWidth()) {
+        rows.forEachIndexed { i, k ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    Field(
+                        if (i == 0) stringResource(R.string.ms_keys_multi) else "",
+                        k,
+                        { v ->
+                            //One box is one key: newlines typed pasted in are folded so the row stays single
+                            val next = rows.toMutableList()
+                            next[i] = v.replace('\n', ' ').replace('\r', ' ').trim()
+                            onChange(next.joinToString("\n"))
+                        },
+                        placeholder = if (i == 0) "sk-…" else "",
+                        secret = true
+                    )
+                }
+                //At least one box stays: deleting the last one would leave no place to type a key
+                if (rows.size > 1) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        Modifier
+                            //Field pads 10dp above the input frame; mirror it so the bin lines up with
+                            //the input box instead of floating up on the label line
+                            .padding(top = 10.dp)
+                            .size(30.dp)
+                            .liquidBg(RoundedCornerShape(9.dp), tint = DangerRedSoft)
+                            .tap {
+                                val next = rows.toMutableList().also { it.removeAt(i) }
+                                onChange(next.joinToString("\n"))
+                            },
+                        contentAlignment = Alignment.Center
+                    ) { IcTrash(DangerRed, side = 12.dp, stroke = 1.5.dp) }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GhostButton(stringResource(R.string.ms_keys_add), Modifier.height(36.dp)) {
+                //Only grow when the last row already holds something, otherwise add just adds blanks
+                if (rows.lastOrNull().orEmpty().isNotEmpty()) onChange(rows.joinToString("\n") + "\n")
+            }
+        }
+    }
+} //多 Key 编辑区
+
+/** Freeze window label: minutes stored, human text shown (10 分钟 / 1 小时 / 24 小时 …) */
+@Composable
+private fun freezeLabel(min: Int): String = when (min) {
+    10 -> stringResource(R.string.ms_freeze_10m)
+    30 -> stringResource(R.string.ms_freeze_30m)
+    60 -> stringResource(R.string.ms_freeze_1h)
+    300 -> stringResource(R.string.ms_freeze_5h)
+    600 -> stringResource(R.string.ms_freeze_10h)
+    1440 -> stringResource(R.string.ms_freeze_24h)
+    else -> stringResource(R.string.ms_freeze_1h)
+} //冻结时长文案

@@ -13,6 +13,7 @@
  */
 
 package b.ai.core.data.usage
+import b.ai.agent.run.PromptI18n
 import b.ai.App
 
 import android.app.AppOpsManager
@@ -82,5 +83,11 @@ object Usage {
     } //今日使用时长
 
     /** 分钟转人话：不到 1 小时说分钟，超过说「x 小时 y 分」 */
-    fun hm(m: Int): String = if (m < 60) "${m}分钟" else "${m / 60}小时${m % 60}分"
+    fun hm(m: Int): String =
+        if (m < 60) {
+            "$m" + PromptI18n.pick("unit.min", "分钟")
+        } else {
+            "${m / 60}" + PromptI18n.pick("unit.hour", "小时") +
+                "${m % 60}" + PromptI18n.pick("unit.minShort", "分")
+        }
 } //使用时长

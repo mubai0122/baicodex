@@ -66,6 +66,7 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.App
 
 /** 选项前的圆点：选中填色带对勾，未选中只有描边 */
 @Composable
@@ -107,7 +108,7 @@ fun AskSheet(req: AskReq) {
             val labels = picked[i].sorted().mapNotNull { q.options.getOrNull(it) }
             val extra = custom[i].value.trim()
             when {
-                labels.isNotEmpty() && extra.isNotEmpty() -> labels.joinToString("、") + "；补充：" + extra
+                labels.isNotEmpty() && extra.isNotEmpty() -> labels.joinToString("、") + App.self.getString(R.string.b4_ask_extra) + extra
                 labels.isNotEmpty() -> labels.joinToString("、")
                 extra.isNotEmpty() -> extra
                 else -> ""
