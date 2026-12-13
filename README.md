@@ -11,7 +11,6 @@
 **隐私**：模型直连，对话、文件、密钥都留在本机，不经过任何中转服务器。
 
 - 官网：<https://agent.ai.baiccb.cn>
-- 教程（如何精通 AndroidAgent）：<https://agent.ai.baiccb.cn/docs/>
 
 ---
 
