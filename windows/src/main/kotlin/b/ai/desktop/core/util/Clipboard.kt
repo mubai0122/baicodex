@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 系统剪贴板
  * 复制消息/会话走 AWT 剪贴板；没有图形环境时返回 false，由调用方提示。
  */

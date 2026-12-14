@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 思考强度充能条（与手机端 InputPanels.kt 的 ChargeSlider 同款）
  * 26dp 胶囊里排 24 格，拖动跟手、松手弹到最近档位、最高档燃烧。
  * 关键：拖动中格子颜色一律不做动画，否则前沿热核会拖影；只有落档与燃烧态才跑动画。

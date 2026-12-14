@@ -2,7 +2,17 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-12
+ * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * Tool preferences: automatic file backup for the edit / delete tools. The two policies are
  * rendered as two independent cards under a single group title. Rendered inside the tool
  * permission page, between the timeout block and the global permission card.

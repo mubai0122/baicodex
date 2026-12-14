@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 内联 Sheet 外壳
  * 手机端 SheetShell 的桌面版：白色实色卡 + 圆角 16 + 描边 + 阴影，标题行带关闭，
  * 内容区限高可滚动。从输入区上方滑入，不居中、不盖遮罩。

@@ -106,6 +106,9 @@ class App : Application() {
         })
         //:exec 进程只跑 Shizuku 命令，不做应用初始化，否则会多挂一个胶囊、白扫一遍库
         if (procName() != packageName) return
+        // Crash snapshots: installed only in the main process and as early as possible, so a
+        // failure during boot still leaves a report behind. The handler never throws by itself.
+        runCatching { b.ai.core.data.crash.CrashReport.install() }
         //预测性返回：按用户开关改写 ApplicationInfo 上的同名标记（Android 14 才有这个隐藏 setter）。
         //manifest 里已经声明支持，所以这里失败也只是回落到「一直可用」，不会把手势弄没
         applyPredictiveBack()

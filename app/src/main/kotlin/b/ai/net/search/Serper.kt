@@ -6,8 +6,15 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 作用：Serper.dev 客户端（POST google.serper.dev/search，Header 带 X-API-KEY）。
- *       Serper 是 Google 结果的第三方代理，Google 官方 CSE 已关闭新注册，新用户走这里。
+ * Serper 是 Google 结果的第三方代理，Google 官方 CSE 已关闭新注册，新用户走这里。
  */
 
 package b.ai.net.search

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 工具自检：`gradle run --args="--selftest"` 时执行，验证工具链与越界保护。
  * 不联网、不需要模型。
  */

@@ -126,26 +126,26 @@ object Noti {
 
     /** 拼成给模型看的一行：条数 + 若干条「应用·标题：正文」，超字符上限就截断并标注 */
     fun brief(c: Context, limit: Int): String {
-        if (!allow(c)) return PromptI18n.pick("noti.noauth", "通知 未授权（缺通知使用权）")
+        if (!allow(c)) return PromptI18n.pick("noti.noauth")
         val n = count(c)
-        if (n <= 0) return PromptI18n.pick("noti.none", "通知 今天还没有收到（或监听刚开启）")
+        if (n <= 0) return PromptI18n.pick("noti.none")
         val rows = today(c, limit)
         if (rows.isEmpty()) {
             return PromptI18n.render(
-                PromptI18n.pick("noti.count", "通知 今日 {n} 条"),
+                PromptI18n.pick("noti.count"),
                 mapOf("n" to n.toString())
             )
         }
         val head = PromptI18n.render(
-            PromptI18n.pick("noti.head", "通知 今日 {n} 条"),
+            PromptI18n.pick("noti.head"),
             mapOf("n" to n.toString())
         )
         val sb = StringBuilder(head)
         sb.append(
             if (limit > 0) {
-                PromptI18n.render(PromptI18n.pick("noti.recent", "，最近 {n} 条："), mapOf("n" to rows.size.toString()))
+                PromptI18n.render(PromptI18n.pick("noti.recent"), mapOf("n" to rows.size.toString()))
             } else {
-                PromptI18n.pick("noti.all", "，全部：")
+                PromptI18n.pick("noti.all")
             }
         )
         var cut = false
@@ -154,7 +154,7 @@ object Noti {
         for (r in rows.asReversed()) {
             val head = r.app + "·" + r.title
             val b = oneLine(r.body)
-            val one = if (b.isEmpty()) head else head + PromptI18n.pick("sep.colon", "：") + b
+            val one = if (b.isEmpty()) head else head + PromptI18n.pick("sep.colon") + b
             if (used + one.length > CAP_CHARS) {
                 cut = true
                 break
@@ -162,8 +162,8 @@ object Noti {
             used += one.length + 1
             picked.add(one)
         }
-        sb.append(picked.joinToString(PromptI18n.pick("sep.pipe", "｜")))
-        if (cut) sb.append(PromptI18n.pick("noti.omitted", "（更早的已省略）"))
+        sb.append(picked.joinToString(PromptI18n.pick("sep.pipe")))
+        if (cut) sb.append(PromptI18n.pick("noti.omitted"))
         return sb.toString()
     } //拼注入口径
 } //通知收录

@@ -2,7 +2,17 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-05
+ * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * Local safety net for the file tools.
  * Before edit_file / write_file(append) / delete_file touches a file we keep a copy under
  * <workspace>/.baicodex/backup/{edit,delete}/<timestamp>/ together with a meta.txt that records
@@ -14,6 +24,7 @@
 package b.ai.core.data.backup
 
 import b.ai.core.cfg.app.Cfg
+import b.ai.core.misc.time.Dates
 import b.ai.device.fs.Diff
 import b.ai.device.fs.FileOps
 import b.ai.device.fs.Workspace
@@ -29,8 +40,13 @@ object Backups {
     // Snapshot ceiling: bigger files are skipped, a 4 MB text copy is already unusual.
     private const val MAX_TEXT = 4 * 1024 * 1024
 
-    private val tsFmt = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US)
-    private val dayFmt = SimpleDateFormat("yyyyMMdd", Locale.US)
+    /**
+     * Built on demand: a throw inside a class initializer becomes ExceptionInInitializerError
+     * and kills the process, and the accepted pattern letters differ between API levels.
+     * Each call returns a fresh formatter because SimpleDateFormat is not thread safe.
+     */
+    private fun tsFmt(): SimpleDateFormat = Dates.of("yyyyMMdd-HHmmss-SSS", Locale.US)
+    private fun dayFmt(): SimpleDateFormat = Dates.of("yyyyMMdd", Locale.US)
 
     // One stored snapshot on disk.
     data class Entry(
@@ -73,7 +89,7 @@ object Backups {
     ) {
         if (before == null || before.length > MAX_TEXT) return
         val now = System.currentTimeMillis()
-        val stamp = tsFmt.format(Date(now))
+        val stamp = tsFmt().format(Date(now))
         val dir = File(root, ".baicodex/backup/$kind/$stamp")
         if (!dir.isDirectory && !dir.mkdirs()) return
         val rel = target.removePrefix(root.trimEnd('/') + "/")
@@ -125,7 +141,7 @@ object Backups {
             }
         }
         val path = kv["path"] ?: return null
-        val time = runCatching { tsFmt.parse(kv["time"].orEmpty())?.time ?: 0L }.getOrDefault(0L)
+        val time = runCatching { tsFmt().parse(kv["time"].orEmpty())?.time ?: 0L }.getOrDefault(0L)
         val copy = kv["copy"]?.let { File(dir, it) }
         return Entry(kind, dir, time, path, kv["action"].orEmpty(), copy?.takeIf { it.isFile })
     }//parse meta.txt
@@ -143,7 +159,7 @@ object Backups {
         val days = if (kind == KIND_DEL) Cfg.backupDeleteKeepDays else Cfg.backupEditKeepDays
         if (days <= 0) return
         val b = base(kind) ?: return
-        val edge = dayFmt.format(Date(System.currentTimeMillis() - days * 86_400_000L))
+        val edge = dayFmt().format(Date(System.currentTimeMillis() - days * 86_400_000L))
         b.listFiles()?.forEach { f ->
             if (!f.isDirectory) return@forEach
             val d = f.name.take(8)

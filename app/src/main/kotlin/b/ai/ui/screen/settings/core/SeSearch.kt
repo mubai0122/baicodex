@@ -1,15 +1,25 @@
 /*
  * Project:    Baicodex
+ * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-12
+ * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * SeSearch.kt — 设置搜索的匹配层
- *
  * 解决两件事：
  * 1) 搜不到：以前只查手写的 SettingIndex（四十来条），设置项却有两百多个。
- *    现在检索范围 = 手写索引 + SeTextByPage（自动抽取的「每页真实渲染文案」，1190 条），命中文案就直接落到它所在的子页。
+ * 现在检索范围 = 手写索引 + SeTextByPage（自动抽取的「每页真实渲染文案」，1190 条），命中文案就直接落到它所在的子页。
  * 2) 不支持拼音：输入 zhuti / zt 也能命中「主题」。
- *    拼音走系统 android.icu 的 Han-Latin 转写（minSdk 24 起可用），去声调后压成纯小写字母，
- *    既比内置字典小得多，也不用维护多音字表。
+ * 拼音走系统 android.icu 的 Han-Latin 转写（minSdk 24 起可用），去声调后压成纯小写字母，
+ * 既比内置字典小得多，也不用维护多音字表。
  */
 
 package b.ai.ui.screen.settings.core

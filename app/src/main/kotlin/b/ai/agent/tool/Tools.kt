@@ -148,6 +148,7 @@ object Tools {
 
     /** 剪贴板 / 打开链接 / 分享 / 本地通知与今日通知 / 直发 HTTP */
     const val CLIP = "clipboard"
+    const val DEVICE = "device"
     const val OPEN = "open_link"
     const val NOTI = "notification"
     const val HTTP = "http_fetch"
@@ -203,7 +204,7 @@ object Tools {
             l.addAll(listOf(READ, WRITE, EDIT, MAKE_DIR, DELETE, SHELL, TERM_VIEW, TERM_SEND, RAIL, MEMORY, MEMORY_READ, MEMORY_DEL, ASK, SCREEN))
             l.addAll(
                 listOf(
-                    LIST, INFO, MOVE, ZIP, GREP, CLIP, OPEN, NOTI, HTTP, PING, CURL, PAGE, APKTOOL,
+                    LIST, INFO, MOVE, ZIP, GREP, CLIP, DEVICE, OPEN, NOTI, HTTP, PING, CURL, PAGE, APKTOOL,
                     BROWSE, SUB, JS,
                     FLOW_RUN, FLOW_SAVE, FLOW_LIST, FLOW_AUTO, CHAT_SEARCH, A2A, LAN,
                     MI_DEVICES, MI_SCAN, MI_READ, MI_WRITE, MI_ACTION,
@@ -231,6 +232,8 @@ object Tools {
     /** 计划模式禁掉的工具：一切会落地改动或有长期副作用的能力 */
     private val PLAN_OFF = setOf(
         WRITE, EDIT, MAKE_DIR, DELETE, MEMORY, MEMORY_DEL, LINUX, SCREEN, MOVE, ZIP, CLIP, OPEN, NOTI, JS,
+        //device flips radios and screen settings on the real machine, so plan mode blocks it
+        DEVICE,
         TERM_SEND,
         FLOW_RUN, FLOW_SAVE, FLOW_AUTO, A2A, LAN,
         SSH_CONNECT, SSH_WRITE, SSH_SUDO, SSH_EXEC, SSH_PUT,
@@ -299,6 +302,7 @@ object Tools {
         ZIP -> "压缩/解压"
         GREP -> "搜文件内容"
         CLIP -> "剪贴板"
+        DEVICE -> "设备控制"
         OPEN -> "打开/分享"
         NOTI -> "通知"
         HTTP -> "发 HTTP 请求"
@@ -345,7 +349,19 @@ object Tools {
     } //MCP 显示名
 
     /** 高危标记：删除与任意命令执行；MCP 里凡是能跑命令的也按高危算 */
-    fun isHighRisk(name: String): Boolean {
+    fun isHighRisk(name: String): Boolean = isHighRisk(name, null)
+
+    /**
+     * High risk judgement with the call arguments at hand.
+     *
+     * device is one tool with many actions, so the risk lives on the action, not on
+     * the tool name: opening the mobile data radio can burn the user's data plan,
+     * while torch or volume are instantly reversible.
+     */
+    fun isHighRisk(name: String, args: JSONObject?): Boolean {
+        if (name == DEVICE) {
+            return b.ai.device.sys.hw.Hw.highRisk(args?.optString("action").orEmpty())
+        }
         if (name == DELETE || name == SHELL || name == LINUX || name == JS) return true
         //SSH 里只有会改远端或跑任意命令的算高危，ls / read / get 是只读，不必每次弹确认
         if (name == SSH_SUDO || name == SSH_EXEC || name == SSH_WRITE || name == SSH_PUT) return true
@@ -657,6 +673,11 @@ object Tools {
                     )
                     .put("multi", JSONObject().put("type", "boolean").put("description", "是否可多选，默认 false"))
                     .put("other", JSONObject().put("type", "boolean").put("description", "末尾是否给「自己填写」，默认 true"))
+                    .put(
+                        "must",
+                        JSONObject().put("type", "boolean")
+                            .put("description", "是否必答，默认 false。必答题用户不答就无法提交，只在确实缺它就没法继续时才置 true")
+                    )
             )
             .put("required", JSONArray().put("q").put("options"))
         arr.put(
@@ -942,6 +963,60 @@ object Tools {
                     JSONObject()
                         .put("action", str("get（默认）或 set"))
                         .put("text", str("仅 set：要复制进剪贴板的文字"))
+                ).put("required", JSONArray().put("action"))
+            )
+        )
+        arr.put(
+            fn(
+                DEVICE,
+                "控制本机硬件与系统开关：手电筒、WiFi、移动数据、定位、蓝牙、飞行模式、WiFi 热点、NFC、" +
+                    "自动旋转 / 方向锁、亮度、音量与铃声模式、系统闹钟与倒计时、系统日程。用 action 选具体动作，其余参数按动作给。\n" +
+                    "可用 action：torch_on / torch_off / torch_state（手电筒，可带 strength 1..5）；" +
+                    "wifi_on / wifi_off / wifi_state（需要 root 或 Shizuku）；" +
+                    "data_on / data_off / data_state（移动数据，会消耗流量，属高危）；" +
+                    "loc_on / loc_off / loc_state（系统定位总开关，走 location_mode，需要 root 或 Shizuku）；" +
+                    "bt_on / bt_off / bt_state（蓝牙开关，读 global.bluetooth_on）；" +
+                    "air_on / air_off / air_state（飞行模式，会切断全部无线连接，属高危）；" +
+                    "spot_on（带 ssid 与可选 password，password 少于 8 位会被拒）/ spot_off / spot_state（WiFi 热点）；" +
+                    "nfc_state / nfc_open（NFC 只能查状态和跳系统设置页，本机无 NFC 时会明确报能力缺失）；" +
+                    "rotate_auto（带 enable，默认开）/ rotate_lock（带 degrees：0 / 90 / 180 / 270）/ rotate_state；" +
+                    "bright（带 percent 0..100）/ bright_auto（带 enable）/ bright_state；" +
+                    "volume（带 stream：music / ring / alarm / notification / call / system，与 percent 0..100）/" +
+                    "volume_state / ringer（带 mode：silent / vibrate / normal）；" +
+                    "alarm（hour / minute / days 数组 1..7、label、skip_ui）/ timer（seconds 最长 86400、label）/" +
+                    "clock_open；calendar（title / begin 毫秒时间戳 / end 或 minutes / all_day / rrule / " +
+                    "description / location / remind_minutes）/ calendar_open（带 day）。\n" +
+                    "失败时会返回带「设备 / 路径 / 原因 / 建议」的日志，先读日志再决定下一步，不要原样重试。",
+                JSONObject().put("type", "object").put(
+                    "properties",
+                    JSONObject()
+                        .put("action", str("要执行的动作，见工具说明里的清单"))
+                        .put("strength", JSONObject().put("type", "integer").put("description", "torch_on：亮度档 1..5，不填用系统默认"))
+                        .put("enable", JSONObject().put("type", "boolean").put("description", "rotate_auto / bright_auto：true 开、false 关，不填按开处理"))
+                        .put("degrees", JSONObject().put("type", "integer").put("description", "rotate_lock：0 / 90 / 180 / 270"))
+                        .put("percent", JSONObject().put("type", "integer").put("description", "bright / volume：0..100"))
+                        .put("stream", str("volume：music（默认）/ ring / alarm / notification / call / system"))
+                        .put("ssid", str("spot_on：热点名称，留空用 Baicodex"))
+                        .put("password", str("spot_on：热点密码；留空开开放热点，填写则至少 8 位（wpa2）"))
+                        .put("mode", str("ringer：silent / vibrate / normal"))
+                        .put("hour", JSONObject().put("type", "integer").put("description", "alarm：小时 0..23"))
+                        .put("minute", JSONObject().put("type", "integer").put("description", "alarm：分钟 0..59"))
+                        .put("days", JSONObject().put("type", "array").put("description", "alarm：重复的星期，1=周一…7=周日；不填表示只响一次")
+                            .put("items", JSONObject().put("type", "integer")))
+                        .put("seconds", JSONObject().put("type", "integer").put("description", "timer：倒计时秒数，1..86400"))
+                        .put("label", str("alarm / timer：显示在闹钟上的文字"))
+                        .put("skip_ui", JSONObject().put("type", "boolean").put("description", "alarm / timer：true（默认）直接写入，不再让用户在时钟里确认"))
+                        .put("title", str("calendar：日程标题"))
+                        .put("begin", JSONObject().put("type", "integer").put("description", "calendar：开始时间，epoch 毫秒"))
+                        .put("end", JSONObject().put("type", "integer").put("description", "calendar：结束时间，epoch 毫秒；不给就用 minutes"))
+                        .put("minutes", JSONObject().put("type", "integer").put("description", "calendar：持续多少分钟"))
+                        .put("all_day", JSONObject().put("type", "boolean").put("description", "calendar：true 表示全天事件"))
+                        .put("rrule", str("calendar：重复规则，例如 FREQ=WEEKLY;BYDAY=MO；留空表示单次"))
+                        .put("description", str("calendar：日程正文"))
+                        .put("location", str("calendar：地点"))
+                        .put("remind_minutes", JSONObject().put("type", "integer").put("description", "calendar：提前多少分钟提醒，-1 表示不提醒"))
+                        .put("timezone", str("calendar：时区 ID，留空跟随系统"))
+                        .put("day", str("calendar_open：要跳到的日期，yyyy-MM-dd 或 yyyy-MM-dd HH:mm；留空=今天"))
                 ).put("required", JSONArray().put("action"))
             )
         )
@@ -1717,6 +1792,7 @@ object Tools {
             args.optInt("context", 0), args.optInt("offset", 0)
         ).toOutcome().governed()
         CLIP -> clip(args).governed()
+        DEVICE -> device(args).governed()
         OPEN -> openLink(args).governed()
         NOTI -> noti(args).governed()
         HTTP -> httpFetch(args).governed()
@@ -2719,6 +2795,19 @@ object Tools {
         else b.ai.device.sys.probe.Device.clipGet()
         return ToolOutcome(!t.startsWith("失败"), t, Route.SANDBOX)
     } //剪贴板
+
+    /** 设备控制：单工具 action 分发，实现体在 device/sys/hw，返回自带失败日志 */
+    private fun device(a: JSONObject): ToolOutcome {
+        val act = a.optString("action").trim()
+        if (act.isEmpty()) return ToolOutcome(false, "缺少 action（要执行哪个硬件动作）", Route.SANDBOX)
+        val r = b.ai.device.sys.hw.Hw.run(act, a)
+        val route = if (b.ai.device.sys.hw.Hw.appLevel(act)) Route.SANDBOX else when (Cfg.workMode) {
+            WorkMode.ROOT -> Route.ROOT
+            WorkMode.SHIZUKU -> Route.SHIZUKU
+            WorkMode.NORMAL -> Route.SANDBOX
+        }
+        return ToolOutcome(r.ok, r.text, route)
+    } //设备控制
 
     /** 打开链接 / 分享：url 走浏览器，share 走系统分享面板 */
     private fun openLink(a: JSONObject): ToolOutcome {

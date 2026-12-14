@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 设置 · 模型组
  * 模型配置 / 生成参数 / 思考默认 / 语音朗读，四页各自独立保存，互不覆盖别的字段。
  */

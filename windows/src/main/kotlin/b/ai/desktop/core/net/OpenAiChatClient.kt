@@ -10,9 +10,10 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 模型客户端：OpenAI 兼容 /chat/completions（含 tool_calls 与思考内容）。
- *
  * 思考相关的可选参数各家不统一（reasoning_effort / enable_thinking / thinking /
  * web_search_options），发错会被 400。这里的做法是：按模型挑一组最可能的发；
  * 如果服务端明确报某个字段不认识，就剔掉它重试，最多三次，保证对话不被打断。

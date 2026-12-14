@@ -45,12 +45,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -66,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.theme.MmCanvasBg
@@ -427,10 +432,14 @@ internal fun MindMapView(src: String, color: Color) {
     // has a sane estimate and does not flash at full natural size.
     val screenW = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     var availW by remember { mutableStateOf((screenW - with(density) { 32.dp.toPx() }).coerceAtLeast(1f)) }
-    val scale = if (layout.width > availW && layout.width > 0f) (availW / layout.width).coerceAtLeast(0.3f) else 1f
+    // Fit both axes, and never scale up: a map that already fits keeps its natural size while
+    // an oversized one shrinks until the border is visible. Fitting only the width is what
+    // used to push the bottom rows behind the clip edge.
+    val fitW = if (layout.width > 0f) availW / layout.width else 1f
+    val fitH = if (layout.height > 0f) maxH / layout.height else 1f
+    val scale = minOf(1f, fitW, fitH).coerceAtLeast(0.2f)
     val naturalH = layout.height * scale
-    val clipped = naturalH > maxH + 0.5f
-    val shownH = if (clipped) maxH else naturalH
+    val shownH = naturalH.coerceAtMost(maxH)
     var full by remember { mutableStateOf(false) }
 
     val toggle: (Int) -> Unit = { id ->
@@ -440,35 +449,46 @@ internal fun MindMapView(src: String, color: Color) {
         }//if foldable
     }//toggle
 
-    Box(Modifier.fillMaxWidth()) {
-        Canvas(
-            Modifier
-                .fillMaxWidth()
-                .height(with(density) { shownH.toDp() })
-                .clipToBounds()
-                .onSizeChanged { availW = it.width.toFloat().coerceAtLeast(1f) }
-                .pointerInput(layout, scale) {
-                    detectTapGestures { pos ->
-                        val id = mmHit(layout, pos.x / scale, pos.y / scale)
-                        if (id != null) toggle(id)
-                    }//detectTapGestures
-                }
-        ) {
-            drawMindMap(layout, scale, radius, link)
-        }//Canvas
-        // Full screen entry: always visible so the map can be inspected without zooming the chat.
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .padding(2.dp)
-                .size(24.dp)
-                .liquidBg(RoundedCornerShape(8.dp), gate = 0.dp)
-                .tap { full = true },
-            contentAlignment = Alignment.Center
-        ) {
-            IcExpand(TextSecondary, side = 11.dp)
-        }//full screen button
-    }//Box
+    // The frame is recorded while drawing so the export button can snapshot it later
+    val layer: GraphicsLayer = rememberGraphicsLayer()
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth()) {
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(with(density) { shownH.toDp() })
+                    .clipToBounds()
+                    .snapshotLayer(layer)
+                    .onSizeChanged { availW = it.width.toFloat().coerceAtLeast(1f) }
+                    .pointerInput(layout, scale) {
+                        detectTapGestures { pos ->
+                            val id = mmHit(layout, pos.x / scale, pos.y / scale)
+                            if (id != null) toggle(id)
+                        }//detectTapGestures
+                    }
+            ) {
+                drawMindMap(layout, scale, radius, link)
+            }//Canvas
+            // Full screen entry: always visible so the map can be inspected without zooming the chat.
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(2.dp)
+                    .size(24.dp)
+                    .liquidBg(RoundedCornerShape(8.dp), gate = 0.dp)
+                    .tap { full = true },
+                contentAlignment = Alignment.Center
+            ) {
+                IcExpand(TextSecondary, side = 11.dp)
+            }//full screen button
+        }//Box
+        DiagramBar(
+            kind = DiagramKind.MindMap,
+            copies = listOf(CopyAction(stringResource(R.string.md_copy_code)) { src }),
+            snapshot = { DiagramExport.snapshot(layer) },
+            modifier = Modifier.padding(top = 4.dp)
+        )
+    }//Column
     if (full) {
         MmFullscreen(layout, radius, link, scale, onToggle = toggle) { full = false }
     }//if full

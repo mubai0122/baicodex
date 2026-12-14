@@ -1,15 +1,24 @@
 /*
  * Project:    Baicodex
+ * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-12
+ * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * SeLocate.kt — scrolls the settings list to the row a search hit points at.
- *
  * Settings pages are assembled from dozens of independent LazyColumn items and their indexes shift
  * with runtime conditions (a collapsed block, a switch that is off), so mapping resource ids to item
  * indexes is hopeless. Instead this helper walks the semantics tree that Compose publishes through
  * the platform accessibility node provider, finds the node whose text matches the hit label and
  * scrolls the list until that node sits at the top of the viewport.
- *
  * Nothing in the page code has to be instrumented: any row, card title or description that ends up
  * on screen is reachable this way.
  */

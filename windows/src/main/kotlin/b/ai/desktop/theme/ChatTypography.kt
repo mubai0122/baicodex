@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 聊天排版参数
  * 设置里调的字号/行距从这里下发，气泡与 Markdown 都读同一份。
  */

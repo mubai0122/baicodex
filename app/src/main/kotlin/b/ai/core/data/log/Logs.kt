@@ -16,6 +16,7 @@ package b.ai.core.data.log
 
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.io.Paths
+import b.ai.core.misc.time.Dates
 import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -49,8 +50,19 @@ object Logs {
     private const val CAP = 256
 
     private val rnd = SecureRandom()
-    private val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
-    private val dayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+    /**
+     * Formatters are built on demand instead of during class initialization.
+     *
+     * A class initializer that throws is reported as ExceptionInInitializerError and takes
+     * the whole process down while Application.onCreate is still running, so a single
+     * pattern letter this device rejects would make the app unstartable. [Dates.of] also
+     * guarantees a usable formatter, and each call returns a fresh instance because
+     * SimpleDateFormat is mutable and not thread safe.
+     */
+    private fun fmt(): SimpleDateFormat = Dates.of("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+
+    private fun dayFmt(): SimpleDateFormat = Dates.of("yyyy-MM-dd", Locale.US)
 
     /** 单线程上盘：日志永远不在调用线程做 IO，也就不可能卡住界面或网络回调 */
     private val io = ThreadPoolExecutor(
@@ -82,13 +94,13 @@ object Logs {
         if (!Cfg.logOn) return
         val t = System.currentTimeMillis()
         val body = if (msg.length > MAX_LINE) msg.take(MAX_LINE) + "…(截断)" else msg
-        val line = "${fmt.format(Date(t))} $level/$tag: $body"
+        val line = "${fmt().format(Date(t))} $level/$tag: $body"
         io.execute { append(t, line) }
     } //入队
 
     /** 落盘：按当天日期追加，换天时顺带清扫 */
     private fun append(t: Long, line: String) {
-        val newDay = dayFmt.format(Date(t))
+        val newDay = dayFmt().format(Date(t))
         if (newDay != purgedOn) {
             purgedOn = newDay
             purge()
@@ -102,7 +114,7 @@ object Logs {
     fun purge() {
         val keep = Cfg.logKeepDays
         if (keep <= 0) return
-        val edge = dayFmt.format(Date(System.currentTimeMillis() - (keep - 1) * 86_400_000L))
+        val edge = dayFmt().format(Date(System.currentTimeMillis() - (keep - 1) * 86_400_000L))
         root().listFiles()?.forEach { f ->
             if (!f.isFile || !f.name.endsWith(".log")) return@forEach
             val d = f.name.removeSuffix(".log")

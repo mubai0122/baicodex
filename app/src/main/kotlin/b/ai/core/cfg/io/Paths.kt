@@ -29,7 +29,13 @@ object Paths {
 
     private val rnd = SecureRandom()
 
-    fun base(): File = File(Environment.getExternalStorageDirectory(), DIR)
+    /**
+     * Test only: redirect the whole data root to a scratch directory.
+     * Null keeps the real external storage path, production never sets it.
+     */
+    internal var baseOverride: File? = null
+
+    fun base(): File = baseOverride ?: File(Environment.getExternalStorageDirectory(), DIR)
 
     /** 确保根目录存在再返回，拿不到外部存储时退回应用私有目录 */
     fun ensure(): File {

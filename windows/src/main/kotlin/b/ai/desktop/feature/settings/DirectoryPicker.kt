@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 原生目录选择对话框（Swing，跨平台；Windows 的 FileDialog 不能只选目录）。
  */
 

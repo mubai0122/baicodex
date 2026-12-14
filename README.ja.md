@@ -168,6 +168,9 @@
 
 ## 開発者向け
 
+<details>
+<summary><b>開発者向け（展開）</b></summary>
+
 ### ディレクトリ早見表
 
 ```
@@ -178,6 +181,35 @@ app/src/main/assets/linux/  内蔵 Linux の rootfs と proot
 gradle/                     ビルドスクリプト（seeds.gradle.kts：シード注入の解析とインデックス表を含む）
 .work/script/               ビルド・リリーススクリプト（このディレクトリはリポジトリに含めません。クローン後に各自用意）
 ```
+
+### 翻訳にご協力ください
+
+翻訳はリソースファイルだけを変更すればよく、コードには触れません。すべての文字列キーと
+基準原文は
+[docs/contrib-i18n.md](docs/contrib-i18n.md) にまとまっており、左がキー名、右が現在の
+基準原文です。各言語の `app/src/main/res/values-<言語>/strings.xml` に対応する訳文を
+追加してください。
+
+- **参照するファイル**：`docs/contrib-i18n.md` は対照表です（`python3 tools/gen_i18n_doc.py`
+  で生成。文字列のソースを変えたら再生成し、表を手で編集しないでください）。訳文は
+  `app/src/main/res/values-<言語>/strings.xml` に書きます。
+- **提出方法**：`app/src/main/res` で `python3 ../../../../tools/check_placeholders.py` を実行し、
+  `total mismatches: 0` になることを確認します。その後リポジトリを fork し、自分の
+  `values-*` ファイルだけを変更して PR を送ってください。訳文の追加だけでコードや表を
+  触らない PR が最も早くレビューされます。
+
+**対応言語**
+
+| 言語 | リソースディレクトリ | 備考 |
+|---|---|---|
+| 簡体字中国語 | `values` | 基準言語。新しい文言はまずここに入ります |
+| 繁体字中国語 | `values-zh-rTW` | 全量 |
+| English | `values-en` | 全量 |
+| Français | `values-fr` | 全量 |
+| 日本語 | `values-ja` | 全量 |
+| Русский | `values-ru` | 全量 |
+
+</details>
 
 ### ライセンス
 

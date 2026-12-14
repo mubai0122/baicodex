@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 账号页：GitHub 登录（对齐手机端的账号卡）。
  * 桌面端用 PAT，不内嵌浏览器；登录后 token 只落本机 auth.json，
  * 命令工具执行时注入 GITHUB_TOKEN / GH_TOKEN，git 不再弹账号密码。

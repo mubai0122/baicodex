@@ -6,9 +6,16 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：GitHub 账号卡（替代原来走自有服务器的账号卡）。
- *  两条登录路径：① 应用内 WebView 登录，cookie 自动回写；② 外部浏览器登录，cookie 粘回来回写。
- *  全程不碰任何自有服务器，cookie 只进本机加密库。
+ * 两条登录路径：① 应用内 WebView 登录，cookie 自动回写；② 外部浏览器登录，cookie 粘回来回写。
+ * 全程不碰任何自有服务器，cookie 只进本机加密库。
  */
 
 package b.ai.ui.screen.user

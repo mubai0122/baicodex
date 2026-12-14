@@ -6,9 +6,16 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：内置 WebView 的 GitHub 登录页。
- *  打开 github.com/login，用户在里面正常登录（含两步验证），
- *  页面一出现 user_session 就抓 cookie 回写，成功后自动关闭，失败把原因写在底部。
+ * 打开 github.com/login，用户在里面正常登录（含两步验证），
+ * 页面一出现 user_session 就抓 cookie 回写，成功后自动关闭，失败把原因写在底部。
  */
 
 package b.ai.ui.screen.user

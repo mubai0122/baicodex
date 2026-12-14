@@ -2,9 +2,17 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-12
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * This file resolves the prompt injection language and serves the translated
  * copy of every system prompt fragment. Chinese stays the source of truth: it
  * lives in the Kotlin fallbacks and in the build time seeds, while the other
@@ -40,28 +48,37 @@ object PromptI18n {
         }
     } // resolved prompt language
 
-    /** Table for the given tag; Chinese returns empty because it needs no lookup */
+    /**
+     * Table for the given tag. Chinese reads the generated table as well, because the
+     * Chinese prompt bodies live in gradle/prompt.gradle.kts (kept out of git) and are
+     * no longer compiled into this source tree as string literals.
+     */
     private fun table(tag: String): Map<String, String> = when (tag) {
         "en" -> PROMPT_EN
         "ja" -> PROMPT_JA
         "fr" -> PROMPT_FR
         "zh-TW" -> PROMPT_TW
-        else -> emptyMap()
+        else -> PROMPT_ZH
     } // language table
 
     /**
-     * Localised fragment: returns the Chinese expression when the chosen language
-     * is Chinese, otherwise the translated entry. A missing entry falls back to
-     * Chinese so a new key can never blank out a prompt segment.
+     * Localised fragment.
+     *
+     * The table is authoritative for every language, including Chinese. The second
+     * argument is only a last resort used when a build ran without
+     * gradle/prompt.gradle.kts, so it must stay empty in this source tree.
      */
-    fun pick(key: String, zh: String): String {
-        val tag = tag()
-        if (tag == "zh-CN") return zh
-        return table(tag)[key]?.takeIf { it.isNotBlank() } ?: zh
+    fun pick(key: String, zh: String = ""): String {
+        val hit = table(tag())[key]
+        if (!hit.isNullOrBlank()) return hit
+        return zh
     } // localised text
 
     /** Template lookup for fragments that carry {name} placeholders */
-    fun template(key: String, zh: String): String = pick(key, zh)
+    fun template(key: String, zh: String = ""): String = pick(key, zh)
+
+    /** Whole table for the active language, used by the diagnostics panel */
+    fun entries(): Map<String, String> = table(tag())
 
     /** Fill {name} placeholders */
     fun render(tpl: String, vars: Map<String, String>): String {

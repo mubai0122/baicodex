@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 附件面板（对齐手机端 AttachPanel）
  * 一级：图片 / 文件 / 音频 / 视频 / 音乐 / 提示词标签 / 技能包
  * 二级：提示词标签预设列表

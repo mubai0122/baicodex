@@ -2,22 +2,30 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-12
  * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：dsh 插件的两个「广场」数据源（只取元数据，不落盘、不安装）。
- *  ① npm registry 搜索（keywords:dsh-plugin）—— 社区插件生态，无需任何配置；
- *  ② 用户自填的 market index URL —— dsh-plugin-market 的 format 1 索引格式。
- *
+ * ① npm registry 搜索（keywords:dsh-plugin）—— 社区插件生态，无需任何配置；
+ * ② 用户自填的 market index URL —— dsh-plugin-market 的 format 1 索引格式。
  * 事实来源（源码取证）：
- *  - dsh-plugin-market/README.md 原文：No index source is configured by default,
- *    所以官方没有内置公共索引地址，只能由用户自己填；配置项 indexes 默认 []。
- *  - format 1 校验器在 @deepseek-ai/dsh-plugin-market-index：
- *    { format: 1, title: <localized>, plugins: [ { name, title?, description?,
- *      versions: [ { version, publishTimestamp, source: { type:'npm'|'git', ... } } ] } ] }
- *    其中 localized 可以是字符串，也可以是 { en: "...", zh: "..." }。
- *
+ * - dsh-plugin-market/README.md 原文：No index source is configured by default,
+ * 所以官方没有内置公共索引地址，只能由用户自己填；配置项 indexes 默认 []。
+ * - format 1 校验器在 @deepseek-ai/dsh-plugin-market-index：
+ * { format: 1, title: <localized>, plugins: [ { name, title?, description?,
+ * versions: [ { version, publishTimestamp, source: { type:'npm'|'git', ... } } ] } ] }
+ * 其中 localized 可以是字符串，也可以是 { en: "...", zh: "..." }。
  * 本文件不做任何安装动作，安装见 [DshInstall]。
  */
+
 package b.ai.core.dsh
 
 import org.json.JSONObject

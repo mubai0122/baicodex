@@ -2,14 +2,23 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-11-25
  * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：读 rootfs 里由 root 拥有的文本文件（dsh profile 那批）。
- *
  * 为什么需要它：pnpm 在 profile 目录里写文件时用的是 600 / root:root
  * （实测 package.json 变成 -rw------- root root），App 身份直接读会 EACCES。
  * 所以先按 App 身份读，失败再退回 Root 通道 cat；两者都失败返回 null。
  */
+
 package b.ai.core.dsh
 
 import b.ai.device.shell.local.Linux

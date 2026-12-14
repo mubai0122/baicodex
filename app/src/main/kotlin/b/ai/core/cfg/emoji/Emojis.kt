@@ -143,10 +143,7 @@ object Emojis {
         val names = all().filter { it.emoji.isNotBlank() || it.file.isNotBlank() }.joinToString(" / ") { it.name }
         if (names.isBlank()) return ""
         val body = PromptI18n.render(
-            PromptI18n.pick(
-                "emoji.body",
-                "表情：需要表达情绪时可写 [e:名字]，名字只能用这些：{names}。一条回复最多一个、只在合适的位置放，不要每句都加，也不要自己编名字。"
-            ),
+            PromptI18n.pick("emoji.body"),
             mapOf("names" to names)
         )
         return body + "\n"

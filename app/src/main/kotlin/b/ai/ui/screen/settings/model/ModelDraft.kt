@@ -4,7 +4,15 @@
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
  * Date:       2026-11-27
  * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 说明：模型配置表单的「未保存」守卫。
  * 表单状态原本私藏在 ModelSetupPanel 内部，设置页返回时根本看不到它，
  * 用户填了一半直接返回就静悄悄丢了。这里把脏标记与确认动作提到一个单例上：

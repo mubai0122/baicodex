@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 会话右键菜单项
  * 左侧列表与会话标题栏共用同一份，避免两处操作不一致。
  */

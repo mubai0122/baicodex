@@ -2,12 +2,22 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-12
  * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：dsh 插件广场页 —— 列出本机 dsh profile 里真实装载的插件行，
  * 按 id 开关（写 cordis.patch.yml），并提供「重启内核生效」。
  * 数据全部来自 [b.ai.core.dsh.DshPlugins]，本页不做任何推断。
  */
+
 package b.ai.ui.screen.settings.agent
 import b.ai.ui.screen.settings.about.*
 import b.ai.ui.screen.settings.agent.*

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 设置 · 扩展 · 沙箱与确认：文件沙箱档位、工具确认策略、危险命令拦截、永久放行名单
  */
 

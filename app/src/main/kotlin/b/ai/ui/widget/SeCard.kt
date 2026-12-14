@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 说明：设置页专用的一批 miuix 观感封装（卡片 / 分隔线 / 开关）。
  * 这里刻意不经过 CardBox：CardBox 被全 App 共用（chat、抽屉、弹层都吃它），
  * 改它会连带把聊天页的液态玻璃观感一起换掉，所以设置页走独立的实色卡片。

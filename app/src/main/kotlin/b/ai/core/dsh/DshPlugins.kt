@@ -2,19 +2,27 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-11-25
  * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：读取 dsh profile 里真实安装的插件清单，并提供按 id 开关（写 cordis.patch.yml）。
- *
  * 事实来源（都是源码取证，不是猜的）：
- *  - 插件清单不在任何 SDK 方法里（协议只有 initialize、session.*、shutdown），
- *    而是 profile 的 package.json → dsh.profile.bundles → 各 bundle 的 cordis.patch.yml，
- *    每行形如 { id, name, config, disabled, inject }；
- *  - 用户开关层是 profile 目录下的 cordis.patch.yml（按 id 定向覆盖，最后写入者生效）；
- *  - `dsh plugin` 只是 pnpm 包管理包装，不是插件注册表，所以不走它。
- *
+ * - 插件清单不在任何 SDK 方法里（协议只有 initialize、session.*、shutdown），
+ * 而是 profile 的 package.json → dsh.profile.bundles → 各 bundle 的 cordis.patch.yml，
+ * 每行形如 { id, name, config, disabled, inject }；
+ * - 用户开关层是 profile 目录下的 cordis.patch.yml（按 id 定向覆盖，最后写入者生效）；
+ * - `dsh plugin` 只是 pnpm 包管理包装，不是插件注册表，所以不走它。
  * 写盘必须走 Root/su：rootfs 里的 /root 目录属主是 root，App 身份写不进去。
  */
+
 package b.ai.core.dsh
 
 import b.ai.device.shell.local.Linux

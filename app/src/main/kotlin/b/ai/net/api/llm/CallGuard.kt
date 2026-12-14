@@ -13,54 +13,68 @@
  */
 
 /**
- * 本文件作用：模型工具调用的「硬失败」判定（截断 / 参数非法一律报失败）。
+ * Hard failure rules for model tool calls: truncated or malformed arguments are
+ * always reported as failures and never executed.
  *
- * 背景：参数在输出上限处被切断后是残缺 JSON，旧逻辑解析失败会静默退化成空对象，
- * 等于拿错误参数去改用户数据（write_file 写空内容、delete_file 落默认路径）。
+ * Background: when arguments are cut at the output limit they become broken JSON.
+ * The old code silently degraded a parse failure into an empty object, which meant
+ * running tools with wrong arguments (write_file writing empty content,
+ * delete_file hitting a default path). Both the protocol layer (LlmClient) and the
+ * execution layer (Agent) share these rules.
  *
- * 判定拆成纯函数，方便开发者工具直接自检；协议层（LlmClient）与执行层（Agent）共用同一套标准。
+ * Every user visible string goes through the string resources, so the failure text
+ * follows the app language instead of leaking Chinese into a French or English UI.
  */
+
 package b.ai.net.api.llm
 
+import b.ai.App
+import b.ai.R
 import org.json.JSONArray
 import org.json.JSONObject
 
 object CallGuard {
     /**
-     * 校验一轮模型返回的工具调用。
-     * @param calls 归一化后的 tool_calls（每项 function.arguments 是 JSON 字符串）
-     * @param truncated 上游明确表示本次生成被截断（finish_reason=length / status=incomplete）
-     * @param why 截断原因，拼进文案便于用户判断该调哪个上限
-     * @return null 表示全部合法；非空字符串表示失败原因（调用方直接报失败，不执行任何工具）
+     * Validates the tool calls of one model turn.
+     * @param calls normalized tool_calls, each function.arguments is a JSON string
+     * @param truncated upstream explicitly reported the generation was cut
+     * @param why truncation reason, appended so the user knows which limit to raise
+     * @return null when everything is valid, otherwise the failure reason
      */
     fun check(calls: JSONArray?, truncated: Boolean, why: String = ""): String? {
         val n = calls?.length() ?: 0
-        //只对本轮确实有工具调用的截断报错：纯文本被截断属于正常现象，不该整轮失败
+        // Only report a truncation failure when this turn really carries tool calls:
+        // a truncated plain text answer is normal and must not fail the whole turn.
         if (truncated && n > 0) {
-            return "工具调用被截断：本轮输出在上限处中断" +
-                (if (why.isNotBlank()) "（$why）" else "") +
-                "，共 $n 个工具调用，参数不完整。已强制失败，未执行任何工具。\n" +
-                "处理建议：调高「最大输出」，让模型把任务拆小，或换个更短的描述再试。"
-        } //截断
+            return tx(R.string.cg_trunc_title) +
+                (if (why.isNotBlank()) tx(R.string.cg_trunc_why, why) else "") +
+                tx(R.string.cg_trunc_body, n) + "\n" +
+                tx(R.string.cg_trunc_hint)
+        } //truncated
         if (calls == null) return null
         for (i in 0 until calls.length()) {
             val fn = calls.optJSONObject(i)?.optJSONObject("function") ?: continue
             val name = fn.optString("name").ifBlank { "?" }
             val a = fn.optString("arguments", "").trim()
-            if (a.isEmpty()) continue //无参工具：空串合法
+            if (a.isEmpty()) continue //no-arg tool: an empty string is valid
             if (runCatching { JSONObject(a) }.isFailure) {
-                return "工具调用参数非法：模型给「$name」的 arguments 不是合法 JSON" +
-                    "（疑似被截断或拼装出错）。已强制失败，未执行。参数片段：${a.take(300)}"
-            } //参数坏
-        } //逐条校验
+                return tx(R.string.cg_bad_title, name) + tx(R.string.cg_bad_body, a.take(300))
+            } //broken arguments
+        } //one by one
         return null
-    } //工具调用硬校验
+    } //tool call hard validation
 
-    /** 单个 arguments 字符串是否可安全执行（Agent 侧执行前也走这条标准） */
+    /** Whether a single arguments string can be executed safely. */
     fun argsOk(args: String): Boolean = runCatching { JSONObject(args) }.isSuccess
 
-    /** 单条调用参数非法时的回灌文案：带原始片段，模型下一轮能自己修 */
+    /** Reply text for one call with broken arguments: carries the raw snippet so the model can fix itself. */
     fun badArgsText(name: String, args: String): String =
-        "工具调用失败：参数非法或不完整（模型输出疑似被截断/拼装出错），本次没有执行「$name」。\n" +
-            "原始参数片段：" + args.take(300)
-} //工具调用硬失败判定
+        tx(R.string.cg_bad_args, name, args.take(300))
+
+    /** Resolve one string resource; an unresolved resource returns empty instead of throwing. */
+    private fun tx(id: Int, vararg args: Any): String = try {
+        App.self.getString(id, *args)
+    } catch (e: Exception) {
+        ""
+    } //localized text
+} //tool call hard failure rules

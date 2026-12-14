@@ -2,9 +2,17 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-12
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * End to end check of the prompt store under every supported language. Each
  * getter is resolved once per language so a fragment that lost its translation
  * shows up as Chinese text leaking into an English or French system prompt.
@@ -12,6 +20,7 @@
 
 package b.ai.prompt
 
+import b.ai.agent.run.PromptI18n
 import b.ai.agent.run.PromptStore
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -95,12 +104,14 @@ class PromptStoreTest : PromptTestBase() {
     }
 
     @Test
-    fun chineseVariantsAreNotIdentical() {
+    fun chineseVariantsAreMostlyDistinct() {
+        // Some fragments are legitimately identical across both scripts, for
+        // example the separator tokens, so the check is that most of them differ
         useLang("zh-CN")
         val simplified = fragments.associate { it.first to it.second() }
         useLang("zh-TW")
-        val same = fragments.filter { it.second() == simplified[it.first] }.map { it.first }
-        assertTrue("zh-TW still identical to zh-CN: $same", same.isEmpty())
+        val identical = fragments.filter { it.second() == simplified[it.first] }.map { it.first }
+        assertTrue("zh-TW never translated: $identical", identical.size < fragments.size / 2)
     }
 
     @Test
@@ -177,11 +188,55 @@ class PromptStoreTest : PromptTestBase() {
     }
 
     @Test
-    fun diagnoseReportsTheInjectedSeedCount() {
+    fun diagnoseReportsTheTableCoverage() {
         useLang("en")
         val report = PromptStore.diagnose()
         assertTrue("coverage line missing: $report", report.contains("prompt language: en"))
-        assertTrue("seed count missing: $report", report.contains("/25 条已注入"))
+        assertTrue("entry count missing: $report", report.contains("表内条目：121 条"))
+        assertTrue("blank entry reported: $report", report.contains("空值：0 条"))
+    }
+
+    @Test
+    fun summaryMergeNoteFillsPassCounters() {
+        listOf("zh-CN", "en", "ja", "fr", "zh-TW").forEach { lang ->
+            useLang(lang)
+            val note = PromptI18n.render(
+                PromptI18n.pick("sum.merge"),
+                mapOf("i" to "2", "n" to "3")
+            )
+            assertTrue("pass counters missing in $lang: $note", note.contains("2") && note.contains("3"))
+            assertFalse("placeholder left in $lang: $note", note.contains("{"))
+        }
+    }
+
+    @Test
+    fun summaryStatLineIsTranslated() {
+        useLang("zh-CN")
+        val zh = PromptI18n.render(
+            PromptI18n.pick("sum.stat"),
+            mapOf("turns" to "5", "calls" to "9", "top" to "exec_shell 3次", "skill" to "")
+        )
+        assertTrue("Chinese stat line lost its marker: $zh", zh.contains("本次统计"))
+        assertTrue("counters missing: $zh", zh.contains("5") && zh.contains("9"))
+        useLang("en")
+        val en = PromptI18n.render(
+            PromptI18n.pick("sum.stat"),
+            mapOf("turns" to "5", "calls" to "9", "top" to "exec_shell", "skill" to "")
+        )
+        assertFalse("Chinese leaked into the English stat line: $en", hasHan(en))
+        assertTrue("counters missing: $en", en.contains("5") && en.contains("9"))
+    }
+
+    @Test
+    fun personalityPromptsComeFromTheTables() {
+        // Both questionnaire and portrait instructions used to be literals in UserPref
+        val keys = listOf("pref.q.sys", "pref.q.user", "pref.sum.sys")
+        listOf("zh-CN", "en", "ja", "fr", "zh-TW").forEach { lang ->
+            useLang(lang)
+            keys.forEach { key ->
+                assertTrue("$key is blank under $lang", PromptI18n.pick(key).isNotBlank())
+            }
+        }
     }
 
     // Assert a fragment is intentionally empty

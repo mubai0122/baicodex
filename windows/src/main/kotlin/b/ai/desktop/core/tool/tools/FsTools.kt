@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 文件类工具：列目录 / 读文件 / 写文件 / 文本搜索（全部限制在工作区内）
  */
 

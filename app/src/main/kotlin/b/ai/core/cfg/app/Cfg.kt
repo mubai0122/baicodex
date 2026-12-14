@@ -1000,6 +1000,29 @@ object Cfg {
         get() = mem("waifu_mode", false).value
         set(v) { mem("waifu_mode", false).value = v; put("waifu_mode", v) }
 
+    /**
+     * Thinking expand style.
+     * true  = new style: an expanded block shows the whole reasoning with no height cap.
+     * false = legacy style: an expanded block scrolls inside a 240dp window.
+     * Default is true because the uncapped block reads better on every device we ship to.
+     */
+    var thinkFull: Boolean
+        get() = mem("think_full", true).value
+        set(v) { mem("think_full", true).value = v; put("think_full", v) }
+
+    /**
+     * How many consecutive tool calls may stay expanded before the run folds into one row.
+     * 0 disables folding entirely. Default 2: one or two calls read fine inline, three or
+     * more turn into a wall of rows and hide the actual answer.
+     */
+    var toolFold: Int
+        get() = mem("tool_fold", 2).value
+        set(v) {
+            val n = v.coerceIn(0, 9)
+            mem("tool_fold", 2).value = n
+            put("tool_fold", n)
+        }
+
     var waifuBounce: Boolean
         get() = mem("waifu_bounce", true).value
         set(v) { mem("waifu_bounce", true).value = v; put("waifu_bounce", v) }
@@ -1287,6 +1310,15 @@ object Cfg {
     var mdMath: Int
         get() = mem("md_math", 1).value
         set(v) { mem("md_math", 1).value = v.coerceIn(0, 2); put("md_math", v.coerceIn(0, 2)) }
+
+    /**
+     * Chart width policy: false = always fit the block (the whole plot is squeezed into the
+     * screen), true = fixed point pitch with horizontal scrolling so a long series keeps
+     * readable spacing. Default false.
+     */
+    var mdChartScroll: Boolean
+        get() = mem("md_chart_scroll", false).value
+        set(v) { mem("md_chart_scroll", false).value = v; put("md_chart_scroll", v) }
 
     /** Mind map node font size in sp. Default 12. */
     var mmFont: Int
@@ -2160,6 +2192,15 @@ object Cfg {
             mem("draft_days", 7).value = n
             put("draft_days", n)
         }
+
+    /**
+     * Keep the edit target in the draft: after tapping "edit and resend" and leaving the session,
+     * coming back should still rewrite that same message instead of silently becoming a new send.
+     * On by default, because losing the edit intent is a surprising data loss.
+     */
+    var draftKeepEdit: Boolean
+        get() = mem("draft_keep_edit", true).value
+        set(v) { mem("draft_keep_edit", true).value = v; put("draft_keep_edit", v) }
 
     fun draft(sid: String): String =
         if (sid.isBlank()) "" else sp?.getString("draft_$sid", "") ?: ""

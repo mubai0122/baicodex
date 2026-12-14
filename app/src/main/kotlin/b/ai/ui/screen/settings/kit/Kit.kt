@@ -829,11 +829,10 @@ internal fun LazyListScope.mdSec() {
                 Cfg.mdCode = it.toInt()
             }
             Text(stringResource(R.string.tx_fe8fe0cc), fontSize = 10.sp, color = TextSecondary)
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.md_math_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-            Spacer(Modifier.height(2.dp))
-            Text(stringResource(R.string.md_math_desc), fontSize = 10.sp, color = TextSecondary)
-            Spacer(Modifier.height(6.dp))
+        }
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.md_math_title), stringResource(R.string.md_math_desc))
+        SeCard {
             //三选一：关闭 / KaTeX（WebView）/ JLaTeXMath（原生位图）；选中态读 Cfg.mdMath，底层是 MutableState 会自动刷新
             ChoiceRow(
                 stringResource(R.string.md_math_katex),
@@ -850,13 +849,12 @@ internal fun LazyListScope.mdSec() {
                 stringResource(R.string.md_math_off_sub),
                 Cfg.mdMath == b.ai.ui.widget.MathKit.OFF
             ) { Cfg.mdMath = b.ai.ui.widget.MathKit.OFF }
-            // Mind map sub-section: geometry sliders plus two exclusive-choice rows.
-            // Everything maps 1:1 onto Cfg.mm* and re-lays out the map live.
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.md_mm_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-            Spacer(Modifier.height(2.dp))
-            Text(stringResource(R.string.md_mm_desc), fontSize = 10.sp, color = TextSecondary)
-            Spacer(Modifier.height(6.dp))
+        }
+        // Mind map card: geometry sliders plus two exclusive-choice rows.
+        // Everything maps 1:1 onto Cfg.mm* and re-lays out the map live.
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.md_mm_title), stringResource(R.string.md_mm_desc))
+        SeCard {
             GlassSlider(stringResource(R.string.md_mm_font), "${Cfg.mmFont} sp", Cfg.mmFont.toFloat(), 9f..18f, step = 1f) {
                 Cfg.mmFont = it.toInt()
             }
@@ -913,7 +911,25 @@ internal fun LazyListScope.mdSec() {
                 stringResource(R.string.md_mm_layout_lr_sub),
                 Cfg.mmLayout == 1
             ) { Cfg.mmLayout = 1 }
-            Spacer(Modifier.height(12.dp))
+        }
+        // Chart card: one exclusive choice between fitting the width and scrolling sideways.
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.md_chart_title), stringResource(R.string.md_chart_desc))
+        SeCard {
+            ChoiceRow(
+                stringResource(R.string.md_chart_fit),
+                stringResource(R.string.md_chart_fit_sub),
+                !Cfg.mdChartScroll
+            ) { Cfg.mdChartScroll = false }
+            ChoiceRow(
+                stringResource(R.string.md_chart_scroll),
+                stringResource(R.string.md_chart_scroll_sub),
+                Cfg.mdChartScroll
+            ) { Cfg.mdChartScroll = true }
+        }
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.md_md_blocks), stringResource(R.string.md_md_blocks_desc))
+        SeCard {
             Text(stringResource(R.string.tx_645dbc55), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Spacer(Modifier.height(6.dp))
             //预览直接用聊天同一套 MdText：改哪个参数，这里立刻能看出来

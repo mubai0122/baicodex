@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * MCP 自检：起一个假的 MCP 服务器（node），走握手 → tools/list → tools/call。
  * gradle run --args="--selftest-mcp"
  */

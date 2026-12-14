@@ -6,6 +6,13 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * This file owns the inline file chip used by the chat body when the file display
  * preference is enabled: it picks an icon per file type, renders the real launcher
  * icon for apk files, and measures the chip so Compose can lay it out inline.

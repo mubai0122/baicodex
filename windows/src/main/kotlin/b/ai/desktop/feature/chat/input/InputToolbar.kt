@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 输入区上方胶囊工具栏
  * 运行模式五档 / 深度思考 / 最大模式 / 语音 / 全屏输入
  */

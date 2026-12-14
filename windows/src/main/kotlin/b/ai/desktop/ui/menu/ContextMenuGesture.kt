@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 右键手势
  * 桌面端取右键位置：监听 Press 且 buttons.isSecondaryPressed，转换成窗口坐标交给宿主，
  * 主键点击仍走 clickable，两者互不影响。

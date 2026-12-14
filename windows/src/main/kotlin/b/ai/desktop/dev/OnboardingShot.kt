@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 出图自检：把首启引导渲染成 PNG，用来核对版式（不打开窗口）。
  * gradle run --args="--shot-onboarding=build/shots"
  */

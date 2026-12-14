@@ -782,6 +782,35 @@ internal fun LazyListScope.uiLookSec() {
             )
         }
     }
+    //Thinking block expansion style: unlimited height when expanded, or the legacy capped scroll
+    item {
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.se_think_full_t))
+        SeCard {
+            CapSwitch(
+                stringResource(R.string.se_think_full_t),
+                stringResource(R.string.se_think_full_d),
+                Cfg.thinkFull
+            ) { Cfg.thinkFull = it }
+        }
+    }
+    // Long runs of tool calls fold into one row. The slider sets how many may stay expanded;
+    // 0 turns folding off entirely, so a user who wants every row back can get it.
+    item {
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.se_tool_fold_t))
+        SeCard {
+            GlassSlider(
+                stringResource(R.string.se_tool_fold_t),
+                if (Cfg.toolFold <= 0) stringResource(R.string.se_tool_fold_off)
+                else stringResource(R.string.se_tool_fold_v, Cfg.toolFold),
+                Cfg.toolFold.toFloat(),
+                0f..8f,
+                step = 1f
+            ) { Cfg.toolFold = it.toInt() }
+            Text(stringResource(R.string.se_tool_fold_d), fontSize = 10.sp, color = TextSecondary)
+        }
+    }
     //应用图标：相册选图 → 钉一个自定义图标的桌面快捷方式
     appIconSec()
 } //外观总页

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 网页搜索工具：网关原生搜索之外的第二条路；平台（Tavily / Bing / Google）
  * 与配置在设置里选，见 core/search/WebSearch。
  */

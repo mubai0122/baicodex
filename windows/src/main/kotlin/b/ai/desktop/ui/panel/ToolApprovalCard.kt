@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 工具确认卡片：模型要动磁盘 / 跑命令时挡在前面。
  * 布局对齐手机端的权限弹窗——标题说「要做什么」，正文给原文，按钮给四个选择。
  */

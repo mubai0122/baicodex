@@ -2,25 +2,33 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-11-25
  * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：dsh 插件的安装 / 卸载 / 本地骨架插件创建。
- *
  * 事实来源（源码取证，别改成"看起来更合理"的写法）：
- *  - 官方安装通道就是 `dsh plugin --profile <name> <pnpm-args>`，它把参数原样转发给 pnpm
- *    （dsh/lib/bin-*.js 里 plugin 子命令的说明：forwarding the remaining arguments to pnpm）。
- *  - pnpm 缺失时 dsh 会报 exitCode 127 和 "pnpm was not found"，所以安装前必须自己确保 pnpm。
- *    rootfs 里只有 corepack 垫片、没有 pnpm；实测 `npm install -g pnpm@9` 11 秒装好。
- *  - profile 的 pnpm-workspace.yaml 里有 `packages: [.]`，直接 `pnpm add` 会报
- *    ERR_PNPM_ADDING_TO_ROOT，必须带 -w（--workspace-root）。实测确认。
- *  - 安装后的激活由 dsh 自己做：plugin-manager 的 reconcile 会把「package.json 里声明了
- *    dsh.bundle.patch 的新依赖」自动加进 profile 的 dsh.profile.bundles，
- *    所以 App 侧不需要手写 cordis.patch.yml 的 insert 行（写了反而会和它抢）。
- *  - 本地插件同样可用：parseInstallSpec 接受绝对路径（kind: "path"），
- *    用 file:<绝对路径> 安装即可，pnpm 会做 link 投影。
- *
+ * - 官方安装通道就是 `dsh plugin --profile <name> <pnpm-args>`，它把参数原样转发给 pnpm
+ * （dsh/lib/bin-*.js 里 plugin 子命令的说明：forwarding the remaining arguments to pnpm）。
+ * - pnpm 缺失时 dsh 会报 exitCode 127 和 "pnpm was not found"，所以安装前必须自己确保 pnpm。
+ * rootfs 里只有 corepack 垫片、没有 pnpm；实测 `npm install -g pnpm@9` 11 秒装好。
+ * - profile 的 pnpm-workspace.yaml 里有 `packages: [.]`，直接 `pnpm add` 会报
+ * ERR_PNPM_ADDING_TO_ROOT，必须带 -w（--workspace-root）。实测确认。
+ * - 安装后的激活由 dsh 自己做：plugin-manager 的 reconcile 会把「package.json 里声明了
+ * dsh.bundle.patch 的新依赖」自动加进 profile 的 dsh.profile.bundles，
+ * 所以 App 侧不需要手写 cordis.patch.yml 的 insert 行（写了反而会和它抢）。
+ * - 本地插件同样可用：parseInstallSpec 接受绝对路径（kind: "path"），
+ * 用 file:<绝对路径> 安装即可，pnpm 会做 link 投影。
  * 全部命令走 [Linux.run]（内部会自动从 App 身份退回 Root 通道）。
  */
+
 package b.ai.core.dsh
 
 import b.ai.device.shell.local.Linux

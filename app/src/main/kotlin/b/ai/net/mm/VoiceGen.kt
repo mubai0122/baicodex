@@ -6,8 +6,15 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 作用：文本转语音生成器。
- *       OpenAI（/audio/speech 二进制）/ DashScope CosyVoice（返回音频 url）/ MiniMax t2a_v2（hex 音频）。
+ * OpenAI（/audio/speech 二进制）/ DashScope CosyVoice（返回音频 url）/ MiniMax t2a_v2（hex 音频）。
  */
 
 package b.ai.net.mm

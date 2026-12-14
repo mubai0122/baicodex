@@ -168,6 +168,9 @@
 
 ## 開發者
 
+<details>
+<summary><b>開發者展開</b></summary>
+
 ### 目錄速查
 
 ```
@@ -178,6 +181,31 @@ app/src/main/assets/linux/  內建 Linux 的 rootfs 與 proot
 gradle/                     建置腳本（含 seeds.gradle.kts：種子注入解析與索引表）
 .work/script/               建置與發版腳本（本目錄不進版本庫，複製後需自備）
 ```
+
+### 幫助我們翻譯
+
+翻譯只改資源檔，不用碰程式碼。全部字串鍵與基準原文都整理在
+[docs/contrib-i18n.md](docs/contrib-i18n.md)，左邊是鍵名、右邊是目前基準原文；
+按語言的 `app/src/main/res/values-<語言>/strings.xml` 對照補譯文即可。
+
+- **檔案引用**：`docs/contrib-i18n.md` 是對照表（由 `python3 tools/gen_i18n_doc.py` 產生，
+  改了原始碼請重跑一次，不要手改表格）；譯文落在 `app/src/main/res/values-<語言>/strings.xml`。
+- **如何提交**：改完在 `app/src/main/res` 下跑 `python3 ../../../../tools/check_placeholders.py`，
+  輸出 `total mismatches: 0` 才算通過；然後 fork 本倉、只動自己的 `values-*` 檔案、提 PR。
+  只補譯文、不動程式碼與表格的 PR 審查最快。
+
+**已支援語言**
+
+| 語言 | 資源目錄 | 說明 |
+|---|---|---|
+| 簡體中文 | `values` | 基準語言，新增文案先落這裡 |
+| 繁體中文 | `values-zh-rTW` | 全量 |
+| English | `values-en` | 全量 |
+| Français | `values-fr` | 全量 |
+| 日本語 | `values-ja` | 全量 |
+| Русский | `values-ru` | 全量 |
+
+</details>
 
 ### 協議
 

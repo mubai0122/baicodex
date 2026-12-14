@@ -10,10 +10,12 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 命令守卫：run_command 是唯一能跳出「工作区」这层壳的工具，所以单独拦一道。
  * 分两级：Blocked = 直接拒绝（不可恢复的系统级操作）；
- *         Confirm = 放行但要用户点一下（删除、推远端、装包、下载即执行…）。
+ * Confirm = 放行但要用户点一下（删除、推远端、装包、下载即执行…）。
  */
 
 package b.ai.desktop.core.sandbox

@@ -1,21 +1,27 @@
-// Project:    Baicodex
-// Author:     by 沐白/Baix
-// License:    AGPL-3.0 (GNU Affero General Public License v3.0)
-// Date:       2026-11-27 03:05:00
-// Repository: https://github.com/mubai0122/Baicodex
-// Website:    https://agent.ai.baiccb.cn/
-//
-// 自解压头（SFX stub，纯标准库，离线可编译）
-//
-// 安装包布局：
-//   [stub.exe][installer.zip][app.zip][footer 48B]
-// footer = magic(16) + installerOffset(8) + installerLength(8) + appOffset(8) + appLength(8)
-//
-// 双击后：把 installer 段解到 %TEMP%，启动里面的安装向导，等它退出再清场。
-// 安装向导自己从本 exe 尾部解压 app 段到目标目录，所以中间不留大文件。
-//
-// 被复制到安装目录的 uninstall.exe 也是它：带 --uninstall 时走卸载分支，
-// 卸载时再把自己复制到 TEMP 由副本动手，免得进程占着目录删不干净。
+/*
+ * Project:    Baicodex
+ * Author:     by 沐白/Baix
+ * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-11-27 03:05:00
+ * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
+ * 自解压头（SFX stub，纯标准库，离线可编译）
+ * 安装包布局：
+ * [stub.exe][installer.zip][app.zip][footer 48B]
+ * footer = magic(16) + installerOffset(8) + installerLength(8) + appOffset(8) + appLength(8)
+ * 双击后：把 installer 段解到 %TEMP%，启动里面的安装向导，等它退出再清场。
+ * 安装向导自己从本 exe 尾部解压 app 段到目标目录，所以中间不留大文件。
+ * 被复制到安装目录的 uninstall.exe 也是它：带 --uninstall 时走卸载分支，
+ * 卸载时再把自己复制到 TEMP 由副本动手，免得进程占着目录删不干净。
+ */
 
 #![windows_subsystem = "windows"]
 

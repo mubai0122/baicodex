@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 上下文用量统计：给顶栏预算环和预算卡提供数字。
  * 估算口径与手机端一致——中日韩字符按 1 token、其余按 3.5 字符 1 token；
  * 服务端回了 usage 的消息优先用真实值。

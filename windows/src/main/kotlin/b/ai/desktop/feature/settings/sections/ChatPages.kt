@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 设置 · 对话组
  * 上下文 / 注入与输出 / 会话 / 提示词优化 / 收藏夹。
  */

@@ -21,6 +21,13 @@ import b.ai.ui.widget.tap
 import b.ai.net.api.llm.text
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -58,10 +65,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.agent.run.Agent
+import b.ai.agent.run.AskCheck
 import b.ai.agent.run.AskReq
+import b.ai.agent.run.AskVerdict
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BorderGray
+import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
@@ -90,6 +100,36 @@ private fun PickDot(on: Boolean) {
 } //选项圆点
 
 /**
+ * Decide whether the current page may be left for the next one.
+ *
+ * A page counts as answered when at least one option is picked, or the custom field
+ * carries real text. An open custom field with an empty body is the exact shape the
+ * user complained about: tapping "fill it myself" and typing nothing must not unlock
+ * the next question. Skipping forward is still allowed on any page, that is a
+ * separate exit and does not go through this check.
+ */
+internal object AskPage {
+    /**
+     * @param picked selected option indexes on this page, already filtered by the caller
+     * @param custom the custom answer text currently typed on this page
+     */
+    fun answered(picked: List<Int>, custom: String): Boolean =
+        picked.isNotEmpty() || custom.isNotBlank()
+} // Page gate
+
+/**
+ * Direction of a page hop.
+ *
+ * Pulled out of the composable so the animation direction is testable without a Compose
+ * test harness: the sheet only needs to know whether the next page enters from the right
+ * (moving forward) or from the left (moving back).
+ */
+internal object AskPager {
+    /** True when [to] is ahead of [from], false when it is the same page or behind it. */
+    fun forward(from: Int, to: Int): Boolean = to >= from
+} // Page direction helper
+
+/**
  * 提问面板：模型调用 ask_user 时弹出。
  * 一页一题，页码形如 ‹ 1/3 ›，可上一题 / 下一题；每题选项可单选或多选，末尾可自己填写。
  */
@@ -101,10 +141,14 @@ fun AskSheet(req: AskReq) {
     val picked = remember(req) { qs.map { mutableStateListOf<Int>() } }
     val custom = remember(req) { qs.map { mutableStateOf("") } }
     val customOn = remember(req) { qs.map { mutableStateOf(false) } }
-    val cur = qs.getOrNull(page) ?: return
+    // Guard: an empty question list must not open the sheet at all
+    if (qs.getOrNull(page) == null) return
+    // Error banner: set when a submit attempt hit a mandatory question that is still blank
+    var warn by remember(req) { mutableStateOf(false) }
 
-    val submit: () -> Unit = {
-        val answers = qs.mapIndexed { i, q ->
+    // Build one answer per question in display order; blank means the user answered nothing
+    val answersNow: () -> List<String> = {
+        qs.mapIndexed { i, q ->
             val labels = picked[i].sorted().mapNotNull { q.options.getOrNull(it) }
             val extra = custom[i].value.trim()
             when {
@@ -114,10 +158,24 @@ fun AskSheet(req: AskReq) {
                 else -> ""
             }
         }
-        Agent.answerAsk(answers)
     }
 
-    //返回键：先退到上一题，第一页就跳过（不让它落到退出应用）
+    val submit: () -> Unit = {
+        val answers = answersNow()
+        // Mandatory questions gate the submit: jump to the first blank one instead of closing
+        when (val verdict = AskCheck.check(qs, answers)) {
+            is AskVerdict.Ok -> {
+                warn = false
+                Agent.answerAsk(answers)
+            }
+            is AskVerdict.Missing -> {
+                warn = true
+                page = verdict.index
+            }
+        }
+    }
+
+    //返回键：先退到上一题，第一页就提交（必答题会拦下并跳回该页）
     BackHandler(enabled = true) { if (page > 0) page-- else submit() }
 
     ScrimCard {
@@ -167,90 +225,127 @@ fun AskSheet(req: AskReq) {
             }
         } //多题时给页码圆点，点一下直接跳题
         Spacer(Modifier.height(10.dp))
-        Text(cur.title, fontSize = 14.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
-        if (cur.multi) {
-            Spacer(Modifier.height(3.dp))
-            Text(stringResource(R.string.qa_multi), fontSize = 10.5.sp, color = TextSecondary)
-        }
-        Spacer(Modifier.height(8.dp))
-        Column(
-            Modifier
-                .weight(1f, fill = false)
-                .heightIn(max = 320.dp)
-                .verticalScroll(glassScrollState())
-        ) {
-            cur.options.forEachIndexed { i, opt ->
-                val on = picked[page].contains(i)
-                Row(
+        // One page at a time slides in from the side the user is heading to: forward pages
+        // enter from the right, going back enters from the left. Position is the state, so the
+        // direction comes straight from comparing target and initial page.
+        AnimatedContent(
+            targetState = page,
+            modifier = Modifier.weight(1f, fill = false),
+            transitionSpec = {
+                val forward = AskPager.forward(initialState, targetState)
+                val enter = slideInHorizontally(tween(220)) { w -> if (forward) w / 3 else -(w / 3) } +
+                    fadeIn(tween(180))
+                val exit = slideOutHorizontally(tween(220)) { w -> if (forward) -(w / 3) else w / 3 } +
+                    fadeOut(tween(180))
+                enter togetherWith exit
+            },
+            label = "askPage"
+        ) { p ->
+            val q = qs[p]
+            Column(Modifier.fillMaxWidth()) {
+                Text(q.title, fontSize = 14.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
+                // Mandatory tag: tells the user why the submit button refuses to close the sheet
+                if (q.must) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(stringResource(R.string.qa_must), fontSize = 10.5.sp, color = DangerRed)
+                }
+                // Banner after a blocked submit or a blocked page hop: it disappears as soon
+                // as this question gets an answer. It no longer depends on the must flag,
+                // because every page now needs an answer before "next".
+                val curBlank = picked[p].isEmpty() && custom[p].value.isBlank()
+                if (warn && curBlank) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        if (p + 1 < qs.size) stringResource(R.string.qa_next_need) else stringResource(R.string.qa_need),
+                        fontSize = 10.5.sp,
+                        color = DangerRed
+                    )
+                }
+                if (q.multi) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(stringResource(R.string.qa_multi), fontSize = 10.5.sp, color = TextSecondary)
+                }
+                Spacer(Modifier.height(8.dp))
+                Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 3.dp)
-                        .liquidBg(RoundedCornerShape(12.dp), tint = if (on) AccentBlueSoft else SurfaceMuted)
-                        .border(1.dp, if (on) AccentBlue else BorderGray, RoundedCornerShape(12.dp))
-                        .tap {
-                            if (cur.multi) {
-                                if (on) picked[page].remove(i) else picked[page].add(i)
-                            } else {
-                                picked[page].clear()
-                                picked[page].add(i)
-                                customOn[page].value = false
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(glassScrollState())
+                ) {
+                    q.options.forEachIndexed { i, opt ->
+                        val on = picked[p].contains(i)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp)
+                                .liquidBg(RoundedCornerShape(12.dp), tint = if (on) AccentBlueSoft else SurfaceMuted)
+                                .border(1.dp, if (on) AccentBlue else BorderGray, RoundedCornerShape(12.dp))
+                                .tap {
+                                    if (q.multi) {
+                                        if (on) picked[p].remove(i) else picked[p].add(i)
+                                    } else {
+                                        picked[p].clear()
+                                        picked[p].add(i)
+                                        customOn[p].value = false
+                                    }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PickDot(on)
+                            Spacer(Modifier.width(9.dp))
+                            Text(
+                                ('A' + i).toString() + ". " + opt,
+                                fontSize = 13.sp,
+                                color = TextPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    if (q.other) {
+                        val on = customOn[p].value
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp)
+                                .liquidBg(RoundedCornerShape(12.dp), tint = if (on) AccentBlueSoft else SurfaceMuted)
+                                .border(1.dp, if (on) AccentBlue else BorderGray, RoundedCornerShape(12.dp))
+                                .tap {
+                                    customOn[p].value = !on
+                                    if (!on && !q.multi) picked[p].clear()
+                                }
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PickDot(on)
+                            Spacer(Modifier.width(9.dp))
+                            Text(
+                                ('A' + q.options.size).toString() + ". " + stringResource(R.string.qa_other),
+                                fontSize = 13.sp,
+                                color = TextPrimary
+                            )
+                        }
+                        if (on) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp)
+                                    .liquidBg(RoundedCornerShape(10.dp))
+                                    .border(1.dp, BorderGray, RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                            ) {
+                                if (custom[p].value.isEmpty()) {
+                                    Text(stringResource(R.string.qa_hint), fontSize = 12.sp, color = TextSecondary)
+                                }
+                                BasicTextField(
+                                    value = custom[p].value,
+                                    onValueChange = { custom[p].value = it },
+                                    textStyle = TextStyle(fontSize = 13.sp, color = TextPrimary),
+                                    cursorBrush = SolidColor(AccentBlue),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PickDot(on)
-                    Spacer(Modifier.width(9.dp))
-                    Text(
-                        ('A' + i).toString() + ". " + opt,
-                        fontSize = 13.sp,
-                        color = TextPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-            if (cur.other) {
-                val on = customOn[page].value
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp)
-                        .liquidBg(RoundedCornerShape(12.dp), tint = if (on) AccentBlueSoft else SurfaceMuted)
-                        .border(1.dp, if (on) AccentBlue else BorderGray, RoundedCornerShape(12.dp))
-                        .tap {
-                            customOn[page].value = !on
-                            if (!on && !cur.multi) picked[page].clear()
-                        }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PickDot(on)
-                    Spacer(Modifier.width(9.dp))
-                    Text(
-                        ('A' + cur.options.size).toString() + ". " + stringResource(R.string.qa_other),
-                        fontSize = 13.sp,
-                        color = TextPrimary
-                    )
-                }
-                if (on) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp)
-                            .liquidBg(RoundedCornerShape(10.dp))
-                            .border(1.dp, BorderGray, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                    ) {
-                        if (custom[page].value.isEmpty()) {
-                            Text(stringResource(R.string.qa_hint), fontSize = 12.sp, color = TextSecondary)
-                        }
-                        BasicTextField(
-                            value = custom[page].value,
-                            onValueChange = { custom[page].value = it },
-                            textStyle = TextStyle(fontSize = 13.sp, color = TextPrimary),
-                            cursorBrush = SolidColor(AccentBlue),
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
                 }
             }
@@ -262,12 +357,17 @@ fun AskSheet(req: AskReq) {
                 Spacer(Modifier.width(8.dp))
             }
             Spacer(Modifier.weight(1f))
+            // Skip leaves this question blank and moves on regardless of state; the mandatory
+            // list still blocks the final submit, so nothing is silently lost.
             Text(
                 stringResource(R.string.qa_skip),
                 fontSize = 12.sp,
                 color = TextSecondary,
                 modifier = Modifier
-                    .tap { submit() }
+                    .tap {
+                        warn = false
+                        if (page + 1 < qs.size) page++ else submit()
+                    }
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             )
             Spacer(Modifier.width(4.dp))
@@ -275,7 +375,18 @@ fun AskSheet(req: AskReq) {
                 if (page + 1 < qs.size) stringResource(R.string.qa_next) else stringResource(R.string.qa_submit),
                 modifier = Modifier.height(40.dp)
             ) {
-                if (page + 1 < qs.size) page++ else submit()
+                if (page + 1 < qs.size) {
+                    // Next needs a real answer on this page: an open but empty custom field
+                    // does not count, that is exactly the gap the user reported
+                    if (AskPage.answered(picked[page], custom[page].value)) {
+                        warn = false
+                        page++
+                    } else {
+                        warn = true
+                    }
+                } else {
+                    submit()
+                }
             }
         }
     }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug build manifest.
+
+  SnapshotHostActivity lives here only so instrumented tests can host a live Compose
+  composition: ActivityScenario launches activities inside the app process, so the host
+  must belong to the app package. Release builds never see this file.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name="b.ai.ui.widget.SnapshotHostActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+    </application>
+
+</manifest>

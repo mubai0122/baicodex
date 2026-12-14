@@ -112,6 +112,22 @@ data class MsgMeta(
 ) {
     val totalTokens: Int get() = promptTokens + completionTokens
 
+    /**
+     * Fold another request's stats into this one, used to build the whole-turn total.
+     * Token counts add up, latency adds up, the first-token delay comes from the request
+     * that saw it first, and provider/model/at follow the newest request.
+     */
+    operator fun plus(b: MsgMeta): MsgMeta = MsgMeta(
+        at = if (b.at > 0L) b.at else at,
+        ms = ms + b.ms,
+        firstMs = if (firstMs > 0L) firstMs else b.firstMs,
+        promptTokens = promptTokens + b.promptTokens,
+        completionTokens = completionTokens + b.completionTokens,
+        cachedTokens = cachedTokens + b.cachedTokens,
+        provider = b.provider.ifBlank { provider },
+        model = b.model.ifBlank { model }
+    )
+
     /** 生成速度：首字到达之后才算，首字前的时间属于排队，不该摊到 tok/s 里 */
     val speed: Double
         get() {
@@ -165,6 +181,12 @@ data class ChatMsg(
     val errKind: String = "",
     /** 工具执行耗时（毫秒），只对 tool 消息有意义；0 = 没记到（老记录或非执行路径） */
     val toolMs: Long = 0L,
+    /**
+     * Tool output was cut before being stored, so the model never saw the full body.
+     * Written once on the write path by ToolReport.marksCut, never recomputed in the UI:
+     * the dialog has to tell 失败 and 截断 apart and old rows stay false until re-run.
+     */
+    val truncated: Boolean = false,
     /** 模型思考过程（reasoning_content），仅展示，不回传给模型 */
     val reasoning: String = "",
     /** 附带的图片（本应用私有目录里的绝对路径），仅用户消息使用 */

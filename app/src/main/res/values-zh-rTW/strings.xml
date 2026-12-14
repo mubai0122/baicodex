@@ -271,6 +271,8 @@
     <string name="cs_part_diff">部分修改</string>
     <string name="cs_no_output">（無輸出）</string>
     <string name="cs_fail">失敗</string>
+    <string name="cs_tool_fold">呼叫了 %1$d 個工具</string>
+    <string name="cs_fail_count">%1$d 個失敗</string>
     <string name="cs_done">完成</string>
     <string name="cs_detail">詳情 ›</string>
     <string name="cs_op_read">讀</string>
@@ -348,6 +350,8 @@
     <string name="ss_empty">還沒有會話</string>
     <string name="ss_current">目前</string>
     <string name="ss_count">%1$d 條</string>
+    <string name="ss_draft_tag">草稿</string>
+    <string name="ss_queued_tag">待傳送 %1$d</string>
     <string name="ss_rename_btn">改名</string>
     <string name="ss_del_confirm">確認刪除</string>
     <string name="ss_del">刪除</string>
@@ -356,6 +360,12 @@
     <string name="cm_clear_avatar">清除頭像</string>
     <string name="md_copied">已複製</string>
     <string name="md_copy">複製</string>
+    <string name="md_copy_code">複製程式碼</string>
+    <string name="md_copy_plain">只複製文章</string>
+    <string name="md_diag_image">匯出圖片</string>
+    <string name="md_diag_busy">匯出中</string>
+    <string name="md_diag_saved">已儲存</string>
+    <string name="md_diag_fail">匯出失敗</string>
     <string name="th_image">圖</string>
     <string name="th_long">長圖</string>
     <string name="ch_title">新增內容</string>
@@ -875,6 +885,9 @@
     <string name="ag_sub_done">分智慧體完成 %1$d/%2$d</string>
     <string name="qa_title">AI 向你提問</string>
     <string name="qa_multi">可多選</string>
+    <string name="qa_must">必答</string>
+    <string name="qa_need">這題必須作答才能提交</string>
+    <string name="qa_next_need">這題答了才能去下一題，也可以直接點跳過</string>
     <string name="qa_other">自己填寫</string>
     <string name="qa_hint">輸入你的答案…</string>
     <string name="qa_prev">上一題</string>
@@ -2556,6 +2569,9 @@
     <string name="cs_queue_title" formatted="false">待傳送佇列</string>
     <string name="cs_more_rounds" >展開更早的 %1$d 輪對話</string>
     <string name="cs_queue_tip" formatted="false">傳送中又輸入的內容排在這裡，本輪結束後依序自動傳送</string>
+    <string name="cs_draft_keep_edit" formatted="false">編輯時儲存草稿</string>
+    <string name="cs_draft_keep_edit_on" formatted="false">預設開啟：離開再回來仍是編輯狀態，傳送會改寫原來那則</string>
+    <string name="cs_draft_keep_edit_off" formatted="false">關閉：離開對話即退出編輯，再傳送會是新的一則</string>
     <string name="ag_queue_next" formatted="false">已提到佇列最前：本輪結束後立刻傳送</string>
     <string name="ag_queue_other" formatted="false">這則屬於別的對話，切回去才能傳送</string>
     <string name="ag_par_fmt" >並行執行 %1$d 個工具</string>
@@ -3751,4 +3767,54 @@
     <string name="se_sa_weight_high" formatted="false">高</string>
     <string name="se_sa_weight_low" formatted="false">低</string>
     <string name="se_sa_untitled" formatted="false">未命名</string>
+    <string name="cg_trunc_title">工具呼叫被截斷：本輪輸出在上限處中斷</string>
+    <string name="cg_trunc_why">（%1$s）</string>
+    <string name="cg_trunc_body">，共 %1$d 個工具呼叫，參數不完整。已強制失敗，未執行任何工具。</string>
+    <string name="cg_trunc_hint">處理建議：調高「最大輸出」，讓模型把任務拆小，或換個更短的描述再試。</string>
+    <string name="cg_bad_title">工具呼叫參數非法：模型給「%1$s」的 arguments 不是合法 JSON</string>
+    <string name="cg_bad_body">（疑似被截斷或拼裝出錯）。已強制失敗，未執行。參數片段：%1$s</string>
+    <string name="cg_bad_args">工具呼叫失敗：參數非法或不完整（模型輸出疑似被截斷/拼裝出錯），本次沒有執行「%1$s」。
+原始參數片段：%2$s</string>
+    <string name="mdl_ds_mode">匯入方式</string>
+    <string name="mdl_ds_mode_all">全部匯入</string>
+    <string name="mdl_ds_mode_pick">選擇對話</string>
+    <string name="mdl_ds_picked">已選 %1$d / %2$d</string>
+    <string name="mdl_ds_sel_all">全選</string>
+    <string name="mdl_ds_sel_none">取消全選</string>
+    <string name="mdl_ds_msgs">%1$d 則</string>
+    <string name="mdl_ds_import_picked">匯入所選（%1$d）</string>
+    <string name="mdl_ds_count_skip">已匯入 %1$d 個對話 · %2$d 則訊息 · %3$d 個附件（略過 %4$d 個對話）</string>
+    <string name="mdl_ds_scan_empty">包裡沒有可匯入的對話</string>
+    <string name="se_think_full_t">使用新版的思考展開樣式</string>
+    <string name="se_think_full_d">開啟後思考內容可完整展開、不限高度；關閉沿用限高捲動</string>
+    <string name="se_tool_fold_t">工具呼叫自動收合</string>
+    <string name="se_tool_fold_v">%1$d 個</string>
+    <string name="se_tool_fold_off">永不收合</string>
+    <string name="se_tool_fold_d">連續工具呼叫超過這個數量就收合成一行「呼叫了 N 個工具」，點開可展開；0 表示永不收合</string>
+    <string name="crash_title">偵測到應用程式上次執行時發生崩潰</string>
+    <string name="crash_body">如已影響操作與使用，請將日誌傳送給開發者；日誌只含崩潰堆疊與裝置資訊，不含對話內容</string>
+    <string name="crash_share">分享日誌</string>
+    <string name="crash_mail">郵件傳送</string>
+    <string name="crash_fb">應用程式內回饋</string>
+    <string name="crash_ignore">忽略</string>
+    <string name="crash_prefix">我遇到了一個崩潰錯誤，bug/</string>
+    <string name="crash_fail">操作失敗：%1$s</string>
+    <string name="md_chart_title">圖表渲染</string>
+    <string name="md_chart_desc">辨識 ```chart 與 ```timeline 圍欄程式碼區塊：折線圖、柱狀圖與時間軸，右側可選是否橫向滑動</string>
+    <string name="md_chart_fit">整體式</string>
+    <string name="md_chart_fit_sub">所有資料點壓縮進目前寬度，一眼看全</string>
+    <string name="md_chart_scroll">可滑動</string>
+    <string name="md_chart_scroll_sub">固定點距左右拖動，初始顯示約七個點</string>
+    <string name="md_md_blocks">Markdown 分塊</string>
+    <string name="md_md_blocks_desc">程式碼、表格、公式、圖表等分塊渲染各自成卡，滾動更穩</string>
+    <string name="cs_trunc">截斷</string>
+    <string name="cs_share_log">轉發日誌</string>
+    <string name="cs_report">一鍵回饋</string>
+    <string name="cs_trunc_hint">輸出已被截斷，完整內容在轉發日誌裡</string>
+    <string name="se_hw_perm">裝置控制權限</string>
+    <string name="se_hw_perm_d">AI 用「裝置控制」工具改 WiFi / 行動數據 / 旋轉 / 亮度 / 音量前，這裡的開關決定它能走哪條路；手電筒、鬧鐘、行事曆本身不需要任何授權。</string>
+    <string name="se_hw_ws">修改系統設定</string>
+    <string name="se_hw_ws_d">不 root 也能改自動旋轉、方向鎖與亮度；沒開時會自動改用 root / Shizuku。</string>
+    <string name="se_hw_dnd">勿擾存取</string>
+    <string name="se_hw_dnd_d">把鈴聲或通知音量調到 0 會切換勿擾狀態，系統要求這一項授權；只調大小不碰 0 時不需要。</string>
 </resources>

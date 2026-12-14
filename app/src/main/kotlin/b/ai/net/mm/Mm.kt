@@ -6,9 +6,16 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 作用：多模态（生图 / 生视频 / 生语音）公共层。
- *       统一负责「能力 → 模型档案」解析、HTTP 收发、二进制落盘；
- *       各协议族（OpenAI 兼容 / Gemini / DashScope / 火山方舟 / MiniMax）各自一个文件。
+ * 统一负责「能力 → 模型档案」解析、HTTP 收发、二进制落盘；
+ * 各协议族（OpenAI 兼容 / Gemini / DashScope / 火山方舟 / MiniMax）各自一个文件。
  */
 
 package b.ai.net.mm

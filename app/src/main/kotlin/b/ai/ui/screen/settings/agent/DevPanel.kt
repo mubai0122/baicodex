@@ -223,7 +223,20 @@ internal fun devGroups(): List<Pair<String, List<DevItem>>> = listOf(
             withContext(Dispatchers.IO) {
                 b.ai.core.pet.peak.PeakHours.refresh(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR))
             }
-        }
+        },
+        //提问面板：必答校验的判定口径 + 当前是否真的挂着一次待作答的提问
+        DevItem("askuser", "提问面板自检") { _ -> askDump() },
+        // Diagram fences: run all four parsers over sample sources to prove the
+        // story / chart / timeline / flow dialects still parse as documented
+        DevItem("diagram", "图表渲染自检") { _ -> diagramDump() },
+        // Thinking switch: dump what every builtin rule writes when thinking is closed, so
+        // a rule with an empty offValue or a forced alwaysOn shows up as a real request body
+        DevItem("thinkoff", "思考关闭自检") { _ -> thinkOffDump() },
+        //崩溃弹窗：造一份合成快照并直接弹卡片，验证「上次崩溃」卡片的排版与四个按钮
+        DevItem("tooldemo", "预览工具卡片") { _ -> toolCardDump() },
+        DevItem("crashdemo", "预览崩溃弹窗") { _ -> crashDemoDump() },
+        //一键崩溃：真的抛异常让进程死掉，下次启动就能看到真实的崩溃弹窗
+        DevItem("boom", "一键崩溃") { _ -> crashBoomDump() }
     ),
     "权限与命令" to listOf(
         DevItem("policy", b.ai.App.self.getString(R.string.tx_7e50d092)) { _ -> toolPolicy() },
@@ -1245,3 +1258,207 @@ internal fun ctxCompactDump(): String {
     } //按模式给出条数线口径
     return sb.toString().trim()
 }//上下文压缩策略自检
+
+/**
+ * ask_user self check: prints the gate rules, then runs the validator over a
+ * fixed set of sample answers so a broken mandatory gate is visible without
+ * having to trigger a real model question.
+ */
+internal fun askDump(): String = buildString {
+    val sample = listOf(
+        b.ai.agent.run.AskQuestion("样例必答题", listOf("A", "B"), multi = false, other = true, must = true),
+        b.ai.agent.run.AskQuestion("样选答题", listOf("A", "B"), multi = true, other = true, must = false)
+    )
+    appendLine("必答校验口径：题目 must=true 且答案为空 → 拦截提交并跳到该题")
+    appendLine("答案非空判定：选了选项或填了自定义文本，任一成立即算作答")
+    appendLine("多选：multi=true 时选项可叠加，答案用中文顿号拼接回传模型")
+    appendLine()
+    val cases = listOf(
+        "全空" to listOf("", ""),
+        "必答已答" to listOf("A", ""),
+        "只答选答" to listOf("", "B"),
+        "必答仅空格" to listOf("   ", "B")
+    )
+    cases.forEach { (name, ans) ->
+        val v = b.ai.agent.run.AskCheck.check(sample, ans)
+        appendLine(
+            when (v) {
+                is b.ai.agent.run.AskVerdict.Ok -> "✓ $name → 允许提交"
+                is b.ai.agent.run.AskVerdict.Missing -> "✗ $name → 拦截，跳到第 ${v.index + 1} 题"
+            }
+        )
+    }
+    appendLine()
+    val live = b.ai.agent.run.Agent.ask
+    if (live == null) {
+        append("当前没有待作答的提问")
+    } else {
+        append("当前挂着 ${live.questions.size} 个问题，必答 ${live.questions.count { it.must }} 个")
+    }
+}.trim() //提问面板自检
+
+/**
+ * Diagram fence self check: runs all four pure parsers over a fixed sample block and
+ * prints the parsed shape, so a regression in the story / chart / timeline / flow
+ * dialects shows up here instead of only inside a rendered message.
+ */
+internal fun diagramDump(): String = runCatching {
+    buildString {
+        val story = """
+            # 第一幕
+            阿澈：你终于来了。
+            （雨声渐大）
+            他在门口站住，没有立刻进来。
+            ---
+            旁白的人：下一幕换个地方。
+        """.trimIndent()
+        val lines = b.ai.ui.widget.StoryParse.parse(story)
+        appendLine("story：${lines.size} 行")
+        lines.forEach { l ->
+            append("  · ")
+            append(
+                when (l) {
+                    is b.ai.ui.widget.StoryLine.Scene -> "场景(h=${l.level}) ${l.title}"
+                    is b.ai.ui.widget.StoryLine.Say -> "对话 ${l.who} → ${l.text}"
+                    is b.ai.ui.widget.StoryLine.Aside -> "旁白 ${l.text}"
+                    is b.ai.ui.widget.StoryLine.Narration -> "叙述 ${l.text}"
+                    b.ai.ui.widget.StoryLine.Break -> "分隔"
+                }
+            )
+            append('\n')
+        }
+        val chart = """
+            # 月活
+            type: line
+            labels: 一月, 二月, 三月
+            安卓: 1200, 1500, 1800
+            iOS: 800, 900, 1000
+        """.trimIndent()
+        val cs = b.ai.ui.widget.ChartParse.chart(chart)
+        appendLine(
+            "chart：${cs?.kind ?: "解析失败"}，标题=${cs?.title ?: "-"}，" +
+                "横轴=${cs?.labels?.joinToString("/") ?: "-"}，" +
+                "系列=" + (cs?.series?.joinToString { it.name + "(" + it.values.joinToString(",") + ")" } ?: "-")
+        )
+        val timeline = """
+            # 版本节奏
+            2026-11: 上线俄语界面
+            2026-12: 图表渲染
+            - 2027-01: 待定
+        """.trimIndent()
+        val ts = b.ai.ui.widget.ChartParse.timeline(timeline)
+        appendLine("timeline：${ts?.events?.size ?: 0} 条 → " + (ts?.events?.joinToString { it.at + "=" + it.what } ?: "-"))
+        val flow = """
+            flowchart TD
+            开始 --> 读取文件
+            读取文件 --成功--> 渲染
+            读取文件 --失败--> 报错
+        """.trimIndent()
+        val fs = b.ai.ui.widget.ChartParse.flow(flow)
+        appendLine("flow：${fs?.nodes?.size ?: 0} 节点 / ${fs?.edges?.size ?: 0} 边")
+        fs?.nodes?.forEach { append("  · 节点 ").append(it.id).append(" = ").append(it.text).append('\n') }
+        fs?.edges?.forEach { e ->
+            append("  · 边 ").append(e.from).append(" → ").append(e.to)
+            if (e.label.isNotBlank()) append("（").append(e.label).append("）")
+            append('\n')
+        }
+        append("提示：本页只跑解析层。渲染与导出还要看实际消息里的围栏块。")
+    }
+}.getOrElse { "图表渲染自检失败：" + (it.message ?: it.javaClass.simpleName) } // diagram parser self check
+
+/**
+ * Thinking-off self check: applies every builtin rule with the switch closed and prints the
+ * resulting request body keys. A rule whose offValue is empty prints "未下发", which is
+ * exactly the shape that used to let a closed switch keep reasoning on the server side.
+ */
+internal fun thinkOffDump(): String = runCatching {
+    buildString {
+        val saved = b.ai.core.cfg.app.Cfg.thinkRules
+        b.ai.core.cfg.app.Cfg.thinkRules = ""
+        val models = listOf(
+            "deepseek-chat", "qwen-plus", "glm-4.6", "kimi-k2", "o3-mini", "gpt-5",
+            "claude-sonnet-4-5", "gemini-2.5-pro", "grok-4", "doubao-seed-1-6",
+            "hunyuan-t1", "ernie-4.5-turbo", "llama-3.3-70b"
+        )
+        try {
+            models.forEach { m ->
+                val body = org.json.JSONObject()
+                val hit = b.ai.net.api.llm.ThinkRules.apply(body, m, false, 0)
+                val keys = body.keys().asSequence().toList()
+                val NL = "\n"
+                append(m)
+                append(" → ").append(if (!hit) "无规则命中" else if (keys.isEmpty()) "未下发" else body.toString())
+                append(NL)
+            }
+        } finally {
+            b.ai.core.cfg.app.Cfg.thinkRules = saved
+        }
+        append("提示：全部都不应出现 enabled / medium / high。")
+    }
+}.getOrElse { "思考关闭自检失败：" + (it.message ?: it.javaClass.simpleName) } // thinking off self check
+
+/**
+ * Tool card preview: three synthetic messages covering the states the card distinguishes.
+ * The truncated one carries the real tail a truncating tool appends, so the demo cannot
+ * claim a state the production path would not produce.
+ */
+internal fun toolCardDump(): String = buildString {
+    val tool = b.ai.agent.tool.Tools.SHELL
+    val cutBody = "\$ printf 'x%.0s' {1..9000}\n" +
+        "x".repeat(8000) + "\n…已截断（共 9000 字符）"
+    val demo = b.ai.core.model.chat.ChatMsg(
+        role = "tool",
+        content = cutBody,
+        toolCallId = "call_demo_cut",
+        toolName = tool,
+        toolMs = 1234L,
+        truncated = true
+    )
+    b.ai.ui.screen.chat.dialog.ToolUi.demo = demo
+    appendLine("状态判定：" + b.ai.ui.screen.chat.dialog.ToolReport.stateOf(demo))
+    appendLine("截断标记：" + demo.truncated + " / marksCut=" +
+        b.ai.ui.screen.chat.dialog.ToolReport.marksCut(cutBody))
+    appendLine()
+    appendLine("即将弹出工具卡片：标题带「截断」琥珀标签，底部两行按钮")
+    appendLine("  · 转发日志：报告写入 cache 后拉起系统分享面板")
+    appendLine("  · 一键反馈：报告塞进 ToolReport.prefill 并跳到反馈页，全文作为日志附件")
+    appendLine()
+    appendLine("三个状态口径：失败（红）> 截断（琥珀）> 完成（绿），失败优先")
+    append("报告正文字符数：" + b.ai.ui.screen.chat.dialog.ToolReport.text(demo).length)
+}.trim() //工具卡片预览
+
+/**
+ * Crash card preview: writes a synthetic snapshot and hands it to [CrashUi.demo], so the
+ * root overlay renders the very same card a real crash would. The demo snapshot lives in
+ * its own folder and is deleted when the card is dismissed, so it never turns into a
+ * pending report on the next launch.
+ */
+internal fun crashDemoDump(): String = buildString {
+    val dir = b.ai.core.data.crash.CrashReport.demo()
+    if (dir == null) {
+        append("合成崩溃快照失败，检查 crash 目录是否可写")
+        return@buildString
+    }
+    b.ai.ui.dialog.CrashUi.demo = dir
+    appendLine("已生成合成快照：${dir.name}")
+    appendLine("即将弹出「上次崩溃」卡片，可逐个试分享 / 反馈 / 忽略")
+    appendLine("忽略或任选一个动作后，演示快照会被删除，不会在下次启动变成待处理")
+    appendLine()
+    appendLine("真实快照口径：全局未捕获异常写入 crash/<时间戳>/crash.txt，最多保留 ${b.ai.core.data.crash.CrashReport.KEEP} 份")
+    append("演示目录：${b.ai.core.data.crash.CrashReport.demoRoot().absolutePath}")
+}.trim() //崩溃弹窗预览
+
+/**
+ * Real crash trigger: hands the user over to [DevBoom], which throws on its own thread
+ * after a short delay so this result text is rendered first. The process dies, the
+ * uncaught handler writes the snapshot, and the card shows up on the next launch.
+ */
+internal fun crashBoomDump(): String {
+    b.ai.core.data.crash.DevBoom.trigger()
+    return buildString {
+        appendLine("已排定崩溃：${b.ai.core.data.crash.DevBoom.DELAY_MS}ms 后进程退出")
+        appendLine("异常：IllegalStateException → RuntimeException → ArithmeticException")
+        appendLine("退出后重新打开应用，应当弹出「上次崩溃」卡片")
+        append("真实快照落在 crash/<时间戳>/crash.txt，最多保留 ${b.ai.core.data.crash.CrashReport.KEEP} 份")
+    }.trim()
+} //一键崩溃

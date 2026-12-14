@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 搜索平台注册表（对齐手机端 net/search/Search）：tavily / bing / google。
  * 平台、且该填的配置都填了，web_search 工具才挂进工具表。
  * 加平台在这里加一行，再在 dispatch 里加一个分支。

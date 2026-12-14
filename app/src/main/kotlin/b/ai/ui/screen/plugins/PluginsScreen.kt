@@ -2,18 +2,27 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-12
  * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：抽屉里的「插件」页（全屏）—— dsh 插件的三个入口：
- *  ① 已装：本机真实装载行 + 开关（复用 DshInstalledContent，与设置页同一份实现）；
- *  ② 广场：npm registry（keywords:dsh-plugin）+ 用户自填 market index URL 双数据源；
- *  ③ 创建：在本机生成骨架插件并安装（本地 file: 依赖）。
- *
+ * ① 已装：本机真实装载行 + 开关（复用 DshInstalledContent，与设置页同一份实现）；
+ * ② 广场：npm registry（keywords:dsh-plugin）+ 用户自填 market index URL 双数据源；
+ * ③ 创建：在本机生成骨架插件并安装（本地 file: 依赖）。
  * 安装 / 卸载 / 创建都要二次确认；失败自动回滚（见 DshInstall）。
  * 安装过程有阶段进度条（DshInstall 的 onStep 回调 → 确定式进度），失败转红。
  * 底部导航用 FloatTabBar（与设置页同一套液态玻璃底栏），不再用顶部一排按钮。
  * 所有写盘与网络都不在 UI 线程。
  */
+
 package b.ai.ui.screen.plugins
 
 import androidx.compose.ui.graphics.graphicsLayer

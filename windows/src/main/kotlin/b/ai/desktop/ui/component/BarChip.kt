@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 扁平胶囊
  * 对齐手机端 BarChip：无 Material 默认灰底；选中态淡底 + 同色描边渐变；按压缩放反馈。
  */

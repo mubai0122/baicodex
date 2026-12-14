@@ -3,9 +3,16 @@
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
  * Date:       2026-11-24
- * Repository: https://github.com/mubai0122/baicodex
+ * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * DeepSeek 历史导入的入口卡与弹窗：贴链接自动下载 → 解析 → 入库并绑定当前工作区。
  * 也支持直接选本地已下好的导出包。
  */
@@ -32,6 +39,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +49,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -102,7 +111,7 @@ fun LazyListScope.dsImportEntry(onOpen: () -> Unit) {
     }
 } //DeepSeek 导入入口
 
-/** 导入弹窗：教程三步 + 链接输入 + 本地文件兜底 */
+/** 导入弹窗：教程三步 + 链接输入 + 本地文件兜底 + 全部/选择两种导入方式 */
 @Composable
 fun DeepSeekImportDialog(onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -113,6 +122,11 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
     var result by remember { mutableStateOf("") }
     //关掉「C 端」后缀时的提示：2 秒后自动收起
     var suffixTip by remember { mutableStateOf(false) }
+    //选择模式：包内会话清单 + 勾选集合，非空表示正在选
+    var entries by remember { mutableStateOf<List<DeepSeekImport.Entry>?>(null) }
+    var picked by remember { mutableStateOf<Set<String>>(emptySet()) }
+    //落地好的 zip：选择模式下「导入所选」复用它，不必重新下载
+    var readyZip by remember { mutableStateOf<File?>(null) }
     LaunchedEffect(suffixTip) {
         if (suffixTip) {
             delay(2000)
@@ -120,21 +134,24 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
         }
     } //提示倒计时
 
-    /** 导入一个已落地的 zip（下载完或用户自己选的） */
-    fun startZip(f: File) {
+    /** 导入一个已落地的 zip（下载完或用户自己选的）；only 为 null 表示全部导入 */
+    fun startZip(f: File, only: Set<String>? = null) {
         busy = true
         result = ""
+        entries = null
         scope.launch {
             val r = withContext(Dispatchers.IO) {
-                DeepSeekImport.importZip(f, Workspace.path()) { s ->
+                DeepSeekImport.importZip(f, Workspace.path(), only, onStep = { s ->
                     //回调在 IO 线程，写状态要切回主线程
                     scope.launch { step = s }
-                }
+                })
             }
             busy = false
             step = ""
             result = if (r.err != null) {
                 App.self.getString(R.string.mdl_ds_fail) + r.err
+            } else if (r.skipped > 0) {
+                App.self.getString(R.string.mdl_ds_count_skip, r.sessions, r.msgs, r.files, r.skipped)
             } else {
                 App.self.getString(R.string.mdl_ds_count, r.sessions, r.msgs, r.files)
             }
@@ -142,14 +159,33 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
         }
     } //导入本地 zip
 
-    /** 下载后导入；链接带签名，过期就只能重新从 DeepSeek 导出 */
-    fun startUrl() {
+    /** 扫描包内会话并进入选择模式；调用前 zip 已经落地 */
+    fun startPick(f: File) {
+        busy = true
+        result = ""
+        scope.launch {
+            val list = withContext(Dispatchers.IO) { DeepSeekImport.scan(f) }
+            busy = false
+            if (list.isEmpty()) {
+                result = App.self.getString(R.string.mdl_ds_scan_empty)
+                return@launch
+            }
+            //默认勾选第一个，避免进来一片空白无从下手
+            readyZip = f
+            entries = list
+            picked = setOf(list.first().path)
+        }
+    } //进入选择模式
+
+    /** 下载后导入；链接带签名，过期就只能重新从 DeepSeek 导出。pick 为 true 时下载完进选择模式 */
+    fun startUrl(pick: Boolean) {
         if (url.isBlank()) {
             result = App.self.getString(R.string.mdl_ds_need_url)
             return
         }
         busy = true
         result = ""
+        entries = null
         scope.launch {
             val f = File(ctx.cacheDir, "ds_export.zip")
             val err = withContext(Dispatchers.IO) {
@@ -166,9 +202,12 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 return@launch
             }
             step = App.self.getString(R.string.mdl_ds_parsing)
-            startZip(f)
+            if (pick) startPick(f) else startZip(f)
         }
     } //下载并导入
+
+    //本地 zip 选完之后走哪条路：由点的是「全部导入」还是「选择会话」决定
+    var localPick by remember { mutableStateOf(false) }
 
     val pickZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -176,7 +215,11 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
         val ok = runCatching {
             ctx.contentResolver.openInputStream(uri)?.use { ins -> f.outputStream().use { ins.copyTo(it) } } != null
         }.getOrDefault(false)
-        if (ok) startZip(f) else result = App.self.getString(R.string.mdl_ds_no_file)
+        if (!ok) {
+            result = App.self.getString(R.string.mdl_ds_no_file)
+            return@rememberLauncherForActivityResult
+        }
+        if (localPick) startPick(f) else startZip(f)
     }
 
     ScrimCard(onDismiss = { if (!busy) onClose() }) {
@@ -212,6 +255,34 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 lineHeight = 18.sp
             )
             Spacer(Modifier.height(6.dp))
+            //导入方式：全部（默认）或只挑几个会话
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    App.self.getString(R.string.mdl_ds_mode),
+                    fontSize = 12.sp,
+                    color = TextSecondary
+                )
+                Spacer(Modifier.width(8.dp))
+                PolicyChip(
+                    App.self.getString(R.string.mdl_ds_mode_all),
+                    localPick.not(),
+                    Modifier.weight(1f)
+                ) {
+                    if (!busy) {
+                        localPick = false
+                        entries = null
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
+                PolicyChip(
+                    App.self.getString(R.string.mdl_ds_mode_pick),
+                    localPick,
+                    Modifier.weight(1f)
+                ) {
+                    if (!busy) localPick = true
+                }
+            }
+            Spacer(Modifier.height(6.dp))
             Field(
                 label = "",
                 value = url,
@@ -244,6 +315,64 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(10.dp))
+            //选择模式：列出包内全部会话，逐个勾选；至少留一个才能开始
+            val list = entries
+            if (list != null) {
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        App.self.getString(R.string.mdl_ds_picked, picked.size, list.size),
+                        fontSize = 11.sp,
+                        color = TextSecondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        if (picked.size == list.size) App.self.getString(R.string.mdl_ds_sel_none)
+                        else App.self.getString(R.string.mdl_ds_sel_all),
+                        fontSize = 11.sp,
+                        color = AccentBlue,
+                        modifier = Modifier.tap {
+                            picked = if (picked.size == list.size) emptySet()
+                            else list.map { it.path }.toSet()
+                        }.padding(4.dp)
+                    )
+                }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    list.forEach { e ->
+                        val on = e.path in picked
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .tap {
+                                    picked = if (on) picked - e.path else picked + e.path
+                                }
+                                .padding(vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                e.title,
+                                fontSize = 12.sp,
+                                color = if (on) AccentBlue else TextPrimary,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                App.self.getString(R.string.mdl_ds_msgs, e.msgs),
+                                fontSize = 10.sp,
+                                color = TextSecondary
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            if (on) Icon(Icons.Filled.Check, null, tint = AccentBlue, modifier = Modifier.size(15.dp))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+            }
             if (step.isNotBlank()) {
                 Text(step, fontSize = 11.sp, color = AccentBlue, modifier = Modifier.padding(bottom = 8.dp))
             }
@@ -256,8 +385,20 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 )
             }
             Row {
-                GhostButton(if (busy) App.self.getString(R.string.mdl_busy) else App.self.getString(R.string.mdl_ds_start), modifier = Modifier.height(38.dp)) {
-                    if (!busy) startUrl()
+                val picking = entries != null
+                //选择模式下按钮变「导入所选」，且一个都没勾时不可点
+                val label = when {
+                    busy -> App.self.getString(R.string.mdl_busy)
+                    picking -> App.self.getString(R.string.mdl_ds_import_picked, picked.size)
+                    else -> App.self.getString(R.string.mdl_ds_start)
+                }
+                GhostButton(label, modifier = Modifier.height(38.dp)) {
+                    if (busy) return@GhostButton
+                    if (picking) {
+                        if (picked.isNotEmpty()) readyZip?.let { startZip(it, picked) }
+                    } else {
+                        startUrl(localPick)
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 GhostButton(App.self.getString(R.string.mdl_ds_pick_zip), modifier = Modifier.height(38.dp)) {

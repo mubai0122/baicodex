@@ -2,9 +2,17 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-12
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * Language routing of the prompt router. The tag resolution decides every
  * prompt fragment the model ever sees, so each accepted input form is pinned
  * down here: explicit settings, regional variants, unknown codes and the empty
@@ -13,6 +21,7 @@
 
 package b.ai.prompt
 
+import b.ai.agent.run.PROMPT_ZH
 import b.ai.agent.run.PromptI18n
 import b.ai.core.cfg.app.Lang
 import org.junit.Assert.assertEquals
@@ -67,8 +76,17 @@ class PromptI18nTest : PromptTestBase() {
 
     @Test
     fun unknownLanguageFallsBackToChinese() {
-        listOf("de", "ko", "ru-RU", "xx", "!!").forEach {
+        listOf("de", "ko", "xx", "!!").forEach {
             assertEquals("fallback for setting $it", "zh-CN", route(it))
+        }
+    }
+
+    @Test
+    fun russianReusesTheEnglishTable() {
+        // The Russian UI ships before a Russian prompt table does, so the router
+        // deliberately lands on English instead of degrading to Chinese
+        listOf("ru", "ru-RU").forEach {
+            assertEquals("routing for setting $it", "en", route(it))
         }
     }
 
@@ -79,10 +97,22 @@ class PromptI18nTest : PromptTestBase() {
     }
 
     @Test
-    fun chineseNeverGoesThroughTheTable() {
+    fun chineseAlsoResolvesThroughTheTable() {
+        // Chinese is no longer short circuited: its bodies were moved out of the
+        // source tree, so the generated table is the only place they exist
         useLang("zh-CN")
-        assertEquals("chinese must return the source text verbatim", SOURCE, PromptI18n.pick("title", SOURCE))
-        assertTrue(PromptI18n.coverage().contains("entries=0"))
+        assertEquals("chinese must come from the generated table", PROMPT_ZH["title"], PromptI18n.pick("title", SOURCE))
+        assertTrue(PromptI18n.coverage().contains("entries=121"))
+    }
+
+    @Test
+    fun emptySourceOnlyMattersWhenTheKeyIsMissing() {
+        // The source tree carries no prompt text, so a hit must win over the
+        // (now always empty) fallback argument
+        useLang("zh-CN")
+        assertEquals(PROMPT_ZH["title"], PromptI18n.pick("title", ""))
+        useLang("en")
+        assertEquals(false, PromptI18n.pick("title", "").isBlank())
     }
 
     @Test
@@ -118,9 +148,9 @@ class PromptI18nTest : PromptTestBase() {
     @Test
     fun coverageReportsTheActiveTable() {
         useLang("en")
-        assertEquals("prompt language: en, entries=109", PromptI18n.coverage())
+        assertEquals("prompt language: en, entries=121", PromptI18n.coverage())
         useLang("zh-TW")
-        assertTrue(PromptI18n.coverage().contains("entries=109"))
+        assertTrue(PromptI18n.coverage().contains("entries=121"))
     }
 
     // Resolve the tag for one raw setting

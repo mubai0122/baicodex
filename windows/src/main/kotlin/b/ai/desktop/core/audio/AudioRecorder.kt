@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 麦克风录音：16kHz 单声道 16bit，停的时候封一个标准 WAV 头。
  * 纯 javax.sound.sampled，不引第三方库；最长录 120 秒自动停。
  */

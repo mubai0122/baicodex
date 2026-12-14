@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 设置 · 统计
  * 全部数字来自本机会话文件：条数、真实 token（服务端回报）、估算 token、按模型、按天。
  * 没有服务端回报时明确标「估算」，不把估算当成真实账。

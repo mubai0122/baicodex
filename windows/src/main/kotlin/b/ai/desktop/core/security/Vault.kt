@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 本地凭据加密：API Key / Token 落盘前用 AES-256-GCM 加密，前缀 enc:v1:。
  * 密钥 = SHA-256( 盐(存 config) [‖ 机器标识] )——绑定设备开启时拿到 config.json
  * 到别的机器也解不开；关闭时只靠盐加密，配置可随备份带走。

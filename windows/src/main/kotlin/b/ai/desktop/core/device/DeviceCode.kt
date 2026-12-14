@@ -10,15 +10,17 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 设备码：手机端用 Widevine DRM ID，桌面没有对应物，所以改用硬件指纹。
- *  主板序列号 + CPU ProcessorId + 系统盘序列号 → 规范化 → 带固定前缀 SHA-256。
+ * 主板序列号 + CPU ProcessorId + 系统盘序列号 → 规范化 → 带固定前缀 SHA-256。
  * 几条要点（都是踩坑点）：
- *  1. 系统盘要按 C: → 分区 → 物理盘 解析，不能直接拿 Index 0（可能是有盘符的第二块盘/U 盘）；
- *  2. 白牌主板常把序列号写成 "To be filled by O.E.M."，必须过滤，否则一堆机器撞同一个码；
- *  3. 缺失项用 "-" 占位，保证同一台机器的拼接顺序稳定，不会因为某次读不到就变成另一个码；
- *  4. 固定前缀（应用盐）让这个哈希只在本应用内有意义，不能拿去和别的指纹库做关联；
- *  5. 只把哈希和「哪几项读到了」写盘，原始序列号不落盘、不上传。
+ * 1. 系统盘要按 C: → 分区 → 物理盘 解析，不能直接拿 Index 0（可能是有盘符的第二块盘/U 盘）；
+ * 2. 白牌主板常把序列号写成 "To be filled by O.E.M."，必须过滤，否则一堆机器撞同一个码；
+ * 3. 缺失项用 "-" 占位，保证同一台机器的拼接顺序稳定，不会因为某次读不到就变成另一个码；
+ * 4. 固定前缀（应用盐）让这个哈希只在本应用内有意义，不能拿去和别的指纹库做关联；
+ * 5. 只把哈希和「哪几项读到了」写盘，原始序列号不落盘、不上传。
  * 读不到任何硬件信息时依次退到 MachineGuid（重装才变）和随机 UUID（仅本机稳定）。
  */
 

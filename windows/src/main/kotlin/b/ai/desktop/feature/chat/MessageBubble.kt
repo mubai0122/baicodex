@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 消息气泡：用户 / 助手 / 工具 / 系统提示
  * 显示项（思考块、时间、最大宽度、紧凑）由设置下发。
  */

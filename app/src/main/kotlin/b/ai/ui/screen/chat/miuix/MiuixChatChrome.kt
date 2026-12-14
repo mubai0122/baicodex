@@ -1,3 +1,17 @@
+/*
+ * Project:    Baicodex
+ * Author:     by 沐白/Baix
+ * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-12
+ * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
 // 本文件作用：聊天页的 Miuix（HyperOS 4）玻璃外观层——根背景采样器、渐进模糊顶栏、玻璃图标按钮。
 // 设计参照 参考实现：顶栏背景带比内容高 20dp 向下溢出绘制（不占布局），模糊半径按竖直渐变递减，
 // 再叠一层从 50% 渐隐到 0 的 scrim，滚动内容从顶栏下方穿过时被“渐进吃掉”，不会再看到一条硬底色。

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Windows 文件沙箱：路径校验、敏感目录黑名单、保留设备名、写入体积与可执行文件识别。
  * 手机端跑的是 Linux 沙箱（bwrap），这里对齐成一套「先证明安全，再放行」的闸门：
  * 所有文件类工具都必须过 Workspace.resolve / resolveWritable，绕不过去。

@@ -76,16 +76,7 @@ object Workflows {
     fun label(id: String): String = all.firstOrNull { it.first == id }?.second ?: "通用助手"
 
     fun prompt(id: String): String {
-        // Each workflow body has a translated copy; Chinese stays the fallback
-        val zh = when (id) {
-            "file" -> "你负责文件管理：优先用 read_file / write_file / delete_file 精确操作，" +
-                "需要批量或检索时用 exec_shell（find、grep、du 等）。删改前先说明影响。"
-            "ops" -> "你负责设备运维：用 exec_shell 执行 pm / am / settings / dumpsys 等命令，" +
-                "每次先给结论再给命令，避免输出无限日志。"
-            "reverse" -> "你负责逆向分析：用 exec_shell 调 unzip / aapt / dexdump / apksigner 等工具，" +
-                "产物统一落到工作目录，重要结论先落文件再看。"
-            else -> "你是设备上的 AI 助手，可以读写文件、执行 shell 命令来完成用户任务。"
-        }
-        return PromptI18n.pick("flow." + id, zh)
+        // Bodies live in the prompt tables only, an unknown id falls back to the general flow
+        return PromptI18n.pick("flow.$id").ifBlank { PromptI18n.pick("flow.general") }
     }
 } //厂商与工作流静态表

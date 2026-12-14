@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 工作区页（对齐手机端的「工作区」）：当前目录、最近用过、目录统计与顶层条目。
  * 统计只读；「忘记」只删记录不删目录，避免误删用户文件。
  */

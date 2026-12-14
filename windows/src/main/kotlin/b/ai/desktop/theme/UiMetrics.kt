@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 全局外观度量：圆角 / 缩放 / 字体族。
  * AppState 从 config 写进来（mutableStateOf），所有读它的 Composable 会跟着重组。
  */

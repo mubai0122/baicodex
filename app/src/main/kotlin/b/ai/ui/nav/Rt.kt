@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 说明：导航目的地。每个页面一个 NavKey，id 与改造前的 screen 字符串一一对应，
  * 页面里的 screen == "xxx" 判断因此不需要改动。
  */

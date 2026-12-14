@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 界面语言（i18n）
  * 选项与手机端 Lang 一致；中文是源语言（key 即中文原文），其余语言查表，缺条目回退中文。
  * t() 在 Composable 里调用：lang 是 mutableStateOf，切语言后所有用到 t() 的文案随重组刷新。

@@ -2,15 +2,24 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-11-25
  * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：读写 dsh profile 的用户 patch 层（cordis.patch.yml）。
  * 两层内容：①insert —— 新装插件的装载行；②disabled —— 按 id 定向开关既有行。
- *
  * 依据（dsh-app-boot 源码注释原文）：该文件是「top-level YAML array of loader patch entries，
  * id-targeted config overrides, disables, and insert lists」。写入必须走 Root/su ——
  * rootfs 里的 /root 属主是 root，App 身份写不进去。
  */
+
 package b.ai.core.dsh
 
 import b.ai.device.shell.local.Linux

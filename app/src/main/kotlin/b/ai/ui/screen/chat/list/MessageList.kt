@@ -243,6 +243,7 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.theme.WarnAmber
 import b.ai.ui.theme.LocalUserFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -602,17 +603,19 @@ internal fun RoundCard(
         //本轮回复左侧统一挂一张 AI 头像（整轮一张，和 ChatGPT 一致；多条消息各挂一张会刷屏）
         val body: @Composable () -> Unit = {
             //本轮所有回复：思考块 / 正文 / 工具入口 / 错误按钮，按到达顺序铺
-            rest.forEach { m ->
-                when (m.role) {
-                    //执行命令在卡内只留一行入口，参数与输出全在弹窗里看
-                    "tool" -> ToolLine(m) { onToolDetail(m) }
-                    "summary" -> SummaryMsg(m) { onSumLong(m) }
-                    else -> RoundAiBody(m, onLongPress = onLongPress, onFix = onFix)
+            // Long stretches of tool calls fold into one row so the answer stays readable;
+            // foldToolRuns keeps everything else in place, only adjacent tool results group up
+            foldToolRuns(rest, Cfg.toolFold).forEach { row ->
+                when (row) {
+                    is ChatRow.Tools -> ToolFoldGroup(row.run) { m -> ToolLine(m) { onToolDetail(m) } }
+                    is ChatRow.One -> roundOne(row.m, onLongPress, onFix, onToolDetail, onSumLong)
                 }
                 // Resent / regenerated reply: keep `‹ n/m ›` under the message, aligned to its tail
-                if (m.bTotal > 1) {
-                    BranchBar(m.bIdx, m.bTotal, branchTailPad(user = false)) { d ->
-                        Agent.switchBranch(m.id, d)
+                row.msgs.forEach { m ->
+                    if (m.bTotal > 1) {
+                        BranchBar(m.bIdx, m.bTotal, branchTailPad(user = false)) { d ->
+                            Agent.switchBranch(m.id, d)
+                        }
                     }
                 }
             }
@@ -635,6 +638,26 @@ internal fun RoundCard(
         }
     }
 } //整体式聊天卡
+
+/**
+ * One non-folded row inside a whole-round card: a tool line, a summary card or an AI body.
+ * Kept as a named composable so the folding loop above stays a flat when-expression.
+ */
+@Composable
+private fun roundOne(
+    m: ChatMsg,
+    onLongPress: (ChatMsg) -> Unit,
+    onFix: (String) -> Unit,
+    onToolDetail: (ChatMsg) -> Unit,
+    onSumLong: (ChatMsg) -> Unit
+) {
+    when (m.role) {
+        //执行命令在卡内只留一行入口，参数与输出全在弹窗里看
+        "tool" -> ToolLine(m) { onToolDetail(m) }
+        "summary" -> SummaryMsg(m) { onSumLong(m) }
+        else -> RoundAiBody(m, onLongPress = onLongPress, onFix = onFix)
+    }
+} //卡内单条
 
 /**
  * 整体式卡内的一条工具执行：只留一行入口（图标 + 工具名 + 耗时 + 「详情」），
@@ -666,8 +689,14 @@ internal fun ToolLine(m: ChatMsg, onOpen: () -> Unit) {
             maxLines = 1,
             modifier = Modifier.weight(1f)
         )
-        if (m.isError) {
-            Text(stringResource(R.string.cs_fail), fontSize = 9.sp, color = DangerRed)
+        // 截断用琥珀色单独标出来：红色只留给真失败，两种态的处理方式不一样
+        val st = remember(m.id, m.isError, m.truncated, m.content) { ToolReport.stateOf(m) }
+        if (st != ToolState.OK) {
+            Text(
+                stringResource(if (st == ToolState.ERROR) R.string.cs_fail else R.string.cs_trunc),
+                fontSize = 9.sp,
+                color = if (st == ToolState.ERROR) DangerRed else WarnAmber
+            )
             Spacer(Modifier.width(6.dp))
         }
         if (m.toolMs > 0) {
@@ -899,7 +928,14 @@ internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false, latest: Boolean = t
                 if (open) m.reasoning else m.reasoning.replace("\n", " ").take(90) + "…",
                 fontSize = 11.sp,
                 color = TextSecondary,
-                modifier = if (open) Modifier.heightIn(max = 240.dp).verticalScroll(glassScrollState()) else Modifier
+                // New style: an expanded block grows to its full height so the whole
+                // reasoning is readable in one pass. Legacy style keeps the capped
+                // scrolling window that long blocks were clipped into before.
+                modifier = if (open && !Cfg.thinkFull) {
+                    Modifier.heightIn(max = 240.dp).verticalScroll(glassScrollState())
+                } else {
+                    Modifier
+                }
             )
         }
     }

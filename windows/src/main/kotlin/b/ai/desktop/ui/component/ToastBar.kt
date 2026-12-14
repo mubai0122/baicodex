@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 轻提示条
  * 右键菜单里的操作（复制/置顶/删除/导出）没有专属界面，用底部浮出的小条反馈结果。
  */

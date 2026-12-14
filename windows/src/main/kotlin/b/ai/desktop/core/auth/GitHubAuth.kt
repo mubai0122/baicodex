@@ -10,12 +10,14 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * GitHub 登录（对齐手机端 GitHub 账号卡）：桌面端不做内嵌浏览器，
  * 用 Personal Access Token 登录，登录后：
- *   ① 拉一次 /user 校验身份并取头像，头像落本地；
- *   ② token 存 <appDir>/auth.json（仅本机文件，不上传任何服务器）；
- *   ③ 执行命令类工具会注入 GITHUB_TOKEN / GH_TOKEN，私有仓库 clone、push 直接可用。
+ * ① 拉一次 /user 校验身份并取头像，头像落本地；
+ * ② token 存 <appDir>/auth.json（仅本机文件，不上传任何服务器）；
+ * ③ 执行命令类工具会注入 GITHUB_TOKEN / GH_TOKEN，私有仓库 clone、push 直接可用。
  */
 
 package b.ai.desktop.core.auth

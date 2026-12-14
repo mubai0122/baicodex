@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 朗读
  * 走 Windows 自带的 SAPI（System.Speech），不引第三方依赖。
  * 文本先写临时文件再让 PowerShell 读，避免命令行转义把中文和引号搞坏。

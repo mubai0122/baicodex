@@ -10,11 +10,13 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 桌面端 Vbai 设备码登录（对齐手机端 VbaiAuth）：
- *   ① POST /api/app/device/start 领码，用系统默认浏览器打开 verify_url；
- *   ② 每 poll_after 秒 POST /api/app/device/poll，直到用户确认；
- *   ③ 拿到的 api_key.value 用 Vault 加密后写 <appDir>/vbai.json，界面只回显掩码。
+ * ① POST /api/app/device/start 领码，用系统默认浏览器打开 verify_url；
+ * ② 每 poll_after 秒 POST /api/app/device/poll，直到用户确认；
+ * ③ 拿到的 api_key.value 用 Vault 加密后写 <appDir>/vbai.json，界面只回显掩码。
  * 全程不需要 app_secret，Key 明文只在本次响应里出现一次。
  */
 

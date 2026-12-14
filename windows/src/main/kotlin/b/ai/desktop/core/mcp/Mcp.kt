@@ -10,11 +10,13 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * MCP 客户端（stdio 传输，无第三方 SDK）：
- *   起子进程 → initialize 握手 → notifications/initialized → tools/list → tools/call。
- *   消息是按行分隔的 JSON-RPC 2.0；服务器的通知/日志行直接跳过。
- *   会话按服务 id 缓存，进程活着就复用；坏了下次调用自动重连。
+ * 起子进程 → initialize 握手 → notifications/initialized → tools/list → tools/call。
+ * 消息是按行分隔的 JSON-RPC 2.0；服务器的通知/日志行直接跳过。
+ * 会话按服务 id 缓存，进程活着就复用；坏了下次调用自动重连。
  */
 
 package b.ai.desktop.core.mcp

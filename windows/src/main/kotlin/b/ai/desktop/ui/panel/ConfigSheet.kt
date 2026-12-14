@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 本轮配置面板（对齐手机端 CfgPanel）
  * 深度思考 + 强度充能条 / 原生联网搜索 / 模型工具调用 / 工具结果预算 / 最大模式
  */

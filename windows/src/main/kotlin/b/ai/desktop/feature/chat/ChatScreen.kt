@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 聊天区
  * 组合：标题栏 + 消息列表 + 胶囊工具栏 + 内联面板 + 输入区；全屏输入覆盖其上。
  * 负责：提示词优化（含失败原因提示与回滚）、拖入附件、面板互斥。
