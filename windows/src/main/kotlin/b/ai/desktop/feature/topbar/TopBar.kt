@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 顶栏
  * 只放品牌与版本：模型切换在输入区胶囊，设置入口在侧边栏底部。
  */

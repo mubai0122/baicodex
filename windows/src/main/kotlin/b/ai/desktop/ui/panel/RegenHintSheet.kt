@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 带提示重新生成
  * 手机端 PromptDialog 的桌面版：贴输入区上方的一张小卡，写一句要求再重跑这一轮。
  */

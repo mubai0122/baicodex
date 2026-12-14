@@ -149,11 +149,8 @@ object UserPref {
         if (!Cfg.prefDone) return ""
         val body = bodyOf(load()).trim()
         if (body.isBlank()) return ""
-        val head = PromptI18n.pick("pref.head", "【用户画像】")
-        val note = PromptI18n.pick(
-            "pref.note",
-            "以上是用户本人的偏好，回答时按它调整详略、语气与代码风格；与本次对话里的明确要求冲突时，以本次要求为准。"
-        )
+        val head = PromptI18n.pick("pref.head")
+        val note = PromptI18n.pick("pref.note")
         return head + "\n" + body + "\n" + note + "\n\n"
     } //画像段
 
@@ -166,7 +163,7 @@ object UserPref {
         val body = bodyOf(load()).trim()
         if (body.isBlank()) return ""
         // Collapse the questionnaire lines into one readable sentence.
-        return body.split("\n").joinToString(PromptI18n.pick("sep.semi", "；")) { it.trim() }
+        return body.split("\n").joinToString(PromptI18n.pick("sep.semi")) { it.trim() }
     } //画像单行版
 
     /** Build one test result string like INTP from the answers collected by the wizard. */
@@ -273,17 +270,11 @@ object UserPref {
         return raw.substring(s, e + 1)
     } //截出 JSON
 
-    private const val Q_SYS = "你是一位严谨的人格测评出题人，只输出 JSON，不写任何解释。"
+    // Questionnaire and portrait instructions come from the prompt tables, so this
+    // source tree carries no prompt body at all
+    private val Q_SYS: String get() = PromptI18n.pick("pref.q.sys")
 
-    private const val Q_USER = "请出 10 道二选一的性格测试题，用于粗略判断 MBTI。\n" +
-        "要求：\n" +
-        "1. 只输出一个 JSON 数组，共 10 个对象，不要解释文字，不要代码块围栏。\n" +
-        "2. 每个对象字段：q 题干、a 选项一、ad 选项一所属维度字母、b 选项二、bd 选项二所属维度字母。\n" +
-        "3. ad 与 bd 必须取同一组维度的两端，四组是 E/I、S/N、T/F、J/P。\n" +
-        "4. 覆盖四组：E/I 三题、S/N 三题、T/F 两题、J/P 两题。\n" +
-        "5. 题干贴近日常与工作场景，不要出现 MBTI、维度这类字眼。"
+    private val Q_USER: String get() = PromptI18n.pick("pref.q.user")
 
-    private const val SUM_SYS = "你是一名画像整理助手。把用户填的问答整理成一段 120 字以内的第二人称画像，" +
-        "直接说「你……」的语气，覆盖常用场景、代码偏好、输出风格、歧义处理四点。" +
-        "只输出这一段文字，不要标题、不要分点、不要解释。"
+    private val SUM_SYS: String get() = PromptI18n.pick("pref.sum.sys")
 }

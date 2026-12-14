@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 设置页外壳（对齐手机端的两级结构）
  * 一级：分类（模型 / 对话 / 外观 / 统计 / 扩展 / 关于）；
  * 二级：该分类下的条目，初始为空，点一级后填充，切一级会清空二级选择；

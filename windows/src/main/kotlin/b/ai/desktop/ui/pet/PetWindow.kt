@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 桌宠悬浮窗：无边框透明小窗，置顶、可拖、双击图标收起主窗口再点开。
  * 主进程的第二个 Compose Window；关掉它只是关桌面伙伴，不影响主程序。
  */

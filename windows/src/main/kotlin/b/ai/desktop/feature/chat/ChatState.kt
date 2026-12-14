@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 聊天区 UI 状态
  * 只放「本轮输入相关的开关与面板可见性」，不含会话数据与消息数据。
  */

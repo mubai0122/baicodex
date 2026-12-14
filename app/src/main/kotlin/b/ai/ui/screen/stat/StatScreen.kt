@@ -480,7 +480,7 @@ private fun PerfCard() {
                 hist.add(PerfStat.Point(System.currentTimeMillis(), v))
                 while (hist.size > PerfStat.HIST_MAX) hist.removeAt(0)
             }
-            kotlinx.coroutines.delay(1500)
+            kotlinx.coroutines.delay(3000)
         }
     }
     val s = snap

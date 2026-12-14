@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 主题
  * 亮色：白色 + 淡灰；暗色：深灰。默认跟随系统，可手动覆盖。
  * 主题色（accent）可换：由 Accent 色板生成两套 colorScheme。

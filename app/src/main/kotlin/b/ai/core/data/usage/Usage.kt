@@ -85,9 +85,9 @@ object Usage {
     /** 分钟转人话：不到 1 小时说分钟，超过说「x 小时 y 分」 */
     fun hm(m: Int): String =
         if (m < 60) {
-            "$m" + PromptI18n.pick("unit.min", "分钟")
+            "$m" + PromptI18n.pick("unit.min")
         } else {
-            "${m / 60}" + PromptI18n.pick("unit.hour", "小时") +
-                "${m % 60}" + PromptI18n.pick("unit.minShort", "分")
+            "${m / 60}" + PromptI18n.pick("unit.hour") +
+                "${m % 60}" + PromptI18n.pick("unit.minShort")
         }
 } //使用时长

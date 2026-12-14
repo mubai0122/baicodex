@@ -271,6 +271,8 @@
     <string name="cs_part_diff">Partial changes</string>
     <string name="cs_no_output">(no output)</string>
     <string name="cs_fail">Failed</string>
+    <string name="cs_tool_fold">Called %1$d tools</string>
+    <string name="cs_fail_count">%1$d failed</string>
     <string name="cs_done">Done</string>
     <string name="cs_detail">Details ›</string>
     <string name="cs_op_read">Read</string>
@@ -348,6 +350,8 @@
     <string name="ss_empty">No chats yet</string>
     <string name="ss_current">Current</string>
     <string name="ss_count">%1$d msgs</string>
+    <string name="ss_draft_tag">Draft</string>
+    <string name="ss_queued_tag">Queued %1$d</string>
     <string name="ss_rename_btn">Rename</string>
     <string name="ss_del_confirm">Confirm delete</string>
     <string name="ss_del">Delete</string>
@@ -356,6 +360,12 @@
     <string name="cm_clear_avatar">Clear avatar</string>
     <string name="md_copied">Copied</string>
     <string name="md_copy">Copy</string>
+    <string name="md_copy_code">Copy source</string>
+    <string name="md_copy_plain">Copy text only</string>
+    <string name="md_diag_image">Export</string>
+    <string name="md_diag_busy">Exporting</string>
+    <string name="md_diag_saved">Saved</string>
+    <string name="md_diag_fail">Export failed</string>
     <string name="th_image">IMG</string>
     <string name="th_long">Long</string>
     <string name="ch_title">Add content</string>
@@ -875,6 +885,9 @@
     <string name="ag_sub_done">Sub-agents done %1$d/%2$d</string>
     <string name="qa_title">AI is asking</string>
     <string name="qa_multi">Multiple answers allowed</string>
+    <string name="qa_must">Required</string>
+    <string name="qa_need">Please answer this question before submitting</string>
+    <string name="qa_next_need">Answer this page to continue, or skip it</string>
     <string name="qa_other">Write my own</string>
     <string name="qa_hint">Type your answer…</string>
     <string name="qa_prev">Previous</string>
@@ -2556,6 +2569,9 @@
     <string name="cs_queue_title" formatted="false">Queue</string>
     <string name="cs_more_rounds" >Show %1$d earlier rounds</string>
     <string name="cs_queue_tip" formatted="false">Text typed while a reply is running waits here and goes out in order when this turn finishes</string>
+    <string name="cs_draft_keep_edit" formatted="false">Save the draft while editing</string>
+    <string name="cs_draft_keep_edit_on" formatted="false">On by default: leaving and coming back keeps the edit state, sending rewrites that message</string>
+    <string name="cs_draft_keep_edit_off" formatted="false">Off: leaving the session drops the edit state, sending creates a new message</string>
     <string name="ag_queue_next" formatted="false">Moved to the front: sent as soon as this turn finishes</string>
     <string name="ag_queue_other" formatted="false">This belongs to another session; switch back to send it</string>
     <string name="ag_par_fmt" >Running %1$d tools in parallel</string>
@@ -3726,4 +3742,54 @@ Task: </string>
     <string name="se_sa_weight_high" formatted="false">High</string>
     <string name="se_sa_weight_low" formatted="false">Low</string>
     <string name="se_sa_untitled" formatted="false">Untitled</string>
+    <string name="cg_trunc_title">Tool call truncated: this turn was cut at the output limit</string>
+    <string name="cg_trunc_why"> (%1$s)</string>
+    <string name="cg_trunc_body">, %1$d tool calls in total, arguments incomplete. Failed forcibly, no tool ran.</string>
+    <string name="cg_trunc_hint">What to do: raise the max output, ask the model to split the task, or try a shorter request.</string>
+    <string name="cg_bad_title">Invalid tool arguments: the arguments for \"%1$s\" are not valid JSON</string>
+    <string name="cg_bad_body"> (likely truncated or badly assembled). Failed forcibly, nothing ran. Snippet: %1$s</string>
+    <string name="cg_bad_args">Tool call failed: arguments invalid or incomplete (model output truncated or badly assembled), \"%1$s\" did not run.
+Raw arguments: %2$s</string>
+    <string name="mdl_ds_mode">Import mode</string>
+    <string name="mdl_ds_mode_all">Import all</string>
+    <string name="mdl_ds_mode_pick">Pick sessions</string>
+    <string name="mdl_ds_picked">Selected %1$d / %2$d</string>
+    <string name="mdl_ds_sel_all">Select all</string>
+    <string name="mdl_ds_sel_none">Clear all</string>
+    <string name="mdl_ds_msgs">%1$d msgs</string>
+    <string name="mdl_ds_import_picked">Import selected (%1$d)</string>
+    <string name="mdl_ds_count_skip">Imported %1$d chats, %2$d messages, %3$d attachments (%4$d skipped)</string>
+    <string name="mdl_ds_scan_empty">No importable conversation in this package</string>
+    <string name="se_think_full_t">Use the new thinking expand style</string>
+    <string name="se_think_full_d">On: thinking expands fully with no height limit. Off: keeps the capped scrolling view.</string>
+    <string name="se_tool_fold_t">Auto-collapse tool calls</string>
+    <string name="se_tool_fold_v">%1$d</string>
+    <string name="se_tool_fold_off">Never</string>
+    <string name="se_tool_fold_d">Consecutive tool calls beyond this count fold into a single "called N tools" row, tap to expand. 0 never collapses.</string>
+    <string name="crash_title">The app crashed during its last run</string>
+    <string name="crash_body">If it affected your usage, send the log to the developer. The log holds only the crash stack and device info, never chat content.</string>
+    <string name="crash_share">Share log</string>
+    <string name="crash_mail">Send by email</string>
+    <string name="crash_fb">In-app feedback</string>
+    <string name="crash_ignore">Dismiss</string>
+    <string name="crash_prefix">I hit a crash, bug/</string>
+    <string name="crash_fail">Action failed: %1$s</string>
+    <string name="md_chart_title">Chart rendering</string>
+    <string name="md_chart_desc">Renders ```chart and ```timeline fences: line, bar and timeline plots, with an option to scroll sideways</string>
+    <string name="md_chart_fit">Fit width</string>
+    <string name="md_chart_fit_sub">Every point squeezed into the current width so the whole series is visible at once</string>
+    <string name="md_chart_scroll">Scrollable</string>
+    <string name="md_chart_scroll_sub">Fixed point pitch with horizontal dragging, about seven points visible at first</string>
+    <string name="md_md_blocks">Markdown blocks</string>
+    <string name="md_md_blocks_desc">Code, tables, math and charts each render as their own card so scrolling stays stable</string>
+    <string name="cs_trunc">Truncated</string>
+    <string name="cs_share_log">Share log</string>
+    <string name="cs_report">Send feedback</string>
+    <string name="cs_trunc_hint">Output was truncated, the full body is in the shared log</string>
+    <string name="se_hw_perm">Device control access</string>
+    <string name="se_hw_perm_d">These switches pick which route the device tool may take for Wi-Fi, mobile data, rotation, brightness and volume. Torch, alarms and calendar need no grant.</string>
+    <string name="se_hw_ws">Modify system settings</string>
+    <string name="se_hw_ws_d">Lets auto rotate, orientation lock and brightness work without root; when off the tool falls back to root or Shizuku.</string>
+    <string name="se_hw_dnd">Do Not Disturb access</string>
+    <string name="se_hw_dnd_d">Lowering the ring or notification volume to zero toggles Do Not Disturb, which the system only allows with this grant. Adjusting without hitting zero needs nothing.</string>
 </resources>

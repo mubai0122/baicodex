@@ -17,6 +17,7 @@ import b.ai.core.data.backup.Backups
 import b.ai.device.fs.FileOps
 import b.ai.device.fs.Workspace
 import b.ai.device.shell.local.Linux
+import b.ai.core.misc.time.Dates
 import b.ai.device.shell.local.Shell
 import b.ai.device.fs.Diff
 import b.ai.core.task.alarm.Schedules
@@ -395,7 +396,7 @@ object Extra {
 
     // One-line description shared by list / show / restore.
     private fun describe(e: Backups.Entry): String {
-        val when_ = if (e.time > 0) fmt.format(Date(e.time)) else e.dir.name
+        val when_ = if (e.time > 0) fmt().format(Date(e.time)) else e.dir.name
         val act = if (e.action == "delete") "删除前" else "修改前"
         val size = e.copy?.let { Backups.sizeText(it) } ?: "快照缺失"
         return "${act}备份 · $when_ · $size · ${e.kind} · ${e.path}"
@@ -404,7 +405,7 @@ object Extra {
     private fun miss(id: String, path: String): Res =
         Res(false, "没找到对应快照：id=$id path=$path（先 action=list 拿 id）")
 
-    private val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+    private fun fmt(): SimpleDateFormat = Dates.of("yyyy-MM-dd HH:mm:ss", Locale.US)
 
     private fun readFile(raw: String): String? = runCatching {
         File(Workspace.resolve(raw)).takeIf { it.isFile }?.readText()

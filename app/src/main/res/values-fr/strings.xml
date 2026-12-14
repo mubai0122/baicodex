@@ -271,6 +271,8 @@
     <string name="cs_part_diff">Modifications partielles</string>
     <string name="cs_no_output">(aucune sortie)</string>
     <string name="cs_fail">Échec</string>
+    <string name="cs_tool_fold">%1$d outils appelés</string>
+    <string name="cs_fail_count">%1$d en échec</string>
     <string name="cs_done">Terminé</string>
     <string name="cs_detail">Détails ›</string>
     <string name="cs_op_read">Lire</string>
@@ -348,6 +350,8 @@
     <string name="ss_empty">Aucune conversation</string>
     <string name="ss_current">Actuelle</string>
     <string name="ss_count">%1$d msg</string>
+    <string name="ss_draft_tag">Brouillon</string>
+    <string name="ss_queued_tag">En attente %1$d</string>
     <string name="ss_rename_btn">Renommer</string>
     <string name="ss_del_confirm">Confirmer</string>
     <string name="ss_del">Supprimer</string>
@@ -356,6 +360,12 @@
     <string name="cm_clear_avatar">Effacer l\'avatar</string>
     <string name="md_copied">Copié</string>
     <string name="md_copy">Copier</string>
+    <string name="md_copy_code">Copier la source</string>
+    <string name="md_copy_plain">Copier le texte</string>
+    <string name="md_diag_image">Exporter</string>
+    <string name="md_diag_busy">Export en cours</string>
+    <string name="md_diag_saved">Enregistré</string>
+    <string name="md_diag_fail">Échec de l’export</string>
     <string name="th_image">IMG</string>
     <string name="th_long">Image longue</string>
     <string name="ch_title">Ajouter du contenu</string>
@@ -875,6 +885,9 @@
     <string name="ag_sub_done">Sous-agents termines %1$d/%2$d</string>
     <string name="qa_title">L’IA vous interroge</string>
     <string name="qa_multi">Plusieurs choix possibles</string>
+    <string name="qa_must">Obligatoire</string>
+    <string name="qa_need">Répondez à cette question pour envoyer</string>
+    <string name="qa_next_need">Répondez à cette page pour continuer, ou ignorez-la</string>
     <string name="qa_other">Saisir ma réponse</string>
     <string name="qa_hint">Saisissez votre réponse…</string>
     <string name="qa_prev">Précédent</string>
@@ -2555,6 +2568,9 @@
     <string name="cs_queue_title" formatted="false">File d\'envoi</string>
     <string name="cs_more_rounds" >Afficher %1$d tours plus anciens</string>
     <string name="cs_queue_tip" formatted="false">Le texte saisi pendant une réponse attend ici et part dans l\'ordre à la fin du tour</string>
+    <string name="cs_draft_keep_edit" formatted="false">Conserver le brouillon en édition</string>
+    <string name="cs_draft_keep_edit_on" formatted="false">Activé par défaut : quitter puis revenir garde l\'édition, envoyer réécrit ce message</string>
+    <string name="cs_draft_keep_edit_off" formatted="false">Désactivé : quitter la session annule l\'édition, envoyer crée un nouveau message</string>
     <string name="ag_queue_next" formatted="false">Placé en tête : envoyé dès la fin de ce tour</string>
     <string name="ag_queue_other" formatted="false">Ce message appartient à une autre conversation ; revenez-y pour l\'envoyer</string>
     <string name="ag_par_fmt" >Exécution de %1$d outils en parallèle</string>
@@ -3750,4 +3766,54 @@ Tâche : </string>
     <string name="se_sa_weight_high" formatted="false">Élevé</string>
     <string name="se_sa_weight_low" formatted="false">Faible</string>
     <string name="se_sa_untitled" formatted="false">Sans titre</string>
+    <string name="cg_trunc_title">Appel d\'outil tronqué : la sortie a été coupée à la limite</string>
+    <string name="cg_trunc_why"> (%1$s)</string>
+    <string name="cg_trunc_body">, %1$d appels d\'outil au total, arguments incomplets. Échec forcé, aucun outil exécuté.</string>
+    <string name="cg_trunc_hint">Que faire : augmentez la sortie maximale, faites découper la tâche, ou reformulez plus court.</string>
+    <string name="cg_bad_title">Arguments d\'outil invalides : les arguments de « %1$s » ne sont pas un JSON valide</string>
+    <string name="cg_bad_body"> (probablement tronqué ou mal assemblé). Échec forcé, rien n\'a été exécuté. Extrait : %1$s</string>
+    <string name="cg_bad_args">Échec de l\'appel d\'outil : arguments invalides ou incomplets (sortie tronquée ou mal assemblée), « %1$s » n\'a pas été exécuté.
+Arguments bruts : %2$s</string>
+    <string name="mdl_ds_mode">Mode d\'import</string>
+    <string name="mdl_ds_mode_all">Tout importer</string>
+    <string name="mdl_ds_mode_pick">Choisir des conversations</string>
+    <string name="mdl_ds_picked">Sélection : %1$d / %2$d</string>
+    <string name="mdl_ds_sel_all">Tout sélectionner</string>
+    <string name="mdl_ds_sel_none">Tout désélectionner</string>
+    <string name="mdl_ds_msgs">%1$d msg</string>
+    <string name="mdl_ds_import_picked">Importer la sélection (%1$d)</string>
+    <string name="mdl_ds_count_skip">%1$d conversations, %2$d messages, %3$d pièces jointes importées (%4$d ignorées)</string>
+    <string name="mdl_ds_scan_empty">Aucune conversation importable dans ce paquet</string>
+    <string name="se_think_full_t">Utiliser le nouveau style de développement</string>
+    <string name="se_think_full_d">Activé : la réflexion se déploie sans limite de hauteur. Désactivé : vue défilante limitée.</string>
+    <string name="se_tool_fold_t">Replier automatiquement les appels d\'outils</string>
+    <string name="se_tool_fold_v">%1$d</string>
+    <string name="se_tool_fold_off">Jamais</string>
+    <string name="se_tool_fold_d">Au-delà de ce nombre, les appels consécutifs sont repliés en une seule ligne « N outils appelés » ; touchez pour déplier. 0 ne replie jamais.</string>
+    <string name="crash_title">L\'application a planté lors de la dernière exécution</string>
+    <string name="crash_body">Si cela a gêné votre utilisation, envoyez le journal au développeur. Il ne contient que la pile d\'appels et les infos de l\'appareil, jamais vos conversations.</string>
+    <string name="crash_share">Partager le journal</string>
+    <string name="crash_mail">Envoyer par e-mail</string>
+    <string name="crash_fb">Signaler dans l\'application</string>
+    <string name="crash_ignore">Ignorer</string>
+    <string name="crash_prefix">J\'ai rencontré un plantage, bug/</string>
+    <string name="crash_fail">Échec de l\'action : %1$s</string>
+    <string name="md_chart_title">Rendu des graphiques</string>
+    <string name="md_chart_desc">Détecte les blocs ```chart et ```timeline : courbes, barres et chronologies, avec défilement horizontal optionnel</string>
+    <string name="md_chart_fit">Ajusté</string>
+    <string name="md_chart_fit_sub">Tous les points compressés dans la largeur actuelle pour voir la série d\'un coup</string>
+    <string name="md_chart_scroll">Défilant</string>
+    <string name="md_chart_scroll_sub">Pas de point fixe avec glissement horizontal, environ sept points visibles au départ</string>
+    <string name="md_md_blocks">Blocs Markdown</string>
+    <string name="md_md_blocks_desc">Code, tableaux, formules et graphiques rendus chacun dans leur carte pour un défilement stable</string>
+    <string name="cs_trunc">Tronqué</string>
+    <string name="cs_share_log">Partager le journal</string>
+    <string name="cs_report">Envoyer un avis</string>
+    <string name="cs_trunc_hint">La sortie a été tronquée, le contenu complet est dans le journal partagé</string>
+    <string name="se_hw_perm">Acces au controle du peripherique</string>
+    <string name="se_hw_perm_d">Ces interrupteurs decident par quelle voie l outil agit sur le Wi-Fi, les donnees mobiles, la rotation, la luminosite et le volume. Lampe, alarmes et agenda ne demandent rien.</string>
+    <string name="se_hw_ws">Modifier les parametres systeme</string>
+    <string name="se_hw_ws_d">Permet la rotation automatique, le verrouillage d orientation et la luminosite sans root ; sinon l outil passe par root ou Shizuku.</string>
+    <string name="se_hw_dnd">Acces Ne pas deranger</string>
+    <string name="se_hw_dnd_d">Mettre le volume de sonnerie ou de notification a zero bascule Ne pas deranger, ce que le systeme n autorise qu avec cet acces. Regler sans atteindre zero ne demande rien.</string>
 </resources>

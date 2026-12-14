@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 输入区（对齐手机端 InputBar）
  * 白卡内两行：正文 + 底部一行（模型胶囊 / 配置 / 附件 / 提示词优化），右侧纸飞机发送键。
  */

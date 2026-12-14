@@ -52,7 +52,7 @@ object Env {
         if (!Cfg.injectTime) return ""
         val day = SimpleDateFormat("yyyy-MM-dd EEEE", loc()).format(Date())
         // The date line lives inside the system prompt, so it follows the prompt language
-        val tpl = PromptI18n.pick("label.envdate", "环境：日期 {day}（要「现在几点」请看消息末尾的实时环境）。\n")
+        val tpl = PromptI18n.pick("label.envdate")
         return PromptI18n.render(tpl, mapOf("day" to day))
     } //稳定环境段：进 system
 
@@ -60,7 +60,7 @@ object Env {
     fun live(c: Context): String {
         val parts = ArrayList<String>(6)
         if (Cfg.injectTime) {
-            parts.add(PromptI18n.pick("label.time", "时间 ") + SimpleDateFormat("HH:mm", loc()).format(Date()))
+            parts.add(PromptI18n.pick("label.time") + SimpleDateFormat("HH:mm", loc()).format(Date()))
         }
         if (Cfg.injectBattery) parts.add(battery(c))
         if (Cfg.injectPlace) parts.add(place(c))
@@ -71,33 +71,29 @@ object Env {
         // Personal profile: kept with the live block so the cached system prefix never changes
         if (Cfg.prefInject) {
             val pref = runCatching { b.ai.core.cfg.pref.UserPref.brief() }.getOrDefault("")
-            if (pref.isNotBlank()) parts.add(PromptI18n.pick("label.pref", "用户偏好 ") + pref)
+            if (pref.isNotBlank()) parts.add(PromptI18n.pick("label.pref") + pref)
         }
         //全关或一项都没拼出来：请求里一个字都不多
         if (parts.isEmpty()) return ""
-        //模板走种子（正文在 local.properties），{parts} 由上面各项拼好；缺种子时用代码内兜底
-        val zh = b.ai.BuildConfig.SEED_PROMPT_ENV_BLOCK.trim().ifBlank {
-            "环境：{parts}（本机实时数据，够用就直接用，别反问用户）"
-        }
-        // Chinese seed is the fallback, other languages come from the prompt tables
-        val tpl = PromptI18n.pick("env.block", zh)
-        return tpl.replace("{parts}", parts.joinToString(PromptI18n.pick("sep.semi", "；")))
+        // The template body only exists in the prompt tables, this tree keeps no fallback
+        val tpl = PromptI18n.pick("env.block")
+        return tpl.replace("{parts}", parts.joinToString(PromptI18n.pick("sep.semi")))
     } //实时环境段：进请求体尾部
 
     /** 今日使用时长：没授权就如实写缺失，不编数字 */
     private fun used(c: Context): String {
         if (!Usage.allow(c)) {
-            return PromptI18n.pick("usage.noauth", "使用时长 未授权（缺使用情况访问权限）")
+            return PromptI18n.pick("usage.noauth")
         }
         val (min, apps) = Usage.today(c)
-        if (min <= 0) return PromptI18n.pick("usage.none", "使用时长 今天还没记录")
+        if (min <= 0) return PromptI18n.pick("usage.none")
         val top = if (apps.isEmpty()) "" else apps.joinToString(
-            PromptI18n.pick("sep.comma", "、"),
-            prefix = PromptI18n.pick("usage.lp", "（"),
-            postfix = PromptI18n.pick("usage.rp", "）")
+            PromptI18n.pick("sep.comma"),
+            prefix = PromptI18n.pick("usage.lp"),
+            postfix = PromptI18n.pick("usage.rp")
         ) { it.name + " " + Usage.hm(it.minutes) }
         val head = PromptI18n.render(
-            PromptI18n.pick("usage.head", "使用时长 今日 {time}"),
+            PromptI18n.pick("usage.head"),
             mapOf("time" to Usage.hm(min))
         )
         return head + top
@@ -114,38 +110,38 @@ object Env {
     fun batteryLine(c: Context): String = battery(c)
 
     private fun battery(c: Context): String {
-        val head = PromptI18n.pick("label.battery", "电量 ")
+        val head = PromptI18n.pick("label.battery")
         val bm = c.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
-        if (bm == null) return head + PromptI18n.pick("label.readfail", "读不到")
+        if (bm == null) return head + PromptI18n.pick("label.readfail")
         val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
         val charge = if (bm.isCharging) {
-            PromptI18n.pick("label.charging", "（充电中）")
+            PromptI18n.pick("label.charging")
         } else {
-            PromptI18n.pick("label.discharging", "（未充电）")
+            PromptI18n.pick("label.discharging")
         }
         return head + "$pct%" + charge
     } //电量与充电状态
 
     /** 设备与资源信息：屏幕、内存、ABI、CPU 核数；读不到就不写，不编数据 */
     private fun device(c: Context): String {
-        val sb = StringBuilder(PromptI18n.pick("label.devblock", "设备 "))
+        val sb = StringBuilder(PromptI18n.pick("label.devblock"))
         runCatching {
             val dm = c.resources.displayMetrics
-            sb.append(PromptI18n.pick("label.screen", "屏幕 ")).append(dm.widthPixels).append('x').append(dm.heightPixels)
+            sb.append(PromptI18n.pick("label.screen")).append(dm.widthPixels).append('x').append(dm.heightPixels)
             sb.append(" @").append(dm.densityDpi).append("dpi")
         }
         val am = c.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
         if (am != null) {
             val mi = android.app.ActivityManager.MemoryInfo()
             am.getMemoryInfo(mi)
-            sb.append(PromptI18n.pick("label.mem", "；内存 可用 ")).append(mi.availMem / 1024 / 1024).append("M/")
+            sb.append(PromptI18n.pick("label.mem")).append(mi.availMem / 1024 / 1024).append("M/")
                 .append(mi.totalMem / 1024 / 1024).append("M")
         }
-        val abi = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: PromptI18n.pick("label.unknown", "未知")
-        sb.append(PromptI18n.pick("label.abi", "；ABI ")).append(abi)
-        sb.append(PromptI18n.pick("label.cpu", "；CPU "))
+        val abi = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: PromptI18n.pick("label.unknown")
+        sb.append(PromptI18n.pick("label.abi")).append(abi)
+        sb.append(PromptI18n.pick("label.cpu"))
             .append(Runtime.getRuntime().availableProcessors())
-            .append(PromptI18n.pick("label.core", " 核"))
+            .append(PromptI18n.pick("label.core"))
         return sb.toString()
     } //设备信息
 

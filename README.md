@@ -17,41 +17,66 @@
 ## 亮点
 
 1. **Android Agent，无需电脑即可跑**
-   普通 App 身份装完就能用，挂 Shizuku 免 Root 拿系统级能力，上 Root 彻底解锁。三档不是互斥开关，同一张工具表下三条通道，工具内部自动选路。
+    普通 App 身份装完就能用，挂 Shizuku 免 Root 拿系统级能力，上 Root 彻底解锁。三档不是互斥开关，同一张工具表下三条通道，工具内部自动选路。
    <sub>普通身份的零宽文件通道（读写任意 App 的 data），并非所有机型都支持，装机后在 App 内实测为准。</sub>
 
 2. **内置Linux沙箱，能跑东西**
-   proot + 自解包 Ubuntu 24.04 rootfs，装在应用私有目录，不动宿主机，跑坏了重置就是干净的。apt 装依赖、gcc/node 直接编译，C/C++/Rust/Go都能跑；Windows exe 也能跑。理论上可以跑Android Studio。
+    proot + 自解包 Ubuntu 24.04 rootfs，装在应用私有目录，不动宿主机，跑坏了重置就是干净的。apt 装依赖、gcc/node 直接编译，C/C++/Rust/Go都能跑；Windows exe 也能跑。理论上可以跑Android Studio。免root也能用。
 
 3. **多智能体，可切换**
-   角色卡换人设、场景、开场白、绑定模型，换角色等于换一个人格和一套说话方式；支持多Prompt切换。
+    多角色卡可换人设、场景、开场白、绑定模型，换角色等于换一个人格和一套说话方式；支持多Prompt切换。
 
 4. **绝对的安全**
-   凭据加密落盘，设备密钥由Android Keystore包裹，明文不出硬件；模型读不到密钥原文，出口统一脱敏，开启高强度加密够的`sk-`/`ghp_`/PEM/Bearer在写日志、回灌模型、导出诊断包前全部抹掉。
+    凭据加密落盘，设备密钥由Android Keystore包裹，明文不出硬件；模型读不到密钥原文，出口统一脱敏，开启高强度加密够的`sk-`/`ghp_`/PEM/Bearer在写日志、回灌模型、导出诊断包前全部抹掉。
 
 5. **屏幕操作，无需 Root**
-   无障碍服务直连：dump节点树、点击、长按、滑动、输入、按键、开应用、列应用，不需要 Shizuku和Root也能跑。
+    无障碍服务直连：dump节点树、点击、长按、滑动、输入、按键、开应用、列应用，不需要 Shizuku和Root也能跑。
 
 6. **MCP 可玩性高**
-   标准 JSON-RPC 2.0 over HTTP + REST 桥，Termux 里的 termux-mcp等任何标准 MCP 服务直接连；反过来，别人也能把 baicodex 当 MCP 用。
+    标准MCP桥，termux-mcp等任何标准 MCP 服务直接连；反过来，别人也能把 baicodex 当 MCP 用。
 
 7. **SSH / GitHub / Skill，扩展性拉满**
-   SSH 全套工具；GitHub 技能包全套工具；私有协议 skill（可玩性高）/ 通用协议 skill 均支持解析。
+    SSH 全套工具；GitHub 技能包全套工具；私有协议 skill（可玩性高）/ 通用协议 skill 均支持解析。
 
 8. **上下文压缩，不降智不丢记忆**
-   安全边界强制保留结论与文件路径等关键信息；窗口比例 + 条数阈值触发；长期记忆单独入对话库，不随压缩消失。
-
+    强制保留结论与文件路径等关键信息。
+    自研压缩prompt与排序算法，确保多轮压缩不丢关键信息。
+    
 9. **长期记忆**
-   模型判断长期记住的偏好与结论存进「记忆」，每轮随系统提示下发，侧边栏可逐条管理。
+    模型判断长期记住的偏好与结论存进记忆
 
-10. **技术栈广**
-    Rust 内核 + C++ 原生层 + Kotlin / Compose 界面 + TypeScript / WebView2 桌面端，npmCI支持。
-
-11. **米家、网易云音乐、局域网协作都是原生实现**
+10. **米家、网易云音乐、局域网协作都是原生实现**
     米家互联操作小米智能家居，支持控制局域网、云端；网易云音乐登录后可与米家互联；同一 Wi-Fi 下的多台设备用配对码握手后可支持组建团队、互传文件。
+    
+11. **本地推理**
+    支持原生`llama.cpp`本地推理模型，无需联网即可使用AI
+    支持GPU加速（部分设备）
+    支持自定义gguf文件导入
+    最高支持八核并发 推理速度增强
 
-12. **deepseek网页端互联**
+12. **设备接管**
+    接入设备所有底层API，大模型可以调用所有底层接口，例如：
+    - 手电筒
+    - WiFi
+    - 闹钟/日程等
+
+13. **deepseek网页端导入会话**
     支持从DeepSeek网页端导入会话，账号管理，并自动标记。
+    
+14. **不只是写代码**
+    还支持专业的图表分析，例如柱状图、折线图等。
+    还支持故事渲染模式，写小说的角色渲染与旁白渲染。
+    还支持更专业的多引擎科学公式渲染。
+    
+15. **不只是文字**
+    拥有完整的多模态支持
+    - 生成图片、视频
+    - 生成语音、语音转文字模型
+    - 生成音乐音轨
+    - 决策模型支持
+        
+**更多开发功能**
+    我们还在进步，功能越来越多。
 
 ---
 
@@ -67,17 +92,7 @@
 
 ---
 
-## 它和普通 AI App 差在哪
-
-- **真的动手，不只是回话**：Agent 工具调用，读文件、写文件、跑命令、点屏幕都是真执行，结果给模型进行下一步。
-- **权限三档自选**：普通用户也可解锁大部分功能，Shizuku、Root可发掘完整能力。
-- **data读取**：在支持的设备上把受限目录映射成虚拟路径，穿透到 data 目录。
-- **数据不出门**：会话、角色、技能、用量全落本地 SQLite。
-- **本地推理**：支持用手机GPU跑大模型，`llama`支持，完全本地。
-
----
-
-## 能力
+## 完整能力
 
 ### 模型与对话
 
@@ -87,10 +102,15 @@
 - 语音输入：说完直接发。
 - 回答下方支持显示 token、tok/s、首响耗时、供应商与模型等
 - 支持注入当前时间、电量、位置、通知、设备使用时长，更懂你。
- 
+
+### 编排
+
+- DAG、步骤链模式编排
+- 子智能体并发调用
+- 多个子智能体、内置工具调用限制
+- 复杂任务完成：速度快、准确率高
 
 ### 工具与执行
-# 不但有默认，还支持自己写
 
 - 文件操作：读、写、局部改、建目录、删）
 - 命令：exec_shell、linux_shell、屏幕操作、浏览器、网络、app逆向包、QuickJS、12306查票方案、定时任务
@@ -104,13 +124,17 @@
 - 工作流：多步任务并行多流执行
 - A2A：支持其它 Agent 互联
 
+### 不只有默认，还能自己写
+
+- 支持标准的js引擎语法，可以自己写工具，还可以让AI帮你写工具
+
 ### 米家与智能家居
 
-- 工具：`mijia_devices`、`mijia_scan`、`mijia_read`、`mijia_write`、`mijia_action`
+- 支持原生米家互联，包括扫描与操作设备，局域网和云端均支持
 
 ### 音乐
 
-- 工具：`music_platforms`、`music_login`（`verify` / `sms` / `code` ）
+- 支持网易云音乐账号登录与播放，可以与米家互联
 
 *支持与米家共用工具：一句话里可以：放歌 → 写代码 → 把客厅空调调到 26 度*
 
@@ -137,6 +161,7 @@
 
 - **外观材质**：纯色 / 柔光渐变 / 点阵背景，自定义壁纸
 - **液态玻璃**：卡片、输入框、悬浮底栏、弹窗支持液态玻璃
+- **miuix全新支持**：Hyper4风格玻璃
 - **版面与字号**：字体等均支持自定义
 - **深色模式**：支持自定义主题与配色
 - **桌宠**：大肥鱼ovo
@@ -145,11 +170,24 @@
 - **插件广场**：浏览、安装、上传、版本历史、评论
 - **六语界面**：简体中文 / 繁體中文 / English / Русский / 日本語 / Français
 
+### Deepseek Harness 内核
+
+- 支持原生`Deepseek Harness`引擎，可以在 Baicodex 上跑 Deepseek Harness 且几乎无性能消耗
+- 支持原生`Deepseek Harness`插件，他的插件我们也可以用
+
 ### 数据与发布
 
 - 本地 SQLite 双库，正在开发端对端加密的云端备份
 - 使用统计：总量、金额 + 日期方格图、统计图
 - 整库备份与恢复：支持加密备份与恢复
+
+### 界面渲染
+
+- 科学、数学公式渲染
+- 代码块语法高亮渲染（已支持15+常用语法）
+- 故事、小说、情节、多角色扮演等模式渲染
+- 图表、折线图、柱状图、引导图渲染
+- 多模式横向、纵向、多维思维导图渲染
 
 ---
 
@@ -158,7 +196,7 @@
 | 模式 | 需要什么 | 能干什么 |
 |---|---|---|
 | 普通 App 身份 | 装完就能用 | 对话、文件读写、执行命令、屏幕操作、零宽读 data、联网工具等 |
-| Shizuku | Shizuku 授权 | 系统级 shell、`uiautomator dump`、`screencap`、后台应用管理、深读 data |
+| Shizuku | Shizuku 授权 | 系统级shell、`screencap`、后台应用管理、深读 data、Linux沙箱 |
 | Root（su） | 设备已 root | 系统目录读写、pm 静默安装卸载、全局操作，工具内部优先走 su |
 
 ---
@@ -171,16 +209,34 @@
 
 ## 开发者
 
-### 目录速查
+<details>
+<summary><b>开发者展开</b></summary>
 
-```
-app/src/main/kotlin/b/ai/   Android 界面与平台层（agent / core / device / native / net / ui）
-app/src/main/cpp/           Android 原生层（JNI、QuickJS、图像、原生执行、米家密码学）
-app/src/main/rust/          Rust 内核：单个 crate，core（base/security/platform/feature 分块）+ ffi 按域拆
-app/src/main/assets/linux/  内置 Linux 的 rootfs 与 proot
-gradle/                     构建脚本（含 seeds.gradle.kts：种子注入解析与索引表）
-.work/script/               构建与发版脚本（本目录不进版本库，克隆后需自备）
-```
+
+### 帮助我们翻译
+
+翻译只改资源文件，不用碰代码。全部字符串键与基准原文都整理在
+[docs/contrib-i18n.md](docs/contrib-i18n.md)，左边是键名、右边是当前基准原文；
+按语言的 `app/src/main/res/values-<语言>/strings.xml` 对照补译文。
+
+- **文件引用**：`docs/contrib-i18n.md` 是对照表（由 `python3 tools/gen_i18n_doc.py` 生成，
+  改了源码重新跑一遍，不要手改表格）；译文落在 `app/src/main/res/values-<语言>/strings.xml`。
+- **如何提交**：改完在 `app/src/main/res` 下跑 `python3 ../../../../tools/check_placeholders.py`，
+  输出 `total mismatches: 0` 才算通过；然后 fork 本仓、只动自己的 `values-*` 文件、提 PR。
+  纯补译文、不动代码与表格的 PR 评审最快。
+
+**已支持语言**
+
+| 语言 | 资源目录 | 说明 |
+|---|---|---|
+| 简体中文 | `values` | 基准语言，新增文案先落这里 |
+| 繁體中文 | `values-zh-rTW` | 全量 |
+| English | `values-en` | 全量 |
+| Français | `values-fr` | 全量 |
+| 日本語 | `values-ja` | 全量 |
+| Русский | `values-ru` | 全量 |
+
+</details>
 
 ### 协议
 
@@ -188,12 +244,7 @@ GNU Affero General Public License v3.0（AGPL-3.0），全文见 LICENSE。
 
 Copyright (C) 2026 沐白 (mubai0122)
 
-
-**商业许可声明**
-
-本项目采用 AGPL-3.0 协议。
-
-> 商业许可仅覆盖本项目自有的 Kotlin / Rust / C++ / TypeScript 代码。`app/src/main/assets/linux/` 下的 proot 与 Ubuntu rootfs 属第三方组件，按各自许可（GPL / LGPL 等）分发。
+> `app/src/main/assets/linux/` 下的 proot 与 Ubuntu rootfs 属第三方组件，按各自许可（GPL / LGPL 等）分发。
 
 ---
 
@@ -205,21 +256,14 @@ Copyright (C) 2026 沐白 (mubai0122)
 JAVA 17以上、Android SDK 37以上
 
 ```bash
-./gradlew assembleDebug   # debug
+./gradlew assembleDebug # debug
 ./gradlew assembleRelease # release
+./gradlew assembleDebugAndroidTest # AndroidTest
 ```
 
 字符串加密的密钥与凭据从`local.properties`读，模板见 `local.properties.todo`
 
 没配也能构建，支持自动退到占位串
 `seed.lan.code`默认不进包，自用构建才加 `-PallowSeedCred=1` 注入。
-
-**内核与桌面端**
-
-```bash
-cd app/src/main/rust
-cargo build --bin baicodex   # 内核
-cargo test --release    # 内核测试all
-```
 
 </details>

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 工具同意：模型每次要动磁盘或跑命令，都先经过这里。
  * 手机端是「权限弹窗 + 记住本次选择」，桌面端做成一张确认卡片，语义一致。
  */

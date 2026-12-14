@@ -11,6 +11,7 @@
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  */
+
  // Camera capture helpers shared by the chat composer: intent building with the Android 18
 // URI grant changes taken into account, plus a cheap availability probe.
 package b.ai.ui.screen.chat.main

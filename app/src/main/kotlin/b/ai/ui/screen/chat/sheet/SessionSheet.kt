@@ -43,9 +43,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +59,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.platform.LocalContext
 import b.ai.agent.run.Agent
+import b.ai.core.cfg.io.Drafts
+import b.ai.core.cfg.io.Paths
 import b.ai.core.data.db.Repo
 import b.ai.core.data.db.SessionIo
 import b.ai.core.model.chat.SessionRow
@@ -72,6 +76,10 @@ import b.ai.ui.theme.TextSecondary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
 import b.ai.App
@@ -79,10 +87,37 @@ import b.ai.App
 internal fun ts(t: Long): String =
     if (t <= 0L) "" else SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(t))
 
+/**
+ * Per-session marks shown in the session list: a draft exists, and how many messages are
+ * still waiting in that session's send queue. Both live on disk, so one IO pass fills the map.
+ */
+private class SessMarks(
+    val drafted: Set<String>,
+    val queued: Map<String, Int>
+)
+
+/** Reads drafts/ once and reports which sessions carry a draft and which still have queued sends */
+private fun scanMarks(): SessMarks {
+    val files = runCatching { File(Paths.base(), "drafts").listFiles() }.getOrNull()
+    val drafted = HashSet<String>()
+    files?.forEach { f ->
+        if (!f.name.endsWith(".prkcovs")) return@forEach
+        val sid = f.name.removeSuffix(".prkcovs")
+        if (!Drafts.load(sid).empty()) drafted.add(sid)
+    }
+    return SessMarks(drafted, Drafts.queuedCounts())
+} //扫草稿与队列
+
 /** 会话历史：切换 / 重命名 / 删除（删除要二次确认）/ 批量导出导入 */
 @Composable
 fun SessionSheet(onClose: () -> Unit) {
     var list by remember { mutableStateOf(Repo.sessions()) }
+    // Marks are read off the main thread; until they arrive the list simply shows no badges
+    var marks by remember { mutableStateOf(SessMarks(emptySet(), emptyMap())) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        marks = withContext(Dispatchers.IO) { scanMarks() }
+    }
     var editing by remember { mutableStateOf<SessionRow?>(null) }
     var draft by remember { mutableStateOf("") }
     var arming by remember { mutableStateOf<String?>(null) }
@@ -111,6 +146,10 @@ fun SessionSheet(onClose: () -> Unit) {
 
     fun reload() {
         list = Repo.sessions()
+        // Drafts and queues change while the sheet is closed, so rescan on every explicit reload too
+        scope.launch {
+            marks = withContext(Dispatchers.IO) { scanMarks() }
+        }
     }
 
     ScrimCard(onDismiss = onClose) {
@@ -174,7 +213,14 @@ fun SessionSheet(onClose: () -> Unit) {
                 if (list.isEmpty()) {
                     Text(stringResource(R.string.ss_empty), fontSize = 12.sp, color = TextSecondary)
                 }
-                list.forEach { s ->
+                // Sessions that still owe the user something float to the top: pending sends first,
+                // then drafts, then the rest in the DB order. Stable partition, so nothing else moves.
+                val ordered = remember(list, marks) {
+                    val (hot, rest) = list.partition { marks.queued.containsKey(it.id) }
+                    val (cold, plain) = rest.partition { it.id in marks.drafted }
+                    hot + cold + plain
+                }
+                ordered.forEach { s ->
                     val current = s.id == Agent.sessionId
                     Column(
                         Modifier
@@ -207,6 +253,16 @@ fun SessionSheet(onClose: () -> Unit) {
                             if (current) {
                                 Spacer(Modifier.width(6.dp))
                                 Tag(stringResource(R.string.ss_current))
+                            }
+                            // Badges live on the title row: a session with things still waiting is the
+                            // one the user needs to find, so the mark must be visible without scrolling.
+                            marks.queued[s.id]?.let { n ->
+                                Spacer(Modifier.width(6.dp))
+                                Tag(stringResource(R.string.ss_queued_tag, n))
+                            }
+                            if (s.id in marks.drafted) {
+                                Spacer(Modifier.width(6.dp))
+                                Tag(stringResource(R.string.ss_draft_tag), fg = TextSecondary, bg = SurfaceMuted)
                             }
                             Spacer(Modifier.weight(1f))
                             Text(stringResource(R.string.ss_count, s.count), fontSize = 10.sp, color = TextSecondary)

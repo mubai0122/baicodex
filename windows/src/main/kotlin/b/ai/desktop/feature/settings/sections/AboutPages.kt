@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 设置 · 关于组
  * 版本与更新 / 快捷键 / GitHub 账号（账号页复用 AccountSettings）。
  */

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 工作区统计：文件数、占用体积、顶层条目，给设置里的工作区页用。
  * 只读，不修改任何文件；条目过多时提前收手，避免在大目录上卡住界面。
  */

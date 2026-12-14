@@ -395,17 +395,35 @@ internal fun StreamingMsg(text: String, reason: String) {
     // into the list produces no visual jump.
     AiBubbleFrame(showAvatar = Cfg.chatCardStyle != 2) {
         if (reason.isNotBlank()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IcSpark(TextSecondary, side = 12.dp)
-                Spacer(Modifier.width(5.dp))
-                Text(stringResource(R.string.cs_think_chars, reason.length), fontSize = 10.sp, color = TextSecondary)
+            // The live reasoning must be expandable as well: the tail preview alone hides
+            // most of a long chain of thought while it is still being streamed.
+            var open by remember { mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth().tap { open = !open }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IcSpark(TextSecondary, side = 12.dp)
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        stringResource(R.string.cs_think_chars, reason.length),
+                        fontSize = 10.sp,
+                        color = TextSecondary
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (open) stringResource(R.string.cs_collapse) else stringResource(R.string.cs_think_proc),
+                        fontSize = 10.sp,
+                        color = TextSecondary
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (open) reason else reason.replace("\n", " ").takeLast(110),
+                    fontSize = 11.sp,
+                    color = TextSecondary,
+                    // New style grows with the reasoning; legacy style keeps the capped window
+                    modifier = if (Cfg.thinkFull) Modifier
+                    else Modifier.heightIn(max = 240.dp).verticalScroll(glassScrollState())
+                )
             }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                reason.replace("\n", " ").takeLast(110),
-                fontSize = 11.sp,
-                color = TextSecondary
-            )
             if (text.isNotBlank()) Spacer(Modifier.height(8.dp))
         }
         if (text.isNotBlank()) {

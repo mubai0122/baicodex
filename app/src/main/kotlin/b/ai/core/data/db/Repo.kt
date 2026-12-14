@@ -436,7 +436,8 @@ object Repo {
             "SELECT IFNULL(m.parent_id,0) FROM message m JOIN path p ON m._id=p.id " +
             "WHERE IFNULL(m.parent_id,0)>0) " +
             "SELECT _id,role,content,tool_calls,tool_call_id,tool_name,error,reasoning,images,meta,starred," +
-                "IFNULL(parent_id,0),files,IFNULL(tool_ms,0),IFNULL(err_kind,'') FROM message " +
+                "IFNULL(parent_id,0),files,IFNULL(tool_ms,0),IFNULL(err_kind,'')," +
+                "IFNULL(truncated,0) FROM message " +
             "WHERE _id IN (SELECT id FROM path WHERE id>0) ORDER BY _id ASC"
         r().rawQuery(sql, arrayOf(sessionId, sessionId)).use { c ->
             while (c.moveToNext()) {
@@ -459,7 +460,8 @@ object Repo {
                         parentId = c.getLong(11),
                         files = parseList(c.getString(12)),
                         toolMs = c.getLong(13),
-                        errKind = c.getString(14) ?: ""
+                        errKind = c.getString(14) ?: "",
+                        truncated = c.getInt(15) == 1
                     )
                 )
             }
@@ -677,6 +679,7 @@ object Repo {
             put("files", if (m.files.isEmpty()) null else JSONArray(m.files).toString())
             put("tool_ms", m.toolMs)
             put("err_kind", m.errKind.ifBlank { null })
+            put("truncated", if (m.truncated) 1 else 0)
             put("meta", m.meta?.toJson()?.toString())
             put("parent_id", parent)
             put("created_at", System.currentTimeMillis())

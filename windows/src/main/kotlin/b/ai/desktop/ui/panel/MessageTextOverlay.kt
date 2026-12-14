@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 复制部分内容
  * 手机端 MessageTextSheet 的桌面版：把整条消息原样摊开交给 SelectionContainer，
  * 鼠标拖选任意片段 Ctrl+C；顶部另有「复制全部」兜底。

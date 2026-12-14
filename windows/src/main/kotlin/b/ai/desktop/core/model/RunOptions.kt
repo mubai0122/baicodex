@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 一轮请求的运行参数
  * 这些开关以前只活在界面状态里，没进过请求体（滑块拖了也不生效）。
  * 现在统一收在这里，从 ChatState 一路传到 HTTP 层。

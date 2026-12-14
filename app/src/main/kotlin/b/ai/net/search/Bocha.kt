@@ -6,8 +6,15 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 作用：博查（Bocha AI）搜索客户端（POST api.bochaai.com/v1/web-search，Bearer 鉴权）。
- *       中文网页覆盖好，适合国内查询；结果在 data.webPages.value[]。
+ * 中文网页覆盖好，适合国内查询；结果在 data.webPages.value[]。
  */
 
 package b.ai.net.search

@@ -42,11 +42,11 @@ object PromptTags {
         val l = on()
         if (l.isEmpty()) return ""
         return buildString {
-            append(PromptI18n.pick("tag.head", "补充要求（用户设定的提示词片段，按条执行）：")).append("\n")
-            val unnamed = PromptI18n.pick("tag.unnamed", "片段")
+            append(PromptI18n.pick("tag.head")).append("\n")
+            val unnamed = PromptI18n.pick("tag.unnamed")
             l.forEach {
                 append("- ").append(it.name.ifBlank { unnamed })
-                    .append(PromptI18n.pick("sep.colon", "：")).append(it.body.trim()).append("\n")
+                    .append(PromptI18n.pick("sep.colon")).append(it.body.trim()).append("\n")
             }
         }.trim()
     } //拼系统提示

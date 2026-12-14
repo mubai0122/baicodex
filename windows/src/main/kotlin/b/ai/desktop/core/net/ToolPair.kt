@@ -6,12 +6,17 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：请求体最后的「工具调用配对硬校验」（桌面端与 Android 端 ToolPair.kt 同语义）。
- *
  * 线上偶现 400：
- *   An assistant message with 'tool_calls' must be followed by tool messages
- *   responding to each 'tool_call_id'. (insufficient tool messages following tool_calls message)
- *
+ * An assistant message with 'tool_calls' must be followed by tool messages
+ * responding to each 'tool_call_id'. (insufficient tool messages following tool_calls message)
  * 含义只有一个：assistant 里的 N 个 tool_call，后面跟的 tool 消息不足 N 条。
  * 造成原因多且随机（并行工具结果没落库、中断、历史分支切走、id 为空/重复），
  * 所以不逐条堵路径，而是在组请求体时统一修一次：缺的补桩、孤儿丢弃、空 id 规范化。

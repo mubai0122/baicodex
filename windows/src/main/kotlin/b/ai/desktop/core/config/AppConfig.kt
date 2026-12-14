@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 应用配置：模型连接、工作区、系统提示词。落盘到 %APPDATA%/Baicodex/config.json
  */
 

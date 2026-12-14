@@ -123,13 +123,74 @@ object PerfStat {
         File("/proc/$pid/cmdline").readText().substringBefore('\u0000').trim()
     }.getOrDefault("") //进程名
 
-    private fun pssOf(ctx: Context, pids: List<Int>): Long {
-        if (pids.isEmpty()) return 0L
-        return runCatching {
+    /** PSS 缓存有效期：同一次采样里四行共用一份，避免重复读 smaps */
+    private const val PSS_TTL = 5_000L
+
+    /** 单次 PSS 采样超过这个耗时就算异常，开始计数 */
+    private const val PSS_SLOW_MS = 400L
+
+    /** 连续异常达到这个次数就熔断，这段时间不再碰 smaps */
+    private const val PSS_FAILS = 2
+
+    /** 熔断后多久放行一次重试 */
+    private const val PSS_BACKOFF = 120_000L
+
+    private var pssAt = 0L
+    private var pssMap: Map<Int, Long> = emptyMap()
+    private var pssFails = 0
+    private var pssRetryAt = 0L
+
+    /**
+     * pid 到 PSS 的一批映射。
+     *
+     * ActivityManager.getProcessMemoryInfo 在系统侧就是读 /proc/<pid>/smaps_rollup，每次调用
+     * 都要逐页统计。四行分项若各调一次，1.5 秒一个采样点就是每秒近三次 smaps 读取；这里合并
+     * 成一次批量调用并缓存 [PSS_TTL]，读取量降一个数量级。
+     *
+     * 连续 [PSS_FAILS] 次调用异常（抛错或耗时超过 [PSS_SLOW_MS]）就熔断 [PSS_BACKOFF]，这段
+     * 时间 PSS 显示为 0，而不是反复去撞同一条内核路径；CPU 采样完全不受影响。
+     */
+    private fun pssBatch(ctx: Context, pids: List<Int>): Map<Int, Long> {
+        if (pids.isEmpty()) return emptyMap()
+        val now = System.currentTimeMillis()
+        // 熔断期内直接放弃，不触发任何系统调用
+        if (now < pssRetryAt) return emptyMap()
+        // 缓存期内复用上一次结果，同一个采样点内的四行共用一份
+        if (pssMap.isNotEmpty() && now - pssAt <= PSS_TTL) return pssMap
+        val started = System.currentTimeMillis()
+        // 返回数组与入参顺序一一对应，所以按下标把结果映射回 pid
+        val got: Map<Int, Long>? = runCatching {
             val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            am.getProcessMemoryInfo(pids.toIntArray()).sumOf { it.totalPss.toLong() }
-        }.getOrDefault(0L)
-    } //同 uid 才拿得到 PSS，其余返 0
+            val infos = am.getProcessMemoryInfo(pids.toIntArray())
+            val out = HashMap<Int, Long>(pids.size)
+            pids.forEachIndexed { i, pid ->
+                val kb = infos.getOrNull(i)?.totalPss?.toLong() ?: 0L
+                // 非本 uid 的进程拿不到 PSS，丢掉，别把它当 0 混进合计
+                if (kb > 0L) out[pid] = kb
+            }
+            out as Map<Int, Long>
+        }.getOrNull()
+        val cost = System.currentTimeMillis() - started
+        if (got == null || cost > PSS_SLOW_MS) {
+            pssFails++
+            if (pssFails >= PSS_FAILS) {
+                pssRetryAt = now + PSS_BACKOFF
+                pssFails = 0
+            }
+            return emptyMap()
+        }
+        pssFails = 0
+        pssAt = now
+        pssMap = got
+        return got
+    } //批量 PSS
+
+    /** 单个 pid 的 PSS，从批量结果里取 */
+    private fun pssOf(batch: Map<Int, Long>, pid: Int): Long = batch[pid] ?: 0L
+
+    /** 一组 pid 的 PSS 合计 */
+    private fun pssOf(batch: Map<Int, Long>, pids: Collection<Int>): Long =
+        pids.sumOf { batch[it] ?: 0L }
 
     fun sample(ctx: Context): Snap {
         val me = Process.myPid()
@@ -141,6 +202,8 @@ object PerfStat {
         val exec = all.keys.firstOrNull { cmdOf(it).startsWith(ctx.packageName + ":exec") }
         val term = subtree(me, all)
         val execAll = if (exec != null) listOf(exec) + subtree(exec, all) else emptyList<Int>()
+        // 一次批量取齐所有 PSS：四行分项与合计共用这份结果，避免重复读 smaps
+        val batch = pssBatch(ctx, (listOf(me) + term + execAll).distinct())
 
         fun cpuOf(pids: Collection<Int>): Double? {
             if (dt <= 0.0 || pids.isEmpty()) return null
@@ -154,15 +217,15 @@ object PerfStat {
         } //两次采样的 ticks 差折成单核百分比
 
         val rows = listOf(
-            Row("软件本体", "界面、Agent 与插件（同进程，分不出插件单项）", cpuOf(listOf(me)), pssOf(ctx, listOf(me)), 1),
-            Row("终端会话", if (term.isEmpty()) "没有开着的会话" else "sh / proot / apt 等子进程", cpuOf(term), pssOf(ctx, term), term.size),
-            Row("执行进程", if (exec == null) "未启动（Shizuku 命令走这里）" else "Shizuku 命令（:exec）", cpuOf(execAll), pssOf(ctx, execAll), execAll.size)
+            Row("软件本体", "界面、Agent 与插件（同进程，分不出插件单项）", cpuOf(listOf(me)), pssOf(batch, me), 1),
+            Row("终端会话", if (term.isEmpty()) "没有开着的会话" else "sh / proot / apt 等子进程", cpuOf(term), pssOf(batch, term), term.size),
+            Row("执行进程", if (exec == null) "未启动（Shizuku 命令走这里）" else "Shizuku 命令（:exec）", cpuOf(execAll), pssOf(batch, execAll), execAll.size)
         )
         val every = (listOf(me) + term + execAll).distinct()
 
         lastAt = now
         lastTicks.clear()
         all.forEach { (k, v) -> lastTicks[k] = v.ticks }
-        return Snap(rows, pssOf(ctx, every), every.size)
+        return Snap(rows, pssOf(batch, every), every.size)
     } //一次采样
 } //性能采样

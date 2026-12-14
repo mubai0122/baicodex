@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 子进程输出解码：Windows 上 cmd 可能按控制台代码页（简体中文是 GBK）输出，
  * 也可能被 chcp 65001 改成 UTF-8。先按 UTF-8 严格解，解不动再退 GBK，
  * 这样中文命令输出不会变成一串问号。

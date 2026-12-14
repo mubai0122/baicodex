@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 语音识别客户端：OpenAI 兼容的 /audio/transcriptions（multipart/form-data）。
  * 默认跟随当前模型的 baseUrl（网关转发也认这个路径）；模型名可配（whisper-1 等）。
  * 录音只在这条链路上传，不落盘、不进聊天记录。

@@ -6,6 +6,13 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：聊天正文里点到本地路径时弹出的「打开方式」面板。
  * 提供四条出路：交给外部应用（ACTION_VIEW 选择器）、内置预览（html/svg 走 WebView，纯文本走卡内滚动）、
  * 分享（ACTION_SEND + FileProvider）、复制路径；文件不存在时只保留可用的动作并给出提示。

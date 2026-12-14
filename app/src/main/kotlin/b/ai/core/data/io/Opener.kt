@@ -6,6 +6,13 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：把附件交给外部应用打开（MT 管理器、压缩包工具等）。
  * 私有目录里的文件走 FileProvider 换成 content:// 再发 ACTION_VIEW；
  * 大文件附件本身就是 content:// 引用，直接透传，不复制也不额外授权。

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 右键菜单卡片
  * 与内联 Sheet 同一套视觉：实色卡 + 圆角 + 描边 + 阴影；行 hover 淡底，危险项走 error 色。
  */

@@ -271,6 +271,8 @@
     <string name="cs_part_diff">部分変更</string>
     <string name="cs_no_output">（出力なし）</string>
     <string name="cs_fail">失敗</string>
+    <string name="cs_tool_fold">%1$d 個のツールを呼び出し</string>
+    <string name="cs_fail_count">%1$d 件失敗</string>
     <string name="cs_done">完了</string>
     <string name="cs_detail">詳細 ›</string>
     <string name="cs_op_read">読む</string>
@@ -348,6 +350,8 @@
     <string name="ss_empty">会話がありません</string>
     <string name="ss_current">現在</string>
     <string name="ss_count">%1$d 件</string>
+    <string name="ss_draft_tag">下書き</string>
+    <string name="ss_queued_tag">送信待ち %1$d</string>
     <string name="ss_rename_btn">名前を変更</string>
     <string name="ss_del_confirm">削除を確認</string>
     <string name="ss_del">削除</string>
@@ -356,6 +360,12 @@
     <string name="cm_clear_avatar">アバターを削除</string>
     <string name="md_copied">コピーしました</string>
     <string name="md_copy">コピー</string>
+    <string name="md_copy_code">ソースをコピー</string>
+    <string name="md_copy_plain">本文のみコピー</string>
+    <string name="md_diag_image">画像を書き出す</string>
+    <string name="md_diag_busy">書き出し中</string>
+    <string name="md_diag_saved">保存しました</string>
+    <string name="md_diag_fail">書き出しに失敗</string>
     <string name="th_image">画像</string>
     <string name="th_long">長い画像</string>
     <string name="ch_title">コンテンツを追加</string>
@@ -875,6 +885,9 @@
     <string name="ag_sub_done">サブエージェント完了 %1$d/%2$d</string>
     <string name="qa_title">AI からの質問</string>
     <string name="qa_multi">複数選択可</string>
+    <string name="qa_must">必須回答</string>
+    <string name="qa_need">この質問に答えると送信できます</string>
+    <string name="qa_next_need">この質問に答えると次へ進めます。スキップもできます</string>
     <string name="qa_other">自分で入力</string>
     <string name="qa_hint">回答を入力…</string>
     <string name="qa_prev">前へ</string>
@@ -2555,6 +2568,9 @@
     <string name="cs_queue_title" formatted="false">送信待ちキュー</string>
     <string name="cs_more_rounds" >さらに前の %1$d ターンを表示</string>
     <string name="cs_queue_tip" formatted="false">返信中に入力した内容はここに並び、このターンが終わると順に送信されます</string>
+    <string name="cs_draft_keep_edit" formatted="false">編集中の下書きを保存</string>
+    <string name="cs_draft_keep_edit_on" formatted="false">既定でオン：離れて戻っても編集状態が残り、送信すると元のメッセージを書き換えます</string>
+    <string name="cs_draft_keep_edit_off" formatted="false">オフ：セッションを離れると編集は解除され、送信すると新しいメッセージになります</string>
     <string name="ag_queue_next" formatted="false">先頭に移動：このターンが終わり次第すぐ送信</string>
     <string name="ag_queue_other" formatted="false">これは別の会話のものです。戻ってから送信できます</string>
     <string name="ag_par_fmt" >ツール %1$d 件を並列実行</string>
@@ -3750,4 +3766,54 @@
     <string name="se_sa_weight_high" formatted="false">高</string>
     <string name="se_sa_weight_low" formatted="false">低</string>
     <string name="se_sa_untitled" formatted="false">無題</string>
+    <string name="cg_trunc_title">ツール呼び出しが切り詰められました: 今回の出力が上限で途切れました</string>
+    <string name="cg_trunc_why">（%1$s）</string>
+    <string name="cg_trunc_body">合計 %1$d 件のツール呼び出しがあり、引数が不完全です。強制失敗とし、どのツールも実行していません。</string>
+    <string name="cg_trunc_hint">対処: 「最大出力」を増やす、タスクを分割させる、または短い指示で再試行してください。</string>
+    <string name="cg_bad_title">ツール引数が不正です: 「%1$s」の arguments が正しい JSON ではありません</string>
+    <string name="cg_bad_body">（切り詰めか組み立てミスの可能性）。強制失敗とし、実行していません。引数の抜粋: %1$s</string>
+    <string name="cg_bad_args">ツール呼び出し失敗: 引数が不正または不完全です（出力が切り詰められた可能性）。今回は「%1$s」を実行していません。
+引数の抜粋: %2$s</string>
+    <string name="mdl_ds_mode">読み込み方法</string>
+    <string name="mdl_ds_mode_all">すべて読み込む</string>
+    <string name="mdl_ds_mode_pick">会話を選ぶ</string>
+    <string name="mdl_ds_picked">選択中 %1$d / %2$d</string>
+    <string name="mdl_ds_sel_all">すべて選択</string>
+    <string name="mdl_ds_sel_none">選択を解除</string>
+    <string name="mdl_ds_msgs">%1$d 件</string>
+    <string name="mdl_ds_import_picked">選択を読み込む（%1$d）</string>
+    <string name="mdl_ds_count_skip">会話 %1$d 件・メッセージ %2$d 件・添付 %3$d 件を読み込みました（%4$d 件はスキップ）</string>
+    <string name="mdl_ds_scan_empty">このパッケージに読み込める会話がありません</string>
+    <string name="se_think_full_t">新しい思考展開スタイルを使う</string>
+    <string name="se_think_full_d">オン：思考を高さ制限なく全展開。オフ：高さ制限付きのスクロール表示。</string>
+    <string name="se_tool_fold_t">ツール呼び出しを自動で折りたたむ</string>
+    <string name="se_tool_fold_v">%1$d 個</string>
+    <string name="se_tool_fold_off">折りたたまない</string>
+    <string name="se_tool_fold_d">連続するツール呼び出しがこの数を超えると「N 個のツールを呼び出し」の 1 行に折りたたまれ、タップで展開します。0 は折りたたみません。</string>
+    <string name="crash_title">前回の実行中にアプリがクラッシュしました</string>
+    <string name="crash_body">操作や使用に支障が出た場合は、ログを開発者に送信してください。ログにはクラッシュスタックと端末情報のみが含まれ、会話内容は含まれません。</string>
+    <string name="crash_share">ログを共有</string>
+    <string name="crash_mail">メールで送信</string>
+    <string name="crash_fb">アプリ内で報告</string>
+    <string name="crash_ignore">無視</string>
+    <string name="crash_prefix">クラッシュエラーが発生しました、bug/</string>
+    <string name="crash_fail">操作に失敗しました：%1$s</string>
+    <string name="md_chart_title">グラフ描画</string>
+    <string name="md_chart_desc">```chart と ```timeline フェンスを認識します。折れ線・棒・タイムラインを描画し、横スクロールも選べます</string>
+    <string name="md_chart_fit">全体表示</string>
+    <string name="md_chart_fit_sub">すべてのデータ点を現在の幅に収め、一目で全体を見渡せます</string>
+    <string name="md_chart_scroll">スクロール</string>
+    <string name="md_chart_scroll_sub">点間隔を固定して左右にドラッグ、最初は約七点を表示します</string>
+    <string name="md_md_blocks">Markdown ブロック</string>
+    <string name="md_md_blocks_desc">コード・表・数式・グラフをそれぞれカードとして描画し、スクロールが安定します</string>
+    <string name="cs_trunc">切り詰め</string>
+    <string name="cs_share_log">ログを共有</string>
+    <string name="cs_report">フィードバック</string>
+    <string name="cs_trunc_hint">出力は切り詰められています。全文は共有ログにあります</string>
+    <string name="se_hw_perm">デバイス制御の権限</string>
+    <string name="se_hw_perm_d">デバイス制御ツールが Wi-Fi / モバイルデータ / 回転 / 明るさ / 音量を変更する際の経路をここで決めます。ライト・アラーム・予定表は権限不要です。</string>
+    <string name="se_hw_ws">システム設定の変更</string>
+    <string name="se_hw_ws_d">root なしで自動回転・画面の向き固定・明るさを変更できます。オフの場合は root か Shizuku に切り替えます。</string>
+    <string name="se_hw_dnd">サイレントモードへのアクセス</string>
+    <string name="se_hw_dnd_d">着信音や通知音量を 0 にするとサイレントモードが切り替わり、その操作にはこの権限が必要です。0 にしない調整には不要です。</string>
 </resources>

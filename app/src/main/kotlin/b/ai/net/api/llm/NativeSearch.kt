@@ -2,13 +2,24 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-12-05
+ * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 原生联网注入层：规则表驱动，不再用 when 分支硬编码厂商。
  * 每条 Rule 只是「命中关键词 + 往请求体写什么」，新增厂商加一条数据即可；
  * 用户也能在「模型能力」里填自定义 JSON（Cfg.nativeSearchTool）直接覆盖内置规则。
  * 引用解析也是通用递归扫描：厂商把链接塞在 annotations / sources / citations / 任意嵌套
  * 对象里，只要能找到 http(s) url + title 就会被收集。
  */
+
 package b.ai.net.api.llm
 
 import org.json.JSONArray

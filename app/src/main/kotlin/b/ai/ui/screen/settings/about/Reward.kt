@@ -3,9 +3,16 @@
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
  * Date:       2026-11-24
- * Repository: https://github.com/mubai0122/baicodex
+ * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 赞赏入口与赞赏码弹窗：二维码不放进 res（会被别人换掉/换包），
  * 以 AES-256-CBC 密文存 assets/reward_qr.bin，密钥与 IV 内置在代码里，运行时解出来再显示。
  */

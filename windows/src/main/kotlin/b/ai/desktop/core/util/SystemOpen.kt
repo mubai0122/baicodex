@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 用系统默认程序打开路径 / 链接。桌面端所有「打开目录」「打开官网」都走这里，
  * 失败不抛异常（无桌面环境时只是没反应，不影响主界面）。
  */

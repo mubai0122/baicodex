@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 插件页：已装 / 广场 / 创建。
  * 已装：真实扫描 <appDir>/plugins，开关直接进 config.enabledPlugins；
  * 广场：读用户自己填的索引地址，或直接粘贴 zip / git 链接安装；

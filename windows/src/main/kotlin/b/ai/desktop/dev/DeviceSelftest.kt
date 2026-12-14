@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 设备码自检：`gradle run --args="--selftest-device"`。
  * 只打印哈希、来源与一致性，不打印任何原始硬件序列号。
  */

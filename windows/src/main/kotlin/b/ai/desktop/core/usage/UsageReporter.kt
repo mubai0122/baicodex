@@ -10,10 +10,12 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 使用上报：与手机端同一套协议（POST /api/use/put.php）。
- *  body = { deviceCode, count, timestamp(秒), nonce(32 位随机 hex) }
- *  累加语义，所以每次启动只发一次、不重试；409 = nonce 已用过（上次其实记上了），按成功处理。
+ * body = { deviceCode, count, timestamp(秒), nonce(32 位随机 hex) }
+ * 累加语义，所以每次启动只发一次、不重试；409 = nonce 已用过（上次其实记上了），按成功处理。
  * 只上传哈希后的设备码与计数，不带任何原始硬件标识、不带对话内容。
  * 设置里可关；关闭时一次请求都不会发。
  */

@@ -6,9 +6,16 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 作用：SearXNG 客户端（GET {base}/search?q=&format=json）。
- *       SearXNG 是自建聚合引擎，一个实例就能同时拿到 Google / Bing / 百度 / 搜狗 等结果，
- *       Key 不是必需（实例若开了「仅限登录」才需要反向代理头）。
+ * SearXNG 是自建聚合引擎，一个实例就能同时拿到 Google / Bing / 百度 / 搜狗 等结果，
+ * Key 不是必需（实例若开了「仅限登录」才需要反向代理头）。
  */
 
 package b.ai.net.search

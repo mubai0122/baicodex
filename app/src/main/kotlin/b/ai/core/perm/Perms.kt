@@ -167,6 +167,45 @@ object Perms {
     const val SP_BATTERY = "battery"
     const val SP_OVERLAY = "overlay"
 
+    /**
+     * Whether this app may write the system settings table.
+     *
+     * WRITE_SETTINGS is a protection-level permission granted from a settings screen,
+     * so it cannot be requested at runtime. It is what makes brightness, auto rotate
+     * and the locked orientation work without root or Shizuku.
+     */
+    fun writeSettingsOn(c: Context): Boolean = runCatching { Settings.System.canWrite(c) }.getOrDefault(false)
+
+    /** Jump to the per app write-settings switch. */
+    fun openWriteSettings(c: Context) {
+        go(
+            c, Intent(
+                Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                Uri.parse("package:${c.packageName}")
+            )
+        )
+    } //write settings switch
+
+    /**
+     * Whether the app holds Do Not Disturb access.
+     *
+     * Changing the ringer volume across zero toggles the DND state, and the framework
+     * refuses that without this access, throwing SecurityException. Volume in general
+     * needs no permission, so this one only gates the silent-mode boundary.
+     */
+    fun dndOn(c: Context): Boolean {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            ?: return false
+        return runCatching { nm.isNotificationPolicyAccessGranted }.getOrDefault(false)
+    } //dnd access state
+
+    /** Jump to the DND access list. */
+    fun openDnd(c: Context) {
+        go(
+            c, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+        )
+    } //dnd access switch
+
     /** 特殊权限分档：普通用户要无障碍 + 保活 + 悬浮窗；Root / Shizuku 有 shell，只补悬浮窗 */
     fun specials(mode: WorkMode): List<String> = when (mode) {
         WorkMode.NORMAL -> listOf(SP_A11Y, SP_BATTERY, SP_OVERLAY)

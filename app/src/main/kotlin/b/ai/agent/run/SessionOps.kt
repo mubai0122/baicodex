@@ -187,20 +187,32 @@ object SessionOps {
         val cnt = LinkedHashMap<String, Int>()
         list.forEach { m -> m.toolCalls.forEach { c -> cnt[c.name] = (cnt[c.name] ?: 0) + 1 } }
         val top = cnt.entries.sortedByDescending { it.value }.take(6)
-            .joinToString("、") { "${it.key} ${it.value}次" }
-        return "【本次统计（程序给出，数字不许改）】工具调用 $turns 轮 / $calls 次；最常用：$top"
+            .joinToString(PromptI18n.pick("sep.comma")) { PromptI18n.render(PromptI18n.pick("sum.top"), mapOf("name" to it.key, "n" to it.value.toString())) }
+        return PromptI18n.render(
+            PromptI18n.pick("sum.stat"),
+            mapOf("turns" to turns.toString(), "calls" to calls.toString(), "top" to top, "skill" to "")
+        )
     } //工具用量统计
 
-    /** 压缩提示词：内置四段结构 + 设置里的补充要求，最后替换变量（与前台压缩同一套口径） */
+    /**
+     * Compaction prompt: the section skeleton plus the extra requirements from
+     * settings, with every placeholder substituted at the end. Same wording as the
+     * foreground compaction, both come from the prompt tables.
+     */
     private fun tpl(): String {
         val w = Cfg.summaryWords
         val extra = Cfg.summaryPrompt.trim()
         val base = if (extra.isEmpty()) PromptStore.summaryTpl else PromptStore.summaryTpl +
-            "\n\n用户的补充要求（上面的段落结构与标题照旧保留，其余按这些要求来；与上面的写法冲突时以这里为准）：\n" + extra
+            PromptI18n.render(PromptI18n.pick("sum.userwrap"), mapOf("extra" to extra))
+        val limit = if (w > 0) {
+            PromptI18n.render(PromptI18n.pick("sum.limit.words"), mapOf("w" to w.toString()))
+        } else {
+            PromptI18n.pick("sum.limit.free")
+        }
         return base
             .replace("{level}", b.ai.core.model.chat.Sum.levelName(Cfg.summaryLevel))
             .replace("{words}", w.coerceAtLeast(0).toString())
-            .replace("{limit}", if (w > 0) "${w}字以内" else "不限，按内容需要充分展开")
+            .replace("{limit}", limit)
             .replace("{keep}", Cfg.ctxKeep.toString())
             .replace("{budget}", Cfg.ctxTokenBudget.toString())
     } //压缩提示词

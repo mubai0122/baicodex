@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 内置 ADB：定位 adb.exe、跑命令、设备清单、无线连接、局域网探测。
  */
 

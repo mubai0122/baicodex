@@ -19,7 +19,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** 本地库：会话 + 记录 + 独立用量账 */
-class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 17) {
+class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 18) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS session(" +
@@ -38,7 +38,7 @@ class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 17
                 "images TEXT,meta TEXT,parent_id INTEGER," +
                 "starred INTEGER NOT NULL DEFAULT 0,files TEXT," +
                 "tool_ms INTEGER NOT NULL DEFAULT 0," +
-                "err_kind TEXT," +
+                "err_kind TEXT,truncated INTEGER NOT NULL DEFAULT 0," +
                 "created_at INTEGER NOT NULL)"
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_msg_session ON message(session_id,_id)")
@@ -182,6 +182,10 @@ class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 17
         //v16→v17：会话各自记运行模式（plan / standard / ...），切会话时恢复，不再全局共用一份
         if (oldVersion < 17) {
             runCatching { db.execSQL("ALTER TABLE session ADD COLUMN mode TEXT") }
+        }
+        //v17→v18：tool 消息补截断标记，界面据此把「输出被截断」和「执行失败」区分开
+        if (oldVersion < 18) {
+            runCatching { db.execSQL("ALTER TABLE message ADD COLUMN truncated INTEGER NOT NULL DEFAULT 0") }
         }
     } //版本迁移
 

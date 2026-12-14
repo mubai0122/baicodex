@@ -26,6 +26,8 @@ import b.ai.ui.widget.tap
 import b.ai.App
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.io.Attach
+import b.ai.core.data.crash.CrashReport
+import b.ai.ui.screen.chat.dialog.ToolReport
 import b.ai.net.api.llm.text
 
 import android.content.Context
@@ -178,6 +180,26 @@ fun FeedbackScreen(onBack: () -> Unit, onOpenDetail: (Int) -> Unit) {
     LaunchedEffect(reload) {
         mine = withContext(Dispatchers.IO) {
             runCatching { Feedback.list() }.getOrDefault(emptyList())
+        }
+    }
+    // Crash hand off: the crash card put the snapshot here, pre-fill a bug report once and
+    // attach the raw text so the 2000 char content limit stays intact.
+    val crashPrefix = stringResource(R.string.crash_prefix)
+    LaunchedEffect(Unit) {
+        // Tool card and crash card share this channel: whichever set the slot first wins, the
+        // slot is cleared immediately so a later page visit starts from a clean draft.
+        val snap = ToolReport.prefill ?: CrashReport.prefill ?: return@LaunchedEffect
+        val name = ToolReport.prefillName.ifBlank { "crash.txt" }
+        ToolReport.prefill = null
+        ToolReport.prefillName = ""
+        CrashReport.prefill = null
+        // Keep the typed text short: the full snapshot travels as a log attachment.
+        content = (crashPrefix + snap.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()).take(500)
+        cat = Feedback.BUG
+        val bytes = snap.toByteArray()
+        if (bytes.size <= 1024 * 1024) {
+            atts = atts.filterNot { it.type == Feedback.TYPE_LOG } +
+                Feedback.Attach(Feedback.TYPE_LOG, name, "text/plain", bytes)
         }
     }
 

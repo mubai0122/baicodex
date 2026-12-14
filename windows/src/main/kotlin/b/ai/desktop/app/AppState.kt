@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 应用状态：真实会话（落盘）+ 模型配置 + 输入草稿；发送时驱动 Agent 内核。
  */
 

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 思考链路自检：gradle run --args="--selftest-thinking"
  * 用当前配置真实发三次请求，看档位是否跟随、思考内容是否回得来。
  */

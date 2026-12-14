@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 凭据加密自检：`gradle run --args="--selftest-vault"`。全程离线：
  * 加解密回环、绑定开关两种模式互读（迁移友好）、落盘配置保存/读取回环。
  */

@@ -6,11 +6,18 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 作用：模型 → 多模态子页。
- *       生图 / 生视频 / 生语音三项各填一套独立连接（协议、接口地址、密钥、模型名）
- *       与生成参数（比例、清晰度、分辨率、时长、音色、格式），不依赖模型档案，
- *       免得用户为每种能力再建一条对话模型；决策模型仍选档案（它就是个普通对话模型）。
- *       页尾是联网检索（外部搜索平台），从「扩展 → 接入」整块搬过来，只在这里维护。
+ * 生图 / 生视频 / 生语音三项各填一套独立连接（协议、接口地址、密钥、模型名）
+ * 与生成参数（比例、清晰度、分辨率、时长、音色、格式），不依赖模型档案，
+ * 免得用户为每种能力再建一条对话模型；决策模型仍选档案（它就是个普通对话模型）。
+ * 页尾是联网检索（外部搜索平台），从「扩展 → 接入」整块搬过来，只在这里维护。
  */
 
 package b.ai.ui.screen.settings.model

@@ -6,9 +6,16 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 作用：文生视频生成器。连接信息来自「设置 → 模型 → 多模态 → 生视频」自填项，
- *       默认参数（分辨率档 / 比例 / 时长）也取自该页；按协议族分发到
- *       DashScope 万相（异步 video-synthesis）/ 火山方舟 Seedance（异步 tasks）/ OpenAI 兼容（/videos）。
+ * 默认参数（分辨率档 / 比例 / 时长）也取自该页；按协议族分发到
+ * DashScope 万相（异步 video-synthesis）/ 火山方舟 Seedance（异步 tasks）/ OpenAI 兼容（/videos）。
  */
 
 package b.ai.net.mm

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 内联面板动画容器
  * 对齐手机端 ChatScreen 参数：进入 fadeIn(90)+slideInVertically(150)，退出 fadeOut(80)+slideOutVertically(120)
  */

@@ -6,10 +6,17 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 本文件作用：GitHub 登录（网页拿 cookie 形态），全程不经过任何自有服务器。
- *  ① 内置 WebView 打开 github.com/login，登录成功后把 CookieManager 里的 cookie 抓出来回写；
- *  ② 外部浏览器登录后，把浏览器里的 cookie 粘回来，同样回写。
- *  cookie 与昵称只进加密库（Secret），界面只回显「已登录 + @用户名」，不回显 cookie 原文。
+ * ① 内置 WebView 打开 github.com/login，登录成功后把 CookieManager 里的 cookie 抓出来回写；
+ * ② 外部浏览器登录后，把浏览器里的 cookie 粘回来，同样回写。
+ * cookie 与昵称只进加密库（Secret），界面只回显「已登录 + @用户名」，不回显 cookie 原文。
  */
 
 package b.ai.net.api.github

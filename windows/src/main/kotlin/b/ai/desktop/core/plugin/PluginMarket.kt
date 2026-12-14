@@ -10,10 +10,12 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 插件索引：一个 JSON 地址，形如
- *   { "plugins": [ { "id": "...", "name": "...", "description": "...",
- *                    "version": "1.0.0", "zip": "https://…/x.zip" | "git": "https://…" } ] }
+ * { "plugins": [ { "id": "...", "name": "...", "description": "...",
+ * "version": "1.0.0", "zip": "https://…/x.zip" | "git": "https://…" } ] }
  * 也兼容直接给数组。桌面端不内置任何索引地址——没有源就说没有，不塞假数据。
  */
 

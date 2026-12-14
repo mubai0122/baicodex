@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 全屏输入
  * 覆盖聊天区的整页编辑模式：大输入区 + 字数 + 发送/关闭，内容与输入条共享同一份 draft。
  */

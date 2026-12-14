@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 自检：沙箱边界与命令守卫。gradle run --args="--selftest-sandbox"
  * 不联网、不写工作区以外的任何地方。
  */

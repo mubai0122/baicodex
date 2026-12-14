@@ -181,25 +181,22 @@ object SkillPacks {
     fun prompt(): String {
         val on = cache.value.filter { it.on && (it.funcs.isNotEmpty() || it.readme.isNotBlank() || it.desc.isNotBlank()) }
         if (on.isEmpty()) return ""
-        //标题行走种子（正文在 local.properties），缺省用代码内兜底
-        val zh = b.ai.BuildConfig.SEED_PROMPT_SKILL_LIST.trim().ifBlank {
-            "可用技能（要用法先 skill_read，再直接调它下面的函数；参数不要凭空编）："
-        }
-        val head = PromptI18n.pick("skill.head", zh)
+        // Heading line comes from the prompt tables, this tree keeps no fallback text
+        val head = PromptI18n.pick("skill.head")
         return buildString {
             append(head).append("\n")
-            val unnamed = PromptI18n.pick("skill.unnamed", "未命名技能")
-            val bad = PromptI18n.pick("skill.bad", "不可用")
-            val badWrap = PromptI18n.pick("skill.badWrap", "（{bad}）")
+            val unnamed = PromptI18n.pick("skill.unnamed")
+            val bad = PromptI18n.pick("skill.bad")
+            val badWrap = PromptI18n.pick("skill.badWrap")
             on.forEach { p ->
                 append("- ").append(p.id).append(" \u2014 ").append(p.name.ifBlank { unnamed })
-                if (p.desc.isNotBlank()) append(PromptI18n.pick("sep.colon", "：")).append(p.desc)
-                val fns = p.funcs.joinToString(PromptI18n.pick("sep.comma", "、")) {
+                if (p.desc.isNotBlank()) append(PromptI18n.pick("sep.colon")).append(p.desc)
+                val fns = p.funcs.joinToString(PromptI18n.pick("sep.comma")) {
                     if (it.bad.isEmpty()) it.name
                     else it.name + PromptI18n.render(badWrap, mapOf("bad" to bad))
                 }
                 if (fns.isNotEmpty()) {
-                    append(PromptI18n.pick("skill.fns", "（函数：")).append(fns).append(PromptI18n.pick("skill.fnsEnd", "）"))
+                    append(PromptI18n.pick("skill.fns")).append(fns).append(PromptI18n.pick("skill.fnsEnd"))
                 }
                 append("\n")
             }

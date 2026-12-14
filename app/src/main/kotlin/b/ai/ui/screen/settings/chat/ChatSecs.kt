@@ -735,6 +735,14 @@ internal fun LazyListScope.chatInOutSec() {
             if (Cfg.draftKeepImg) stringResource(R.string.tx_a114c7a8) else stringResource(R.string.tx_79a86fd2),
             Cfg.draftKeepImg
         ) { Cfg.draftKeepImg = it }
+        Spacer(Modifier.height(8.dp))
+        //编辑态也要进草稿：关掉后切会话就退出编辑，再发出去会变成新的一条
+        CapSwitch(
+            stringResource(R.string.cs_draft_keep_edit),
+            if (Cfg.draftKeepEdit) stringResource(R.string.cs_draft_keep_edit_on)
+            else stringResource(R.string.cs_draft_keep_edit_off),
+            Cfg.draftKeepEdit
+        ) { Cfg.draftKeepEdit = it }
         //有效期是跟随项：只有「保留图片」开着（草稿真的落盘）才滑下来，关着时整项不存在
         FollowBlock(Cfg.draftKeepImg) {
             Spacer(Modifier.height(8.dp))

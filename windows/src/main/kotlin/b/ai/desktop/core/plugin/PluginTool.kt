@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 插件工具：把 plugin.json 里的 command 声明变成模型可调用的工具。
  * 参数走环境变量 PLUGIN_INPUT（避免把用户输入拼进命令行导致引号/注入问题），
  * 工作目录固定为工作区；已登录 GitHub 时额外注入 GITHUB_TOKEN。

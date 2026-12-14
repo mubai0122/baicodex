@@ -101,6 +101,8 @@ import b.ai.ui.screen.settings.about.AnnounceDialog
 import b.ai.ui.screen.settings.core.SeNav
 import b.ai.ui.screen.settings.model.ModelDraft
 import b.ai.ui.dialog.AskSheet
+import b.ai.ui.dialog.CrashDialog
+import b.ai.ui.dialog.CrashUi
 import b.ai.ui.screen.settings.perm.A11yAuto
 import b.ai.ui.screen.settings.perm.A11yAutoDialog
 import b.ai.ui.screen.settings.perm.A11ySetup
@@ -134,6 +136,8 @@ import b.ai.ui.screen.user.StarSheet
 import b.ai.ui.screen.user.Rate
 import b.ai.ui.screen.user.StarDialog
 import b.ai.ui.dialog.ToolConfirmDialog
+import b.ai.ui.screen.chat.dialog.ToolDetailDialog
+import b.ai.ui.screen.chat.dialog.ToolUi
 import b.ai.ui.screen.misc.Tos
 import b.ai.ui.screen.misc.TosScreen
 import b.ai.ui.screen.settings.about.UpdateDialog
@@ -318,6 +322,8 @@ private fun Root() {
     }
     //停机开关：服务端说停止运营就只留退出提示，别的弹窗一律不参与
     var halted by remember { mutableStateOf(false) }
+    // Crashing run left a snapshot behind: offer it once, read lazily so a broken dir never blocks boot
+    var crashDir by remember { mutableStateOf(runCatching { b.ai.core.data.crash.CrashReport.pending() }.getOrNull()) }
     //「加入我们」卡片：更新卡片关掉之后再弹，同一版本只弹一次
     var joinOpen by remember { mutableStateOf(false) }
     //Personal preference offer: asked once per launch until the wizard is finished or dismissed for good
@@ -365,7 +371,11 @@ private fun Root() {
         prefAsk = true
     }
     val active = halted || joinOpen || prefAsk || PrefUi.wizard || Rate.ask || GhUi.mode.isNotEmpty() || Agent.pending != null || Agent.ask != null || Agent.plan != null || Overlay.active || permNotice || (upd != null) || updHis != null || ann != null ||
-        starsOpen || memOpen || A11ySetup.open.value || A11yAuto.open.value
+        starsOpen || memOpen || A11ySetup.open.value || A11yAuto.open.value ||
+        // Crash card counts as an overlay too, otherwise the root layer never renders it
+        crashDir != null || CrashUi.demo != null ||
+        // Developer preview of the tool card, same reason
+        ToolUi.demo != null
     val dialogOn = active
     //抽屉开合只订阅布尔，不读进度：组合期读 anim.value 会让抽屉每移一帧就重组整个 Root
     val drawerActive by produceState(initialValue = drawerCtl.active, drawerCtl) {
@@ -582,7 +592,8 @@ private fun Root() {
                                             settingsTab = t
                                             nav.to("settings")
                                         },
-                                        onOpenWorkspace = { nav.to("workspace") }
+                                        onOpenWorkspace = { nav.to("workspace") },
+                                        onOpenFeedback = { nav.to("feedback") }
                                     )
                                 }
                             }
@@ -593,12 +604,55 @@ private fun Root() {
                     val p = Agent.pending
                     val q = Agent.ask
                     val pl = Agent.plan
+                    // Crash card source: a real pending snapshot from the last launch, or a
+                    // synthetic one the developer panel just injected for a layout preview
+                    val cdir = crashDir ?: CrashUi.demo
+                    // Closing the card has to clear both sources, the demo slot included
+                    fun dropCrash() { crashDir = null; CrashUi.demo = null }
                     when {
                         //停机是最高优先级：别的弹窗一律让位，只剩退出
                         halted -> HaltDialog {
                             (ctx as? Activity)?.finishAffinity()
                             exitProcess(0)
                         }
+                        // Crash card: the previous run died, offer the snapshot before anything else
+                        cdir != null -> CrashDialog(
+                            showMail = b.ai.core.data.crash.CrashReport.DEV_MAIL.isNotBlank(),
+                            onShare = {
+                                dropCrash()
+                                val zip = b.ai.core.data.crash.CrashReport.zip(cdir)
+                                if (zip != null) b.ai.core.data.io.Opener.share(ctx, zip.absolutePath)
+                                b.ai.core.data.crash.CrashReport.ack(cdir)
+                            },
+                            onMail = {
+                                dropCrash()
+                                val intent = Intent(Intent.ACTION_SENDTO).apply {
+                                    data = android.net.Uri.parse("mailto:" + b.ai.core.data.crash.CrashReport.DEV_MAIL)
+                                    putExtra(Intent.EXTRA_SUBJECT, b.ai.core.data.crash.CrashReport.mailSubject())
+                                    putExtra(Intent.EXTRA_TEXT, b.ai.core.data.crash.CrashReport.mailBody(cdir))
+                                }
+                                runCatching { ctx.startActivity(intent) }
+                                b.ai.core.data.crash.CrashReport.ack(cdir)
+                            },
+                            onFeedback = {
+                                dropCrash()
+                                // Hand the snapshot text to the feedback page and open it pre-filled
+                                b.ai.core.data.crash.CrashReport.prefill =
+                                    b.ai.core.data.crash.CrashReport.text(cdir)
+                                b.ai.core.data.crash.CrashReport.ack(cdir)
+                                nav.to("feedback")
+                            },
+                            onIgnore = {
+                                dropCrash()
+                                b.ai.core.data.crash.CrashReport.ack(cdir)
+                            }
+                        )
+                        // Tool card preview from the developer panel: synthetic message, real card
+                        ToolUi.demo != null -> ToolDetailDialog(
+                            ToolUi.demo!!,
+                            onClose = { ToolUi.demo = null },
+                            onFeedback = { ToolUi.demo = null }
+                        )
                         //Personal preference wizard: a full screen page, so it goes above every card
                         PrefUi.wizard -> PrefWizardScreen(
                             onBack = { PrefUi.close() },

@@ -137,8 +137,15 @@ object ThinkRules {
             levels = listOf(lv("关闭", "\"disabled\""), lv("开启", "\"enabled\""))
         ),
         Rule(
-            id = "o-series", pattern = "o3, o4-mini, gpt-5", match = "contains",
-            path = "reasoning_effort", onValue = "\"medium\"", offValue = "",
+            id = "o3", pattern = "o3, o4-mini", match = "contains",
+            path = "reasoning_effort", onValue = "\"medium\"", offValue = "\"low\"",
+            levels = listOf(
+                lv("low", "\"low\""), lv("medium", "\"medium\""), lv("high", "\"high\"")
+            )
+        ),
+        Rule(
+            id = "gpt-5", pattern = "gpt-5", match = "contains",
+            path = "reasoning_effort", onValue = "\"medium\"", offValue = "\"minimal\"",
             levels = listOf(
                 lv("low", "\"low\""), lv("medium", "\"medium\""), lv("high", "\"high\"")
             )
@@ -154,12 +161,12 @@ object ThinkRules {
         ),
         Rule(
             id = "gemini", pattern = "gemini-2.5-pro, gemini-2.5-flash", match = "contains",
-            path = "reasoning_effort", onValue = "\"medium\"", offValue = "",
+            path = "reasoning_effort", onValue = "\"medium\"", offValue = "\"low\"",
             levels = listOf(lv("low", "\"low\""), lv("medium", "\"medium\""), lv("high", "\"high\""))
         ),
         Rule(
             id = "grok", pattern = "grok-4, grok-3", match = "contains",
-            path = "reasoning_effort", onValue = "\"medium\"", offValue = "",
+            path = "reasoning_effort", onValue = "\"medium\"", offValue = "\"low\"",
             levels = listOf(lv("low", "\"low\""), lv("high", "\"high\""))
         ),
         Rule(
@@ -179,7 +186,7 @@ object ThinkRules {
         ),
         Rule(
             id = "local", pattern = "llama-3.3-70b, qwen2.5-7b", match = "contains",
-            path = "reasoning_effort", onValue = "\"medium\"", offValue = "",
+            path = "reasoning_effort", onValue = "\"medium\"", offValue = "\"low\"",
             levels = listOf(lv("low", "\"low\""), lv("medium", "\"medium\""), lv("high", "\"high\""))
         )
     ) //内置规则
@@ -266,9 +273,13 @@ object ThinkRules {
      */
     fun apply(body: JSONObject, model: String, think: Boolean, level: Int): Boolean {
         val r = hit(model) ?: return false
-        //始终开启思考：配置里写死要开，就不看聊天里的开关
-        val wantThink = think || r.alwaysOn
-        //先按开 / 关定值：关的时候可以不下发（offValue 空），这样「关思考」就是让服务端回到默认
+        // The chat switch is the single source of truth: a rule can pick the path and the
+        // value, but it can never force thinking back on behind the user's back. The old
+        // alwaysOn flag is still parsed so old JSON keeps loading, it just has no effect.
+        val wantThink = think
+        // Open / closed value. A blank offValue means "send nothing on close", which only
+        // makes sense for servers that default to thinking off; every builtin rule now
+        // carries an explicit lowest value instead.
         val lvList = r.levelList()
         val picked = if (wantThink && level > 0) lvList.getOrNull(level - 1) else null
         val valText = if (wantThink) picked?.value?.ifBlank { r.onValue } ?: r.onValue else r.offValue

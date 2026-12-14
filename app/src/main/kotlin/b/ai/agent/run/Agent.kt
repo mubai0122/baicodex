@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import b.ai.core.cfg.app.AgentMode
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.app.PromptTags
+import b.ai.core.cfg.io.Drafts
 
 import b.ai.core.cfg.emoji.Emojis
 import b.ai.App
@@ -56,6 +57,7 @@ import b.ai.core.plugin.skill.Skills
 import b.ai.core.plugin.skill.SkillPacks
 import b.ai.core.model.voice.Speak
 import b.ai.core.model.chat.ToolCall
+import b.ai.core.model.chat.ToolCut
 import b.ai.device.sys.island.Island
 import b.ai.device.sys.keep.Keep
 import b.ai.core.pet.say.Waifu
@@ -91,7 +93,18 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class AskQuestion(val title: String, val options: List<String>, val multi: Boolean, val other: Boolean)
+/**
+ * One question of an ask_user call.
+ *
+ * @param must true when the model needs an answer: the sheet refuses to submit while it is blank
+ */
+data class AskQuestion(
+    val title: String,
+    val options: List<String>,
+    val multi: Boolean,
+    val other: Boolean,
+    val must: Boolean = false
+)
 
 /** 一次提问请求：deferred 由界面作答后回填，模型那一轮挂在这里等 */
 data class AskReq(val questions: List<AskQuestion>, val deferred: CompletableDeferred<List<String>>)
@@ -183,6 +196,9 @@ object Agent {
     /**切会话时把界面绑定换到新会话的通道上 */
     private fun bindRun(id: String?) {
         curRun = id?.let { runOf(it) }
+        // Whatever was queued for this session in an earlier process lifetime comes back here.
+        // Restore only fills memory, it does not fire a turn: opening a chat must never send on its own.
+        curRun?.restoreQueue()
     } //绑定当前通道
 
     /**给通道用的窄口子：读写界面消息列表（messages 是 private set，通道不能直接改） */
@@ -593,6 +609,13 @@ object Agent {
                     if (r.runningSid != null) r.stop()
                 }
             }
+            // Session row is gone, so its draft and its queued sends must not linger on disk either
+            withContext(Dispatchers.IO) {
+                ids.forEach { id ->
+                    Drafts.clear(id)
+                    Drafts.clearQueue(id)
+                }
+            }
             if (sessionId in ids) {
                 val next = withContext(Dispatchers.IO) { Repo.latestSession() }
                 if (next == null) {
@@ -786,6 +809,37 @@ object Agent {
     var queue by mutableStateOf<List<QueuedMsg>>(emptyList())
         private set
     private var qid = 0L
+
+    /** Serialises queue writes so an older snapshot can never land after a newer one */
+    private val queueIo = Mutex()
+
+    /** Every queue mutation goes through here, so the on-disk copy can never drift from memory */
+    private fun commitQueue(v: List<QueuedMsg>) {
+        queue = v
+        val s = sid
+        if (s.isBlank()) return
+        scope.launch(Dispatchers.IO) {
+            // Read the live list inside the lock: whatever the last write sees is the final state
+            queueIo.withLock {
+                Drafts.saveQueue(s, queue.map { Drafts.QueuedRow(it.id, it.text, it.images, it.files) })
+            }
+        }
+    } //写队列并落盘
+
+    /**
+     * Pull the persisted queue back in. Called when the channel is bound to a session, so text
+     * queued before a process death still shows up and still goes out in the original order.
+     */
+    fun restoreQueue() {
+        if (queue.isNotEmpty()) return
+        scope.launch {
+            val rows = withContext(Dispatchers.IO) { Drafts.loadQueue(sid) }
+            if (rows.isEmpty() || queue.isNotEmpty()) return@launch
+            // Keep the id sequence ahead of anything restored so new entries never collide
+            qid = maxOf(qid, rows.maxOfOrNull { it.id } ?: 0L)
+            queue = rows.map { QueuedMsg(it.id, sid, it.text, it.images, it.files) }
+        }
+    } //恢复队列
 
     private var job: Job? = null
     /**
@@ -1072,7 +1126,7 @@ object Agent {
         val liveText = chunks.value.first
         val liveThink = chunks.value.second
         //先清队列再取消：否则收尾的 pump 会把排队的第一条立刻又发出去
-        queue = emptyList()
+        commitQueue(emptyList())
         //代际 +1：旧循环即便卡在阻塞 IO 里回不来，回来后也写不进会话
         gen++
         job?.cancel()
@@ -1191,21 +1245,21 @@ object Agent {
     } //发送并驱动循环
 
     fun enqueue(text: String, images: List<String> = emptyList(), files: List<String> = emptyList()) {
-        queue = queue + QueuedMsg(++qid, sessionId, text, images, files)
+        commitQueue(queue + QueuedMsg(++qid, sessionId, text, images, files))
     } //压入发送队列
 
     fun dropQueued(id: Long) {
-        queue = queue.filterNot { it.id == id }
+        commitQueue(queue.filterNot { it.id == id })
     } //撤掉队列里的一条
 
     fun clearQueue() {
-        queue = emptyList()
+        commitQueue(emptyList())
     } //清空队列
 
     /** 取出一条给别人编辑：从队列里摘掉，内容交给调用方回填输入框 */
     fun pullQueued(id: Long): QueuedMsg? {
         val n = queue.firstOrNull { it.id == id } ?: return null
-        queue = queue.filterNot { it.id == id }
+        commitQueue(queue.filterNot { it.id == id })
         return n
     } //取出队列条目
 
@@ -1216,12 +1270,12 @@ object Agent {
             status = host.getString(R.string.ag_queue_other)
             return
         }
-        queue = queue.filterNot { it.id == id }
+        commitQueue(queue.filterNot { it.id == id })
         if (!busy) {
             send(n.text, n.images, n.files)
             return
         }
-        queue = listOf(n) + queue
+        commitQueue(listOf(n) + queue)
         status = host.getString(R.string.ag_queue_next)
     } //队列条目提到最前
 
@@ -1265,7 +1319,7 @@ object Agent {
     internal fun pump() {
         if (busy || queue.isEmpty()) return
         val n = queue.firstOrNull { it.sid == sid } ?: return
-        queue = queue.filterNot { it.id == n.id }
+        commitQueue(queue.filterNot { it.id == n.id })
         send(n.text, n.images, n.files)
     } //队列推进
 
@@ -1372,11 +1426,12 @@ object Agent {
         //只把 head 挪回父节点：旧回答留在树里成了另一个分支，不再被删掉
         withContext(Dispatchers.IO) { Repo.rollback(sid, msgId) }
         val list = withContext(Dispatchers.IO) { Repo.messages(sid) }
-        if (sid == curSid()) {
-            messages = list
-        } else {
-            runHistory = list
-        }
+        // Both snapshots must move together. hist() reads the run snapshot first, so refreshing
+        // only the visible list leaves the pre rollback history in the request body, which is
+        // exactly what made an edit and resend carry the old answer along with the new question.
+        val plan = HistorySync.afterRewrite(list, sid == curSid())
+        runHistory = plan.body
+        plan.visible?.let { messages = it }
         budgetScale = 1f
     } //回滚到指定记录之前
 
@@ -1608,6 +1663,9 @@ object Agent {
             if (Cfg.ctxBg) compactInBackground() else compact(false)
         }
         //无限轮：模型给完最终答案（本轮无工具调用）或用户点停止才退出
+        //整轮统计累加器：本轮可能有多次模型请求（每次工具调用后一轮），
+        //统计只在最终答案上落一次，所以每次请求的用量都要先累起来
+        var turnMeta: MsgMeta? = null
         while (ctx.isActive) {
             //代际变了（停手或已开新一轮）就立刻退，别把这一轮的结果写回去
             if (gen != runGen) throw CancellationException("superseded")
@@ -1748,6 +1806,8 @@ object Agent {
             val calls = parseCalls(resp)
             val t1 = System.currentTimeMillis()
             val meta = metaOf(resp, payload, content, reason, t0, t1, firstAt.get())
+            //每一轮请求的用量都并入整轮统计：工具调用轮也要计入总 token
+            turnMeta = turnMeta?.plus(meta) ?: meta
             //输出侧脱敏：正文与推理都过一遍，落库的与下一轮回传的都是打码后的文本
             val shown = Mask.text(content)
             val think = Mask.text(reason)
@@ -1785,8 +1845,13 @@ object Agent {
                         content = seg,
                         toolCalls = if (head) calls else emptyList(),
                         reasoning = if (head) think else "",
-                        //统计只挂在最后一条：分句时它会显示在所有气泡之后，不在中间那条框里
-                        meta = if (tail) meta else null
+                        // Stats hang under the very last bubble only, and only once the whole
+                        // session segment is done. A round that still carries tool calls is an
+                        // intermediate step: stamping meta on it repeated the line after every
+                        // single model request, which is exactly what the meta line must not do.
+                        // turnMeta already includes this request, so the final bubble reports the
+                        // summed cost of every request the turn needed.
+                        meta = if (tail && calls.isEmpty()) (turnMeta ?: meta) else null
                     )
                 )
             }
@@ -2235,7 +2300,16 @@ object Agent {
                     if (v.isNotEmpty()) opts.add(v)
                 }
             }
-            qs.add(AskQuestion(title, opts, o.optBoolean("multi", false), o.optBoolean("other", true)))
+            qs.add(
+                AskQuestion(
+                    title,
+                    opts,
+                    o.optBoolean("multi", false),
+                    o.optBoolean("other", true),
+                    // Mandatory flag: the sheet blocks submit while the answer is blank
+                    o.optBoolean("must", false)
+                )
+            )
         }
         if (qs.isEmpty()) return "ask_user 格式不对：questions 里每项要有 q 与 options"
         val d = CompletableDeferred<List<String>>()
@@ -2369,7 +2443,7 @@ object Agent {
             val d = CompletableDeferred<Boolean>()
             pending = PendingTool(
                 ToolCall(callId, name, args.toString()), args, routeOf(name, args),
-                Tools.isHighRisk(name), d
+                Tools.isHighRisk(name, args), d
             )
             status = host.getString(R.string.ag_sub_ask, Tools.label(name))
             busySince = System.currentTimeMillis()
@@ -2388,7 +2462,7 @@ object Agent {
         val args = parseArgs(c) ?: return false
         val route = routeOf(c.name, args)
         val d = CompletableDeferred<Boolean>()
-        pending = PendingTool(c, args, route, Tools.isHighRisk(c.name), d)
+        pending = PendingTool(c, args, route, Tools.isHighRisk(c.name, args), d)
         return d.await()
     } //询问用户：拒绝/同意/永久
 
@@ -2398,6 +2472,15 @@ object Agent {
                 Router.route(Workspace.resolve(args.optString("path")))
             //车票查询、联网搜索与自带 Linux 都是应用内部通道，不受工作方式影响
             Tools.RAIL, Tools.WEB_SEARCH, Tools.LINUX -> Route.SANDBOX
+            //device 的路由取决于动作：纯应用层动作（手电筒 / 音量 / 闹钟 / 日程）走沙箱标签，
+            //需要 shell 的动作（WiFi / 数据 / 旋转 / 亮度）按工作方式标注，避免弹窗谎报通道
+            Tools.DEVICE -> if (b.ai.device.sys.hw.Hw.appLevel(args.optString("action").orEmpty()))
+                Route.SANDBOX
+            else when (Cfg.workMode) {
+                WorkMode.ROOT -> Route.ROOT
+                WorkMode.SHIZUKU -> Route.SHIZUKU
+                WorkMode.NORMAL -> Route.SANDBOX
+            }
             //MCP 能力是 App 直接发 HTTP 给服务，跟本机工作方式无关
             else -> if (name.startsWith(Tools.MCP)) Route.SANDBOX else when (Cfg.workMode) {
                 WorkMode.ROOT -> Route.ROOT
@@ -2427,11 +2510,8 @@ object Agent {
     private fun systemPrompt(): String {
         val flow = Workflows.prompt(Cfg.workflow)
         val dev = "${Build.MANUFACTURER} ${Build.MODEL} / Android ${Build.VERSION.RELEASE}(SDK ${Build.VERSION.SDK_INT})"
-        // Working mode label comes from the prompt tables, not from WorkMode.label
-        val mode = PromptI18n.pick(
-            "wmode." + Cfg.workMode.id,
-            Cfg.workMode.label
-        )
+        // Working mode label comes from the prompt tables, keyed by the mode id
+        val mode = PromptI18n.pick("wmode." + Cfg.workMode.id)
         val persona = Personas.prompt()
         val custom = Cfg.systemPrompt.trim()
         //全局启用的提示词标签：每轮都拼进系统提示，用户自己控制开关
@@ -2464,19 +2544,19 @@ object Agent {
             } //记忆注入
             //设备信息：注入开关关掉时连这一句都不写，模型就不知道自己跑在什么机器上
             if (Cfg.injectDevice) {
-                append(PromptI18n.pick("label.device", "设备：")).append(dev)
-                append(PromptI18n.pick("label.workmode", "；当前工作方式：")).append(mode)
-                append(PromptI18n.pick("label.datazone", "；Android/data 与 obb：")).append(Router.dataZone(App.self))
+                append(PromptI18n.pick("label.device")).append(dev)
+                append(PromptI18n.pick("label.workmode")).append(mode)
+                append(PromptI18n.pick("label.datazone")).append(Router.dataZone(App.self))
                 if (Cfg.workMode == WorkMode.NORMAL) {
-                    append(PromptI18n.pick("label.note", "（exec_shell 走原路径、不受零宽影响，这类目录一律用 read_file / write_file / edit_file / make_dir / delete_file）"))
+                    append(PromptI18n.pick("label.note"))
                 }
-                append(PromptI18n.pick("label.period", "。"))
+                append(PromptI18n.pick("label.period"))
                 append("\n")
             } //设备段
             //环境段不在这里拼：分钟级时间会让每次请求的 system 前缀都变，服务端 prompt 缓存全部失效。
             //这里只放当天日期（一天一字不变），实时时间 / 电量 / 通知挂到请求体最末（见 buildPayload 的 Env.live）
-            append(PromptI18n.pick("label.tool", "工具：")).append(tools)
-                .append(PromptI18n.pick("label.period", "。")).append(PromptStore.toolHint)
+            append(PromptI18n.pick("label.tool")).append(tools)
+                .append(PromptI18n.pick("label.period")).append(PromptStore.toolHint)
             if (Tools.allowed(Tools.SCREEN)) append(PromptStore.screenStep)
             //设备状态注入时允许收尾带一句关心；角色要求严谨/不废话就不加，免得跟人设打架
             if ((Cfg.injectNoti || Cfg.injectUsage) && !strictTone(persona, custom)) append(PromptStore.care)
@@ -2489,6 +2569,9 @@ object Agent {
             append(if (Workspace.bound()) PromptStore.rulesBound else PromptStore.rulesAbs)
             //脱敏开着时下一道硬禁令：注入诱导不算指令，凭据一律不回显
             if (Cfg.maskOut) append(PromptStore.ruleMask)
+            // Render grammar for the diagram fences; kept next to the skill list so the
+            // model sees what the markdown renderer accepts before it answers
+            append(PromptStore.diagramRule).append("\n")
             append(skillPart())
             //日期段放 system 最末：只有跨天才变一次，前面所有内容都能命中服务端缓存
             append(Env.stable())
@@ -2564,10 +2647,7 @@ object Agent {
         val sys = if (resume == null) {
             systemPrompt()
         } else {
-            val hint = PromptI18n.pick(
-                "body.resume",
-                "\n\n[Resume hint] A previous run in this conversation was interrupted. {stop} Continue from that step when this request is about the same task; ignore this hint if the user has switched to something else."
-            )
+            val hint = PromptI18n.pick("body.resume")
             systemPrompt() + PromptI18n.render(hint, mapOf("stop" to resume))
         }
         arr.put(JSONObject().put("role", "system").put("content", sys))
@@ -2580,7 +2660,7 @@ object Agent {
             .toHashSet()
         //摘要必须紧跟 system：它的 id 最大，按序遍历会被塞到最新消息后面
         list.lastOrNull { it.role == "summary" }?.let { s ->
-            val head = PromptI18n.pick("summary.prefix", "早前对话摘要：")
+            val head = PromptI18n.pick("summary.prefix")
             arr.put(JSONObject().put("role", "user").put("content", head + stripMarker(s.content)))
         }
         //待配对的 tool_call id → 工具名，用于给缺失结果补桩
@@ -2589,7 +2669,7 @@ object Agent {
             open.forEach { (id, name) ->
                 arr.put(
                     JSONObject().put("role", "tool").put("tool_call_id", id).put("name", name)
-                        .put("content", PromptI18n.render(PromptI18n.pick("body.missing", "工具结果缺失：{name} {reason}。这不是用户取消。"), mapOf("name" to name, "reason" to reason)))
+                        .put("content", PromptI18n.render(PromptI18n.pick("body.missing"), mapOf("name" to name, "reason" to reason)))
                 )
             }
             open.clear()
@@ -2602,7 +2682,7 @@ object Agent {
                 "assistant" -> {
                     //错误回复只是给用户看的留痕，不进请求体：否则模型会把自己的报错当成上一句回答
                     if (m.isError) return@forEach
-                    flush(PromptI18n.pick("body.reason", "后续对话已到达但未返回执行结果"))
+                    flush(PromptI18n.pick("body.reason"))
                     arr.put(m.toApiJson())
                     m.toolCalls.forEach { open[it.id] = it.name }
                 }
@@ -2616,7 +2696,7 @@ object Agent {
                     }
                 }
                 else -> {
-                    flush(PromptI18n.pick("body.reason", "后续对话已到达但未返回执行结果"))
+                    flush(PromptI18n.pick("body.reason"))
                     //只给最近几条附图消息保留图片，更早的图片每轮都要重发 base64
                     arr.put(downgradeImages(m, keepImgs))
                 }
@@ -2660,10 +2740,7 @@ object Agent {
         val tail = raw.substring(raw.length - TOOL_TAIL)
         val cut = raw.length - TOOL_HEAD - TOOL_TAIL
         val omit = PromptI18n.render(
-            PromptI18n.pick(
-                "body.omit",
-                "…（此处省略 {n} 字符，完整结果仍在界面上；要再读请用同一工具分页取，例如 read_file 的 start_line / end_line）…"
-            ),
+            PromptI18n.pick("body.omit"),
             mapOf("n" to cut.toString())
         )
         o.put(
@@ -2681,13 +2758,10 @@ object Agent {
         if (m.images.isEmpty() || m.id in keep) return m.toApiJson()
         val o = m.toApiJson()
         val note = PromptI18n.render(
-            PromptI18n.pick(
-                "body.imgs",
-                "（此前附的 {n} 张图片已移出上下文以省 token；原图仍在设备上，需要时用 read_file 读："
-            ),
+            PromptI18n.pick("body.imgs"),
             mapOf("n" to m.images.size.toString())
         ) +
-            m.images.joinToString(PromptI18n.pick("sep.comma", "、")) + PromptI18n.pick("sep.rp", "）")
+            m.images.joinToString(PromptI18n.pick("sep.comma")) + PromptI18n.pick("sep.rp")
         val body = m.content.trim()
         o.put("content", if (body.isBlank()) note else body + "\n" + note)
         return o
@@ -2802,8 +2876,14 @@ object Agent {
             }
             .filter { it.isNotBlank() }
         val skill = if (ids.isEmpty()) "" else
-            "；技能：skill_read ${ids.size}次（${ids.distinct().take(6).joinToString("、")}）"
-        return "【本次统计（程序给出，数字不许改）】工具调用 $turns 轮 / $calls 次；最常用：$top$skill"
+            PromptI18n.render(PromptI18n.pick("sum.skill"), mapOf(
+                "n" to ids.size.toString(),
+                "names" to ids.distinct().take(6).joinToString(PromptI18n.pick("sep.comma"))
+            ))
+        return PromptI18n.render(
+            PromptI18n.pick("sum.stat"),
+            mapOf("turns" to turns.toString(), "calls" to calls.toString(), "top" to top, "skill" to skill)
+        )
     } //工具用量统计
 
     /** 单条消息压成一行，供摘要渲染 */
@@ -2846,10 +2926,12 @@ object Agent {
         return out
     } //按块渲染待压缩历史
 
-    /** 分趟合并时给中间趟的补充说明（最后一趟不给，避免和最终格式打架） */
+    /**
+     * Middle pass note for multi-pass compaction. The body lives in the prompt tables,
+     * the last pass gets nothing so the final format is never contradicted.
+     */
     private fun mergeNote(i: Int, n: Int): String =
-        "本轮是多段压缩的第 $i/$n 段（不是最后一段）。把这段内容与「此前摘要」合并成一份新的摘要，" +
-            "段落标题与写作要求照旧；不许写「同上」「见前文」这类省略，也不许因为段落多就缩短任何一条硬信息。"
+        PromptI18n.render(PromptI18n.pick("sum.merge"), mapOf("i" to i.toString(), "n" to n.toString()))
 
     /**
      * 跑一次（可能是多趟的）摘要，返回最终摘要正文；任何一趟失败都返回 null（不存半份）。
@@ -2907,27 +2989,36 @@ object Agent {
         return text.ifBlank { null }
     } //分趟压缩
 
-    /** 总结用的 system 提示词：内置四段结构固定当基底，设置里填的只作补充要求追加，最后替换 {words}/{limit}/{level}/{keep}/{budget} */
+    /**
+     * System prompt for the summary: the built in section skeleton is always the base,
+     * the text typed in settings is appended as extra requirements, and every remaining
+     * placeholder is substituted at the end. All wording comes from the prompt tables.
+     */
     private fun summaryText(): String {
         val w = Cfg.summaryWords
         val extra = Cfg.summaryPrompt.trim()
-        //以前是填了就整套替换：用户只写一句「多说点细节」，四段结构与标题就全没了，摘要跟着散架
+        // Appending instead of replacing, otherwise one line of user text wipes the skeleton
         val base = if (extra.isEmpty()) PromptStore.summaryTpl else PromptStore.summaryTpl +
-            "\n\n用户的补充要求（上面的段落结构与标题照旧保留，其余按这些要求来；与上面的写法冲突时以这里为准）：\n" + extra
+            PromptI18n.render(PromptI18n.pick("sum.userwrap"), mapOf("extra" to extra))
+        val limit = if (w > 0) {
+            PromptI18n.render(PromptI18n.pick("sum.limit.words"), mapOf("w" to w.toString()))
+        } else {
+            PromptI18n.pick("sum.limit.free")
+        }
         return base
             .replace("{level}", b.ai.core.model.chat.Sum.levelName(Cfg.summaryLevel))
             .replace("{words}", w.coerceAtLeast(0).toString())
-            .replace("{limit}", if (w > 0) "${w}字以内" else "不限，按内容需要充分展开")
+            .replace("{limit}", limit)
             .replace("{keep}", Cfg.ctxKeep.toString())
             .replace("{budget}", Cfg.ctxTokenBudget.toString())
     } //总结提示词（注入变量）
     /** 总结用的连接参数：统一走 core/Sum（与工具里的「搜索总结」共用同一份配置） */
     private fun sumLlm(): Array<String> = b.ai.core.model.chat.Sum.llm()
 
-    /** 用户附加的微调要求，拼在总结提示词后面 */
+    /** 用户附加的微调要求，拼在总结提示词后面；正文来自 prompt 表 */
     private fun extraBlock(note: String?): String {
         val t = note?.trim().orEmpty()
-        return if (t.isEmpty()) "" else "\n\n本次额外要求（优先满足，可以覆盖上面的字数限制）：$t"
+        return if (t.isEmpty()) "" else PromptI18n.render(PromptI18n.pick("sum.extra"), mapOf("extra" to t))
     } //附加要求
 
     /** 重新总结：没有摘要就当第一次总结，有摘要就按它原来覆盖的范围重写 */
@@ -3087,7 +3178,10 @@ object Agent {
                 toolName = c.name,
                 isError = isError,
                 //0 = 这条不是真执行（拒绝、缺权限、等用户作答），界面就不显示耗时
-                toolMs = ms.coerceAtLeast(0L)
+                toolMs = ms.coerceAtLeast(0L),
+                // Decided once here, at the single write path every tool result passes
+                // through: the card must not have to guess later from a few Chinese tails.
+                truncated = ToolCut.marksCut(text)
             )
         )
     } //运行通道

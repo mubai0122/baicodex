@@ -2,26 +2,34 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+ * Date:       2026-11-25
  * Repository: https://github.com/mubai0122/Baicodex
+ * Website:    https://agent.ai.baiccb.cn/
  *
- * 本文件作用：把 dsh 的 agent 循环当成 Baicodex chat 的引擎来驱动。
- *
- * 为什么必须这样接（源码取证，别改成"看起来更直接"的写法）：
- *  - dsh-sdk-protocol 的 ServerRequest 表只有 initialize / session.* / shutdown，
- *    没有 tools/list、也没有 tool/execute —— 插件注册的工具只能由 dsh 自己的 agent 循环触发。
- *  - 所以要让插件在 chat 里干活，唯一的路是：把用户这条消息交给 dsh（session/query），
- *    再把 dsh 推回来的 session.event 翻译成我们的消息 + 工具卡。
- *  - 会话身份：Baicodex 一个会话对应 dsh 一个会话（映射持久化在 SharedPreferences），
- *    这样 dsh 那边自己维护上下文与压缩，我们只管渲染。
- *
- * 事件映射（实测 dsh 0.2.2-rc.5）：
- *  - assistant/attempt      → 流式预览（有 chunk 就显示，最终以 assistant/message 为准）
- *  - assistant/message      → 一步的最终助手消息：text 块进正文，tool-call 块进工具卡
- *  - tool/call             → beginTool（卡片开始转圈）
- *  - tool/result           → 工具结果消息
- *  - turn/end、session.status(idle) → 本轮收工
- *  - 错误                  → data.reason.kind == error（assistant/attempt）或 agent 层 error
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  */
+
+/**
+ * 本文件作用：把 dsh 的 agent 循环当成 Baicodex chat 的引擎来驱动。
+ * 为什么必须这样接（源码取证，别改成"看起来更直接"的写法）：
+ * - dsh-sdk-protocol 的 ServerRequest 表只有 initialize / session.* / shutdown，
+ * 没有 tools/list、也没有 tool/execute —— 插件注册的工具只能由 dsh 自己的 agent 循环触发。
+ * - 所以要让插件在 chat 里干活，唯一的路是：把用户这条消息交给 dsh（session/query），
+ * 再把 dsh 推回来的 session.event 翻译成我们的消息 + 工具卡。
+ * - 会话身份：Baicodex 一个会话对应 dsh 一个会话（映射持久化在 SharedPreferences），
+ * 这样 dsh 那边自己维护上下文与压缩，我们只管渲染。
+ * 事件映射（实测 dsh 0.2.2-rc.5）：
+ * - assistant/attempt      → 流式预览（有 chunk 就显示，最终以 assistant/message 为准）
+ * - assistant/message      → 一步的最终助手消息：text 块进正文，tool-call 块进工具卡
+ * - tool/call             → beginTool（卡片开始转圈）
+ * - tool/result           → 工具结果消息
+ * - turn/end、session.status(idle) → 本轮收工
+ * - 错误                  → data.reason.kind == error（assistant/attempt）或 agent 层 error
+ */
+
 package b.ai.core.dsh
 
 import android.content.Context

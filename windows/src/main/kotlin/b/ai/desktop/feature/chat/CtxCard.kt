@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 顶栏预算环 + 点击展开的预算卡（对齐手机端的上下文占用环 / 小卡片）。
  * 环按真实百分比画弧，70% 起由主色转红；卡片报四个数：已用/预算、消息条数、
  * 本会话服务端回报的累计 token、以及偏满时的处理建议。

@@ -10,11 +10,13 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 桌面端插件：一个目录 + plugin.json 就是一个插件，放 <appDir>/plugins/<id>。
- *  - prompt：启用后追加到系统提示词（技能包/规范包都靠它）；
- *  - tools ：声明式命令工具，模型调用时把参数塞进 PLUGIN_INPUT，在工作区里执行；
- *  - 安装来源：本地目录、zip 直链、git 仓库；卸载只删 plugins 目录下的东西。
+ * - prompt：启用后追加到系统提示词（技能包/规范包都靠它）；
+ * - tools ：声明式命令工具，模型调用时把参数塞进 PLUGIN_INPUT，在工作区里执行；
+ * - 安装来源：本地目录、zip 直链、git 仓库；卸载只删 plugins 目录下的东西。
  * 没有内置市场数据：广场读用户自己填的索引地址，拉不到就说拉不到。
  */
 

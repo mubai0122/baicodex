@@ -10,10 +10,12 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * ADB 工具（仅桌面端）：给模型一个手机互联的操作面。
  * 14 种操作：devices / connect / disconnect / tcpip / shell / ls / cat /
- *   push / pull / install / uninstall / screencap / logcat / battery。
+ * push / pull / install / uninstall / screencap / logcat / battery。
  * 传文件走 TransferManager：同机双通道（USB+内网）自动分块并发，失败回退单通道。
  * 本地路径安全约束：push 的源与 pull 的目标只允许工作区或系统临时目录。
  */

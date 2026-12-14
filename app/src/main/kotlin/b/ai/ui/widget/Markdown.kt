@@ -105,6 +105,14 @@ private sealed interface MdBlock {
     data class Math(val tex: String) : MdBlock
     /**Mind map block: src is the raw fenced body, parsed by MindMapView */
     data class MindMap(val src: String) : MdBlock
+    /**Story block: dialogue plus narration, parsed by StoryParse and drawn by StoryView */
+    data class Story(val src: String) : MdBlock
+    /**Bar or line chart block, parsed by ChartParse and drawn by ChartView */
+    data class Chart(val src: String) : MdBlock
+    /**Vertical timeline block, parsed by ChartParse and drawn by TimelineView */
+    data class Timeline(val src: String) : MdBlock
+    /**Flow chart block, parsed by ChartParse and drawn by FlowView */
+    data class Flow(val src: String) : MdBlock
     data object Rule : MdBlock
 } //Markdown块类型
 
@@ -145,8 +153,18 @@ private fun parseMd(src: String): List<MdBlock> {
                 }
                 if (i < lines.size) i++ //skip the closing fence only when it exists
                 val body = sb.toString().trimEnd('\n')
-                //`mindmap` fences are rendered as a canvas diagram instead of a code block
-                if (lang == "mindmap") out.add(MdBlock.MindMap(body)) else out.add(MdBlock.Code(lang, body))
+                // Diagram fences are rendered as graphics instead of code blocks. The
+                // alias list keeps both mermaid spellings and the shorter form working.
+                when (lang) {
+                    "mindmap", "mind-map", "mind_map" -> out.add(MdBlock.MindMap(body))
+                    "story", "novel", "narrative" -> out.add(MdBlock.Story(body))
+                    "chart", "barchart", "bar-chart", "linechart", "line-chart" ->
+                        out.add(MdBlock.Chart(body))
+
+                    "timeline", "time-line" -> out.add(MdBlock.Timeline(body))
+                    "flow", "flowchart", "mermaid" -> out.add(MdBlock.Flow(body))
+                    else -> out.add(MdBlock.Code(lang, body))
+                }//when lang
             }//fence
             t.isEmpty() -> {
                 flush()
@@ -639,6 +657,14 @@ fun MdText(
                 is MdBlock.Math -> MathBlock(b.tex, fs, color)
                 //Mind map fence: parsed and drawn on its own canvas, colour comes from the body
                 is MdBlock.MindMap -> MindMapView(b.src, color)
+                //Story fence: paper card with speaker lines, narration and stage directions
+                is MdBlock.Story -> StoryView(b.src, color)
+                //Chart fence: bar or line plot on a canvas
+                is MdBlock.Chart -> ChartView(b.src, color)
+                //Timeline fence: vertical axis with one row per event
+                is MdBlock.Timeline -> TimelineView(b.src, color)
+                //Flow fence: layered node graph with curved arrows
+                is MdBlock.Flow -> FlowView(b.src, color)
                 is MdBlock.Para -> RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff, onPath = hitPath)
             }
         }

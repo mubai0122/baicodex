@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 提示词优化：把用户在输入框里随手写的一句话，按当前运行模式补成结构清晰的指令。
  * 只改写文字，不执行任何工具、不改意图，结果直接回填到输入框（可一键回滚）。
  * 规则与手机端 net/api/llm/PromptOptimizer.kt 保持一致。

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 编辑类工具：局部替换 / 建目录 / 移动 / 删除 / 查看属性
  */
 

@@ -275,6 +275,8 @@
     <string name="cs_part_diff">Частичные изменения</string>
     <string name="cs_no_output">(нет вывода)</string>
     <string name="cs_fail">Ошибка</string>
+    <string name="cs_tool_fold">Вызвано инструментов: %1$d</string>
+    <string name="cs_fail_count">Сбоев: %1$d</string>
     <string name="cs_done">Готово</string>
     <string name="cs_detail">Подробнее ›</string>
     <string name="cs_op_read">Чтение</string>
@@ -353,6 +355,8 @@
     <string name="ss_empty">Сессий пока нет</string>
     <string name="ss_current">Текущая</string>
     <string name="ss_count">%1$d шт.</string>
+    <string name="ss_draft_tag">Черновик</string>
+    <string name="ss_queued_tag">В очереди %1$d</string>
     <string name="ss_rename_btn">Переименовать</string>
     <string name="ss_del_confirm">Подтвердить удаление</string>
     <string name="ss_del">Удалить</string>
@@ -361,6 +365,12 @@
     <string name="cm_clear_avatar">Убрать аватар</string>
     <string name="md_copied">Скопировано</string>
     <string name="md_copy">Копировать</string>
+    <string name="md_copy_code">Копировать код</string>
+    <string name="md_copy_plain">Копировать только текст</string>
+    <string name="md_diag_image">Экспорт</string>
+    <string name="md_diag_busy">Экспорт…</string>
+    <string name="md_diag_saved">Сохранено</string>
+    <string name="md_diag_fail">Не удалось экспортировать</string>
     <string name="md_preview">Предпросмотр</string>
     <string name="md_code">Код</string>
     <string name="md_fullscreen">Полный экран</string>
@@ -904,6 +914,9 @@
     <string name="ag_sub_done">Субагенты завершены: %1$d/%2$d</string>
     <string name="qa_title">ИИ задаёт вам вопрос</string>
     <string name="qa_multi">Можно выбрать несколько</string>
+    <string name="qa_must">Обязательный</string>
+    <string name="qa_need">Ответьте на этот вопрос, чтобы отправить</string>
+    <string name="qa_next_need">Ответьте на этот вопрос, чтобы продолжить, или пропустите его</string>
     <string name="qa_other">Свой вариант</string>
     <string name="qa_hint">Введите ответ…</string>
     <string name="qa_prev">Предыдущий</string>
@@ -1774,6 +1787,9 @@
     <string name="cs_queue_title">Очередь на отправку</string>
     <string name="cs_more_rounds">Показать более ранние ходы (%1$d)</string>
     <string name="cs_queue_tip">Набранное встаёт в очередь и уходит по порядку</string>
+    <string name="cs_draft_keep_edit" formatted="false">Сохранять черновик при редактировании</string>
+    <string name="cs_draft_keep_edit_on" formatted="false">Включено по умолчанию: при возврате режим правки сохранится, отправка перезапишет то сообщение</string>
+    <string name="cs_draft_keep_edit_off" formatted="false">Выключено: уход из чата сбрасывает правку, отправка создаст новое сообщение</string>
     <string name="ag_queue_next">Перенесено в начало очереди: отправится сразу после текущего хода</string>
     <string name="ag_queue_other">Это сообщение из другого диалога — переключитесь туда, чтобы отправить</string>
     <string name="ag_par_fmt">Параллельно выполняется инструментов: %1$d</string>
@@ -7652,4 +7668,54 @@
     <string name="new_ui_skills_more_named">Дополнительные действия для %1$s</string>
     <string name="new_ui_tools_manage_permissions">Управление разрешениями</string>
     <string name="new_ui_tools_view_enhancements">Посмотреть системные улучшения</string>
+    <string name="cg_trunc_title">Вызов инструмента обрезан: вывод прерван на пределе длины</string>
+    <string name="cg_trunc_why"> (%1$s)</string>
+    <string name="cg_trunc_body">, всего вызовов: %1$d, аргументы неполные. Принудительный отказ, ни один инструмент не запущен.</string>
+    <string name="cg_trunc_hint">Что делать: увеличьте максимальный вывод, разбейте задачу или попробуйте более короткий запрос.</string>
+    <string name="cg_bad_title">Недопустимые аргументы вызова: arguments для «%1$s» не является корректным JSON</string>
+    <string name="cg_bad_body"> (вероятно, обрезано или собрано с ошибкой). Принудительный отказ, ничего не выполнено. Фрагмент: %1$s</string>
+    <string name="cg_bad_args">Вызов инструмента не удался: аргументы недопустимы или неполные (вывод обрезан или собран с ошибкой), «%1$s» не выполнен.
+Исходные аргументы: %2$s</string>
+    <string name="mdl_ds_mode">Способ импорта</string>
+    <string name="mdl_ds_mode_all">Импортировать всё</string>
+    <string name="mdl_ds_mode_pick">Выбрать беседы</string>
+    <string name="mdl_ds_picked">Выбрано %1$d / %2$d</string>
+    <string name="mdl_ds_sel_all">Выбрать все</string>
+    <string name="mdl_ds_sel_none">Снять выбор</string>
+    <string name="mdl_ds_msgs">%1$d сообщ.</string>
+    <string name="mdl_ds_import_picked">Импортировать выбранное (%1$d)</string>
+    <string name="mdl_ds_count_skip">Импортировано бесед: %1$d, сообщений: %2$d, вложений: %3$d (пропущено %4$d)</string>
+    <string name="mdl_ds_scan_empty">В этом пакете нет бесед для импорта</string>
+    <string name="se_think_full_t">Новый стиль раскрытия рассуждений</string>
+    <string name="se_think_full_d">Вкл.: рассуждение раскрывается полностью. Выкл.: прокрутка с ограничением высоты.</string>
+    <string name="se_tool_fold_t">Автоматически сворачивать вызовы инструментов</string>
+    <string name="se_tool_fold_v">%1$d</string>
+    <string name="se_tool_fold_off">Никогда</string>
+    <string name="se_tool_fold_d">Подряд идущие вызовы сверх этого числа складываются в одну строку «вызвано N инструментов», нажмите чтобы раскрыть. 0 отключает сворачивание.</string>
+    <string name="crash_title">Приложение аварийно завершилось в прошлый раз</string>
+    <string name="crash_body">Если это мешает работе, отправьте журнал разработчику. В нём только стек сбоя и сведения об устройстве, без переписки.</string>
+    <string name="crash_share">Поделиться журналом</string>
+    <string name="crash_mail">Отправить по почте</string>
+    <string name="crash_fb">Сообщить в приложении</string>
+    <string name="crash_ignore">Игнорировать</string>
+    <string name="crash_prefix">Я столкнулся с ошибкой падения, bug/</string>
+    <string name="crash_fail">Не удалось выполнить: %1$s</string>
+    <string name="md_chart_title">Отрисовка графиков</string>
+    <string name="md_chart_desc">Распознаёт блоки ```chart и ```timeline: линии, столбцы и хронология, с возможностью прокрутки по горизонтали</string>
+    <string name="md_chart_fit">По ширине</string>
+    <string name="md_chart_fit_sub">Все точки сжаты в текущую ширину, серия видна целиком</string>
+    <string name="md_chart_scroll">С прокруткой</string>
+    <string name="md_chart_scroll_sub">Фиксированный шаг точек с перетаскиванием, сначала видно около семи точек</string>
+    <string name="md_md_blocks">Блоки Markdown</string>
+    <string name="md_md_blocks_desc">Код, таблицы, формулы и графики рисуются отдельными картами, прокрутка стабильнее</string>
+    <string name="cs_trunc">Обрезано</string>
+    <string name="cs_share_log">Отправить журнал</string>
+    <string name="cs_report">Обратная связь</string>
+    <string name="cs_trunc_hint">Вывод обрезан, полный текст в отправленном журнале</string>
+    <string name="se_hw_perm">Доступ к управлению устройством</string>
+    <string name="se_hw_perm_d">Эти переключатели задают путь, которым инструмент меняет Wi-Fi, мобильные данные, поворот, яркость и громкость. Фонарик, будильники и календарь разрешений не требуют.</string>
+    <string name="se_hw_ws">Изменение системных настроек</string>
+    <string name="se_hw_ws_d">Позволяет менять автоповорот, блокировку ориентации и яркость без root; иначе инструмент уходит на root или Shizuku.</string>
+    <string name="se_hw_dnd">Доступ к режиму «Не беспокоить»</string>
+    <string name="se_hw_dnd_d">Снижение громкости звонка или уведомлений до нуля переключает «Не беспокоить», и система разрешает это только с данным доступом. Изменение без нуля разрешения не требует.</string>
 </resources>

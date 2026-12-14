@@ -61,6 +61,18 @@ class LlmClient(
         /** OpenAI Responses API（新版，部分服务商已停用 Chat Completions） */
         const val PROTO_RESPONSES = "responses"
 
+        /**
+         * Every request body key that can switch reasoning back on. extraParams is merged
+         * last and overwrites whole keys, so these are blocked while thinking is off.
+         */
+        private val THINK_KEYS = setOf(
+            "thinking", "enable_thinking", "reasoning", "reasoning_effort",
+            "thinking_budget", "include_thoughts"
+        )
+
+        /** Lowest effort used when thinking is off and no table label is available. */
+        private const val REASONING_MIN = "minimal"
+
         /** 协议归一化：认 "responses" / "response" / "resp*"，其余一律当 chat */
         fun protocolOf(v: String): String {
             val s = v.trim().lowercase()
@@ -206,10 +218,16 @@ class LlmClient(
                 body.put("repeat_penalty", Cfg.repeatPenalty.toDouble())
             }
         }
-        //附加参数浅合并，用来补厂商私有字段（如 thinking / enable_thinking）
+        // Extra params merge last so a user can add vendor private fields. The one exception
+        // is the thinking family: when this round has thinking off, a stale thinking key in
+        // that box must not switch reasoning back on, which is otherwise invisible because
+        // the merge runs after every rule and overwrites the whole key.
         if (!extraParams.isNullOrBlank()) {
             runCatching { JSONObject(extraParams) }.getOrNull()?.let { extra ->
-                extra.keys().forEach { k -> body.put(k, extra.get(k)) }
+                extra.keys().forEach { k ->
+                    if (!think && THINK_KEYS.contains(k)) return@forEach
+                    body.put(k, extra.get(k))
+                }
             }
         }
         //提交前最后一道硬校验（见 ToolPair）：assistant.tool_calls 与 tool 结果必须严格配对，
@@ -413,25 +431,33 @@ class LlmClient(
         if (Cfg.modelCreative) temperature?.let { body.put("temperature", it) }
         val maxTok = if (Cfg.maxMode) maxOf(Cfg.maxTokens, MAX_CAP) else Cfg.maxTokens
         if (maxTok > 0) body.put("max_output_tokens", maxTok)
-        //思考：Responses 只认 reasoning.effort（low / medium / high）；是否下发同样只认能力开关
-        if (think && Cfg.modelReasoning) {
-            //档位名与下发值不一定相同：按当前模型档位表取 value
+        // Thinking on Responses: reasoning.effort is the only knob. Skipping the key when
+        // thinking is off is not a real off switch, because o-series and gpt-5 default to
+        // thinking on the server side, so an explicit lowest effort is always written.
+        if (Cfg.modelReasoning) {
             val tbl = b.ai.core.model.chat.Effort.table(
                 Cfg.providerId, model, Cfg.profThinkLevels, Cfg.profThinkLevelsJson
             ) //当前模型档位表
-            body.put(
-                "reasoning",
-                JSONObject().put("effort", b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort))
-            )
+            val effort = if (think) {
+                b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort)
+            } else {
+                // Lowest label the table offers; never invent a name the model rejects
+                tbl.labels.firstOrNull()?.let { b.ai.core.model.chat.Effort.sendValue(tbl, it) }
+                    ?: REASONING_MIN
+            }
+            body.put("reasoning", JSONObject().put("effort", effort))
         }
         if (Cfg.modelCreative && Cfg.topP >= 0f) body.put("top_p", Cfg.topP.toDouble())
         //原生 search：Responses 各家中转支持度差异太大（web_search 工具名各不同），这里不注入，
         //避免勾了联网就被 400 挡住；需要联网请走 tavily / 内置搜索工具
         if (stream) body.put("stream", true)
-        //附加参数浅合并，兜住厂商私有字段
+        // Same merge order as the Chat path, with the same thinking guard
         if (!extraParams.isNullOrBlank()) {
             runCatching { JSONObject(extraParams) }.getOrNull()?.let { extra ->
-                extra.keys().forEach { k -> body.put(k, extra.get(k)) }
+                extra.keys().forEach { k ->
+                    if (!think && THINK_KEYS.contains(k)) return@forEach
+                    body.put(k, extra.get(k))
+                }
             }
         }
         return body

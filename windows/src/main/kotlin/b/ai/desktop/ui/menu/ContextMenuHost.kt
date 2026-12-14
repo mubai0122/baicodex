@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - 右键菜单宿主
  * 全窗口只有一个宿主：任何位置右键 → 记录窗口坐标 → 在光标处弹出。
  * 贴右/下边时自动回退，不会出窗口；点击外部、Esc、选中任意项都会关闭。

@@ -6,10 +6,17 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 作用：文生图生成器。连接信息全部来自「设置 → 模型 → 多模态 → 生图」的自填项
- *       （地址 / 密钥 / 模型名 / 协议），尺寸由「比例 + 清晰度档」换算后下发，
- *       按协议族分发到 OpenAI 兼容（/images/generations）、Gemini（generateContent + IMAGE）、
- *       DashScope 万相（异步 text2image 任务）。
+ * （地址 / 密钥 / 模型名 / 协议），尺寸由「比例 + 清晰度档」换算后下发，
+ * 按协议族分发到 OpenAI 兼容（/images/generations）、Gemini（generateContent + IMAGE）、
+ * DashScope 万相（异步 text2image 任务）。
  */
 
 package b.ai.net.mm

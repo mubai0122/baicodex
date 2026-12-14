@@ -770,7 +770,11 @@ Row(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Row(
                             Modifier
-                                //只包住「模型名」，不再占满整行；宽度上限按 200dp 基线 ×1.7 = 340dp，长模型名尽量整串显示
+                                // Weighted with fill = false: the pill only claims the space it
+                                // needs and never eats the ring lane. Without the weight a long
+                                // model name pushed the context ring out of the visible row.
+                                .weight(1f, fill = false)
+                                //宽度上限按 200dp 基线 ×1.7 = 340dp，长模型名尽量整串显示
                                 .widthIn(max = 340.dp)
                                 .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
                                 .glassPopupAnchor(modelAnchor, cornerRadius = 12.dp)
@@ -798,7 +802,7 @@ Row(
                             )
                             //右侧折叠箭头已按用户要求删掉：整个胶囊就是按钮，多余指向符号只会占宽
                         }
-//胶囊缩到内容宽度后，靠这个弹性空隙把右侧图标组顶到行尾
+//右侧图标组靠 Row 末尾对齐：胶囊已经带 weight，剩余空间自然落在它右边
                         Spacer(Modifier.weight(1f))
                         Spacer(Modifier.width(6.dp))
                         //简约态：预算环放在魔法棒右侧，紧贴容器外那颗语音键（顶栏那只环在极简标题栏里被收起）

@@ -323,7 +323,9 @@ fun ChatScreen(
     onOpenDrawer: () -> Unit,
     onOpenSettings: (Int) -> Unit = {},
     //工作区绑定已经改成独立页面，这里只发跳转信号
-    onOpenWorkspace: () -> Unit = {}
+    onOpenWorkspace: () -> Unit = {},
+    // 工具卡片的「一键反馈」：报告正文先塞进 ToolReport.prefill，再跳反馈页消费一次
+    onOpenFeedback: () -> Unit = {}
 ) {
     val ctx = LocalContext.current
     var input by remember { mutableStateOf("") }
@@ -480,14 +482,16 @@ fun ChatScreen(
         input = d.text
         pendingImgs = d.images
         pendingFiles = d.files
+        // Restore the edit target only when that message still exists in this session
+        editFor = d.editId.takeIf { id -> id != 0L && Agent.messages.any { it.id == id } }
         draftReady = true
     }
     //停手 0.8 秒才落盘，避免每敲一个字都写一次文件
-    LaunchedEffect(input, pendingImgs, pendingFiles, Agent.sessionId) {
+    LaunchedEffect(input, pendingImgs, pendingFiles, editFor, Agent.sessionId) {
         val sid = Agent.sessionId ?: return@LaunchedEffect
         if (!draftReady) return@LaunchedEffect
         delay(800)
-        Drafts.save(sid, input, pendingImgs, pendingFiles)
+        Drafts.save(sid, input, pendingImgs, pendingFiles, editFor ?: 0L)
     }
     //滑动联动：滑动期间全站玻璃降成平涂，停手 180ms 再升回来（气泡一屏五条，每条一次离屏必掉帧）
     val listState = glassLazyListState()
@@ -820,6 +824,9 @@ fun ChatScreen(
                 // 整体式：key 是「r + 轮首消息 id」
                 k is String && k.startsWith("r") ->
                     k.removePrefix("r").toLongOrNull()?.let { roundOfMsg[it] } ?: Int.MAX_VALUE
+                // Folded tool group: anchor to the round its first member belongs to
+                k is String && k.startsWith("tf") ->
+                    k.removePrefix("tf").toLongOrNull()?.let { roundOfMsg[it] } ?: Int.MAX_VALUE
                 // 分式 / 无卡片：key 直接是消息 id
                 k is Long -> roundOfMsg[k] ?: Int.MAX_VALUE
                 // 总结卡 / 「更多轮次」胶囊贴着最上面：上面已经没有更早的轮次
@@ -918,6 +925,9 @@ fun ChatScreen(
                 val flat = remember(rounds, head) {
                     if (head == 0) rounds.flatten() else rounds.drop(head).flatten()
                 }
+                // Rows actually rendered: adjacent tool results longer than the threshold fold
+                // into a single row, so a five-tool turn no longer buries the answer
+                val rows = remember(flat, Cfg.toolFold) { foldToolRuns(flat, Cfg.toolFold) }
                 val visRounds = remember(rounds, head) {
                     if (head == 0) rounds else rounds.drop(head)
                 }
@@ -945,7 +955,7 @@ fun ChatScreen(
                         return@LaunchedEffect
                     }
                     val reachable = if (whole) visRounds.any { r -> r.any { it.id == fid } }
-                    else flat.any { it.id == fid }
+                    else rows.any { r -> r.msgs.any { it.id == fid } }
                     if (!reachable) {
                         //还有更早的轮次没铺开：再放一批就重进这个 effect
                         if (head > 0) shown += ROUND_PAGE else Agent.clearFocusMsg()
@@ -954,7 +964,7 @@ fun ChatScreen(
                     //等一帧让 LazyColumn 把这一批真的铺出来，否则 index 是旧布局的
                     withFrameNanos { }
                     val idx = if (whole) visRounds.indexOfFirst { r -> r.any { it.id == fid } }
-                    else flat.indexOfFirst { it.id == fid }
+                    else rows.indexOfFirst { r -> r.msgs.any { it.id == fid } }
                     if (idx < 0) {
                         Agent.clearFocusMsg()
                         return@LaunchedEffect
@@ -1049,33 +1059,63 @@ fun ChatScreen(
                         }
                     } else {
                     //key 用消息 id：不给 key 时列表一更新就整段重新组合，滚动也跟着抖
-                    items(flat, key = { it.id }) { m ->
-                        BubbleBounce(m.id, m.role == "user") {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                // One-shot reveal when this item is the branch the switch moved to
-                                .branchReveal(m.id == Agent.branchFlashId)
-                        ) {
-                            MessageItem(
-                                m,
-                                onToolDetail = { detail = it },
-                                onLongPress = { menuFor = it },
-                                onSumLong = { sumMenu = it },
-                                onFix = fixTo,
-                                //无卡片样式：本轮首条 AI 内容才挂头像，其余只留缩进对齐
-                                showAvatar = Cfg.chatCardStyle != 2 || m.id in headAvatarIds
-                            )
-                            // Resent / regenerated reachable versions: `‹ n/m ›` goes right under
-                            // the message and is aligned with its tail (right edge for a user message)
-                            if (m.bTotal > 1) {
-                                BranchBar(m.bIdx, m.bTotal, branchTailPad(m.role == "user")) { d ->
-                                    Agent.switchBranch(m.id, d)
+                    items(rows, key = { it.key }) { row ->
+                        when (row) {
+                            is ChatRow.Tools -> {
+                                // A folded run of tool results: one row that opens on tap
+                                Column(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .branchReveal(row.msgs.any { it.id == Agent.branchFlashId })
+                                ) {
+                                    ToolFoldGroup(row.run) { m ->
+                                        MessageItem(
+                                            m,
+                                            onToolDetail = { detail = it },
+                                            onLongPress = { menuFor = it },
+                                            onSumLong = { sumMenu = it },
+                                            onFix = fixTo,
+                                            showAvatar = false
+                                        )
+                                    }
+                                }
+                            }
+
+                            is ChatRow.One -> {
+                                val m = row.m
+                                BubbleBounce(m.id, m.role == "user") {
+                                    Column(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            // One-shot reveal when this item is the branch the switch moved to
+                                            .branchReveal(m.id == Agent.branchFlashId)
+                                    ) {
+                                        MessageItem(
+                                            m,
+                                            onToolDetail = { detail = it },
+                                            onLongPress = { menuFor = it },
+                                            onSumLong = { sumMenu = it },
+                                            onFix = fixTo,
+                                            //无卡片样式：本轮首条 AI 内容才挂头像，其余只留缩进对齐
+                                            showAvatar = Cfg.chatCardStyle != 2 || m.id in headAvatarIds
+                                        )
+                                        // Resent / regenerated reachable versions: `‹ n/m ›` goes right under
+                                        // the message and is aligned with its tail (right edge for a user message)
+                                        if (m.bTotal > 1) {
+                                            BranchBar(m.bIdx, m.bTotal, branchTailPad(m.role == "user")) { d ->
+                                                Agent.switchBranch(m.id, d)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
-                        }
                     }
+                    //流式增量：边收边渲染，落库前就看得见字在长。
+                    //必须排在运行工具卡之前：思考属于「发出这次调用之前」的产物，
+                    //排在后面就会被后插入的工具卡顶到下面，看起来像思考发生在执行之后
+                    if (Agent.busy && Agent.runningHere() && (Agent.streamText.isNotEmpty() || Agent.streamReason.isNotEmpty())) {
+                        item("live") { StreamingMsg(Agent.streamText, Agent.streamReason) }
                     }
                     //工具执行中的转圈卡：模型一返回调用就出现，执行完才换成正常结果行
                     if (Agent.runningHere()) {
@@ -1085,9 +1125,6 @@ fun ChatScreen(
                     }
                     //重试卡片：跟工具卡一样是列表里的一条，会跟着对话流上下走，不再浮在输入框上
                     if (Agent.retry != null) item("retry") { RetryCard() }
-                    //流式增量：边收边渲染，落库前就看得见字在长
-                    if (Agent.busy && Agent.runningHere() && (Agent.streamText.isNotEmpty() || Agent.streamReason.isNotEmpty())) {
-                        item("live") { StreamingMsg(Agent.streamText, Agent.streamReason) }
                     }
                     //分句间隙的「对方正在输入…」：只在这一条已发完、下一条还没到时出现
                     if (Agent.typing && Cfg.waifuMode && Cfg.waifuTyping) {
@@ -1611,7 +1648,14 @@ fun ChatScreen(
                     }
                 }
             )
-            d != null -> ToolDetailDialog(d) { detail = null }
+            d != null -> ToolDetailDialog(
+                d,
+                onClose = { detail = null },
+                onFeedback = {
+                    detail = null
+                    onOpenFeedback()
+                }
+            )
             sm != null -> SummaryMenuDialog(
                 onRegen = {
                     Agent.recompact()

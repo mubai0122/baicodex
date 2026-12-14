@@ -65,6 +65,8 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.WarnAmber
 import b.ai.ui.widget.IcBattery
+import b.ai.ui.widget.IcBell
+import b.ai.ui.widget.IcSliders
 import b.ai.ui.widget.IcTap
 import b.ai.ui.widget.IcWindow
 import b.ai.ui.widget.tap
@@ -120,6 +122,51 @@ fun PermRow(
         }
     }
 } //permission row
+
+/**
+ * Device control permissions: write settings and Do Not Disturb access.
+ *
+ * Both are protection-level grants reachable only from a system settings screen, so
+ * each row polls its own state instead of listening for a change. The copy explains
+ * what stops working without them, because the tool still runs and falls back.
+ */
+@Composable
+fun HwPermBlock() {
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1500)
+            tick++
+        }
+    }
+    Column(Modifier.fillMaxWidth()) {
+        val ws = remember(tick) { Perms.writeSettingsOn(ctx) }
+        PermRow(
+            name = stringResource(R.string.se_hw_ws),
+            desc = stringResource(R.string.se_hw_ws_d),
+            on = ws,
+            icon = { c -> IcSliders(c, 17.dp) }
+        ) {
+            Perms.openWriteSettings(ctx)
+            tick++
+        }
+        Spacer(Modifier.height(6.dp))
+        val dnd = remember(tick) { Perms.dndOn(ctx) }
+        PermRow(
+            name = stringResource(R.string.se_hw_dnd),
+            desc = stringResource(R.string.se_hw_dnd_d),
+            on = dnd,
+            icon = { c -> IcBell(c, 17.dp) }
+        ) {
+            Perms.openDnd(ctx)
+            tick++
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            GhostButton(stringResource(R.string.tx_4f8d48ef)) { tick++ }
+        }
+    }
+} //device control permissions
 
 /** 特殊权限档位列表：一条一档，状态自己轮询刷新，从系统设置页返回就能看到变化 */
 @Composable

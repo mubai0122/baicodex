@@ -239,6 +239,8 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.theme.WarnAmber
+import b.ai.ui.theme.WarnAmberSoft
 import b.ai.ui.theme.LocalUserFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -264,9 +266,27 @@ import androidx.compose.ui.res.stringResource
 import b.ai.R
 import b.ai.ui.theme.OnAccent
 
+/**
+ * Preview slot for the developer panel: non null while a synthetic tool message is being
+ * shown. Kept next to the card so the demo and the real entry never drift apart.
+ */
+object ToolUi {
+    var demo by mutableStateOf<ChatMsg?>(null)
+}
+
+/**
+ * Tool detail card: parameters, output and, for a failure or a cut body, the two ways to
+ * get the record out of the app (share a log file / open a pre-filled feedback).
+ * @param onFeedback invoked after the report text is handed to the feedback channel; the
+ *   caller closes this card and navigates.
+ */
 @Composable
-internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit) {
+internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit, onFeedback: () -> Unit = {}) {
     val ctx = LocalContext.current
+    val state = remember(m.id, m.isError, m.truncated, m.content) { ToolReport.stateOf(m) }
+    // Only a failure or a cut body gets the report row: a clean run has nothing to report
+    val reportable = state != ToolState.OK
+    var shareErr by remember(m.id) { mutableStateOf("") }
     val args = remember(m.id, m.toolCallId) { argsOf(m) }
     //详情里的输出同样拆成摘要 + 改动行，不然 [[diff]] 标记会原文漏出来
     val split = remember(m.id, m.content) { splitDiff(m.content) }
@@ -287,7 +307,11 @@ internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit) {
                 color = TextPrimary
             )
             Spacer(Modifier.width(8.dp))
-            if (m.isError) Tag(stringResource(R.string.cs_fail), DangerRed, DangerRedSoft) else Tag(stringResource(R.string.cs_done), OkGreen, SurfaceMuted)
+            when (state) {
+                ToolState.ERROR -> Tag(stringResource(R.string.cs_fail), DangerRed, DangerRedSoft)
+                ToolState.TRUNCATED -> Tag(stringResource(R.string.cs_trunc), WarnAmber, WarnAmberSoft)
+                ToolState.OK -> Tag(stringResource(R.string.cs_done), OkGreen, SurfaceMuted)
+            }
         }
         Spacer(Modifier.height(10.dp))
         if (!args.isNullOrBlank()) {
@@ -358,7 +382,40 @@ internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit) {
             )
         }
         } //可滚内容结束
+        // A cut body is only half the story: say so before the buttons, otherwise the red
+        // text looks like a plain failure and nobody thinks to export the log.
+        if (reportable && shareErr.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(shareErr, fontSize = 11.sp, color = DangerRed)
+        }
         Spacer(Modifier.height(12.dp))
+        // Two rows: the report actions only exist for a failure or a cut body, the plain
+        // copy / close pair always sits at the bottom so muscle memory survives.
+        if (reportable) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ToolBtn(
+                    stringResource(R.string.cs_share_log),
+                    Modifier.weight(1f),
+                    primary = true
+                ) {
+                    shareErr = ToolReport.share(ctx, m).orEmpty()
+                }
+                ToolBtn(
+                    stringResource(R.string.cs_report),
+                    Modifier.weight(1f),
+                    primary = true
+                ) {
+                    ToolReport.toFeedback(m)
+                    onFeedback()
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
         //按钮行固定 46dp 不吃压缩：大字体或小屏时上面滚，按钮不会被挤成一条
         Row(
             Modifier
@@ -406,3 +463,30 @@ internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit) {
     }
 } //工具详情弹窗
 
+/**
+ * One report action: accent when it carries the record out, muted stays for the exit.
+ *
+ * The label is wrapped in a centred box instead of being drawn straight into the
+ * filled surface: a Text with fillMaxHeight aligns its own baseline at the top, which
+ * is what made the report row read as vertically off centre next to the copy / close
+ * pair below it.
+ */
+@Composable
+private fun ToolBtn(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .liquidBg(RoundedCornerShape(10.dp), tint = if (primary) AccentBlue else SurfaceMuted)
+            .tap { onClick() }
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text,
+            fontSize = 12.sp,
+            color = if (primary) OnAccent else TextPrimary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 1
+        )
+    }
+} // Report action button

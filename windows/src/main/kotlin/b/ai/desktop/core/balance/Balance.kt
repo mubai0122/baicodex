@@ -10,11 +10,13 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 余额查询：和手机端同一套（DeepSeek 兼容的 /user/balance）。
- *  ① 先按当前连接的 origin 查（网关如果实现了这个接口就直接用网关）；
- *  ② 网关没有就退到官方 https://api.deepseek.com/user/balance；
- *  ③ 拿不到就明说原因，不编数字。返回 {balance_infos:[{currency,total_balance}]}。
+ * ① 先按当前连接的 origin 查（网关如果实现了这个接口就直接用网关）；
+ * ② 网关没有就退到官方 https://api.deepseek.com/user/balance；
+ * ③ 拿不到就明说原因，不编数字。返回 {balance_infos:[{currency,total_balance}]}。
  * 结果缓存 60 秒，避免预算卡和设置页反复打接口。
  */
 

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 定时任务：到点把提示词发进会话，由模型照常执行（工具、思考都照常）。
  * tasks.json 存 <appDir>/；检查器每 30 秒扫一次，跨天不追补（错过了就等下次）。
  * 「仅今天」的任务执行完自动禁用；「每天」的长期跑。

@@ -6,13 +6,20 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 作用：余额查询（预算卡 / 桌宠 / 启动巡检共用）。
- *       按接口地址判定走哪家：
- *         · Vbai 中转站（ai.baiccb.cn）→ GET {base}/user/balance，Authorization: Bearer <svb-v1-...>
- *         · 其它 → 沿用 DeepSeek 官方 GET /user/balance
- *       响应做了宽容解析：DeepSeek 的 balance_infos[0].total_balance、
- *       常见网关的 balance / total_balance / total_available / remaining … 都能认；
- *       错误体若带 error.message（OpenAI / Vbai 风格）就直接当失败文案。
+ * 按接口地址判定走哪家：
+ * · Vbai 中转站（ai.baiccb.cn）→ GET {base}/user/balance，Authorization: Bearer <svb-v1-...>
+ * · 其它 → 沿用 DeepSeek 官方 GET /user/balance
+ * 响应做了宽容解析：DeepSeek 的 balance_infos[0].total_balance、
+ * 常见网关的 balance / total_balance / total_available / remaining … 都能认；
+ * 错误体若带 error.message（OpenAI / Vbai 风格）就直接当失败文案。
  */
 
 package b.ai.core.pet.balance

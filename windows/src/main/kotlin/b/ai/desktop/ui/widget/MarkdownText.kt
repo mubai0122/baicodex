@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Baicodex Windows - Markdown 正文
  * 手机端 ui/widget/Markdown.kt 的桌面移植：代码块（带复制）、标题、有序/无序列表、
  * 引用、分割线、表格（横向滚动 + 实测列宽）、段落与行内样式（代码/粗/斜/链接）。

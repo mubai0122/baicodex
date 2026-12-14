@@ -496,6 +496,14 @@ internal fun LazyListScope.permTab() {
 
     item {
     Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.se_hw_perm), stringResource(R.string.se_hw_perm_d))
+    // 设备控制只多要两个特殊授权：WRITE_SETTINGS 决定能否不 root 改旋转 / 亮度，
+    // 勿扰访问只在把音量压到 0 时才需要
+    SeCard { HwPermBlock() }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
     SectionTitle("Shizuku", stringResource(R.string.tx_bd7451f2))
     SeCard {
         val ctx = LocalContext.current

@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * 说明：全应用唯一的权限清单。引导流程和设置页都渲染这一份，
  * 一条权限一行（独立矢量图标 + 名称 + 状态 + 入口），不再各写一套。
  */

@@ -207,6 +207,26 @@ val MmNodeBorder: Color get() = if (DarkColors) Color(0xFF39424F) else Color(0xF
 val MmRootBg: Color get() = if (DarkColors) Color(0xFF2C3A52) else Color(0xFFEAF1FF)      // root node face
 val MmRootInk: Color get() = if (DarkColors) Color(0xFFCBDCFF) else Color(0xFF2C4C82)     // root node text
 val MmCanvasBg: Color get() = if (DarkColors) Color(0xFF181C22) else Color(0xFFF7F8FA)    // canvas backdrop
+
+// Chart palette: shared by timeline, bar, line and flow diagrams. Series colours cycle so a
+// diagram with more series than colours still gets distinguishable strokes.
+val ChartAxis: Color get() = if (DarkColors) Color(0xFF4A5464) else Color(0xFFC6CEDA)      // axis and grid lines
+val ChartGrid: Color get() = if (DarkColors) Color(0xFF2A313B) else Color(0xFFEDF0F4)      // faint grid lines
+val ChartInk: Color get() = if (DarkColors) Color(0xFFD5DCE6) else Color(0xFF33404F)       // value labels
+val ChartSeries1: Color get() = Color(0xFF4285F4)
+val ChartSeries2: Color get() = Color(0xFF34A853)
+val ChartSeries3: Color get() = Color(0xFFFBBC04)
+val ChartSeries4: Color get() = Color(0xFFEA4335)
+val ChartSeries5: Color get() = Color(0xFF7C4DFF)
+val ChartSeries6: Color get() = Color(0xFF00ACC1)
+val ChartSeries7: Color get() = Color(0xFFF06292)
+val ChartSeries8: Color get() = Color(0xFF8D6E63)
+
+// Story reader palette: paper tone behind the narrative card and the muted ink for stage
+// directions such as scene separators or narration asides.
+val StoryPaper: Color get() = if (DarkColors) Color(0xFF22262C) else Color(0xFFFBF9F4)
+val StoryInkMuted: Color get() = if (DarkColors) Color(0xFF8A94A2) else Color(0xFF8A8378)
+val StorySpeaker: Color get() = if (DarkColors) Color(0xFF9DC2FF) else Color(0xFF2F5FA8)
 val AccentPresetPink: Color get() = Color(0xFFE91E63)
 val AccentPresetRed: Color get() = Color(0xFFEA4335)
 val AccentPresetOrange: Color get() = Color(0xFFFF5722)

@@ -6,10 +6,17 @@
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
  * 作用：多模态与决策模型的「模型预设表」。
- *       每条预设 = 厂商 + 该厂商当前最新一代模型名 + 接口地址 + 协议族。
- *       设置页选中一条就同时写进 proto / base / model 三项，密钥仍需用户自己填（不动已有 Key）。
- *       表驱动：加厂商只改这里，UI 不用动。
+ * 每条预设 = 厂商 + 该厂商当前最新一代模型名 + 接口地址 + 协议族。
+ * 设置页选中一条就同时写进 proto / base / model 三项，密钥仍需用户自己填（不动已有 Key）。
+ * 表驱动：加厂商只改这里，UI 不用动。
  */
 
 package b.ai.net.mm

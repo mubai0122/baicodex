@@ -10,7 +10,9 @@
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
+ */
+
+/**
  * Agent 内核：一次用户输入 → 模型 → 工具 → 模型 … 直到给出最终回答
  */
 
