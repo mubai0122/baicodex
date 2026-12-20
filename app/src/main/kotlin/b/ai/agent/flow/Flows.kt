@@ -14,10 +14,10 @@
 
 package b.ai.agent.flow
 
+import b.ai.core.misc.state.MainState
 import android.content.Context
 import b.ai.core.task.alarm.Runs
 import b.ai.core.cfg.io.Prefs
-import androidx.compose.runtime.mutableStateOf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -41,7 +41,6 @@ data class Flow(
     val id: String,
     val name: String,
     val steps: List<FlowStep>,
-    val rounds: Int = 6,
     val at: Long = 0L,
     val daily: Boolean = false,
     val auto: Boolean = true,
@@ -56,7 +55,7 @@ object Flows {
     /** 步骤上限：一步一个模型会话，配太多跑一整晚也跑不完 */
     const val MAX_STEPS = 12
 
-    private val cache = mutableStateOf<List<Flow>>(emptyList())
+    private val cache = MainState<List<Flow>>(emptyList())
     private var sp: Prefs? = null
 
     val list: List<Flow> get() = cache.value
@@ -81,7 +80,6 @@ object Flows {
                 id = o.optString("id"),
                 name = o.optString("name"),
                 steps = stepsFrom(o.optJSONArray("steps")),
-                rounds = o.optInt("rounds", 6),
                 at = o.optLong("at", 0L),
                 daily = o.optBoolean("daily", false),
                 auto = o.optBoolean("auto", true),
@@ -131,7 +129,7 @@ object Flows {
             }
             arr.put(
                 JSONObject().put("id", f.id).put("name", f.name).put("steps", steps)
-                    .put("rounds", f.rounds).put("at", f.at).put("daily", f.daily)
+                    .put("at", f.at).put("daily", f.daily)
                     .put("auto", f.auto).put("on", f.on).put("lastAt", f.lastAt)
                     .put("lastOk", f.lastOk).put("lastNote", f.lastNote)
             )

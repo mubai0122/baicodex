@@ -12,10 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * 作用：博查（Bocha AI）搜索客户端（POST api.bochaai.com/v1/web-search，Bearer 鉴权）。
- * 中文网页覆盖好，适合国内查询；结果在 data.webPages.value[]。
- */
 
 package b.ai.net.search
 
@@ -24,7 +20,6 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** 博查搜索：body 里 count 控制条数，summary=true 让服务端给摘要 */
 object Bocha {
     private const val ENDPOINT = "https://api.bochaai.com/v1/web-search"
 
@@ -39,7 +34,7 @@ object Bocha {
             .toString()
         val raw = runCatching { post(body, key) }.getOrElse { return "搜索失败：${it.message}" }
         return render(raw, query)
-    } //执行一次搜索
+    }
 
     private fun post(body: String, key: String): String {
         val c = URL(ENDPOINT).openConnection() as HttpURLConnection
@@ -59,7 +54,7 @@ object Bocha {
         } finally {
             c.disconnect()
         }
-    } //POST 并统一错误文本
+    }
 
     private fun render(raw: String, query: String): String {
         val o = runCatching { JSONObject(raw) }.getOrElse { return "响应不是 JSON：${raw.take(300)}" }
@@ -77,5 +72,5 @@ object Bocha {
             if (snippet.isNotBlank()) sb.append(snippet.take(600)).append("\n")
         }
         return sb.toString().trim()
-    } //整理成可读文本
-} //博查搜索客户端
+    }
+}

@@ -62,7 +62,6 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.OnAccent
-/** 公告弹窗的全局状态：启动拉取后写这里，由根弹窗层统一渲染 */
 object AnnounceUi {
     var cur by mutableStateOf<Announce.Item?>(null)
     fun close() {
@@ -74,7 +73,6 @@ object AnnounceUi {
 fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
     val ctx = LocalContext.current
     ScrimCard {
-        //标题行：标题占满，关闭按钮固定在右上角
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 item.title,
@@ -94,7 +92,6 @@ fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
                 Text("✕", fontSize = 13.sp, color = TextSecondary)
             }
         }
-        //日期单独一行、副标题再单独一行：原来两者并排，副标题一长就把日期压没了
         if (item.date.isNotEmpty()) {
             Spacer(Modifier.height(5.dp))
             Text(item.date, fontSize = 11.sp, color = TextSecondary)
@@ -106,9 +103,7 @@ fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
         if (item.body.isNotBlank() || item.buttons.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
         }
-        //正文自己限高滚动：按钮移到容器外面固定住，正文再长也压不到按钮
         if (item.body.isNotBlank()) {
-            //按钮越多，正文区越矮，保证按钮整体留在卡片可见区内
             val bodyMax = when {
                 item.buttons.size >= 3 -> 150.dp
                 item.buttons.size == 2 -> 200.dp
@@ -133,7 +128,6 @@ fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
                 }
             }
         }
-        //按钮：第一个用主色，其余描边；点了只跳浏览器。文字居中且最多两行，不会被按钮宽度挤成竖排
         if (item.buttons.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
             item.buttons.forEachIndexed { i, b ->
@@ -158,4 +152,4 @@ fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
             }
         }
     }
-} //公告卡片：关闭按钮在右上角，背景模糊由 ScrimCard 统一处理
+}

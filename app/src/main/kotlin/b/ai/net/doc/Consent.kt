@@ -25,19 +25,16 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** 协议同意上报：设备码 + 协议版本 + 同意时间，落服务器 consent_log；失败静默，不挡用户进门 */
 object Consent {
     private val ENDPOINT: String get() = Bai.api("/api/get/consent.php")
     private const val TAG = "bai.consent"
 
-    /** 上报一次同意：同一版本已经上报过就跳过，不重复打点 */
-    fun reportIfNeeded() {
+        fun reportIfNeeded() {
         val v = Cfg.tosAgreed
         if (v <= 0 || Cfg.tosSent >= v) return
         Thread {
             runCatching { post(v) }
                 .onSuccess {
-                    //Cfg 的状态镜像要在主线程写，后台线程只负责网络
                     Handler(Looper.getMainLooper()).post {
                         Cfg.tosSent = v
                         Log.i(TAG, "同意已上报 版本=$v")
@@ -45,7 +42,7 @@ object Consent {
                 }
                 .onFailure { Log.w(TAG, "同意上报失败 ${it.message}") }
         }.apply { isDaemon = true }.start()
-    } //上报同意
+    }
 
     private fun post(v: Int): String {
         val body = JSONObject()
@@ -69,5 +66,5 @@ object Consent {
         } finally {
             c.disconnect()
         }
-    } //POST consent.php
-} //协议同意上报
+    }
+}

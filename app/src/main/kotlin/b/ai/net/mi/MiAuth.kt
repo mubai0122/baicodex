@@ -23,11 +23,6 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
 
-/**
- * 米家账号登录（OAuth2 授权码模式）。
- * 授权页在 account.xiaomi.com，换/续 token 在 {region}.ha.api.io.mi.com 的 /app/v2/ha/oauth/get_token。
- * 设备身份固定 "ha." + uuid，state 是 sha1("d=" + 设备身份) 的十六进制。
- */
 object MiAuth {
     private const val TAG = "bai.mi.auth"
 
@@ -40,26 +35,23 @@ object MiAuth {
     private const val K_REFRESH = "miot_refresh"
     private const val K_EXPIRES = "miot_expires"
 
-    /** 换回来的三件套；expiresTs 是本地毫秒，已按 0.8 折过，提前续期 */
-    data class Token(val access: String, val refresh: String, val expiresTs: Long)
+        data class Token(val access: String, val refresh: String, val expiresTs: Long)
 
-    /** 设备身份，首次生成后永久存加密库，换身份等于换一个"客户端" */
-    fun deviceId(): String {
+        fun deviceId(): String {
         var u = Secret.get(K_UUID)
         if (u.isEmpty()) {
             u = UUID.randomUUID().toString()
             Secret.put(K_UUID, u)
         }
         return "ha.$u"
-    } //ha.<uuid>
+    }
 
     fun state(): String {
         val d = "d=" + deviceId()
         return MiCrypto.sha1Hex(d.toByteArray(Charsets.UTF_8))
-    } //sha1(d=<设备身份>)
+    }
 
-    /** 授权链接：redirect 决定 code 回到哪，client_id 没注入就返回空串（云端能力直接关闭） */
-    fun authUrl(redirect: String = MiConf.redirect(), skipConfirm: Boolean = true): String {
+        fun authUrl(redirect: String = MiConf.redirect(), skipConfirm: Boolean = true): String {
         val cid = MiConf.clientId()
         if (cid.isEmpty()) return ""
         val q = listOf(
@@ -71,10 +63,10 @@ object MiAuth {
             "skip_confirm" to skipConfirm.toString()
         ).joinToString("&") { (k, v) -> "$k=" + URLEncoder.encode(v, "UTF-8") }
         return "$AUTH_URL?$q"
-    } //拼授权页地址
+    }
 
     private fun host(region: String): String =
-        if (region.isEmpty() || region == "cn") API_HOST else "$region.$API_HOST" //海外区多一段前缀
+        if (region.isEmpty() || region == "cn") API_HOST else "$region.$API_HOST"
 
     private fun call(data: JSONObject, region: String): Token? {
         val conn = runCatching {
@@ -110,7 +102,7 @@ object MiAuth {
         } finally {
             conn.disconnect()
         }
-    } //打一次 get_token，成功即落库
+    }
 
     fun login(code: String, redirect: String = MiConf.redirect(), region: String = MiConf.region()): Token? {
         val cid = MiConf.clientId()
@@ -126,7 +118,7 @@ object MiAuth {
         val t = call(data, region) ?: return null
         save(t)
         return t
-    } //授权码换 token
+    }
 
     fun refresh(region: String = MiConf.region()): Token? {
         val cid = MiConf.clientId()
@@ -140,32 +132,29 @@ object MiAuth {
         val t = call(data, region) ?: return null
         save(t)
         return t
-    } //用 refresh_token 续期
+    }
 
-    /** 拿一个能用的 access_token：没过期直接给，过期先续，续不上返回 null（UI 要提示重登） */
-    fun access(region: String = MiConf.region()): String? {
+        fun access(region: String = MiConf.region()): String? {
         val a = Secret.get(K_ACCESS)
         if (a.isEmpty()) return null
         val exp = Secret.get(K_EXPIRES).toLongOrNull() ?: 0L
         if (System.currentTimeMillis() < exp) return a
         return refresh(region)?.access
-    } //自动续期
+    }
 
     fun save(t: Token) {
         Secret.put(K_ACCESS, t.access)
         Secret.put(K_REFRESH, t.refresh)
         Secret.put(K_EXPIRES, t.expiresTs.toString())
-    } //落库（加密文件）
+    }
 
     fun logout() {
         Secret.put(K_ACCESS, "")
         Secret.put(K_REFRESH, "")
         Secret.put(K_EXPIRES, "")
-    } //退出登录，只清 token 不动设备身份
+    }
 
-    /** 登录态是否存在（不保证还能用） */
-    fun logged(): Boolean = Secret.get(K_ACCESS).isNotEmpty() || Secret.get(K_REFRESH).isNotEmpty()
+        fun logged(): Boolean = Secret.get(K_ACCESS).isNotEmpty() || Secret.get(K_REFRESH).isNotEmpty()
 
-    /** 参数从哪来：MiConf（本地注入），源码里不留任何应用身份 */
-    const val SOURCE = "miot_conf.json"
-} //米家登录
+        const val SOURCE = "miot_conf.json"
+}

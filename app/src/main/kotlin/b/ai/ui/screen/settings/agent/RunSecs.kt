@@ -12,11 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * Run history block for the automation page: the newest finished run of every scheduled task and
- * workflow, expandable to the full report, so a tapped notification always has a readable result.
- */
-
 package b.ai.ui.screen.settings.agent
 
 import androidx.compose.foundation.layout.Column
@@ -53,7 +48,6 @@ import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
 
-// Automation page section: latest run per task / flow, newest first.
 internal fun LazyListScope.autoHistorySec() {
     item {
         Spacer(Modifier.height(14.dp))
@@ -62,7 +56,6 @@ internal fun LazyListScope.autoHistorySec() {
     }
 }//run history section
 
-// One expandable row per owner; tapping shows the full report that the notification only teases.
 @Composable
 private fun RunHistory() {
     var rev by remember { mutableStateOf(0) }
@@ -122,7 +115,6 @@ private fun RunHistory() {
         }
     }
     Spacer(Modifier.height(10.dp))
-    //Clearing drops every owner's file; the rows disappear on the next recompose.
     Text(
         stringResource(R.string.se_run_clear),
         fontSize = 12.5.sp,

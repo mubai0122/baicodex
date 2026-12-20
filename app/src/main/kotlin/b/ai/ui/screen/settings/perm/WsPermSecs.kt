@@ -212,6 +212,7 @@ import b.ai.core.media.wall.Wallpaper
 import b.ai.core.model.chat.WorkMode
 import b.ai.device.shell.root.Root
 import b.ai.device.shell.root.Shiz
+import b.ai.device.sys.keep.BgKeep
 import b.ai.device.sys.alarm.Alarms
 import b.ai.device.app.FChat
 import b.ai.device.shell.local.Linux
@@ -496,10 +497,27 @@ internal fun LazyListScope.permTab() {
 
     item {
     Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.se_029))
+    // 屏幕防误触只给 tap / longPress / swipe 加一层前台窗口校验，不改变其它工具的语义
+    SeCard { A11yQuietCard() }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_hw_perm), stringResource(R.string.se_hw_perm_d))
     // 设备控制只多要两个特殊授权：WRITE_SETTINGS 决定能否不 root 改旋转 / 亮度，
     // 勿扰访问只在把音量压到 0 时才需要
     SeCard { HwPermBlock() }
+    }
+
+    // Persistent background grant: only meaningful when a shell channel exists, so the whole
+    // section stays hidden instead of offering a button that can only fail.
+    if (BgKeep.available()) {
+        item {
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.bgkeep_title), stringResource(R.string.bgkeep_desc))
+        SeCard { BgKeepCard() }
+        }
     }
 
     item {

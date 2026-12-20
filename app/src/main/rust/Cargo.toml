@@ -39,3 +39,6 @@ codegen-units = 1
 panic = "abort"
 strip = true
 [workspace]
+# Single build produces both staticlibs so CMake only invokes cargo once.
+members = ["media"]
+resolver = "2"

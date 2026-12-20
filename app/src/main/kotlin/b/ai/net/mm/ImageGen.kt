@@ -12,12 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * 作用：文生图生成器。连接信息全部来自「设置 → 模型 → 多模态 → 生图」的自填项
- * （地址 / 密钥 / 模型名 / 协议），尺寸由「比例 + 清晰度档」换算后下发，
- * 按协议族分发到 OpenAI 兼容（/images/generations）、Gemini（generateContent + IMAGE）、
- * DashScope 万相（异步 text2image 任务）。
- */
 
 package b.ai.net.mm
 
@@ -26,19 +20,12 @@ import b.ai.core.cfg.app.Cfg
 import org.json.JSONObject
 
 object ImageGen {
-    /**
-     * 生成图片并落盘。
-     * @param prompt 正向提示词
-     * @param size   显式尺寸（"1024x1024"）；留空则用设置页的「比例 + 清晰度」换算
-     * @param n      生成张数（1~4）
-     */
-    fun generate(prompt: String, size: String = "", n: Int = 1): MmResult {
+        fun generate(prompt: String, size: String = "", n: Int = 1): MmResult {
         val c = Mm.conn(MmKind.IMAGE) ?: return MmResult.fail(Mm.notReady(MmKind.IMAGE))
         if (prompt.isBlank()) return MmResult.fail("生图需要 prompt：描述你想要的画面。")
         val aspect = Cfg.mmCfg("image", "aspect").ifBlank { "1:1" }
         val quality = Cfg.mmCfg("image", "quality").ifBlank { "1k" }
         val px = Mm.imagePx(aspect, quality)
-        //工具显式给了尺寸就用它，否则按设置页比例与清晰度换算
         val sz = size.ifBlank { "${px.first}x${px.second}" }
         val cnt = n.coerceIn(1, 4)
         return runCatching {
@@ -46,15 +33,13 @@ object ImageGen {
                 MmProto.OPENAI -> openai(c, prompt, sz, cnt)
                 MmProto.GEMINI -> gemini(c, prompt, aspect, quality)
                 MmProto.DASHSCOPE -> dashscope(c, prompt, aspect, quality, cnt)
-                //火山方舟的 images/generations 与 OpenAI 兼容，走同一分支
                 MmProto.VOLC -> openai(c, prompt, sz, cnt)
                 MmProto.MINIMAX -> MmResult.fail("MiniMax 暂不提供文生图接口，请换其它协议或厂商。")
             }
         }.getOrElse { MmResult.fail("生图失败：${it.message}") }
-    } //执行生图
+    }
 
-    /** OpenAI 兼容：POST {base}/images/generations，返回 data[].b64_json 或 url */
-    private fun openai(c: MmConn, prompt: String, size: String, n: Int): MmResult {
+        private fun openai(c: MmConn, prompt: String, size: String, n: Int): MmResult {
         val body = JSONObject()
             .put("model", c.model)
             .put("prompt", prompt)
@@ -79,12 +64,10 @@ object ImageGen {
         }
         if (files.isEmpty()) return MmResult.fail("接口没返回可用图片：${raw.take(300)}")
         return MmResult.ok(files[0], render(files))
-    } //OpenAI 兼容
+    }
 
-    /** Gemini：POST {base}/models/{model}:generateContent，图片在 inlineData；比例与清晰度走 imageConfig */
-    private fun gemini(c: MmConn, prompt: String, aspect: String, quality: String): MmResult {
+        private fun gemini(c: MmConn, prompt: String, aspect: String, quality: String): MmResult {
         val url = Mm.join(c.baseUrl, "/models/${c.model}:generateContent") + "?key=" + c.apiKey
-        //Gemini 的清晰度档只有 1K / 2K / 4K 三档，正好与设置页一致
         val imageCfg = JSONObject()
             .put("aspectRatio", aspect)
             .put("imageSize", quality.uppercase())
@@ -111,10 +94,9 @@ object ImageGen {
         }
         if (files.isEmpty()) return MmResult.fail("Gemini 没返回图片内容：${raw.take(300)}")
         return MmResult.ok(files[0], render(files))
-    } //Gemini
+    }
 
-    /** DashScope 万相：异步提交 → 轮询任务 → output.results[].url */
-    private fun dashscope(c: MmConn, prompt: String, aspect: String, quality: String, n: Int): MmResult {
+        private fun dashscope(c: MmConn, prompt: String, aspect: String, quality: String, n: Int): MmResult {
         val base = if (c.baseUrl.contains("dashscope")) c.baseUrl else "https://dashscope.aliyuncs.com/api/v1"
         val body = JSONObject()
             .put("model", c.model)
@@ -144,10 +126,9 @@ object ImageGen {
         }
         if (files.isEmpty()) return MmResult.fail("任务成功但没拿到图片地址：${last.take(300)}")
         return MmResult.ok(files[0], render(files))
-    } //DashScope 万相
+    }
 
-    /** 万相只接受固定尺寸集合，这里把「比例 + 清晰度」映射到官方常用档位 */
-    private fun dashSize(aspect: String, quality: String): String {
+        private fun dashSize(aspect: String, quality: String): String {
         val big = quality.equals("2k", true) || quality.equals("4k", true)
         return when (aspect) {
             "16:9" -> if (big) "1920*1080" else "1280*720"
@@ -157,16 +138,16 @@ object ImageGen {
             "21:9" -> if (big) "2560*1080" else "1680*720"
             else -> if (big) "1440*1440" else "1024*1024"
         }
-    } //万相尺寸映射
+    }
 
     private fun extOf(url: String, def: String): String {
         val e = url.substringBefore('?').substringAfterLast('.', "")
         return if (e.length in 2..5) e else def
-    } //扩展名猜测
+    }
 
     private fun render(files: List<java.io.File>): String = buildString {
         append("已生成 ${files.size} 张图片：\n")
         files.forEachIndexed { i, f -> append("\n${i + 1}. ${f.absolutePath}") }
         append("\n\n提示：可以直接把上面的路径交给 open_file 打开。")
-    } //结果文本
-} //文生图
+    }
+}

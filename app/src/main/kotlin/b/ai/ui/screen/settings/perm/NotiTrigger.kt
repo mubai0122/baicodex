@@ -70,6 +70,7 @@ import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.core.misc.time.Dates
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -84,7 +85,7 @@ fun TriggerDialog(onClose: () -> Unit) {
     var err by remember { mutableStateOf("") }
     val rules = Triggers.list
     val allow = Noti.allow(ctx)
-    val fmt = remember { SimpleDateFormat("MM-dd HH:mm", Locale.CHINA) }
+    val fmt = remember { Dates.of("MM-dd HH:mm", Locale.CHINA) }
 
     ScrimCard(onDismiss = onClose) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

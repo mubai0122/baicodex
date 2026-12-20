@@ -12,10 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * 作用：文本转语音生成器。
- * OpenAI（/audio/speech 二进制）/ DashScope CosyVoice（返回音频 url）/ MiniMax t2a_v2（hex 音频）。
- */
 
 package b.ai.net.mm
 
@@ -23,13 +19,7 @@ import b.ai.core.cfg.app.Cfg
 import org.json.JSONObject
 
 object VoiceGen {
-    /**
-     * 生成语音并落盘。
-     * @param text   要读的文本
-     * @param voice  音色 id，空则用设置页配置，再空用厂商默认
-     * @param format 输出格式（mp3 / wav / opus），空则用设置页配置，再空 mp3
-     */
-    fun generate(text: String, voice: String = "", format: String = ""): MmResult {
+        fun generate(text: String, voice: String = "", format: String = ""): MmResult {
         val c = Mm.conn(MmKind.VOICE) ?: return MmResult.fail(Mm.notReady(MmKind.VOICE))
         if (text.isBlank()) return MmResult.fail("生语音需要 text：要朗读的内容。")
         val v = voice.trim().ifBlank { Cfg.mmCfg("voice", "voice") }
@@ -43,10 +33,9 @@ object VoiceGen {
                 MmProto.GEMINI -> gemini(c, text, v)
             }
         }.getOrElse { MmResult.fail("生语音失败：${it.message}") }
-    } //执行生语音
+    }
 
-    /** OpenAI 兼容：POST {base}/audio/speech，直接返回音频字节 */
-    private fun openai(c: MmConn, text: String, voice: String, fmt: String): MmResult {
+        private fun openai(c: MmConn, text: String, voice: String, fmt: String): MmResult {
         val body = JSONObject()
             .put("model", c.model)
             .put("input", text)
@@ -62,10 +51,9 @@ object VoiceGen {
         if (bytes.isEmpty()) return MmResult.fail("接口返回空音频。")
         val f = Mm.save(MmKind.VOICE, bytes, fmt)
         return MmResult.ok(f, "已生成语音：\n${f.absolutePath}")
-    } //OpenAI 兼容
+    }
 
-    /** DashScope CosyVoice：multimodal-generation，返回 output.audio.url */
-    private fun dashscope(c: MmConn, text: String, voice: String): MmResult {
+        private fun dashscope(c: MmConn, text: String, voice: String): MmResult {
         val base = if (c.baseUrl.contains("dashscope")) c.baseUrl else "https://dashscope.aliyuncs.com/api/v1"
         val input = JSONObject().put("text", text)
         if (voice.isNotBlank()) input.put("voice", voice)
@@ -82,10 +70,9 @@ object VoiceGen {
         if (url.isBlank()) return MmResult.fail("没有拿到音频地址：${raw.take(300)}")
         val f = Mm.save(MmKind.VOICE, Mm.fetch(url), url.substringBefore('?').substringAfterLast('.', "mp3"))
         return MmResult.ok(f, "已生成语音：\n${f.absolutePath}")
-    } //DashScope CosyVoice
+    }
 
-    /** MiniMax t2a_v2：返回 data.audio（hex 编码的音频字节） */
-    private fun minimax(c: MmConn, text: String, voice: String, fmt: String): MmResult {
+        private fun minimax(c: MmConn, text: String, voice: String, fmt: String): MmResult {
         val base = if (c.baseUrl.contains("minimax")) c.baseUrl else "https://api.minimax.chat/v1"
         val body = JSONObject()
             .put("model", c.model)
@@ -102,7 +89,6 @@ object VoiceGen {
                 .put("bitrate", 128000))
         val raw = Mm.postJson(Mm.join(base, "/t2a_v2"), c.apiKey, body.toString(), timeoutMs = 300_000)
         val o = JSONObject(raw)
-        //MiniMax 的错误是 base_resp.status_code != 0
         val sc = o.optJSONObject("base_resp")?.optInt("status_code", 0) ?: 0
         if (sc != 0) {
             val msg = o.optJSONObject("base_resp")?.optString("status_msg").orEmpty()
@@ -112,10 +98,9 @@ object VoiceGen {
         if (hex.isBlank()) return MmResult.fail("没有拿到音频数据：${raw.take(300)}")
         val f = Mm.save(MmKind.VOICE, hexToBytes(hex), fmt)
         return MmResult.ok(f, "已生成语音：\n${f.absolutePath}")
-    } //MiniMax
+    }
 
-    /** Gemini TTS：generateContent + AUDIO modality，音频在 inlineData */
-    private fun gemini(c: MmConn, text: String, voice: String): MmResult {
+        private fun gemini(c: MmConn, text: String, voice: String): MmResult {
         val url = Mm.join(c.baseUrl, "/models/${c.model}:generateContent") + "?key=" + c.apiKey
         val cfg = JSONObject()
             .put("responseModalities", org.json.JSONArray().put("AUDIO"))
@@ -143,7 +128,7 @@ object VoiceGen {
             return MmResult.ok(f, "已生成语音：\n${f.absolutePath}")
         }
         return MmResult.fail("Gemini 没返回音频内容：${raw.take(300)}")
-    } //Gemini TTS
+    }
 
     private fun hexToBytes(hex: String): ByteArray {
         val clean = hex.trim()
@@ -152,5 +137,5 @@ object VoiceGen {
             out[i] = ((Character.digit(clean[i * 2], 16) shl 4) + Character.digit(clean[i * 2 + 1], 16)).toByte()
         }
         return out
-    } //hex → bytes
-} //文生语音
+    }
+}

@@ -19,7 +19,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** 本地库：会话 + 记录 + 独立用量账 */
-class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 18) {
+class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 19) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS session(" +
@@ -39,6 +39,7 @@ class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 18
                 "starred INTEGER NOT NULL DEFAULT 0,files TEXT," +
                 "tool_ms INTEGER NOT NULL DEFAULT 0," +
                 "err_kind TEXT,truncated INTEGER NOT NULL DEFAULT 0," +
+                "suggests TEXT," +
                 "created_at INTEGER NOT NULL)"
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_msg_session ON message(session_id,_id)")
@@ -186,6 +187,10 @@ class Db(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai.db", null, 18
         //v17→v18：tool 消息补截断标记，界面据此把「输出被截断」和「执行失败」区分开
         if (oldVersion < 18) {
             runCatching { db.execSQL("ALTER TABLE message ADD COLUMN truncated INTEGER NOT NULL DEFAULT 0") }
+        }
+        //v18→v19：回复补建议问题列，存 JSON 数组；解析时会从正文里摘掉 options 围栏
+        if (oldVersion < 19) {
+            runCatching { db.execSQL("ALTER TABLE message ADD COLUMN suggests TEXT") }
         }
     } //版本迁移
 

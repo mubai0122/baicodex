@@ -41,12 +41,21 @@ public:
     std::string toolList();
     /**调已注册工具：把 argsJson 交给脚本里的 run(args) */
     Result callTool(const std::string &name, const std::string &argsJson, int timeoutMs);
-    /**脚本注册过哪些工具名（判断工具是否属于 JS 侧） */
+    /**脚本注册过哪些工具名（判断工具是否属于 JS 侧）*/
     bool hasTool(const std::string &name);
+    /**
+     * 把一个媒体会话绑到本引擎上，随后全局对象里会出现 media。
+     *
+     * 会话指针由调用方持有并负责关闭；本引擎只借用，不释放。同一引擎同时只能绑一个会话，
+     * 因为一次渲染就是一个脚本、一个画布。传空解绑。
+     */
+    void bindMedia(void *session);
 private:
     static JSValue fnCall(JSContext *ctx, JSValueConst thisVal, int argc, JSValueConst *argv);
     static JSValue fnLog(JSContext *ctx, JSValueConst thisVal, int argc, JSValueConst *argv);
     static JSValue fnRegister(JSContext *ctx, JSValueConst thisVal, int argc, JSValueConst *argv);
+    static JSValue fnMediaOp(JSContext *ctx, JSValueConst thisVal, int argc, JSValueConst *argv);
+    static JSValue fnMediaInfo(JSContext *ctx, JSValueConst thisVal, int argc, JSValueConst *argv);
     static int onTick(JSRuntime *rt, void *opaque);
     void arm(int timeoutMs);
     void disarm() { deadline_ = 0; }
@@ -56,6 +65,8 @@ private:
     std::string stringify(JSValueConst v);
     JSRuntime *rt_ = nullptr;
     JSContext *ctx_ = nullptr;
+    /**借用中的媒体会话，见 bindMedia；本类不释放它 */
+    void *media_ = nullptr;
     HostCall host_;
     int64_t deadline_ = 0;
     int depth_ = 0;

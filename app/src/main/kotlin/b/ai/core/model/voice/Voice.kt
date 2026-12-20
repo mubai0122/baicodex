@@ -26,7 +26,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.Log
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import b.ai.core.misc.state.MainState
 import androidx.compose.runtime.setValue
 import b.ai.R
 
@@ -35,13 +35,13 @@ private const val TAG = "bai-voice"
 /** 语音输入：默认走系统识别器；设置里切成模型模式就走录音 + 转写接口 */
 object Voice {
     //系统识别器那一路自己在听；接口模式没有这个标记，直接看录音状态
-    private var sysOn by mutableStateOf(false)
+    private var sysOn by MainState(false)
 
     /** 界面只关心「有没有在听」：接口模式跟着 Audio 的录音 / 上传走，系统模式看自己的标记 */
     val listening: Boolean
         //按引擎判断而不是旧的 asrMode：sherpa 走的是录音+本地转写，asrMode 里记的是 sys，拿它判断会一直显示「没在听」
         get() = if (Audio.engine() != "sys") Audio.recing || Audio.busy else sysOn
-    var sysError by mutableStateOf("")
+    var sysError by MainState("")
         private set
 
     //界面只关心「有没有在听」和「出了什么错」，两种模式在这里统一

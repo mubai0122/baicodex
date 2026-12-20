@@ -23,25 +23,35 @@ import b.ai.ui.widget.IcCode
 import b.ai.ui.widget.IcMoreDots
 import b.ai.ui.widget.IcSearch
 import b.ai.ui.widget.tap
-import b.ai.ui.widget.tapLong
 import b.ai.net.api.llm.text
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -71,13 +81,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -86,14 +97,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -104,6 +120,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.os.SystemClock
 import b.ai.agent.run.Agent
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.db.Repo
@@ -143,12 +160,16 @@ fun DrawerPanel(
     var q by remember { mutableStateOf("") }
     var hit by remember { mutableStateOf<Set<String>?>(null) }
     var menu by remember { mutableStateOf<SessionRow?>(null) }
-    //长按那一行在屏幕上的位置，菜单按它决定往上挂还是往下挂
-    var menuY by remember { mutableIntStateOf(0) }
-    var menuH by remember { mutableIntStateOf(0) }
-    //面板自身的顶边与高度，用来把屏幕坐标换算成面板内坐标
+    // Long-pressed row bounds in root coordinates: the menu hangs above or below this rect
+    var menuRect by remember { mutableStateOf(Rect.Zero) }
+    // Panel top and height, used to translate root coordinates into panel-local space
     var boxTop by remember { mutableIntStateOf(0) }
     var boxH by remember { mutableIntStateOf(0) }
+    // Menu row bounds in root space; the drag gesture hit tests against them
+    val menuRects = remember { mutableStateMapOf<Int, Rect>() }
+    var menuHot by remember { mutableIntStateOf(-1) }
+    // Last session kept while the menu animates out, so the exit frame still has content
+    var menuLast by remember { mutableStateOf<SessionRow?>(null) }
     //菜单内部三态：默认 / 就地改名 / 等二次确认删除
     var menuEdit by remember { mutableStateOf(false) }
     var menuConfirm by remember { mutableStateOf(false) }
@@ -158,6 +179,33 @@ fun DrawerPanel(
     var sel by remember { mutableStateOf<Set<String>>(emptySet()) }
     // The account card docks next to the avatar instead of opening a centred dialog
     var accOpen by remember { mutableStateOf(false) }
+    // Session row bounds in root coordinates, keyed by session id, so the rename path from
+    // multi-select can anchor the menu without a long press position
+    val rowRects = remember { mutableStateMapOf<String, Rect>() }
+
+    // Closing keeps the last session for one frame so the exit animation still has content
+    val closeMenu: () -> Unit = {
+        if (menu != null) menuLast = menu
+        menu = null
+        menuEdit = false
+        menuConfirm = false
+        menuHot = -1
+        menuRects.clear()
+    }
+    // One entry point for both the tap path and the drag-release path, so the two never drift
+    val commitMenu: (SessionRow, Int) -> Unit = { s, i ->
+        when (menuActOf(i, menuConfirm)) {
+            MenuAct.Pin -> { Agent.pinSession(s.id, !s.pinned); closeMenu() }
+            MenuAct.Edit -> menuEdit = true
+            MenuAct.Multi -> { closeMenu(); sel = setOf(s.id) }
+            MenuAct.AskDel -> menuConfirm = true
+            MenuAct.Del -> { Agent.deleteSessions(setOf(s.id)); closeMenu() }
+            MenuAct.None -> Unit
+        }
+    }
+
+    // Keep the last non-null session so the exit animation still has content to draw
+    LaunchedEffect(menu) { menu?.let { menuLast = it } }
 
     //搜索命中在 IO 线程算，主线程只做过滤渲染
     LaunchedEffect(q) {
@@ -323,12 +371,20 @@ val bgDensity = LocalDensity.current
                                 sel = if (sel.contains(s.id)) sel - s.id else sel + s.id
                             }
                         },
-                        onLong = { y, h ->
-                            menuY = y
-                            menuH = h
+                        onBounds = { r -> rowRects[s.id] = r },
+                        onLong = { r ->
+                            menuRect = r
                             menu = s
                             menuEdit = false
                             menuConfirm = false
+                            menuHot = -1
+                        },
+                        // Dragging after the long press moves the highlight over the menu rows
+                        onDrag = { p -> menuHot = menuHit(menuRects, p) },
+                        onRelease = { p ->
+                            val i = menuHit(menuRects, p)
+                            menuHot = -1
+                            if (i >= 0) commitMenu(s, i)
                         }
                     )
                 }
@@ -400,9 +456,11 @@ val bgDensity = LocalDensity.current
                     DrawerAction(stringResource(R.string.dw_rename), Modifier.weight(1f), enabled = sel.size == 1) {
                         //改名不另开弹窗：直接拉起菜单并落在就地编辑态
                         shown.firstOrNull { sel.contains(it.id) }?.let { s ->
+                            menuRect = rowRects[s.id] ?: Rect.Zero
                             menu = s
                             menuEdit = true
                             menuConfirm = false
+                            menuHot = -1
                             sel = emptySet()
                         }
                     }
@@ -479,46 +537,51 @@ val bgDensity = LocalDensity.current
         }
         }
 
-        menu?.let { s ->
-            //以面板中线为界：长按那行在上半屏就往下挂，在下半屏就往上翻
-            val gap = with(LocalDensity.current) { 4.dp.roundToPx() }
-            val rowLocal = menuY - boxTop
-            val below = rowLocal + menuH / 2 < boxH / 2
-            val dy = if (below) rowLocal + menuH + gap else rowLocal - gap - boxH
-            //透明层贴满面板，负责把菜单外的点击吃掉当关闭
-            Box(Modifier.fillMaxSize().tap { menu = null; menuEdit = false; menuConfirm = false })
-            SessionMenu(
-                s = s,
-                editing = menuEdit,
-                confirmDel = menuConfirm,
-                modifier = Modifier
-                    .align(if (below) Alignment.TopEnd else Alignment.BottomEnd)
-                    .offset { IntOffset(0, dy) }
-                    .padding(end = 10.dp),
-                onPin = {
-                    Agent.pinSession(s.id, !s.pinned)
-                    menu = null
-                    menuEdit = false
-                },
-                onEdit = { menuEdit = true },
-                onCancelEdit = { menuEdit = false },
-                onRename = { t ->
-                    Agent.renameSession(s.id, t)
-                    menu = null
-                    menuEdit = false
-                },
-                onAskDelete = { menuConfirm = true },
-                onDelete = {
-                    Agent.deleteSessions(setOf(s.id))
-                    menu = null
-                    menuConfirm = false
-                },
-                onMulti = {
-                    //进多选并把这行勾上，菜单随即关掉
-                    menu = null
-                    sel = setOf(s.id)
-                }
-            )
+        // The menu hangs off the long-pressed row: above when the row sits in the lower half,
+        // below otherwise. Positions are in root space and converted back to panel-local here.
+        val gap = with(LocalDensity.current) { 4.dp.roundToPx() }
+        val rowLocal = menuRect.top.toInt() - boxTop
+        val rowH = menuRect.height.toInt()
+        val menuBelow = rowLocal + rowH / 2 < boxH / 2
+        val menuDy = if (menuBelow) rowLocal + rowH + gap else rowLocal - gap - boxH
+        if (menu != null) {
+            // Transparent catcher over the whole panel: a tap outside the menu closes it
+            Box(Modifier.fillMaxSize().tap { closeMenu() })
+        }
+        // AnimatedVisibility keeps the last session around while the exit frame plays, so the
+        // menu never collapses into an empty box mid animation. Only layout based transitions
+        // are used (expand / shrink): scale would make the recorded row bounds stale.
+        AnimatedVisibility(
+            visible = menu != null,
+            enter = fadeIn(tween(120)) + expandVertically(
+                expandFrom = if (menuBelow) Alignment.Top else Alignment.Bottom,
+                animationSpec = tween(170)
+            ),
+            exit = fadeOut(tween(100)) + shrinkVertically(
+                shrinkTowards = if (menuBelow) Alignment.Top else Alignment.Bottom,
+                animationSpec = tween(120)
+            ),
+            modifier = Modifier
+                .align(if (menuBelow) Alignment.TopEnd else Alignment.BottomEnd)
+                .offset { IntOffset(0, menuDy) }
+                .padding(end = 10.dp)
+        ) {
+            val s = menu ?: menuLast
+            if (s != null) {
+                SessionMenu(
+                    s = s,
+                    editing = menuEdit,
+                    confirmDel = menuConfirm,
+                    hot = menuHot,
+                    onRowRect = { i, r -> menuRects[i] = r },
+                    onAct = { i -> commitMenu(s, i) },
+                    onCancelEdit = { menuEdit = false },
+                    onRename = { t ->
+                        Agent.renameSession(s.id, t)
+                        closeMenu()
+                    }
+                )
+            }
         }
     }
 
@@ -532,17 +595,22 @@ private fun DrawerAction(
     danger: Boolean = false,
     onClick: () -> Unit
 ) {
-    //底部操作按钮：同款 miuix 圆角卡片（危险项用红底红字）
+    // Bottom action: same miuix rounded card (danger items get the red wash and red ink).
+    // The armed state animates so the second tap lands on a visibly different target.
+    val on by animateFloatAsState(if (enabled) 1f else 0.45f, tween(140), label = "actOn")
+    val face by animateColorAsState(
+        targetValue = if (danger) DangerRedSoft else SurfaceCard,
+        animationSpec = tween(160),
+        label = "actFace"
+    )
     Box(
         modifier
-            .squircleSurface(
-                color = if (danger) DangerRedSoft else SurfaceCard,
-                cornerRadius = 12.dp
-            )
+            .alpha(on)
+            .squircleSurface(color = face, cornerRadius = 16.dp)
             .squircleBorder(
                 width = 0.5.dp,
                 color = if (danger) Color.Transparent else MiuixTheme.colorScheme.outline.copy(alpha = 0.4f),
-                cornerRadius = 12.dp
+                cornerRadius = 16.dp
             )
             .tap(enabled = enabled) { onClick() }
             .padding(vertical = 8.dp),
@@ -620,6 +688,113 @@ private fun DrawerGroupHeader(text: String) {
     )
 } //bucket header
 
+/**
+ * Visual decisions for one session row, kept pure so the rules can be asserted without Compose.
+ *
+ * Rounded corners grow with the drawer width bump, and horizontal padding grows with them:
+ * the drawer got wider (88% of the screen instead of 84%), so a row needs more inner air to
+ * look intentional rather than stretched.
+ */
+internal data class RowLook(
+    val cornerDp: Float,
+    val padH: Float,
+    val borderAlpha: Float,
+    val accentInk: Boolean
+)
+
+/**
+ * Face of the session menu card.
+ *
+ * The menu floats over the drawer, so it never follows the "card opacity" setting: at low
+ * opacity the face vanished and only the drop shadow ring stayed visible.
+ */
+internal fun menuFace(base: Color = SurfaceCard): Color = base.copy(alpha = 1f)
+
+/** Derive the row look from its state. Compact rows stay tighter but get a larger radius. */
+internal fun rowLook(active: Boolean, checked: Boolean, compact: Boolean): RowLook = RowLook(
+    cornerDp = if (compact) 12f else 16f,
+    padH = if (compact) 8f else 12f,
+    borderAlpha = if (compact || active || checked) 0f else 0.35f,
+    accentInk = active || checked
+)
+
+/** Menu actions reachable by finger drag; the index order matches MenuRow order in SessionMenu. */
+internal enum class MenuAct { Pin, Edit, Multi, AskDel, Del, None }
+
+/** Map a menu row index to the action it commits, taking the delete confirmation state into account. */
+internal fun menuActOf(index: Int, confirmDel: Boolean): MenuAct = when (index) {
+    0 -> MenuAct.Pin
+    1 -> MenuAct.Edit
+    2 -> MenuAct.Multi
+    3 -> if (confirmDel) MenuAct.Del else MenuAct.AskDel
+    else -> MenuAct.None
+}
+
+/**
+ * Hit test the menu rows against a pointer position in root coordinates.
+ * Returns the row index under the point, or -1 when the finger is outside every row.
+ */
+internal fun menuHit(rects: Map<Int, Rect>, p: Offset): Int =
+    rects.entries.firstOrNull { it.value.contains(p) }?.key ?: -1
+
+/**
+ * Tap to open, long press to open the menu, then keep the finger down and slide to pick an item.
+ *
+ * The plain `combinedClickable` ends the gesture as soon as the long press fires, so sliding after
+ * the menu opens would do nothing. Here one gesture stream owns all three phases: the long press
+ * opens the menu, every move reports the finger position, and lifting fires [onRelease] so the
+ * item under the finger is chosen. Moving past the touch slop before the timeout counts as a list
+ * scroll and stays silent, so scrolling never opens a menu or fires a tap.
+ */
+private fun Modifier.tapLongDrag(
+    onTap: () -> Unit,
+    onLong: () -> Unit,
+    onDrag: (Offset) -> Unit,
+    onRelease: (Offset) -> Unit
+): Modifier = this.pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var fired = false
+        var up = false
+        var last = down.position
+        while (!fired) {
+            val remain = down.uptimeMillis + viewConfiguration.longPressTimeoutMillis - SystemClock.uptimeMillis()
+            if (remain <= 0L) {
+                fired = true
+                break
+            }
+            val ev = withTimeoutOrNull(remain) { awaitPointerEvent() }
+            if (ev == null) {
+                fired = true
+                break
+            }
+            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+            last = ch.position
+            if (!ch.pressed) {
+                up = true
+                break
+            }
+            // Moved before the long press: this is a list scroll, leave the event unconsumed
+            if ((last - down.position).getDistance() > viewConfiguration.touchSlop) break
+        }
+        if (!fired) {
+            if (up) onTap()
+            return@awaitEachGesture
+        }
+        onLong()
+        // Finger stays down: every move drives the highlight, lifting commits the pick
+        while (true) {
+            val ev = awaitPointerEvent()
+            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+            last = ch.position
+            if (!ch.pressed) break
+            onDrag(last)
+            ch.consume()
+        }
+        onRelease(last)
+    }
+}
+
 @Composable
 private fun SessionItem(
     s: SessionRow,
@@ -628,39 +803,63 @@ private fun SessionItem(
     selecting: Boolean,
     compact: Boolean = false,
     onClick: () -> Unit,
-    onLong: (y: Int, h: Int) -> Unit
+    onLong: (Rect) -> Unit,
+    onBounds: (Rect) -> Unit = {},
+    onDrag: (Offset) -> Unit = {},
+    onRelease: (Offset) -> Unit = {}
 ) {
-    //本行在屏幕上的位置，长按时交给面板决定菜单往上还是往下挂
-    var rowY by remember { mutableIntStateOf(0) }
-    var rowH by remember { mutableIntStateOf(0) }
-    //勾选行用浅蓝卡片区分；多选态下不再透出右侧「⋯」，整行只认点击 / 长按
-    //会话行统一走 miuix 圆角卡片，抽屉里不再混用自绘胶囊
-    val bg = when {
+    // The row's own bounds in root coordinates: the menu anchors to them, and drag positions
+    // reported in local coordinates are converted back to root before hit testing menu items.
+    var rowRect by remember { mutableStateOf(Rect.Zero) }
+    // Selected / active rows fade instead of snapping, so a tap settles like a miuix surface
+    val look = rowLook(active, checked, compact)
+    val bgTarget = when {
         checked -> AccentBlueSoft
         // New drawer keeps a flat list: the active row no longer draws a filled card
         active -> if (compact) Color.Transparent else MiuixTheme.colorScheme.surface
         else -> Color.Transparent
     }
+    val bg by animateColorAsState(targetValue = bgTarget, animationSpec = tween(180), label = "rowBg")
+    val ink by animateColorAsState(
+        targetValue = if (look.accentInk) AccentBlue else TextPrimary,
+        animationSpec = tween(180),
+        label = "rowInk"
+    )
+    val borderAlpha by animateFloatAsState(
+        targetValue = look.borderAlpha,
+        animationSpec = tween(180),
+        label = "rowBorder"
+    )
+    val checkScale by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = tween(160),
+        label = "rowCheck"
+    )
+    val radius = look.cornerDp.dp
     Row(
         Modifier
             .fillMaxWidth()
-            .squircleSurface(color = bg, cornerRadius = if (compact) 10.dp else 14.dp)
+            .squircleSurface(color = bg, cornerRadius = radius)
             .squircleBorder(
                 // Compact mode drops the hairline border on every row
                 width = 0.5.dp,
-                color = MiuixTheme.colorScheme.outline.copy(
-                    alpha = if (compact || active || checked) 0f else 0.35f
-                ),
-                cornerRadius = if (compact) 10.dp else 14.dp
+                color = MiuixTheme.colorScheme.outline.copy(alpha = borderAlpha),
+                cornerRadius = radius
             )
             .onGloballyPositioned {
-                rowY = it.positionInRoot().y.toInt()
-                rowH = it.size.height
+                rowRect = it.boundsInRoot()
+                onBounds(rowRect)
             }
-            .tapLong(onClick = onClick, onLong = { onLong(rowY, rowH) })
+            .tapLongDrag(
+                onTap = onClick,
+                onLong = { onLong(rowRect) },
+                // Local drag positions are lifted to root so the menu can hit test its own rows
+                onDrag = { onDrag(Offset(rowRect.left + it.x, rowRect.top + it.y)) },
+                onRelease = { onRelease(Offset(rowRect.left + it.x, rowRect.top + it.y)) }
+            )
             .padding(
-                start = if (compact) 6.dp else 10.dp,
-                end = if (compact) 6.dp else 10.dp,
+                start = look.padH.dp,
+                end = look.padH.dp,
                 top = if (compact) 7.dp else 9.dp,
                 bottom = if (compact) 7.dp else 9.dp
             ),
@@ -679,32 +878,31 @@ private fun SessionItem(
                         Icons.Filled.Check,
                         contentDescription = null,
                         tint = OnAccent,
-                        modifier = Modifier.size(11.dp)
+                        modifier = Modifier.size(11.dp).graphicsLayer { scaleX = checkScale; scaleY = checkScale }
                     )
                 }
             }
             Spacer(Modifier.width(8.dp))
         }
         Column(Modifier.weight(1f)) {
-            //置顶的会话在标题后面挂一颗小星，一眼能看出哪些被钉住了
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     s.title.ifBlank { stringResource(R.string.ag_new_session) },
                     fontSize = 13.sp,
-                    color = if (active || checked) AccentBlue else TextPrimary,
+                    color = ink,
                     fontWeight = if (active || checked) FontWeight.Medium else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                // Compact rows are title-only, so the pin star is dropped there
+                // Compact rows are title-only, so the pin mark is dropped there
                 if (s.pinned && !compact) {
                     Spacer(Modifier.width(4.dp))
                     Icon(
-                        Icons.Filled.Star,
+                        Icons.Filled.PushPin,
                         contentDescription = stringResource(R.string.dw_pinned),
                         tint = AccentBlue,
-                        modifier = Modifier.size(10.dp)
+                        modifier = Modifier.size(11.dp)
                     )
                 }
             }
@@ -728,76 +926,135 @@ private fun SessionMenu(
     s: SessionRow,
     editing: Boolean,
     confirmDel: Boolean,
+    hot: Int,
     modifier: Modifier = Modifier,
-    onPin: () -> Unit,
-    onEdit: () -> Unit,
+    onRowRect: (Int, Rect) -> Unit = { _, _ -> },
+    onAct: (Int) -> Unit = {},
     onCancelEdit: () -> Unit,
-    onRename: (String) -> Unit,
-    onAskDelete: () -> Unit,
-    onDelete: () -> Unit,
-    onMulti: () -> Unit
+    onRename: (String) -> Unit
 ) {
     var name by remember(s.id) { mutableStateOf(s.title) }
-    Column(
-        modifier
+    // miuix solid card: same face and radius vocabulary as the settings cards.
+    // The outer shadow sits on the same 12dp radius so it hugs the squircle surface.
+    // The menu is a popup surface, so it stays fully opaque and ignores the global
+    // "card opacity" setting: at low opacity the face vanished and only the shadow ring remained.
+    Card(
+        modifier = modifier
             .widthIn(min = 128.dp, max = 150.dp)
             .shadow(10.dp, RoundedCornerShape(12.dp))
-            .liquidBg(RoundedCornerShape(12.dp))
-            .tap { }
-            .padding(vertical = 3.dp)
+            // Swallow taps here so tapping a divider or the padding never reaches the scrim
+            .tap { },
+        cornerRadius = 12.dp,
+        insideMargin = PaddingValues(vertical = 3.dp),
+        colors = CardDefaults.defaultColors(color = menuFace())
     ) {
-            if (editing) {
-                Text(
-                    s.title.ifBlank { stringResource(R.string.ag_new_session) },
-                    fontSize = 9.sp,
-                    color = TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 3.dp)
-                )
-                BasicTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    textStyle = TextStyle(fontSize = 12.sp, color = TextPrimary),
-                    singleLine = true,
-                    cursorBrush = SolidColor(AccentBlue),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 9.dp)
-                        .liquidBg(RoundedCornerShape(7.dp), tint = SurfaceMuted)
-                        .padding(horizontal = 7.dp, vertical = 6.dp)
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 9.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    MenuBtn(stringResource(R.string.dw_cancel), false, Modifier.weight(1f)) { onCancelEdit() }
-                    MenuBtn(stringResource(R.string.dw_save), true, Modifier.weight(1f)) { onRename(name) }
+        // Switching between the action list and the in place rename editor grows and
+        // shrinks the card instead of snapping to the new height.
+        AnimatedContent(
+            targetState = editing,
+            transitionSpec = {
+                (fadeIn(tween(140)) + expandVertically(tween(160), expandFrom = Alignment.Top))
+                    .togetherWith(fadeOut(tween(110)) + shrinkVertically(tween(140), shrinkTowards = Alignment.Top))
+            },
+            label = "menuEdit"
+        ) { edit ->
+            if (edit) {
+                Column(Modifier.fillMaxWidth()) {
+                    Text(
+                        s.title.ifBlank { stringResource(R.string.ag_new_session) },
+                        fontSize = 9.sp,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 3.dp)
+                    )
+                    BasicTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        textStyle = TextStyle(fontSize = 12.sp, color = TextPrimary),
+                        singleLine = true,
+                        cursorBrush = SolidColor(AccentBlue),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 9.dp)
+                            .liquidBg(RoundedCornerShape(7.dp), tint = SurfaceMuted)
+                            .padding(horizontal = 7.dp, vertical = 6.dp)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        MenuBtn(stringResource(R.string.dw_cancel), false, Modifier.weight(1f)) { onCancelEdit() }
+                        MenuBtn(stringResource(R.string.dw_save), true, Modifier.weight(1f)) { onRename(name) }
+                    }
+                    Spacer(Modifier.height(3.dp))
                 }
-                Spacer(Modifier.height(3.dp))
             } else {
-                MenuRow(Icons.Filled.Star, if (s.pinned) stringResource(R.string.dw_unpin) else stringResource(R.string.dw_pin)) { onPin() }
-                MenuDivider()
-                MenuRow(Icons.Filled.Edit, stringResource(R.string.dw_rename_menu)) { onEdit() }
-                MenuDivider()
-                MenuRow(Icons.Filled.Check, stringResource(R.string.dw_multi)) { onMulti() }
-                MenuDivider()
-                MenuRow(
-                    Icons.Filled.Delete,
-                    if (confirmDel) stringResource(R.string.dw_del_confirm) else stringResource(R.string.dw_del),
-                    danger = true
-                ) { if (confirmDel) onDelete() else onAskDelete() }
+                Column(Modifier.fillMaxWidth()) {
+                    // Row indexes match MenuAct order, the drag hit test resolves them back to actions
+                    MenuRow(
+                        Icons.Filled.PushPin,
+                        if (s.pinned) stringResource(R.string.dw_unpin) else stringResource(R.string.dw_pin),
+                        hot = hot == 0,
+                        modifier = Modifier.onGloballyPositioned { onRowRect(0, it.boundsInRoot()) }
+                    ) { onAct(0) }
+                    MenuDivider()
+                    MenuRow(
+                        Icons.Filled.Edit,
+                        stringResource(R.string.dw_rename_menu),
+                        hot = hot == 1,
+                        modifier = Modifier.onGloballyPositioned { onRowRect(1, it.boundsInRoot()) }
+                    ) { onAct(1) }
+                    MenuDivider()
+                    MenuRow(
+                        Icons.Filled.Check,
+                        stringResource(R.string.dw_multi),
+                        hot = hot == 2,
+                        modifier = Modifier.onGloballyPositioned { onRowRect(2, it.boundsInRoot()) }
+                    ) { onAct(2) }
+                    MenuDivider()
+                    MenuRow(
+                        Icons.Filled.Delete,
+                        if (confirmDel) stringResource(R.string.dw_del_confirm) else stringResource(R.string.dw_del),
+                        danger = true,
+                        armed = confirmDel,
+                        hot = hot == 3,
+                        modifier = Modifier.onGloballyPositioned { onRowRect(3, it.boundsInRoot()) }
+                    ) { onAct(3) }
+                }
             }
+        }
     }
 } //长按会话弹出的菜单（置顶 / 改名就地编辑 / 多选 / 删除二次确认）
 
 @Composable
-private fun MenuRow(icon: ImageVector, label: String, danger: Boolean = false, onClick: () -> Unit) {
+private fun MenuRow(
+    icon: ImageVector,
+    label: String,
+    danger: Boolean = false,
+    armed: Boolean = false,
+    hot: Boolean = false,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     val tint = if (danger) DangerRed else TextPrimary
+    // Three washes, one animation: the armed row turns red, the finger-dragged row turns
+    // accent tinted, everything else stays clear
+    val wash by animateColorAsState(
+        targetValue = when {
+            armed -> DangerRedSoft
+            hot -> if (danger) DangerRedSoft else AccentBlueSoft
+            else -> Color.Transparent
+        },
+        animationSpec = tween(120),
+        label = "menuWash"
+    )
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 1.dp)
+            .liquidBg(RoundedCornerShape(9.dp), tint = wash)
             .tap { onClick() }
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically

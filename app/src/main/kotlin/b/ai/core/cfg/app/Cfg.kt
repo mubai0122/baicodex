@@ -22,34 +22,13 @@ import b.ai.net.api.llm.text
 import android.content.Context
 import b.ai.core.cfg.io.Prefs
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateOf
+import b.ai.core.misc.state.MainState
 import java.io.File
 
 // Default terminal palette: dark grey ink on a near-black sheet.
 private const val TERM_FG_DEFAULT: Int = 0xFFD5DBE5.toInt()
 private const val TERM_BG_DEFAULT: Int = 0xFF0E1116.toInt()
 
-/**
- * 全局配置单例：内存状态（Compose MutableState）+ SharedPreferences 持久化。
- *
- * 【持久化架构：单向自动回读】
- * - 每个配置就是一个普通属性：getter 读 `mem(key, 默认值)`，setter 写同一处并 `put(key, v)` 落盘。
- * - 启动时 `init` 只做一次 `loadAll(p)`：把 sp 里所有键按真实类型灌进缓存，
- *   因此 **新增配置项不必再往 init 里补一行回读**（以前漏写 = 改完重启回默认，反复出事故）。
- * - 默认值只有一处真相：属性声明里的字面量；sp 缺键时自然用它。
- * - 只有三类项需要在 init 里显式覆盖（写在 loadAll 之后）：范围保护 `coerceIn`、
- *   来源迁移（`bg_img` 失效清理、`system_prompt` 落文件）、敏感值来自 `Vault`。
- *
- * 【新增一个配置项】
- * 1) 加属性：
- *    ```
- *    var xxx: Int
- *        get() = mem("xxx", 12).value
- *        set(v) { mem("xxx", 12).value = v; put("xxx", v) }
- *    ```
- * 2) 设置页直接用 `Cfg.xxx` 读写；搜索索引由 `tools/gen_setting_index.py` 在 preBuild 自动重生成。
- * 3) 需要时跑 `python3 tools/check_cfg.py`：抓「getter/setter key 不一致」与「两个属性抢同一 key」。
- */
 object Cfg {
     const val SYSTEM_PROMPT_FILE = "system_prompt.md"
     const val CTX_COUNT_MIN = 10
@@ -57,43 +36,33 @@ object Cfg {
     const val CTX_MODE_BOTH = 0
     const val CTX_MODE_USAGE = 1
     const val CTX_MODE_COUNT = 2
-    /** Retry pseudo code for failures without an HTTP status (connect error / timeout / reset) */
     const val RETRY_NET = 0
-    /** Freeze windows offered in settings, in minutes: 10m / 30m / 1h / 5h / 10h / 24h */
+    /** Ship the API key rotation switch disabled: a fresh profile uses one key unless rotation is turned on */
+    const val KEY_ROTATE_DEFAULT = false
     val KEY_FREEZE_CHOICES: List<Int> = listOf(10, 30, 60, 300, 600, 1440)
-    /**
-     * Preset retry codes shown in settings; the whole list ticked = retry on any failure.
-     * Covers client errors that resolve on their own (402 balance top-up, 408 timeout, 409 conflict,
-     * 425 too early, 429 rate limit) plus the full 5xx family including the Cloudflare 520-530 band.
-     */
     val RETRY_ALL: List<Int> = listOf(
         0, 400, 401, 402, 403, 404, 405, 407, 408, 409, 410, 413, 415, 418,
         421, 422, 423, 425, 426, 428, 429, 451, 500, 501, 502, 503, 504, 505,
         506, 507, 508, 510, 511, 520, 521, 522, 523, 524, 525, 527, 529, 530
     )
-    /** Pre-4.0.1 preset list, kept only so the migration can tell "all ticked" apart from a partial pick */
     val RETRY_LEGACY: List<Int> =
         listOf(0, 400, 401, 403, 404, 408, 409, 413, 422, 429, 500, 502, 503, 504, 529)
-    /** Accepted range for a user supplied retry code; anything else is rejected outright */
     const val RETRY_CODE_MIN = 100
     const val RETRY_CODE_MAX = 599
-    /** Upper bound on custom codes so the chip row cannot grow without limit */
     const val RETRY_CUSTOM_MAX = 32
     private var sp: Prefs? = null
-    //Concurrent: the agent thread reads / writes freeze slots while the UI thread reads the same
-    //state objects, a plain HashMap can corrupt its buckets when both sides insert new keys
     private val cache = java.util.concurrent.ConcurrentHashMap<String, MutableState<Any?>>()
 
     @Suppress("UNCHECKED_CAST")
     private fun <T> mem(key: String, def: T): MutableState<T> =
-        cache.getOrPut(key) { mutableStateOf(def as Any?) } as MutableState<T>
+        cache.getOrPut(key) { MainState(def as Any?) } as MutableState<T>
 
     private fun loadAll(p: Prefs) {
         var n = 0
         for ((k, v) in p.all()) {
             if (v !is Boolean && v !is Int && v !is Long && v !is Float && v !is String) continue
             if (cache.containsKey(k)) continue
-            cache[k] = mutableStateOf(v as Any?)
+            cache[k] = MainState(v as Any?)
             n++
         } //逐个灌入
         Logs.i("Cfg", "auto load $n keys")
@@ -162,6 +131,16 @@ object Cfg {
             }
         }
         mem("tavily_key", "").value = Vault.get("tavily_key")
+        // Migration: the sentence splitter used to be one boolean. Anyone who had it on lands on
+        // the guarded realistic mode, everyone else keeps it off so their chat stays unchanged.
+        runCatching {
+            if (!p.contains("waifu_split") && p.contains("waifu_real")) {
+                val on = p.getBoolean("waifu_real", false)
+                val mode = if (on) 3 else 0
+                mem("waifu_split", 3).value = mode
+                put("waifu_split", mode)
+            }
+        }
         mem("ssh_host", "").value = Vault.get("host", Vault.SSH)
         mem("ssh_port", 22).value = Vault.get("port", Vault.SSH).toIntOrNull()?.takeIf { it in 1..65535 } ?: 22
         mem("ssh_user", "").value = Vault.get("user", Vault.SSH)
@@ -675,10 +654,16 @@ object Cfg {
             put("prompt_order", n)
         }
 
-    /**编排：接到模糊目标先拆子任务再执行（设置 →模型 →编排）。这是总开关，下面两个形式各自独立开关 */
+    /**
+     * 编排总开关（设置 →模型 →编排）。
+     *
+     * On by default as of the comprehensive planning mode: the mode is meant to be the
+     * out of the box behaviour, and the complexity gate below keeps short goals from
+     * paying for it. An install that already stored false keeps its choice.
+     */
     var planFirst: Boolean
-        get() = mem("plan_first", false).value
-        set(v) { mem("plan_first", false).value = v; put("plan_first", v) }
+        get() = mem("plan_first", true).value
+        set(v) { mem("plan_first", true).value = v; put("plan_first", v) }
 
     /**
      * Legacy selector kept for migration only: true = the user had DAG selected.
@@ -703,11 +688,67 @@ object Cfg {
             put("orch_form", f)
         }
 
-    /** Derived read of the chain form; kept so existing prompt code needs no rewrite */
-    val orchChainOn: Boolean get() = orchForm == "chain"
+    /**
+     * Orchestration mode, the layer above [orchForm].
+     *
+     * "full" is the comprehensive planning mode and the default. There the chain and the
+     * DAG stop being an exclusive choice: both inject, the DAG acting as an aid on top of
+     * the ordered chain, and the extra aids below (plan first, dual plan, backup plan,
+     * auto priority) become available.
+     *
+     * "classic" keeps the old exclusive choice byte for byte, so an install that never
+     * touches the new selector reads exactly the same prompt as before.
+     */
+    var orchMode: String
+        get() = mem("orch_mode", "full").value.let { if (it == "classic") it else "full" }
+        set(v) {
+            val m = if (v == "classic") v else "full"
+            mem("orch_mode", "full").value = m
+            put("orch_mode", m)
+        }
 
-    /** Derived read of the DAG form; mutually exclusive with [orchChainOn] by construction */
-    val orchDagOn: Boolean get() = orchForm == "dag"
+    /** True when the comprehensive planning mode is the active form */
+    val orchFull: Boolean get() = orchMode == "full"
+
+    /** Comprehensive mode: the ordered step chain, on by default */
+    var orchFullChain: Boolean
+        get() = mem("orch_full_chain", true).value
+        set(v) { mem("orch_full_chain", true).value = v; put("orch_full_chain", v) }
+
+    /** Comprehensive mode: the DAG as an aid over the chain, on by default */
+    var orchFullDag: Boolean
+        get() = mem("orch_full_dag", true).value
+        set(v) { mem("orch_full_dag", true).value = v; put("orch_full_dag", v) }
+
+    /** Comprehensive mode: publish the plan and wait for confirmation before acting */
+    var orchPlanMode: Boolean
+        get() = mem("orch_plan_mode", true).value
+        set(v) { mem("orch_plan_mode", true).value = v; put("orch_plan_mode", v) }
+
+    /** Comprehensive mode: draft two candidate plans and let the user pick one */
+    var orchDualPlan: Boolean
+        get() = mem("orch_dual_plan", true).value
+        set(v) { mem("orch_dual_plan", true).value = v; put("orch_dual_plan", v) }
+
+    /** Comprehensive mode: keep the plan the user did not pick as the fallback */
+    var orchBackupPlan: Boolean
+        get() = mem("orch_backup_plan", true).value
+        set(v) { mem("orch_backup_plan", true).value = v; put("orch_backup_plan", v) }
+
+    /** Comprehensive mode: every decomposed subtask carries a priority without being asked */
+    var orchAutoPriority: Boolean
+        get() = mem("orch_auto_priority", true).value
+        set(v) { mem("orch_auto_priority", true).value = v; put("orch_auto_priority", v) }
+
+    /**
+     * Chain block active.
+     * Comprehensive mode reads its own switch, so the chain and the DAG can stack;
+     * classic mode still reads the exclusive form.
+     */
+    val orchChainOn: Boolean get() = if (orchFull) orchFullChain else orchForm == "chain"
+
+    /** DAG block active; independent from the chain under comprehensive mode */
+    val orchDagOn: Boolean get() = if (orchFull) orchFullDag else orchForm == "dag"
 
     /** 只在复杂目标时拆解：两种情况共用，一句话能做完的直接做 */
     var planComplexOnly: Boolean
@@ -899,6 +940,16 @@ object Cfg {
     var searchProvider: String
         get() = mem("search_provider", "").value
         set(v) { mem("search_provider", "").value = v; put("search_provider", v) }
+
+    /** Comma separated ids of every enabled search provider; empty means legacy single value. */
+    var searchProviders: String
+        get() = mem("search_providers", "").value
+        set(v) { mem("search_providers", "").value = v; put("search_providers", v) }
+
+    /** Id of the provider used first among the enabled ones; blank falls back to the first active. */
+    var searchDefault: String
+        get() = mem("search_default", "").value
+        set(v) { mem("search_default", "").value = v; put("search_default", v) }
     /**
      * 多模态能力自填连接（不再复用模型档案）：
      * 每个能力（image / video / voice）各存 base / key / model / proto 四项，
@@ -1011,6 +1062,18 @@ object Cfg {
         set(v) { mem("think_full", true).value = v; put("think_full", v) }
 
     /**
+     * Whether search replies may carry inline source chips.
+     *
+     * On: the system prompt and the web_search tool description ask the model to mark
+     * `[n]` after a sentence, and replies render those markers as favicon + page title chips.
+     * Off: the citation rules are left out of the prompt and the renderer draws no chips.
+     * Default is on because the feature is the reason the citation rules exist at all.
+     */
+    var searchCite: Boolean
+        get() = mem("search_cite", true).value
+        set(v) { mem("search_cite", true).value = v; put("search_cite", v) }
+
+    /**
      * How many consecutive tool calls may stay expanded before the run folds into one row.
      * 0 disables folding entirely. Default 2: one or two calls read fine inline, three or
      * more turn into a wall of rows and hide the actual answer.
@@ -1023,6 +1086,15 @@ object Cfg {
             put("tool_fold", n)
         }
 
+    /**
+     * Ask before leaving the app.
+     * When on, the first back press at the chat root shows a confirm card instead of
+     * finishing; a second back press (or the card button) really exits.
+     */
+    var exitConfirm: Boolean
+        get() = mem("exit_confirm", false).value
+        set(v) { mem("exit_confirm", false).value = v; put("exit_confirm", v) }
+
     var waifuBounce: Boolean
         get() = mem("waifu_bounce", true).value
         set(v) { mem("waifu_bounce", true).value = v; put("waifu_bounce", v) }
@@ -1031,6 +1103,29 @@ object Cfg {
         get() = mem("waifu_real", false).value
         set(v) { mem("waifu_real", false).value = v; put("waifu_real", v) }
 
+    /**
+     * Sentence splitting mode used while streaming a reply.
+     *
+     * 0 = off, the whole paragraph lands as one message.
+     * 1 = legacy, split after sentence punctuation, long sentences re-broken at commas (72 chars).
+     * 2 = realistic, split at commas too so every bubble stays short (26 chars).
+     * 3 = guarded realistic, same as 2 but code fences, tables and display math are never cut.
+     *
+     * Default is 3: a reply that contains a code block used to be chopped in the middle of it,
+     * which is worse than one long bubble.
+     */
+    var waifuSplit: Int
+        get() = mem("waifu_split", 3).value
+        set(v) {
+            val n = v.coerceIn(0, 3)
+            mem("waifu_split", 3).value = n
+            put("waifu_split", n)
+        }
+
+    /** True when the active splitting mode uses the realistic bubble width and pop animation. */
+    val waifuNarrow: Boolean
+        get() = waifuSplit >= 2
+
     var waifuTypeMs: Int
         get() = mem("waifu_type_ms", 45).value
         set(v) {
@@ -1038,10 +1133,51 @@ object Cfg {
             mem("waifu_type_ms", 45).value = n
             put("waifu_type_ms", n)
         }
-
     var waifuTyping: Boolean
         get() = mem("waifu_typing", true).value
         set(v) { mem("waifu_typing", true).value = v; put("waifu_typing", v) }
+
+    /**
+     * Master switch for the three follow-up question chips under the last reply.
+     *
+     * Off means the prompt never asks for the options block, so no reply carries it and nothing is
+     * stored. Turning it off does not delete chips already written to history.
+     */
+    var suggestOn: Boolean
+        get() = mem("suggest_on", true).value
+        set(v) { mem("suggest_on", true).value = v; put("suggest_on", v) }
+
+    /**
+     * What a chip does when tapped: true sends it straight away, false fills the composer.
+     *
+     * Sending straight away is the default because the whole point of the chips is one tap, but a
+     * user who likes to edit before sending still needs the other mode.
+     */
+    var suggestSend: Boolean
+        get() = mem("suggest_send", true).value
+        set(v) { mem("suggest_send", true).value = v; put("suggest_send", v) }
+
+    /**
+     * Whether the persistent background authorization is in force.
+     *
+     * Written by [b.ai.device.sys.keep.BgKeep] after the shell commands actually succeeded, so
+     * the settings card reflects the device instead of the button the user pressed.
+     */
+    var bgKeepOn: Boolean
+        get() = mem("bg_keep_on", false).value
+        set(v) { mem("bg_keep_on", false).value = v; put("bg_keep_on", v) }
+
+    /**
+     * Whether the recents entry stays hidden, which rides along with [bgKeepOn].
+     *
+     * Defaults to on, because hiding the entry is what keeps a swipe-clear from killing the
+     * process the authorization was granted for. Turning it off is allowed and asks for a
+     * confirmation first, since a careless swipe then ends the background run.
+     */
+    var bgHideRecents: Boolean
+        get() = mem("bg_hide_recents", true).value
+        set(v) { mem("bg_hide_recents", true).value = v; put("bg_hide_recents", v) }
+
 
     var systemPrompt: String
         get() = mem("system_prompt", "").value
@@ -1176,6 +1312,32 @@ object Cfg {
     var cardCorner: Int
         get() = mem("card_corner", 16).value
         set(v) { mem("card_corner", 16).value = v.coerceIn(0, 32); put("card_corner", v.coerceIn(0, 32)) }
+
+    /**
+     * Quiet screen operation, experimental (设置 →权限 →屏幕操作).
+     *
+     * "off" is the default and behaves exactly like before. "guard" checks the target window
+     * before and after every tap / swipe / long press and aborts the action when the window
+     * changed underneath us, so a foreground switch can not turn the injected gesture into a
+     * tap on the wrong screen. "isolate" additionally tries to run the target app on a second
+     * virtual display, which needs Shizuku or Root because the accessibility gesture API has no
+     * display parameter and the shell path is the only way to aim at another display. Any
+     * unsupported device degrades to "guard" at runtime and says so.
+     */
+    var a11yQuiet: String
+        get() = mem("a11y_quiet", "off").value.let { if (it == "guard" || it == "isolate") it else "off" }
+        set(v) {
+            val m = if (v == "guard" || v == "isolate") v else "off"
+            mem("a11y_quiet", "off").value = m
+            put("a11y_quiet", m)
+        }
+
+    /** True when any quiet screen operation level is on */
+    val a11yQuietOn: Boolean get() = a11yQuiet != "off"
+
+    /** True when the isolate level is selected, the window guard is implied by it */
+    val a11yQuietIso: Boolean get() = a11yQuiet == "isolate"
+
     var scrollBtnStyle: Int
         get() = mem("scroll_btn_style", 0).value
         set(v) { mem("scroll_btn_style", 0).value = v.coerceIn(0, 2); put("scroll_btn_style", v.coerceIn(0, 2)) }
@@ -1288,8 +1450,8 @@ object Cfg {
         set(v) { mem("md_line", 155).value = v.coerceIn(100, 220); put("md_line", v.coerceIn(100, 220)) }
 
     var mdGap: Int
-        get() = mem("md_gap", 6).value
-        set(v) { mem("md_gap", 6).value = v.coerceIn(0, 20); put("md_gap", v.coerceIn(0, 20)) }
+        get() = mem("md_gap", 8).value
+        set(v) { mem("md_gap", 8).value = v.coerceIn(0, 24); put("md_gap", v.coerceIn(0, 24)) }
 
     var mdIndent: Int
         get() = mem("md_indent", 12).value
@@ -1302,6 +1464,25 @@ object Cfg {
     var mdCode: Int
         get() = mem("md_code", 12).value
         set(v) { mem("md_code", 12).value = v.coerceIn(9, 16); put("md_code", v.coerceIn(9, 16)) }
+
+    /**
+     * Body text weight of AI replies: 0 = normal, 1 = medium, 2 = semi bold, 3 = bold.
+     * Applies to every markdown block, and inline `**strong**` always sits one step above
+     * whatever this is set to, so emphasis keeps working at any weight.
+     */
+    var mdWeight: Int
+        get() = mem("md_weight", 0).value
+        set(v) { mem("md_weight", 0).value = v.coerceIn(0, 3); put("md_weight", v.coerceIn(0, 3)) }
+
+    /** Body text colour preset: 0 = follow theme, 1..8 = fixed ink presets, 9 = [mdInkCustom]. */
+    var mdInk: Int
+        get() = mem("md_ink", 0).value
+        set(v) { mem("md_ink", 0).value = v.coerceIn(0, 9); put("md_ink", v.coerceIn(0, 9)) }
+
+    /** Custom ink in any notation the parser accepts (#RGB / #RRGGBB / #AARRGGBB / 0xRRGGBB / r,g,b). */
+    var mdInkCustom: String
+        get() = mem("md_ink_custom", "#1A1C1E").value
+        set(v) { mem("md_ink_custom", "#1A1C1E").value = v.trim(); put("md_ink_custom", v.trim()) }
 
     /**
      * 数学公式渲染引擎：0=关闭（原样显示源码） 1=KaTeX（WebView，还原度最高） 2=JLaTeXMath（原生位图，快且省内存）
@@ -1319,6 +1500,22 @@ object Cfg {
     var mdChartScroll: Boolean
         get() = mem("md_chart_scroll", false).value
         set(v) { mem("md_chart_scroll", false).value = v; put("md_chart_scroll", v) }
+
+    /**
+     * How many chart categories show in the viewport while scroll mode is on.
+     * 0 = adaptive (fixed point pitch, about seven points visible), 1..100 = manual count.
+     */
+    var mdChartCols: Int
+        get() = mem("md_chart_cols", 0).value
+        set(v) { mem("md_chart_cols", 0).value = v.coerceIn(0, 100); put("md_chart_cols", v.coerceIn(0, 100)) }
+
+    /**
+     * Chart palette source: false = the fixed eight colour wheel, true = derive every series colour
+     * from the live accent colour so diagrams follow the theme. Default false.
+     */
+    var mdChartTint: Boolean
+        get() = mem("md_chart_tint", false).value
+        set(v) { mem("md_chart_tint", false).value = v; put("md_chart_tint", v) }
 
     /** Mind map node font size in sp. Default 12. */
     var mmFont: Int
@@ -1482,10 +1679,23 @@ object Cfg {
     var autoBindWorkspace: Boolean
         get() = mem("auto_bind_workspace", true).value
         set(v) { mem("auto_bind_workspace", true).value = v; put("auto_bind_workspace", v) }
-
     var sessionWorkspace: String
         get() = mem("session_workspace", "").value
         set(v) { mem("session_workspace", "").value = v; put("session_workspace", v) }
+
+    /** Which session the app opens on launch: 0 = remembered pick, 1 = newest, 2 = fresh chat. */
+    var sessionStartMode: Int
+        get() = mem("session_start_mode", 0).value
+        set(v) { mem("session_start_mode", 0).value = v; putNow("session_start_mode", v) }
+
+    /**
+     * Last session the user picked, reopened on launch in remember mode.
+     * Committed synchronously: the process may be killed right after the user taps a chat.
+     */
+    var lastSessionId: String
+        get() = mem("last_session_id", "").value
+        set(v) { mem("last_session_id", "").value = v; putNow("last_session_id", v) }
+
 
     var sessionWsManual: Boolean
         get() = mem("session_ws_manual", false).value
@@ -1820,13 +2030,14 @@ object Cfg {
         }
 
     /**
-     * Master switch for API key rotation: while off only the first configured key is used, exactly
-     * like the single key era. While on the agent walks the key list and skips frozen keys.
+     * Master switch for API key rotation, disabled by default: a fresh profile keeps the classic
+     * single key behaviour until the user turns rotation on. While on the agent walks the key list
+     * and skips frozen keys; while off the classic round robin without freeze awareness is kept.
      */
     var keyRotate: Boolean
-        get() = mem("key_rotate", false).value
+        get() = mem("key_rotate", KEY_ROTATE_DEFAULT).value
         set(v) {
-            mem("key_rotate", false).value = v
+            mem("key_rotate", KEY_ROTATE_DEFAULT).value = v
             put("key_rotate", v)
         }
 
@@ -2201,6 +2412,28 @@ object Cfg {
     var draftKeepEdit: Boolean
         get() = mem("draft_keep_edit", true).value
         set(v) { mem("draft_keep_edit", true).value = v; put("draft_keep_edit", v) }
+
+    /**
+     * Keep an unanswered ask_user panel across a process death.
+     *
+     * On: the question is written to drafts/<sid>.ask.json and the sheet reopens on the next
+     * visit, with the ticks the user already made. Off: the panel dies with the process, which
+     * is the behaviour before this switch existed.
+     */
+    var askDraft: Boolean
+        get() = mem("ask_draft", true).value
+        set(v) { mem("ask_draft", true).value = v; put("ask_draft", v) }
+
+    /**
+     * How an answer is delivered once the turn that asked is gone.
+     *
+     * On: the answer is sent as a user message, so a fresh turn starts and the model still
+     * receives it. Off: the answer is only filled into the input box for the user to send.
+     * Had the turn survived, the answer always resumes that turn regardless of this switch.
+     */
+    var askResume: Boolean
+        get() = mem("ask_resume", true).value
+        set(v) { mem("ask_resume", true).value = v; put("ask_resume", v) }
 
     fun draft(sid: String): String =
         if (sid.isBlank()) "" else sp?.getString("draft_$sid", "") ?: ""

@@ -21,7 +21,7 @@ import android.os.BatteryManager
 import b.ai.App
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Cfg
-import java.text.SimpleDateFormat
+import b.ai.core.misc.time.Dates
 import java.util.Date
 import java.util.Locale
 
@@ -76,7 +76,7 @@ object PromptVars {
         }
     } //单个参数取值
 
-    private fun fmt(p: String, d: Date): String = SimpleDateFormat(p, Locale.CHINA).format(d)
+    private fun fmt(p: String, d: Date): String = Dates.of(p, Locale.CHINA).format(d)
 
     /** 电量文案：拿不到电池服务就写未知，不猜数字 */
     private fun battery(c: Context): String {

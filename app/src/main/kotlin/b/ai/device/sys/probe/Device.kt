@@ -28,8 +28,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import b.ai.App
+import b.ai.core.misc.time.Dates
 import b.ai.core.task.hook.Noti
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
@@ -134,7 +134,7 @@ object Device {
             .filter { kw.isEmpty() || it.app.contains(kw, true) }
             .take(limit.coerceIn(1, 200))
         if (rows.isEmpty()) return "今天 $total 条通知里没有来自「$kw」的"
-        val fmt = SimpleDateFormat("HH:mm", Locale.US)
+        val fmt = Dates.of("HH:mm", Locale.US)
         val sb = StringBuilder("今天共 $total 条" + if (kw.isEmpty()) "" else "，来自「$kw」的 ${rows.size} 条")
         sb.append("：\n")
         for (r in rows) {

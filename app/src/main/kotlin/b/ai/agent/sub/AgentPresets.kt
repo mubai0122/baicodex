@@ -14,8 +14,8 @@
 
 package b.ai.agent.sub
 
+import b.ai.core.misc.state.MainState
 import android.content.Context
-import androidx.compose.runtime.mutableStateOf
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.io.Prefs
 import org.json.JSONArray
@@ -30,7 +30,7 @@ import java.util.UUID
  *
  * Every runtime knob below defaults to "follow the session" (blank / zero / -1)
  * so an untouched preset behaves exactly like the generic sub-agent, while a
- * tuned preset can diverge on model, effort, round budget, timeout and weight.
+ * tuned preset can diverge on model, effort, timeout and weight.
  */
 data class AgentPreset(
     val id: String,
@@ -44,8 +44,6 @@ data class AgentPreset(
     val builtin: Boolean = false,
     // Pinned model encoded by ModelRef, empty means follow the session model
     val modelRef: String = ModelRef.FOLLOW,
-    // Round budget for this sub-agent, 0 keeps the global default
-    val rounds: Int = 0,
     // Sampling temperature, -1 keeps the session value
     val temperature: Float = -1f,
     // Thinking effort level, blank keeps the session value
@@ -83,7 +81,7 @@ object AgentPresets {
         Tools.SCREEN, Tools.MEMORY, Tools.MEMORY_DEL, Tools.SKILL_READ
     ).minus(Tools.SKILL_READ)
 
-    private val cache = mutableStateOf<List<AgentPreset>>(emptyList())
+    private val cache = MainState<List<AgentPreset>>(emptyList())
     private var sp: Prefs? = null
 
     val list: List<AgentPreset> get() = cache.value
@@ -130,7 +128,6 @@ object AgentPresets {
                 readOnly = o.optBoolean("readOnly", false),
                 builtin = o.optBoolean("builtin", false),
                 modelRef = o.optString("modelRef", ModelRef.FOLLOW).trim(),
-                rounds = o.optInt("rounds", 0).coerceIn(0, SubAgents.MAX_ROUNDS),
                 temperature = o.optDouble("temperature", -1.0).toFloat()
                     .let { if (it < 0f) -1f else it.coerceIn(0f, 2f) },
                 thinkEffort = o.optString("thinkEffort", "").trim(),
@@ -157,7 +154,6 @@ object AgentPresets {
                     .put("readOnly", p.readOnly)
                     .put("builtin", p.builtin)
                     .put("modelRef", p.modelRef)
-                    .put("rounds", p.rounds)
                     .put("temperature", p.temperature.toDouble())
                     .put("thinkEffort", p.thinkEffort)
                     .put("timeoutSec", p.timeoutSec)
@@ -183,7 +179,6 @@ object AgentPresets {
         promptExtra: String,
         readOnly: Boolean,
         modelRef: String = ModelRef.FOLLOW,
-        rounds: Int = 0,
         temperature: Float = -1f,
         thinkEffort: String = "",
         timeoutSec: Int = 0,
@@ -200,7 +195,6 @@ object AgentPresets {
             readOnly = readOnly,
             builtin = false,
             modelRef = modelRef.trim(),
-            rounds = rounds.coerceIn(0, SubAgents.MAX_ROUNDS),
             temperature = if (temperature < 0f) -1f else temperature.coerceIn(0f, 2f),
             thinkEffort = thinkEffort.trim(),
             timeoutSec = timeoutSec.coerceIn(0, 86400),
@@ -227,7 +221,7 @@ object AgentPresets {
         val src = byId(id) ?: return null
         return add(
             src.name + " 副本", src.desc, src.tools, src.promptExtra, src.readOnly,
-            src.modelRef, src.rounds, src.temperature, src.thinkEffort, src.timeoutSec, src.weight
+            src.modelRef, src.temperature, src.thinkEffort, src.timeoutSec, src.weight
         )
     } // copy
 

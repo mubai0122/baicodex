@@ -13,6 +13,7 @@
  */
 
 package b.ai.device.sys.a11y
+import b.ai.core.cfg.app.Cfg
 import b.ai.device.sys.host.Capsule
 import b.ai.device.pet.Pet
 import b.ai.net.api.llm.text
@@ -56,8 +57,27 @@ object A11y {
 
     fun ready(): Boolean = svc != null
 
+    /**
+     * The connected service, for callers that need to read accessibility state directly.
+     *
+     * Kept internal: the service instance itself must never leak outside the a11y package, but
+     * the quiet level probe needs it to fingerprint the focused window and to check whether a
+     * shell channel exists on this device.
+     */
+    internal fun service(): A11yService? = svc
+
     /** 没权限时置 true：界面据此弹引导，用户开完再置回 false */
-    val needPerm = androidx.compose.runtime.mutableStateOf(false)
+    val needPerm = b.ai.core.misc.state.MainState(false)
+
+    /**
+     * Fingerprint of the focused window left by the previous action of the current sequence.
+     *
+     * This is what makes the quiet guard able to fire at all: comparing a snapshot to itself is
+     * a no-op, so the comparison has to cross actions. It is cleared by [quietReset] whenever a
+     * sequence ends, and it is intentionally volatile because gestures run on the service thread.
+     */
+    @Volatile
+    private var lastSig: WinSig? = null
 
     fun askPerm() {
         needPerm.value = true
@@ -180,37 +200,124 @@ object A11y {
         }
     }.getOrDefault(1080 to 2400)
 
+    /**
+     * Result of trying to route one gesture through the isolated display path.
+     *
+     * [handled] tells the caller the shell already delivered the gesture and the accessibility
+     * channel must be skipped. When it is false, [note] carries the reason the routing degraded
+     * so the caller can surface it instead of pretending nothing happened.
+     */
+    private data class IsoOutcome(val handled: Boolean, val text: String = "", val note: String = "")
+
+    /**
+     * Deliver [cmd] on the isolated display when the isolate level is active.
+     *
+     * The accessibility gesture API always injects into the display that holds input focus, so
+     * a deliberately chosen display can only be reached through the shell. Every failure here
+     * degrades to the accessibility path with a note rather than failing the action outright:
+     * isolation is an enhancement, and losing it must not break basic screen control.
+     */
+    private fun isoRoute(s: A11yService, before: WinSig?, cmd: String): IsoOutcome {
+        if (!Cfg.a11yQuietIso) return IsoOutcome(false)
+        val (disp, note) = Quiet.isolate(s, before?.pkg.orEmpty())
+        if (disp <= 0) return IsoOutcome(false, note = note)
+        val err = Quiet.input(disp, cmd)
+        if (err != null) return IsoOutcome(false, note = "$err 已降级为窗口校验。")
+        return IsoOutcome(true, "已执行（副屏 d$disp 注入）")
+    } //副屏注入路由
+
     fun tap(x: Int, y: Int): String {
         precheck(x, y)?.let { return it }
+        val s = svc ?: return "无障碍服务未开启，先在设置里打开 BaiAgent 的屏幕操作"
+        val before = guardEnter(s) ?: return guardAbort(s)
+        val iso = isoRoute(s, before, "tap $x $y")
+        if (iso.handled) return iso.text + guardLeave(s, before)
         A11yFx.tap(x, y, TAP_MS) //先让涟漪亮起，再下黑手：顺序反了会出现「点完了才看到反馈」
-        return gesture(TAP_MS) { b ->
+        val r = gesture(TAP_MS) { b ->
             val p = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
             b.addStroke(GestureDescription.StrokeDescription(p, 0, TAP_MS))
         }
+        return r + iso.note + guardLeave(s, before)
     } //点击坐标
 
     fun longPress(x: Int, y: Int, ms: Long = 800L): String {
         precheck(x, y)?.let { return it }
+        val s = svc ?: return "无障碍服务未开启，先在设置里打开 BaiAgent 的屏幕操作"
+        val before = guardEnter(s) ?: return guardAbort(s)
         val dur = ms.coerceIn(500L, 5000L)
+        val iso = isoRoute(s, before, "swipe $x $y $x $y $dur")
+        if (iso.handled) return iso.text + guardLeave(s, before)
         A11yFx.longPress(x, y, dur)
-        return gesture(dur) { b ->
+        val r = gesture(dur) { b ->
             val p = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
             b.addStroke(GestureDescription.StrokeDescription(p, 0, dur))
         }
+        return r + iso.note + guardLeave(s, before)
     } //长按坐标
 
     fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long = 300L): String {
         precheck(x1, y1, true, x2, y2)?.let { return it }
+        val s = svc ?: return "无障碍服务未开启，先在设置里打开 BaiAgent 的屏幕操作"
+        val before = guardEnter(s) ?: return guardAbort(s)
         val dur = ms.coerceIn(80L, 5000L)
+        val iso = isoRoute(s, before, "swipe $x1 $y1 $x2 $y2 $dur")
+        if (iso.handled) return iso.text + guardLeave(s, before)
         A11yFx.swipe(x1, y1, x2, y2, dur)
-        return gesture(dur) { b ->
+        val r = gesture(dur) { b ->
             val p = Path().apply {
                 moveTo(x1.toFloat(), y1.toFloat())
                 lineTo(x2.toFloat(), y2.toFloat())
             }
             b.addStroke(GestureDescription.StrokeDescription(p, 0, dur))
         }
+        return r + iso.note + guardLeave(s, before)
     } //滑动
+
+    /**
+     * Quiet level entry check.
+     *
+     * Returns the fingerprint to compare against after the gesture, or null when the guard has
+     * to abort. A null return is unambiguous only together with [guardAbort], which is why the
+     * two are always called as a pair.
+     *
+     * The comparison is against the window seen at the previous action in this sequence, not
+     * against itself: a guard that only compares a value to itself can never fire. The very
+     * first action has no prior fingerprint and only has to prove the window is readable now.
+     */
+    private fun guardEnter(s: A11yService): WinSig? {
+        val now = Quiet.snapshot(s) ?: return null
+        if (!Cfg.a11yQuietOn) return now
+        val prev = lastSig
+        // A previous action in this sequence left a fingerprint: the screen must not have moved
+        // on since then, otherwise every coordinate read earlier is stale
+        if (prev != null && !prev.same(now)) {
+            lastSig = now
+            return null
+        }
+        lastSig = now
+        return now
+    } //序列入口校验
+
+    /** Abort text for the entry check, kept in one place so both callers agree on the wording */
+    private fun guardAbort(s: A11yService): String {
+        if (!Cfg.a11yQuietOn) return "无障碍服务未开启，先在设置里打开 BaiAgent 的屏幕操作"
+        val now = Quiet.snapshot(s)
+            ?: return "勿扰操作：读不到当前前台窗口，无法确认落点，已中止本次操作。" +
+                "屏幕可能在锁屏 / 权限弹窗，或无障碍服务刚被系统回收。"
+        return "勿扰操作：前台窗口在执行过程中变了（现在是 ${now.brief}），本次操作已中止。" +
+            "界面已经不是刚才那一个，先重新 see / tree 取最新坐标再动手。"
+    } //中止原因
+
+    /** Post gesture check: a foreground swap during the gesture is reported, never hidden */
+    private fun guardLeave(s: A11yService, before: WinSig?): String {
+        if (!Cfg.a11yQuietOn) return ""
+        return Quiet.guardAfter(before, Quiet.snapshot(s)).orEmpty()
+    } //动作后复核
+
+    /** Leave the sequence: forget the fingerprint so the next sequence starts clean */
+    fun quietReset() {
+        lastSig = null
+    } //清空序列指纹
 
     /** 手势注入：dispatchGesture 同步等结果，免得模型以为点过了其实没点 */
     private fun gesture(durMs: Long, build: (GestureDescription.Builder) -> Unit): String {

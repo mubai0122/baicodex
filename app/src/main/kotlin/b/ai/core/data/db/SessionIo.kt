@@ -16,11 +16,11 @@ package b.ai.core.data.db
 
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.io.Paths
+import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.ChatMsg
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -65,7 +65,7 @@ object SessionIo {
             Fmt.HTML -> html(data)
             Fmt.CSV -> csv(data)
         }
-        val name = "sessions-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + "." + fmt.ext
+        val name = "sessions-" + Dates.of("yyyyMMdd-HHmmss", Locale.US).format(Date()) + "." + fmt.ext
         val f = File(dir(), name)
         val err = runCatching { f.writeText(body) }.exceptionOrNull()
         if (err != null) return null to "导出失败：" + (err.message ?: "写不进 " + dir().absolutePath)

@@ -19,12 +19,10 @@ import b.ai.core.cfg.app.Bai
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-/** 公告：服务端 Announce.json 下发一张卡片，字段固定为标题 / 副标题 / 正文 / 按钮 / 日期 / 是否每次展示 */
 object Announce {
     private val BASE: String get() = Bai.api("/api/announce")
     private const val TAG = "bai.announce"
-    /** 一个按钮：只允许跳浏览器，别的动作一概不支持 */
-    data class Btn(val text: String, val url: String)
+        data class Btn(val text: String, val url: String)
     data class Item(
         val id: String,
         val title: String,
@@ -50,7 +48,6 @@ object Announce {
             val id = d.optString("id").trim()
             val title = d.optString("title").trim()
             if (id.isEmpty() || title.isEmpty()) return null
-            //按钮只认 http/https，其它 scheme 直接丢掉，避免被当成外部动作
             val btns = ArrayList<Btn>()
             val arr = d.optJSONArray("buttons")
             if (arr != null) {
@@ -76,5 +73,5 @@ object Announce {
         } finally {
             conn.disconnect()
         }
-    } //拉一次公告，失败一声不响
+    }
 }

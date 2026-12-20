@@ -62,6 +62,7 @@
     <string name="sl_voice">Голос</string>
     <string name="sl_voice_d">Прочитать черновик и вставить его в поле ввода</string>
     <string name="sl_title">Быстрые команды</string>
+    <string name="sl_picks">Инструменты и навыки</string>
     <string name="sl_sub">Выполнить сразу, без отправки модели</string>
     <string name="sl_cleared">Текущая сессия очищена</string>
     <string name="sl_nothing">Пока нечего экспортировать</string>
@@ -113,6 +114,7 @@
     <string name="mn_off">(выключено)</string>
     <string name="mn_chars">%1$d симв.</string>
     <string name="mn_tools">Инструменты</string>
+    <string name="mn_search">Поисковые системы</string>
     <string name="mn_ws_files">Файлы рабочей области</string>
     <string name="mn_ws_empty">В рабочей области нет файлов по запросу «%1$s»</string>
     <string name="mn_files_desc">Открывает путь для просмотра, начало —</string>
@@ -125,6 +127,14 @@
     <string name="dh_allow_forever">Разрешить навсегда</string>
     <string name="dh_allow">Разрешить</string>
     <string name="dh_policy_tip">Постоянное правило можно изменить в Настройки → Разрешения инструментов</string>
+    <string name="dh_always_tip">Этот инструмент спрашивает каждый раз, постоянного варианта нет</string>
+    <string name="mod_reboot_t">Нужна перезагрузка</string>
+    <string name="mod_reboot_d">%1$s записан, но модуль смонтируется только после перезагрузки. Перезагрузить сейчас?</string>
+    <string name="mod_reboot_warn">Перезагрузка прервёт текущую работу, несохранённое будет потеряно.</string>
+    <string name="mod_reboot_now">Перезагрузить</string>
+    <string name="mod_reboot_doing">Перезагрузка…</string>
+    <string name="mod_reboot_later">Позже вручную</string>
+    <string name="mod_reboot_tip">Если долго нет реакции, перезагрузите устройство вручную</string>
     <string name="dh_perm_title">Не хватает разрешений</string>
     <string name="dh_perm_body">Без этих разрешений вызовы инструментов будут отклоняться, а чтение и запись файлов, выбор изображений и голосовой ввод станут недоступны. Их можно снова включить в системных настройках.</string>
     <string name="dh_perm_later">Пока оставить</string>
@@ -304,6 +314,7 @@
     <string name="cs_cancel">Отмена</string>
     <string name="cs_chars_unit">%1$d симв.</string>
     <string name="cs_typing">Ассистент печатает</string>
+    <string name="cs_media_relayed">Описано мультимодальной моделью</string>
     <string name="cs_think_effort">Глубокие рассуждения · %1$s</string>
     <string name="cs_think_chars">Размышление · %1$d симв.</string>
     <string name="cs_reason_chars">%1$d симв. · развернуть</string>
@@ -334,6 +345,7 @@
     <string name="ip_model">Модель</string>
     <string name="ip_think">Глубокие рассуждения</string>
     <string name="ip_think_off">Отвечать сразу</string>
+    <string name="think_forced">Эта модель всегда размышляет, отключить нельзя (усилие снижено до минимума)</string>
     <string name="ip_strength">Интенсивность рассуждений</string>
     <string name="ip_budget">Бюджет результатов инструментов</string>
     <string name="ip_budget_max">max (без ограничений)</string>
@@ -356,6 +368,7 @@
     <string name="ss_current">Текущая</string>
     <string name="ss_count">%1$d шт.</string>
     <string name="ss_draft_tag">Черновик</string>
+    <string name="ss_ask_tag">Вопрос</string>
     <string name="ss_queued_tag">В очереди %1$d</string>
     <string name="ss_rename_btn">Переименовать</string>
     <string name="ss_del_confirm">Подтвердить удаление</string>
@@ -640,7 +653,12 @@
     <string name="se_126">Только текст, без озвучивания</string>
     <string name="se_127">Озвучивание включено</string>
     <string name="se_128">Голосовой ввод — кнопка микрофона слева от поля ввода: нажмите, чтобы начать, после речи текст автоматически подставится в поле. При первом использовании запрашивается доступ к микрофону.</string>
-    <string name="se_129">Переключение и удаление — в левой боковой панели; после перезапуска приложения открывается последняя сессия</string>
+    <string name="se_129">Переключение и удаление — в левой боковой панели; что открывать при перезапуске, решает пункт ниже</string>
+    <string name="se_sess_start">Открывать при запуске</string>
+    <string name="se_sess_start_note">Выбранная = помнить сессию, выбранную вручную; Последняя = сессия с последней активностью; Новая = каждый раз открывать пустую сессию</string>
+    <string name="se_sess_start_remember">Выбранная</string>
+    <string name="se_sess_start_latest">Последняя</string>
+    <string name="se_sess_start_new">Новая сессия</string>
     <string name="se_131">Новая сессия</string>
     <string name="se_132">У каждой сессии свой каталог; каталоги без привязки к сессиям можно удалить одним нажатием</string>
     <string name="se_133">Загрузка…</string>
@@ -685,12 +703,22 @@
     <string name="se_175">Режим Waifu</string>
     <string name="se_wbounce_t">Усиленная анимация пузырей по предложениям</string>
     <string name="se_wbounce_d">В режиме Waifu каждая фраза появляется с отскоком — как отдельные сообщения в Apple Messages</string>
+    <string name="se_wsplit_t">Режим разбиения на фразы</string>
+    <string name="se_wsplit_d">Четыре уровня силы разбиения. Защищённый уровень обходит блоки кода, таблицы и формулы</string>
+    <string name="se_wsplit_off">Без разбиения</string>
+    <string name="se_wsplit_legacy">Классический</string>
+    <string name="se_wsplit_real">Реалистичный</string>
+    <string name="se_wsplit_safe">Защищённый</string>
     <string name="se_wreal_t">Более реалистичный движок разбиения на фразы</string>
     <string name="se_wreal_d">Фразы дробятся мельче (в том числе по запятым), ширина пузыря ограничена 3/7 экрана, а анимация появления заменена на плавное всплывание с проявлением — как при живом обмене короткими сообщениями</string>
     <string name="se_wtype_t">Скорость набора фраз</string>
     <string name="se_wtype_v">%1$d мс/символ</string>
     <string name="se_wtyping_t">Имитация «печатает…»</string>
     <string name="se_wtyping_d">Между фразами показывается «печатает…»; длительность = число символов фразы × скорость набора</string>
+    <string name="se_sg_on_t" formatted="false">Подсказки вопросов</string>
+    <string name="se_sg_on_d" formatted="false">В конце ответа показываются три вопроса, по которым можно нажать</string>
+    <string name="se_sg_send_t" formatted="false">Отправлять по нажатию</string>
+    <string name="se_sg_send_d" formatted="false">Если выключено, вопрос попадает в поле ввода, чтобы его можно было изменить</string>
     <string name="se_176">Если включено, ответ ИИ отправляется по предложениям, разделённым знаками препинания, — так диалог выглядит естественнее</string>
     <string name="se_177">Мой аватар</string>
     <string name="se_178">Отображается справа от сообщений пользователя; если не задан — стандартный силуэт</string>
@@ -729,6 +757,7 @@
     <string name="cs_tool_doing">Выполняется</string>
     <string name="cs_tool_args_live">Получено: %1$s симв.</string>
     <string name="cs_tool_args_pending">Аргументы всё ещё генерируются…</string>
+    <string name="cs_tool_stream">Потоковый текст</string>
     <string name="se_197">Поле ввода и кнопка отправки приподнимаются отдельно, с тенью, вокруг сохраняется фон страницы; после выключения — стиль у нижнего края</string>
     <string name="se_198">Текст, показываемый при пустом поле ввода; одна строка — один вариант, при нескольких выбирается случайный</string>
     <string name="se_199">Текст-заполнитель (одна строка — один вариант)</string>
@@ -934,6 +963,9 @@
     <string name="mode_minimal_desc">Только четыре файловых инструмента и exec_shell, без поиска, памяти и MCP</string>
     <string name="mode_creator">Творческий</string>
     <string name="mode_creator_desc">Как стандартный, но разрешает менять собственные промпты, наборы навыков и конфигурацию</string>
+    <string name="mode_none">Нет</string>
+    <string name="mode_none_desc">Без инъекции системного промпта, все инъекции отключены</string>
+    <string name="mode_none_tip">В этом режиме в системный промпт ничего не добавляется: список инструментов, память, устройство и окружение, рабочая область, навыки, правила и дата отключены; остаются только пользовательский системный промпт и персона. Инструменты по-прежнему доступны, но модель больше не получает их описания.</string>
     <string name="pl_title">План ждёт подтверждения</string>
     <string name="pl_desc">После подтверждения выход из режима плана и выполнение по этому плану</string>
     <string name="pl_note_hint">Что изменить? Напишите замечание, и модель выпустит новую версию</string>
@@ -1014,6 +1046,8 @@
     <string name="se2_search_needless">%1$s не требует настройки: выберите и используйте</string>
     <string name="se2_search_ok">Настроено: модель может сама вызывать web_search</string>
     <string name="se2_search_miss">Не хватает: %1$s — вызов сразу вернёт сообщение о том, что настройка отсутствует</string>
+    <string name="se2_search_multi">Отметьте нужные поисковые системы: каждый поиск параллельно опрашивает все отмеченные системы и объединяет результаты</string>
+    <string name="se2_search_default">Система по умолчанию</string>
     <string name="se2_persona_sub">У каждой сессии свой персонаж; выбранный здесь используется в текущей сессии и меняется вместе с ней</string>
     <string name="se2_persona_none">Ассистент по умолчанию</string>
     <string name="se2_persona_none_sub">Без загрузки промптов персонажа</string>
@@ -1230,6 +1264,15 @@
     <string name="pk_secret_save">Сохранить ключ</string>
     <string name="a11y_label">Управление экраном Baicodex</string>
     <string name="a11y_desc">Позволяет ИИ читать элементы и снимки текущего экрана, а также нажимать, свайпать, удерживать и вводить текст вместо вас. Используется только когда задачу запустили вы.</string>
+    <string name="a11y_quiet_t">Тихие операции (экспериментально)</string>
+    <string name="a11y_quiet_d">Не даёт ИИ нажать не на том экране. Если приложение на переднем плане сменилось, действие отменяется, а не попадает в другое место.</string>
+    <string name="a11y_quiet_warn">Экспериментальная функция: поведение зависит от устройства. При проблемах верните «Выкл.».</string>
+    <string name="a11y_quiet_off_t">Выкл.</string>
+    <string name="a11y_quiet_off_d">Без дополнительных проверок, минимальные затраты.</string>
+    <string name="a11y_quiet_guard_t">Проверка окна (рекомендуется)</string>
+    <string name="a11y_quiet_guard_d">Сравнивает активное окно и его границы до и после каждого нажатия, долгого нажатия и свайпа. Если экран изменился, действие отменяется и запрашиваются новые координаты.</string>
+    <string name="a11y_quiet_iso_t">Изоляция на втором экране</string>
+    <string name="a11y_quiet_iso_d">Переносит целевое приложение на второй экран перед действием, не затрагивая основной. Требует Shizuku или Root; иначе используется проверка окна.</string>
     <string name="ag_capsule_fmt">Выполняется %1$s</string>
     <string name="shiz_manual">В Shizuku уже выбрано «Отклонить и больше не спрашивать», поэтому окна здесь не будет: откройте Shizuku → «Авторизация приложений» → найдите BaiAgent и включите переключатель</string>
     <string name="shiz_open_app">Открыть приложение</string>
@@ -1790,11 +1833,17 @@
     <string name="cs_draft_keep_edit" formatted="false">Сохранять черновик при редактировании</string>
     <string name="cs_draft_keep_edit_on" formatted="false">Включено по умолчанию: при возврате режим правки сохранится, отправка перезапишет то сообщение</string>
     <string name="cs_draft_keep_edit_off" formatted="false">Выключено: уход из чата сбрасывает правку, отправка создаст новое сообщение</string>
+    <string name="cs_ask_draft" formatted="false">Сохранять панель вопроса после выхода</string>
+    <string name="cs_ask_draft_on" formatted="false">Включено по умолчанию: неотвеченный вопрос сохраняется и снова откроется с уже выбранными пунктами</string>
+    <string name="cs_ask_draft_off" formatted="false">Выключено: панель вопроса теряется при закрытии приложения</string>
+    <string name="cs_ask_resume" formatted="false">Отправлять ответ автоматически</string>
+    <string name="cs_ask_resume_on" formatted="false">Если тур, задавший вопрос, уже завершён (приложение перезапущено или остановлено), ответ отправляется модели как сообщение пользователя</string>
+    <string name="cs_ask_resume_off" formatted="false">Выключено: ответ только вставляется в поле ввода</string>
     <string name="ag_queue_next">Перенесено в начало очереди: отправится сразу после текущего хода</string>
     <string name="ag_queue_other">Это сообщение из другого диалога — переключитесь туда, чтобы отправить</string>
     <string name="ag_par_fmt">Параллельно выполняется инструментов: %1$d</string>
     <string name="ag_par_done">Параллельно выполнено %1$d/%2$d</string>
-    <string name="ag_loop_stop">Инструмент «%1$s» %2$d раза подряд завершился ошибкой с теми же параметрами, поэтому выполнение этого хода остановлено, чтобы не повторять его впустую. Смените подход или сначала устраните причину сбоя.</string>
+    <string name="ag_loop_stop">Инструмент «%1$s» %2$d раза подряд завершился ошибкой с теми же параметрами. Этот ход продолжается, но повтор того же вызова обычно даёт тот же результат: смените подход или сначала устраните причину сбоя.</string>
     <string name="se_pg_voice">Речь</string>
     <string name="se_pg_voice_sub">Распознавание речи, синтез речи и озвучивание ответов</string>
     <string name="se_pg_mem">Память</string>
@@ -1933,6 +1982,22 @@
     <string name="se_sa_prompt">Дополнительные требования</string>
     <string name="se_sa_prompt_ph">Например: менять только нужные строки; после правок перечислить изменения</string>
     <string name="se_orch_note">Если включено, в системный промпт добавляется «декомпозиция, выполнение, корректировка по обратной связи»; меняется только способ планирования, права на инструменты не расширяются</string>
+    <string name="se_orch_mode">Режим оркестрации</string>
+    <string name="se_orch_mode_d">Режим полного планирования совмещает цепочку шагов и DAG и включает все подсказки к плану; классический режим оставляет прежний выбор из двух</string>
+    <string name="se_orch_mode_full">Полное планирование</string>
+    <string name="se_orch_mode_classic">Классический</string>
+    <string name="se_orch_full_chain_t">Цепочка шагов</string>
+    <string name="se_orch_full_chain_d">Упорядоченный список шагов, основа оркестрации</string>
+    <string name="se_orch_full_dag_t">DAG как подсказка</string>
+    <string name="se_orch_full_dag_d">Рёбра зависимостей помогают понять, какие шаги можно вести параллельно; основа остаётся цепочкой</string>
+    <string name="se_orch_planmode_t">Оркестрация в режиме плана</string>
+    <string name="se_orch_planmode_d">Сначала отдать полный план на подтверждение, потом выполнять</string>
+    <string name="se_orch_dual_t">Подтверждение двух планов</string>
+    <string name="se_orch_dual_d">Предлагать два варианта плана и давать пользователю выбрать один до начала работы</string>
+    <string name="se_orch_backup_t">Держать резервный план</string>
+    <string name="se_orch_backup_d">Невыбранный план остаётся резервным; если основная линия зашла в тупик, переключиться на него</string>
+    <string name="se_orch_priority_t">Автоматический приоритет подзадач</string>
+    <string name="se_orch_priority_d">Каждая подзадача автоматически получает high, normal или low, и порядок выполнения следует этому</string>
     <string name="se_orch_complex_t">Разбивать только сложные цели</string>
     <string name="se_orch_complex_d">Что можно сделать одной фразой — делается сразу, без декомпозиции ради декомпозиции</string>
     <string name="se_orch_show_t">Показывать план пользователю</string>
@@ -2875,6 +2940,16 @@
     <string name="tx_pic_open">Открыть</string>
     <string name="tx_pic_copied">Путь к изображению скопирован</string>
     <string name="tx_pic_openfail">Нет приложения, которое может открыть этот файл</string>
+    <string name="tx_media_view">Просмотр</string>
+    <string name="tx_media_send">Отправить</string>
+    <string name="tx_media_forward">Переслать</string>
+    <string name="tx_media_locate">Показать в папке</string>
+    <string name="tx_media_added">Добавлено во вложения</string>
+    <string name="tx_media_play">Воспроизвести</string>
+    <string name="tx_media_pause">Пауза</string>
+    <string name="tx_media_close">Закрыть</string>
+    <string name="tx_media_video">Видео</string>
+    <string name="tx_media_audio">Аудио</string>
     <string name="tx_walltint_t">Цвет из обоев</string>
     <string name="tx_walltint_on">Включено: цвет берётся из фонового изображения</string>
     <string name="tx_walltint_off">Выключено: используется предустановленная цветовая схема</string>
@@ -2946,6 +3021,27 @@
     <string name="vb_s_http">Ошибка сети (HTTP %1$d)</string>
     <string name="vb_s_failhttp">Запрос не выполнен (HTTP %1$d)</string>
     <string name="vb_s_net">Ошибка сети: %1$s</string>
+    <string name="md_weight_title">Насыщенность текста</string>
+    <string name="md_weight_desc">Четыре ступени насыщенности текста ответов; жирный текст в строке и заголовки всегда на ступень выше основного текста</string>
+    <string name="md_weight_normal">Обычная</string>
+    <string name="md_weight_medium">Средняя</string>
+    <string name="md_weight_semi">Полужирная</string>
+    <string name="md_weight_bold">Жирная</string>
+    <string name="md_ink_title">Цвет текста</string>
+    <string name="md_ink_desc">Перекрашивает только основной текст ответов: цитаты, блоки кода и линии таблиц сохраняют свой контраст, у каждого пресета есть светлый и тёмный вариант</string>
+    <string name="md_ink_follow">Как в теме</string>
+    <string name="md_ink_grey">Серый</string>
+    <string name="md_ink_blue">Синий</string>
+    <string name="md_ink_teal">Бирюзовый</string>
+    <string name="md_ink_green">Зелёный</string>
+    <string name="md_ink_amber">Янтарный</string>
+    <string name="md_ink_red">Красный</string>
+    <string name="md_ink_purple">Фиолетовый</string>
+    <string name="md_ink_pink">Розовый</string>
+    <string name="md_ink_custom">Свой цвет</string>
+    <string name="md_ink_custom_label">Свой цвет</string>
+    <string name="md_ink_custom_hint">Поддерживаются #RGB, #RRGGBB, #AARRGGBB, 0xRRGGBB и 255,0,0; применяется сразу</string>
+    <string name="md_ink_custom_bad">Цвет не распознан, текст пока использует цвет темы</string>
     <string name="md_math_title">Движок отрисовки формул</string>
     <string name="md_math_desc">Распознаёт встроенные формулы $…$ и \\(…\\), блочные $$…$$ и \\[…\\] и превращает LaTeX в понятные формулы</string>
     <string name="md_math_katex">KaTeX</string>
@@ -4892,6 +4988,7 @@
     <string name="dw_grp_month">Последний месяц</string>
     <string name="dw_grp_year">Последний год</string>
     <string name="dw_grp_old">Более года назад</string>
+    <string name="se_new_style_t">Использовать новый стиль</string>
     <string name="se_new_ui_d">Настройки получили полностью обновлённый интерфейс: при включении стиль и оформление удобнее</string>
     <string name="se_new_drawer_d">Боковая панель получила полностью обновлённый интерфейс: при включении стиль и оформление удобнее</string>
     <string name="cs2_sum_name_key">Название текущего уровня сжатия: краткий / подробный / полный</string>
@@ -4965,6 +5062,27 @@
     <string name="cs2_lang_ru">Русский</string>
     <string name="cs2_lang_es">Испанский</string>
     <string name="cs2_lang_pt">Португальский</string>
+    <string name="mdl_grok_import">Импорт общего диалога Grok</string>
+    <string name="mdl_grok_import_sub">Вставьте ссылку grok.com или x.com, и она станет новым диалогом</string>
+    <string name="mdl_grok_title">Импорт общего диалога Grok</string>
+    <string name="mdl_grok_hint">Нажмите «Поделиться» в диалоге Grok, чтобы получить ссылку вида grok.com/share/… или x.com/i/grok/share/… . Импортировать можно только публично открытые диалоги; нерабочая ссылка сразу даст ошибку.</string>
+    <string name="mdl_grok_url_ph">Вставьте ссылку https://grok.com/share/…</string>
+    <string name="mdl_grok_need_url">Сначала вставьте ссылку</string>
+    <string name="mdl_grok_start">Начать импорт</string>
+    <string name="mdl_grok_fail">Ошибка импорта: </string>
+    <string name="mdl_grok_count">Импортировано сообщений: %1$d, рассуждений: %2$d, изображений: %3$d</string>
+    <string name="mdl_sh_import">Импорт общих веб-диалогов</string>
+    <string name="mdl_sh_import_sub">Вставьте ссылки ChatGPT, Gemini, Doubao или DeepSeek; импорт всех или выборочно</string>
+    <string name="mdl_sh_title">Импорт общих веб-диалогов</string>
+    <string name="mdl_sh_hint">Вставьте по одной ссылке на строку (можно через пробел). Платформа определяется автоматически, к заголовку добавляется пометка; мёртвые или закрытые ссылки сообщаются отдельно и не мешают остальным.</string>
+    <string name="mdl_sh_url_ph">Вставьте ссылки, по одной на строку, напр. https://chatgpt.com/share/...</string>
+    <string name="mdl_sh_need_url">Сначала вставьте ссылки</string>
+    <string name="mdl_sh_start">Прочитать и импортировать</string>
+    <string name="mdl_sh_fail">Ошибка импорта: </string>
+    <string name="mdl_sh_count">Импортировано диалогов %1$d, сообщений %2$d, рассуждений %3$d, изображений %4$d</string>
+    <string name="mdl_sh_suffix_on">К заголовку импортированного диалога добавится «(платформа)», чтобы не путать со своими</string>
+    <string name="mdl_sh_scan_empty">В этих ссылках нет диалогов для импорта</string>
+    <string name="mdl_grok_suffix_on">К заголовку импортированного диалога добавится «(Grok)», чтобы не путать со своими</string>
     <string name="mdl_ds_import">Импорт истории из DeepSeek</string>
     <string name="mdl_ds_import_sub">Вставьте ссылку на экспорт: файл скачается, разберётся и привяжется к рабочей области</string>
     <string name="mdl_ds_need_url">Сначала вставьте ссылку на экспорт</string>
@@ -5314,9 +5432,6 @@
     <string name="se_sa_more_t" formatted="false">Параметры запуска</string>
     <string name="se_sa_more_d" formatted="false">По умолчанию всё наследуется из сессии; меняйте, только если этот субагент должен работать иначе.</string>
     <string name="se_sa_follow" formatted="false">По умолчанию</string>
-    <string name="se_sa_rounds_t" formatted="false">Лимит раундов</string>
-    <string name="se_sa_rounds_d" formatted="false">Сколько раундов вызовов инструментов допускается у этого субагента; по умолчанию берётся глобальное значение</string>
-    <string name="se_sa_rounds_n">%1$d раундов</string>
     <string name="se_sa_temp_t" formatted="false">Температура сэмплирования</string>
     <string name="se_sa_temp_d" formatted="false">Для поиска и систематизации надёжнее 0, для письма и творческих задач — выше; по умолчанию берётся текущее значение сессии</string>
     <string name="se_sa_think_t" formatted="false">Уровень размышлений</string>
@@ -7688,11 +7803,19 @@
     <string name="mdl_ds_scan_empty">В этом пакете нет бесед для импорта</string>
     <string name="se_think_full_t">Новый стиль раскрытия рассуждений</string>
     <string name="se_think_full_d">Вкл.: рассуждение раскрывается полностью. Выкл.: прокрутка с ограничением высоты.</string>
+    <string name="se_search_cite_t">Отображать ссылки на результаты поиска</string>
+    <string name="se_search_cite_d">Вкл.: метки [n] превращаются в нажимаемые плашки источника. Выкл.: подсказка не требует цитат и ничего не отображается.</string>
     <string name="se_tool_fold_t">Автоматически сворачивать вызовы инструментов</string>
     <string name="se_tool_fold_v">%1$d</string>
     <string name="se_tool_fold_off">Никогда</string>
     <string name="se_tool_fold_d">Подряд идущие вызовы сверх этого числа складываются в одну строку «вызвано N инструментов», нажмите чтобы раскрыть. 0 отключает сворачивание.</string>
     <string name="crash_title">Приложение аварийно завершилось в прошлый раз</string>
+    <string name="exit_confirm_t">Выйти из приложения?</string>
+    <string name="exit_confirm_d">Включено подтверждение кнопки «назад». Нажмите «назад» ещё раз или кнопку ниже, чтобы выйти.</string>
+    <string name="exit_confirm_cancel">Отмена</string>
+    <string name="exit_confirm_ok">Выйти</string>
+    <string name="se_exit_confirm_t">Подтверждение выхода</string>
+    <string name="se_exit_confirm_d">При включении возврат на главном экране чата показывает подтверждение, повторное нажатие закрывает приложение</string>
     <string name="crash_body">Если это мешает работе, отправьте журнал разработчику. В нём только стек сбоя и сведения об устройстве, без переписки.</string>
     <string name="crash_share">Поделиться журналом</string>
     <string name="crash_mail">Отправить по почте</string>
@@ -7706,6 +7829,16 @@
     <string name="md_chart_fit_sub">Все точки сжаты в текущую ширину, серия видна целиком</string>
     <string name="md_chart_scroll">С прокруткой</string>
     <string name="md_chart_scroll_sub">Фиксированный шаг точек с перетаскиванием, сначала видно около семи точек</string>
+    <string name="md_chart_cols_adaptive">Адаптивно</string>
+    <string name="md_chart_cols_adaptive_sub">Число видимых точек подбирается автоматически по фиксированному шагу</string>
+    <string name="md_chart_cols_manual">Вручную</string>
+    <string name="md_chart_cols_manual_sub">Выберите, сколько категорий помещается на экране, остальные прокручиваются</string>
+    <string name="md_chart_cols_slider">Видимых столбцов</string>
+    <string name="md_chart_cols_value">%1$d столб.</string>
+    <string name="md_chart_mode">Режим отрисовки</string>
+    <string name="md_chart_cols_label">Видимые столбцы</string>
+    <string name="md_chart_tint">Цвета темы</string>
+    <string name="md_chart_tint_sub">Цвета серий выводятся из цвета оформления; выкл — фиксированная палитра из восьми цветов</string>
     <string name="md_md_blocks">Блоки Markdown</string>
     <string name="md_md_blocks_desc">Код, таблицы, формулы и графики рисуются отдельными картами, прокрутка стабильнее</string>
     <string name="cs_trunc">Обрезано</string>
@@ -7718,4 +7851,23 @@
     <string name="se_hw_ws_d">Позволяет менять автоповорот, блокировку ориентации и яркость без root; иначе инструмент уходит на root или Shizuku.</string>
     <string name="se_hw_dnd">Доступ к режиму «Не беспокоить»</string>
     <string name="se_hw_dnd_d">Снижение громкости звонка или уведомлений до нуля переключает «Не беспокоить», и система разрешает это только с данным доступом. Изменение без нуля разрешения не требует.</string>
+    <string name="bgkeep_title">Постоянная работа в фоне</string>
+    <string name="bgkeep_desc">Нужна для стабильности потоков инструментов и других автоматических пробуждений. Пока функция включена, устройство может расходовать больше батареи и нагреваться.</string>
+    <string name="bgkeep_grant">Разрешить</string>
+    <string name="bgkeep_revoke">Отозвать постоянную работу в фоне</string>
+    <string name="bgkeep_on">Разрешено (канал: %1$s)</string>
+    <string name="bgkeep_ok">Готово (канал: %1$s)</string>
+    <string name="bgkeep_fail">%1$s не удалось: %2$s</string>
+    <string name="bgkeep_working">Выполняется…</string>
+    <string name="bgkeep_wait">Подтвердить через %1$d с</string>
+    <string name="bgkeep_confirm">Подтвердить</string>
+    <string name="bgkeep_cancel">Отмена</string>
+    <string name="bgkeep_grant_t">Разрешить постоянную работу в фоне</string>
+    <string name="bgkeep_grant_b">Через shell будут сняты фоновые ограничения, приложение попадёт в белый список оптимизации батареи, его standby bucket повысится, а запись в недавних задачах скроется. Приложение будет постоянно resident, что может увеличить расход батареи и нагрев.</string>
+    <string name="bgkeep_revoke_t">Отозвать постоянную работу в фоне</string>
+    <string name="bgkeep_revoke_b">Вернутся стандартные фоновые ограничения и standby bucket, а запись в недавних задачах снова появится. После этого потоки инструментов и другие автоматические пробуждения могут перестать срабатывать стабильно.</string>
+    <string name="bgkeep_hide_off_t">Отключить скрытие в недавних задачах</string>
+    <string name="bgkeep_hide_off_b">Если отключить, неосторожный свайп уберёт приложение из недавних задач, и оно не запустится само.</string>
+    <string name="bgkeep_hide">Скрывать в недавних задачах</string>
+    <string name="bgkeep_hide_sub">Включено по умолчанию вместе с основным разрешением. Если отключить, приложение придётся удерживать в недавних задачах вручную, иначе один свайп вверх завершит фоновую работу.</string>
 </resources>

@@ -175,7 +175,7 @@ object Extra {
                 val zone = java.util.TimeZone.getDefault()
                 Res(
                     true,
-                    "现在：" + SimpleDateFormat(FMT_FULL, Locale.CHINA).format(Date(now)) + "（$week）\n" +
+                    "现在：" + Dates.of(FMT_FULL, Locale.CHINA).format(Date(now)) + "（$week）\n" +
                         "UTC：" + utc(now) + "\n" +
                         "毫秒时间戳：$now\n" +
                         "秒时间戳：${now / 1000}\n" +
@@ -188,7 +188,7 @@ object Extra {
                 val ms = parseMs(v) ?: return Res(false, "看不懂这个时间：$v（支持 yyyy-MM-dd HH:mm、yyyy/MM/dd HH:mm、HH:mm、纯数字时间戳）")
                 Res(
                     true,
-                    "本地：" + SimpleDateFormat(FMT_FULL, Locale.CHINA).format(Date(ms)) + "\n" +
+                    "本地：" + Dates.of(FMT_FULL, Locale.CHINA).format(Date(ms)) + "\n" +
                         "UTC：" + utc(ms) + "\n" +
                         "毫秒时间戳：$ms\n" +
                         "秒时间戳：${ms / 1000}\n" +
@@ -209,10 +209,10 @@ object Extra {
         }
     } //时间换算
 
-    private fun fmtMin(ms: Long): String = SimpleDateFormat(FMT_MIN, Locale.CHINA).format(Date(ms))
+    private fun fmtMin(ms: Long): String = Dates.of(FMT_MIN, Locale.CHINA).format(Date(ms))
 
     private fun utc(ms: Long): String {
-        val f = SimpleDateFormat(FMT_FULL, Locale.CHINA)
+        val f = Dates.of(FMT_FULL, Locale.CHINA)
         f.timeZone = java.util.TimeZone.getTimeZone("UTC")
         return f.format(Date(ms))
     } //UTC 时间
@@ -232,7 +232,7 @@ object Extra {
             return if (s.length <= 10) n * 1000 else n
         }
         for (pat in listOf(FMT_FULL, FMT_MIN, "yyyy/MM/dd HH:mm", "yyyy-MM-dd", "HH:mm")) {
-            val f = SimpleDateFormat(pat, Locale.CHINA)
+            val f = Dates.of(pat, Locale.CHINA)
             f.isLenient = false
             val d = runCatching { f.parse(s) }.getOrNull() ?: continue
             if (pat != "HH:mm") return d.time
@@ -273,7 +273,7 @@ object Extra {
             "list" -> {
                 val l = Schedules.list
                 if (l.isEmpty()) return Res(true, "还没有定时任务。action=add 带 prompt 与 at 建一条。")
-                val f = SimpleDateFormat(FMT_MIN, Locale.CHINA)
+                val f = Dates.of(FMT_MIN, Locale.CHINA)
                 val sb = StringBuilder("共 ${l.size} 条定时任务：\n")
                 l.forEach { t ->
                     sb.append("- ").append(t.id).append("  ")
@@ -294,7 +294,7 @@ object Extra {
                 val t = Schedules.add(prompt.trim(), when0, daily, auto)
                 Res(
                     true,
-                    "已建定时任务 ${t.id}：" + SimpleDateFormat(FMT_MIN, Locale.CHINA).format(Date(t.at)) +
+                    "已建定时任务 ${t.id}：" + Dates.of(FMT_MIN, Locale.CHINA).format(Date(t.at)) +
                         if (daily) "（每天）" else "" 
                 )
             }

@@ -21,7 +21,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-/** Google Custom Search JSON API：要 API Key + 搜索引擎 ID(cx)，结果在 items[] 里 */
 object GoogleCse {
     private const val ENDPOINT = "https://www.googleapis.com/customsearch/v1"
 
@@ -43,7 +42,7 @@ object GoogleCse {
             "&num=$n&start=$s"
         val raw = runCatching { get(url) }.getOrElse { return "搜索失败：${it.message}" }
         return render(raw, query)
-    } //执行一次搜索
+    }
 
     private fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -60,7 +59,7 @@ object GoogleCse {
         } finally {
             c.disconnect()
         }
-    } //GET 并统一错误文本
+    }
 
     private fun render(raw: String, query: String): String {
         val o = runCatching { JSONObject(raw) }.getOrElse { return "响应不是 JSON：${raw.take(300)}" }
@@ -79,5 +78,5 @@ object GoogleCse {
             if (snippet.isNotBlank()) sb.append(snippet.take(600)).append("\n")
         }
         return sb.toString().trim()
-    } //整理成可读文本
-} //Google 自定义搜索客户端
+    }
+}

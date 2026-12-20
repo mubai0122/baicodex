@@ -125,4 +125,11 @@ std::string callTool(jlong handle, const std::string &name, const std::string &a
     return packResult(h->eng.callTool(name, args, timeoutMs));
 } //调已注册工具
 
+void bindMedia(jlong handle, jlong session) {
+    Holder *h = of(handle);
+    if (h == nullptr) return;
+    // A zero session unbinds, which the Kotlin side does after every render.
+    h->eng.bindMedia(reinterpret_cast<void *>(static_cast<intptr_t>(session)));
+} //挂媒体会话
+
 } //命名空间 jsbridge

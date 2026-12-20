@@ -43,10 +43,10 @@ import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
 import b.ai.App
+import b.ai.core.misc.time.Dates
 import b.ai.device.sys.hw.HwOut
 import b.ai.device.sys.hw.Log
 import b.ai.device.sys.hw.Vendor
-import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -244,12 +244,12 @@ open class BaseCalendar : CalendarImpl {
         val t = text.trim()
         val pat = if (t.length <= 10) "yyyy-MM-dd" else "yyyy-MM-dd HH:mm"
         return runCatching {
-            SimpleDateFormat(pat, Locale.US).apply { timeZone = TimeZone.getDefault() }.parse(t)?.time
+            Dates.of(pat, Locale.US).apply { timeZone = TimeZone.getDefault() }.parse(t)?.time
         }.getOrNull()
     } //parse date
 
     protected fun fmt(ms: Long): String = runCatching {
-        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).apply { timeZone = TimeZone.getDefault() }
+        Dates.of("yyyy-MM-dd HH:mm", Locale.US).apply { timeZone = TimeZone.getDefault() }
             .format(java.util.Date(ms))
     }.getOrDefault(ms.toString())
 

@@ -12,20 +12,13 @@
  * (at your option) any later version.
  */
 
-/**
- * The免 Key HTML search engines (Bing web / 百度 / 搜狗 / 360 / DuckDuckGo) plus the two
- * text-first services (Jina Reader, Exa). Each one returns the same rendered text shape so
- * Tools.search needs no per-engine branching beyond the call itself.
- */
 
 package b.ai.net.search
 
 import org.json.JSONObject
 
-/** 免 Key 的网页抓取引擎；选择器都按桌面版页面写，改版后只需改对应的那一行 */
 object HtmlEngines {
-    /** 必应网页版：RSS 被限流时的兜底，取 li.b_algo */
-    fun bingWeb(query: String, maxResults: Int = 5): String {
+        fun bingWeb(query: String, maxResults: Int = 5): String {
         val n = maxResults.coerceIn(1, 20)
         val html = runCatching {
             Web.fetch("https://cn.bing.com/search?q=" + Web.enc(query) + "&count=$n&setlang=zh-CN")
@@ -39,10 +32,9 @@ object HtmlEngines {
             Web.Item(title, Web.abs("https://cn.bing.com", a.attr("href")), desc)
         }.distinctBy { it.link }.take(n)
         return Web.render(query, items)
-    } //bing html
+    }
 
-    /** 百度：div.result / div.result-op，链接是 /link?url= 站内跳转 */
-    fun baidu(query: String, maxResults: Int = 5): String {
+        fun baidu(query: String, maxResults: Int = 5): String {
         val n = maxResults.coerceIn(1, 20)
         val html = runCatching {
             Web.fetch("https://www.baidu.com/s?ie=utf-8&rn=" + n.coerceAtLeast(10) + "&wd=" + Web.enc(query))
@@ -58,10 +50,9 @@ object HtmlEngines {
         }.distinctBy { it.link }.take(n)
         if (items.isEmpty() && html.contains("百度安全验证")) return "搜索失败：百度触发安全验证，稍后再试或换平台"
         return Web.render(query, items)
-    } //baidu
+    }
 
-    /** 搜狗：div.vrwrap（网页）与 div.rb（聚合卡片） */
-    fun sogou(query: String, maxResults: Int = 5): String {
+        fun sogou(query: String, maxResults: Int = 5): String {
         val n = maxResults.coerceIn(1, 20)
         val html = runCatching {
             Web.fetch("https://www.sogou.com/web?query=" + Web.enc(query))
@@ -79,10 +70,9 @@ object HtmlEngines {
             return "搜索失败：搜狗触发验证码，稍后再试或换平台"
         }
         return Web.render(query, items)
-    } //sogou
+    }
 
-    /** 360 搜索：li.res-list，真实地址在 a 的 href 或 data-mdurl 上 */
-    fun so360(query: String, maxResults: Int = 5): String {
+        fun so360(query: String, maxResults: Int = 5): String {
         val n = maxResults.coerceIn(1, 20)
         val html = runCatching {
             Web.fetch("https://www.so.com/s?q=" + Web.enc(query) + "&pn=1")
@@ -97,10 +87,9 @@ object HtmlEngines {
             Web.Item(title, Web.abs("https://www.so.com", href), desc)
         }.distinctBy { it.link }.take(n)
         return Web.render(query, items)
-    } //360
+    }
 
-    /** DuckDuckGo：POST html 版，链接需要从 uddg 参数里解出来 */
-    fun ddg(query: String, maxResults: Int = 5): String {
+        fun ddg(query: String, maxResults: Int = 5): String {
         val n = maxResults.coerceIn(1, 20)
         val html = runCatching {
             Web.fetch("https://html.duckduckgo.com/html/", body = "q=" + Web.enc(query))
@@ -115,10 +104,9 @@ object HtmlEngines {
             Web.Item(title, link, desc)
         }.distinctBy { it.link }.take(n)
         return Web.render(query, items)
-    } //ddg
+    }
 
-    /** Jina Reader 的搜索接口：直接给已经清洗过的正文摘要，key 留空也能跑（限流） */
-    fun jina(key: String, query: String): String {
+        fun jina(key: String, query: String): String {
         val headers = HashMap<String, String>()
         headers["Accept"] = "text/plain"
         if (key.isNotBlank()) headers["Authorization"] = "Bearer " + key
@@ -127,10 +115,9 @@ object HtmlEngines {
         val body = text.trim()
         if (body.isBlank()) return "没搜到结果：$query"
         return "结果（$query）：\n\n" + body.take(4000)
-    } //jina reader
+    }
 
-    /** Exa：POST /search，返回 title / url / text，语义检索质量较高 */
-    fun exa(key: String, query: String, maxResults: Int = 5): String {
+        fun exa(key: String, query: String, maxResults: Int = 5): String {
         val n = maxResults.coerceIn(1, 20)
         if (key.isBlank()) return "未配置：Exa 需要 API Key"
         val body = JSONObject()
@@ -156,5 +143,5 @@ object HtmlEngines {
             )
         }.take(n)
         return Web.render(query, items)
-    } //exa
-} //html engines
+    }
+}

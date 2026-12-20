@@ -50,11 +50,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -64,9 +66,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
-import b.ai.agent.run.Agent
 import b.ai.agent.run.AskCheck
-import b.ai.agent.run.AskReq
+import b.ai.agent.run.AskView
 import b.ai.agent.run.AskVerdict
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
@@ -130,21 +131,51 @@ internal object AskPager {
 } // Page direction helper
 
 /**
+ * One snapshot of what the user has done in the sheet.
+ *
+ * Bundled into a single type so the edit sink is keyed on one value: comparing a tuple of lists
+ * every recomposition is how a keystroke ends up writing the file on every frame.
+ */
+internal data class SheetEdit(
+    val page: Int,
+    val picked: List<List<Int>>,
+    val custom: List<String>,
+    val customOn: List<Boolean>
+)
+
+/**
  * 提问面板：模型调用 ask_user 时弹出。
  * 一页一题，页码形如 ‹ 1/3 ›，可上一题 / 下一题；每题选项可单选或多选，末尾可自己填写。
+ *
+ * The panel outlives the turn that raised it: [view] may be a live request whose deferred is still
+ * being awaited, or one rebuilt from disk after a process death. Both are rendered the same way,
+ * every edit is reported through [onEdit] so nothing typed is lost to a kill, and submit hands the
+ * answers to [onSubmit], which decides whether they resume a turn or start a new one.
  */
 @Composable
-fun AskSheet(req: AskReq) {
-    val qs = req.questions
-    var page by remember(req) { mutableStateOf(0) }
+fun AskSheet(
+    view: AskView,
+    onEdit: (page: Int, picked: List<List<Int>>, custom: List<String>, customOn: List<Boolean>) -> Unit = { _, _, _, _ -> },
+    onSubmit: (answers: List<String>) -> Unit
+) {
+    val qs = view.questions
+    var page by remember(view.id) { mutableStateOf(view.page) }
     //每题一份作答：选中下标 + 自定义文本 + 自定义是否展开；下标表必须是快照列表，普通 MutableList 改了不触发重组（点了没反应）
-    val picked = remember(req) { qs.map { mutableStateListOf<Int>() } }
-    val custom = remember(req) { qs.map { mutableStateOf("") } }
-    val customOn = remember(req) { qs.map { mutableStateOf(false) } }
+    val picked = remember(view.id) {
+        qs.mapIndexed { i, _ -> mutableStateListOf<Int>().apply { addAll(view.picked.getOrElse(i) { emptyList() }) } }
+    }
+    val custom = remember(view.id) { qs.mapIndexed { i, _ -> mutableStateOf(view.custom.getOrElse(i) { "" }) } }
+    val customOn = remember(view.id) { qs.mapIndexed { i, _ -> mutableStateOf(view.customOn.getOrElse(i) { false }) } }
     // Guard: an empty question list must not open the sheet at all
     if (qs.getOrNull(page) == null) return
     // Error banner: set when a submit attempt hit a mandatory question that is still blank
-    var warn by remember(req) { mutableStateOf(false) }
+    var warn by remember(view.id) { mutableStateOf(false) }
+
+    // Mirror every change into the store so a process death keeps both the ticks and the page
+    LaunchedEffect(view.id) {
+        snapshotFlow { SheetEdit(page, picked.map { it.toList() }, custom.map { it.value }, customOn.map { it.value }) }
+            .collect { e -> onEdit(e.page, e.picked, e.custom, e.customOn) }
+    }
 
     // Build one answer per question in display order; blank means the user answered nothing
     val answersNow: () -> List<String> = {
@@ -166,7 +197,7 @@ fun AskSheet(req: AskReq) {
         when (val verdict = AskCheck.check(qs, answers)) {
             is AskVerdict.Ok -> {
                 warn = false
-                Agent.answerAsk(answers)
+                onSubmit(answers)
             }
             is AskVerdict.Missing -> {
                 warn = true

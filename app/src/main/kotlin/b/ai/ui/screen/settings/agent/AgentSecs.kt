@@ -242,7 +242,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
-//miuix 风格滑杆自绘要用的一批：Canvas 画轨道、pointerInput 吃拖动、offset 摆滑块
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -263,13 +262,11 @@ import androidx.compose.ui.graphics.Color
 import b.ai.ui.theme.OnAccent
 import b.ai.App
 
-//扩展分类：一张卡一个 item，没滚到的卡不组合（工具权限那张卡最重，几十个下拉）
 internal fun LazyListScope.extAutoSec(
     onNewTask: () -> Unit,
     onNewFlow: () -> Unit,
     onNewTrigger: () -> Unit
 ) {
-    //运行总览：三类自动化各自的开关状态，外加一键全停 / 全恢复
     item {
         SectionTitle(stringResource(R.string.tx_85067db3), stringResource(R.string.tx_3ab3186c))
         SeCard {
@@ -286,7 +283,6 @@ internal fun LazyListScope.extAutoSec(
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GhostButton(stringResource(R.string.tx_e5c4f1fc), modifier = Modifier.weight(1f).height(38.dp)) {
-                    //先取快照再逐个切：toggle 会改 state，边遍历边改会漏
                     tasks0.filter { it.on }.forEach { Schedules.toggle(it.id, false) }
                     flows0.filter { it.on }.forEach { Flows.toggle(it.id, false) }
                     rules0.filter { it.on }.forEach { Triggers.toggle(it.id, false) }
@@ -414,7 +410,6 @@ internal fun LazyListScope.extAutoSec(
             }
         }
     }
-    //到点能不能跑起来：定时任务三件套（精确闹钟 / 通知 / 后台保活）缺一个就会「设了没动静」
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_0e2af5f5), stringResource(R.string.tx_5b921cf1))
@@ -443,7 +438,6 @@ internal fun LazyListScope.extAutoSec(
             ) { Perms.openSpecial(c, Perms.SP_BATTERY) }
         }
     }
-    //接下来要跑：定时任务与已排期的工作流按时间合并，只列前三条
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_9f2e930a), stringResource(R.string.tx_02895542))
@@ -462,9 +456,7 @@ internal fun LazyListScope.extAutoSec(
             }
         }
     }
-    //Run history: what each task / flow produced last time, in case the notification is gone.
     autoHistorySec()
-    //任务通知与灵动岛：原挂在「外观」页，本质是任务通知的显示策略，跟自动化放一起
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_709d84ce), stringResource(R.string.tx_a71af5ad))
@@ -486,7 +478,6 @@ internal fun LazyListScope.extAutoSec(
             ) { Perms.openSpecial(c, Perms.SP_BATTERY) }
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.tx_3aaccc6e, Vendor.rom.label), fontSize = 10.sp, color = TextSecondary)
-            //通道级问题自查项覆盖不到（通知分类被关 / 厂商焦点通知没开），原样保留这条说明
             val blocked = Island.blockedReason()
             if (blocked != null) {
                 Spacer(Modifier.height(8.dp))
@@ -530,12 +521,8 @@ internal fun LazyListScope.extAutoSec(
             }
         }
     }
-} //自动化子页
+} 
 
-/**
- * 一行自查：状态徽标（已通过 / 未通过）+ 名称 + 说明；未通过时右侧给「去开启」，点了跳系统页。
- * 徽标用文字而不是纯色圆点：圆点看不出到底是「装饰」还是「检查结果」。
- */
 @Composable
 internal fun SelfCheckRow(name: String, desc: String, ok: Boolean, onFix: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -562,9 +549,8 @@ internal fun SelfCheckRow(name: String, desc: String, ok: Boolean, onFix: () -> 
             )
         }
     }
-} //自查一行
+} 
 
-//接入子页：A2A 节点、搜索平台、MCP 服务
 internal fun LazyListScope.extLinkSec(
     onOpenA2a: () -> Unit,
     onEditMcp: (McpServer) -> Unit
@@ -604,9 +590,8 @@ internal fun LazyListScope.extLinkSec(
         Spacer(Modifier.height(14.dp))
         McpSection(onEdit = onEditMcp)
     }
-    } //接入子页
+    } 
 
-//技能与角色子页：角色卡、系统提示词、技能、技能包
 internal fun LazyListScope.extAgentSec(
     onEdit: (Skill) -> Unit,
     onEditPersona: (Persona) -> Unit,
@@ -651,7 +636,6 @@ internal fun LazyListScope.extAgentSec(
                 color = if (Cfg.systemPrompt.isBlank()) TextSecondary else OkGreen
             )
             Spacer(Modifier.height(6.dp))
-            //花括号参数：只在这里注入，点一下追加到提示末尾；拼系统提示时替换成真实值，聊天输入不受影响
             Text(stringResource(R.string.tx_f05a0996), fontSize = 10.sp, color = TextSecondary)
             Row(
                 Modifier
@@ -668,7 +652,6 @@ internal fun LazyListScope.extAgentSec(
                         modifier = Modifier
                             .liquidBg(RoundedCornerShape(8.dp), tint = AccentBlueSoft, gate = 0.dp)
                             .tap {
-                                //分隔符按需补：空提示直接写，末尾是空白就只追加 token
                                 val cur = Cfg.systemPrompt
                                 Cfg.systemPrompt = when {
                                     cur.isBlank() -> v.token
@@ -686,7 +669,6 @@ internal fun LazyListScope.extAgentSec(
                 color = TextSecondary
             )
             Spacer(Modifier.height(8.dp))
-            //拼接顺序：角色卡自带提示与这里写的预设谁在前；默认角色在前
             SelectField(
                 stringResource(R.string.tx_28d68b24),
                 if (Cfg.promptOrder == 1) stringResource(R.string.tx_1cf2d4cf) else stringResource(R.string.tx_06d23d3f),
@@ -741,15 +723,10 @@ internal fun LazyListScope.extAgentSec(
         SectionTitle(stringResource(R.string.skp_t), stringResource(R.string.skp_d))
         SkillPackBox(onEdit = onEditPack)
     }
-    } //技能与角色子页
+    } 
 
-/**
- * 全局权限主控卡：允许 / 询问 / 禁止 三档胶囊，一键改了立刻对所有工具生效。
- * 语义：允许=所有工具永久同意(不再逐条问)；询问=回到按单工具设置走；禁止=所有工具永久拒绝。
- */
 @Composable
 internal fun PermAllCard() {
-    //读状态走 Cfg.policyAll，写回 Cfg.policyAll：Cfg 用的是 MutableState，改完这里自动重组
     val cur = Cfg.policyAll
     Text(
         stringResource(R.string.perm_all_t),
@@ -769,7 +746,6 @@ internal fun PermAllCard() {
             val on = cur == key
             Box(
                 Modifier
-                    //选中态用主色实底白字，未选中白底细描边，和其余胶囊一致
                     .background(
                         if (on) AccentBlue else SurfaceWhite,
                         RoundedCornerShape(50)
@@ -788,11 +764,9 @@ internal fun PermAllCard() {
             }
         }
     }
-} //全局权限主控卡
+} 
 
-//工具权限子页：每个工具一条允许/询问/拒绝
 internal fun LazyListScope.extToolSec() {
-    //执行超时排在最前：工具卡住是「看起来像卡死」的头号原因，先给用户一个能调的口子
     item {
         SectionTitle(stringResource(R.string.se_tool_to), stringResource(R.string.se_tool_to_note))
         SeCard {
@@ -808,7 +782,6 @@ internal fun LazyListScope.extToolSec() {
                 isSelected = { Cfg.toolTimeoutSec == it },
                 onSelect = { Cfg.toolTimeoutSec = it }
             )
-            // Unlimited means "always follow the model", so the switch is only meaningful with a limit.
             FollowBlock(Cfg.toolTimeoutSec > 0) {
                 val haptic = switchHaptic()
                 Row(
@@ -835,8 +808,6 @@ internal fun LazyListScope.extToolSec() {
             }
         }
     }
-    //Tool result footer: elapsed time and battery, both localised. Sits right after
-    //the timeout block because it also describes how a call is reported back.
     item {
         SectionTitle(stringResource(R.string.se_tool_stamp), stringResource(R.string.se_tool_stamp_note))
         SeCard {
@@ -853,24 +824,19 @@ internal fun LazyListScope.extToolSec() {
             ) { Cfg.toolStampBattery = it }
         }
     }
-    //Tool preferences (auto backup) sit between the timeout block and the global card.
     toolPrefSec()
-    //全局主控永远排在最前：一次点击就能定全站，再往下才是逐工具细调
     item {
         SectionTitle(stringResource(R.string.se_050), stringResource(R.string.se_235))
         SeCard { PermAllCard() }
     }
     item {
         Spacer(Modifier.height(14.dp))
-        //MCP 能力不列在这里：它们由 MCP 服务自己拉取，到「扩展 → MCP 服务」里单独管
         val tools = Tools.all.filterNot { it.startsWith(Tools.MCP) }
-        //一次只组合前 12 条：几十个下拉挤在同一个 item 里，进页面就要全量测量一遍
         var more by remember { mutableStateOf(false) }
         val g = Cfg.policyAll
         SeCard {
             (if (more) tools else tools.take(TOOL_PAGE)).forEach { tool ->
                 val own = Cfg.policy(tool)
-                //生效值 = 全局主控覆盖后的结果；全局为 ask 时就是工具自己的设置
                 val pol = Cfg.policyEff(tool)
                 val risk = if (Tools.isHighRisk(tool)) stringResource(R.string.se2_risk_high, tool)
                 else stringResource(R.string.se2_risk_normal, tool)
@@ -882,7 +848,6 @@ internal fun LazyListScope.extToolSec() {
                         else -> stringResource(R.string.se_238)
                     },
                     listOf("ask", "allow", "deny"),
-                    //全局非 ask 时提示「已被覆盖」，避免用户以为改下拉没生效
                     desc = if (g != "ask") risk + "\n" + stringResource(
                         R.string.perm_all_over,
                         stringResource(
@@ -900,7 +865,6 @@ internal fun LazyListScope.extToolSec() {
                             else -> stringResource(R.string.se_238)
                         }
                     },
-                    //打勾始终跟着「工具自己的设置」，否则用户改不动被覆盖的那一项
                     isSelected = { own == it },
                     onSelect = { Cfg.setPolicy(tool, it) }
                 )
@@ -968,11 +932,9 @@ internal fun LazyListScope.extToolSec() {
             }
         }
     }
-} //工具权限子页
+} 
 
-//工作区子页：数据根目录、本机 Linux 环境
 internal fun LazyListScope.extWsSec() {
-    //前置检查：工作区能绑到共享存储的前提是「全部文件访问」，没给就会绑不进任意目录
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_59fee9a5), stringResource(R.string.tx_0450050c))
@@ -993,23 +955,16 @@ internal fun LazyListScope.extWsSec() {
         }
     }
     item {
-        //设置页内联整张工作区卡：数据根、绑定路径、目录统计与绑定操作都在这里，
-        //「浏览」按钮走 WorkspacePick，由设置页的弹窗挂载点接住并弹出目录选择器
         WorkspaceSection(onBrowse = { WorkspacePick.open = true })
     }
-} //工作区子页
+} 
 
-/** Linux 沙箱单独一页：与工作区解耦，整页就是一个终端 + 一键装开发环境 */
 internal fun LazyListScope.extLinuxSec() {
     item {
         LinuxTermPage()
     }
-} //Linux 沙箱子页
+} 
 
-/**
- * DeepSeek Harness 单入口：进页就是插件列表（本机 profile 真实装载行，可开关）。
- * 引擎相关的东西（全屏界面入口 + 总开关）收在同一页底部，避免设置里出现两个 dsh 入口。
- */
 internal fun LazyListScope.extDshSec(onOpen: () -> Unit) {
     item {
         DshPluginsPage()
@@ -1047,17 +1002,14 @@ internal fun LazyListScope.extDshSec(onOpen: () -> Unit) {
             }
         }
     }
-} //DeepSeek Harness 子页
+} 
 
-//还剩文件沙箱一个专区的计划清单：页面上先讲清会有什么，别点进去一片空白
-/** 文件沙箱专区的计划清单：存资源 id，交给 extPlanSec 在 Composable 里解析 */
 internal val EX_BOX_PLAN = listOf(
     R.string.tx_a39e54aa,
     R.string.tx_ccd94af0,
     R.string.tx_423b0645
 )
 
-/** 专区计划页：清单 + 一句状态说明，等实现落地后替换成真控件 */
 internal fun LazyListScope.extPlanSec(titleRes: Int, subRes: Int, points: List<Int>) {
     item {
         SectionTitle(stringResource(titleRes), stringResource(subRes))
@@ -1070,8 +1022,7 @@ internal fun LazyListScope.extPlanSec(titleRes: Int, subRes: Int, points: List<I
             Text(stringResource(R.string.se_hub_soon), fontSize = 10.sp, color = TextSecondary)
         }
     }
-} //专区计划页
-/** 技能包：外部目录里有哪些包、哪些函数校验没过；改完包点重新扫描 */
+} 
 @Composable
 internal fun SkillPackBox(onEdit: (SkillPack) -> Unit) {
     val ctx = LocalContext.current
@@ -1095,7 +1046,6 @@ internal fun SkillPackBox(onEdit: (SkillPack) -> Unit) {
         }
         packs.forEach { p ->
             Spacer(Modifier.height(6.dp))
-            //包整块可点：进详情改 README / skill.json / 模板，并填它声明出来的密钥
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -1125,7 +1075,6 @@ internal fun SkillPackBox(onEdit: (SkillPack) -> Unit) {
             }
         }
     }
-} //技能包列表
+} 
 
-//官网地址：服务端根地址在构建期从 local.properties 注入，仓库里没有真值
 internal val SITE_URL: String get() = b.ai.core.cfg.app.Bai.host

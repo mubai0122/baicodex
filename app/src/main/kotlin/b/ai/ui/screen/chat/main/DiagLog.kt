@@ -17,13 +17,23 @@ package b.ai.ui.screen.chat.main
 import java.io.File
 
 /**
- * 临时诊断日志：logcat 被 Provider 的对话日志刷爆，改为直接写文件。
- * 只需要排查键盘 / 视口问题时打开，问题定位后连同调用点一起删掉。
+ * Temporary on device diagnostics. Writes to a file instead of logcat because the provider
+ * conversation logger floods the buffer.
+ *
+ * Writing is opt in: a marker file next to the log turns it on. A diagnostics sink that is always
+ * live is a performance bug by itself, because appendText is a synchronous disk write and the
+ * keyboard animation produces one call per frame.
  */
 class DiagLog(private val file: File) {
 
-    /** 追加一行（自带毫秒时间戳）；任何异常都吞掉，诊断代码不许影响主流程 */
+/** True only when the marker file exists; resolved once so the hot path stays a field read */
+    val enabled: Boolean = runCatching { marker().exists() }.getOrDefault(false)
+
+    private fun marker(): File = File(file.parentFile, "chatview.on")
+
+    /** Append one timestamped line; every failure is swallowed, diagnostics must never break the app */
     fun line(msg: String) {
+        if (!enabled) return
         runCatching {
             file.appendText("${System.currentTimeMillis()} $msg\n")
         }//写文件

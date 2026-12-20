@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.agent.tool.Tools
 import b.ai.net.mcp.Mcp
+import b.ai.net.search.Search
 import b.ai.net.mcp.McpTool
 import b.ai.core.plugin.skill.SkillPacks
 import b.ai.core.plugin.skill.Skills
@@ -206,6 +207,15 @@ fun MentionPanel(
                 items(ts.size) { i ->
                     val t = ts[i]
                     MentionRow(Tools.label(t), t) { onPick("@$t ") }
+                }
+                // Enabled search providers: picking one pins web_search to that provider
+                val sps = Search.actives.filter { raw.isBlank() || it.id.contains(raw, true) || it.label.contains(raw, true) }
+                if (sps.isNotEmpty()) {
+                    item { GroupTitle(stringResource(R.string.mn_search), sps.size) }
+                    items(sps.size) { i ->
+                        val p = sps[i]
+                        MentionRow(p.label, "@${p.id}") { onPick("@${p.id} ") }
+                    }
                 }
                 val ms = if (raw.isBlank()) {
                     Mcp.tools

@@ -30,13 +30,13 @@ import android.os.Build
 import b.ai.agent.run.Agent
 import b.ai.core.data.crash.CrashReport
 import b.ai.core.data.io.Opener
+import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.ChatMsg
 import b.ai.core.model.chat.ToolCut
 import b.ai.net.api.update.Update
 import b.ai.ui.screen.chat.list.argsOf
 import b.ai.ui.screen.chat.list.splitDiff
 import java.io.File
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -84,7 +84,7 @@ object ToolReport {
         val out = split.first
         val args = argsOf(m)
         val sb = StringBuilder(out.length + 2048)
-        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+        val fmt = Dates.of("yyyy-MM-dd HH:mm:ss", Locale.US)
 
         sb.append("Baicodex tool report\n")
         sb.append("state     : ").append(stateWord(state)).append('\n')
@@ -125,7 +125,7 @@ object ToolReport {
 
     /** File name for the shared log: tool + timestamp, stable extension for pickers. */
     fun fileName(m: ChatMsg): String {
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val stamp = Dates.of("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val tool = (m.toolName ?: "tool").replace(Regex("[^A-Za-z0-9_.-]"), "_")
         return "tool-$tool-$stamp.txt"
     }

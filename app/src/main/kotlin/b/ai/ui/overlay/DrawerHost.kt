@@ -79,9 +79,9 @@ val LocalDrawerProgress = compositionLocalOf<() -> Float> { { 0f } }
  */
 val LocalDrawerShift = compositionLocalOf<() -> Float> { { 0f } }
 
-/** 面板宽度：屏宽的 84%、上限 340dp（对齐 Eta 的 PaneWidthFraction / PaneMaxWidth） */
-private val PaneMaxWidth = 340.dp
-private const val PaneWidthFraction = 0.84f
+/** 面板宽度：屏宽的 88%、上限 356dp（对齐 Eta 的 PaneWidthFraction / PaneMaxWidth） */
+private val PaneMaxWidth = 356.dp
+private const val PaneWidthFraction = 0.88f
 
 /** 收尾弹簧：临界阻尼不来回弹，刚度 146 略硬于 M3 默认，起手跟手、落地干脆 */
 private const val SettleDampingRatio = 1f

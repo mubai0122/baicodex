@@ -26,9 +26,12 @@ import b.ai.ui.widget.PrimaryButton
 import b.ai.ui.widget.Tag
 import b.ai.net.api.llm.text
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,10 +41,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +67,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.platform.LocalContext
 import b.ai.agent.run.Agent
+import b.ai.core.cfg.io.AskDrafts
 import b.ai.core.cfg.io.Drafts
 import b.ai.core.cfg.io.Paths
 import b.ai.core.data.db.Repo
@@ -73,7 +82,6 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.io.File
@@ -83,20 +91,23 @@ import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
 import b.ai.App
+import b.ai.core.misc.time.Dates
 
 internal fun ts(t: Long): String =
-    if (t <= 0L) "" else SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(t))
+    if (t <= 0L) "" else Dates.of("MM-dd HH:mm", Locale.getDefault()).format(Date(t))
 
 /**
- * Per-session marks shown in the session list: a draft exists, and how many messages are
- * still waiting in that session's send queue. Both live on disk, so one IO pass fills the map.
+ * Per-session marks shown in the session list: a draft exists, a question is still waiting for an
+ * answer, and how many messages are still queued. All three live on disk, so one IO pass fills the
+ * map, and the user can see which session needs them without opening every row.
  */
 private class SessMarks(
     val drafted: Set<String>,
-    val queued: Map<String, Int>
+    val queued: Map<String, Int>,
+    val asked: Set<String> = emptySet()
 )
 
-/** Reads drafts/ once and reports which sessions carry a draft and which still have queued sends */
+/** Reads drafts/ once and reports which sessions carry a draft, a question, or queued sends */
 private fun scanMarks(): SessMarks {
     val files = runCatching { File(Paths.base(), "drafts").listFiles() }.getOrNull()
     val drafted = HashSet<String>()
@@ -105,7 +116,7 @@ private fun scanMarks(): SessMarks {
         val sid = f.name.removeSuffix(".prkcovs")
         if (!Drafts.load(sid).empty()) drafted.add(sid)
     }
-    return SessMarks(drafted, Drafts.queuedCounts())
+    return SessMarks(drafted, Drafts.queuedCounts(), AskDrafts.pendingSids().toSet())
 } //扫草稿与队列
 
 /** 会话历史：切换 / 重命名 / 删除（删除要二次确认）/ 批量导出导入 */
@@ -226,12 +237,12 @@ fun SessionSheet(onClose: () -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
-                            .liquidBg(RoundedCornerShape(12.dp)
+                            .liquidBg(RoundedCornerShape(16.dp)
                             , tint = if (current) AccentBlueSoft else SurfaceWhite)
                             .border(
                                 1.dp,
                                 if (current) AccentBlue else BorderGray,
-                                RoundedCornerShape(12.dp)
+                                RoundedCornerShape(16.dp)
                             )
                             .clickable {
                                 if (managing) {
@@ -248,8 +259,20 @@ fun SessionSheet(onClose: () -> Unit) {
                                 s.title.ifBlank { stringResource(R.string.ag_new_session) },
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = TextPrimary
+                                color = if (current) AccentBlue else TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
+                            if (s.pinned) {
+                                Spacer(Modifier.width(4.dp))
+                                Icon(
+                                    Icons.Filled.PushPin,
+                                    contentDescription = stringResource(R.string.dw_pinned),
+                                    tint = AccentBlue,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                            }
                             if (current) {
                                 Spacer(Modifier.width(6.dp))
                                 Tag(stringResource(R.string.ss_current))
@@ -263,6 +286,12 @@ fun SessionSheet(onClose: () -> Unit) {
                             if (s.id in marks.drafted) {
                                 Spacer(Modifier.width(6.dp))
                                 Tag(stringResource(R.string.ss_draft_tag), fg = TextSecondary, bg = SurfaceMuted)
+                            }
+                            // A session holding an unanswered question is the one that needs the user,
+                            // so it gets its own badge next to the draft mark
+                            if (s.id in marks.asked) {
+                                Spacer(Modifier.width(6.dp))
+                                Tag(stringResource(R.string.ss_ask_tag), fg = AccentBlue, bg = SurfaceMuted)
                             }
                             Spacer(Modifier.weight(1f))
                             Text(stringResource(R.string.ss_count, s.count), fontSize = 10.sp, color = TextSecondary)
@@ -300,12 +329,23 @@ fun SessionSheet(onClose: () -> Unit) {
                             )
                             Spacer(Modifier.width(6.dp))
                             val armed = arming == s.id
+                            // Delete chip animates into its armed state instead of swapping text in place
+                            val armedBg by animateColorAsState(
+                                targetValue = if (armed) DangerRed else DangerRedSoft,
+                                animationSpec = tween(160),
+                                label = "delChipBg"
+                            )
+                            val armedInk by animateColorAsState(
+                                targetValue = if (armed) Color.White else DangerRed,
+                                animationSpec = tween(160),
+                                label = "delChipInk"
+                            )
                             Text(
                                 if (armed) stringResource(R.string.ss_del_confirm) else stringResource(R.string.ss_del),
                                 fontSize = 10.sp,
-                                color = DangerRed,
+                                color = armedInk,
                                 modifier = Modifier
-                                    .background(DangerRedSoft, RoundedCornerShape(8.dp))
+                                    .liquidBg(RoundedCornerShape(9.dp), tint = armedBg)
                                     .clickable {
                                         if (armed) {
                                             Agent.deleteSession(s.id)

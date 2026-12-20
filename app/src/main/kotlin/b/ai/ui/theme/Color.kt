@@ -19,6 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.font.FontWeight
 import b.ai.core.cfg.app.Cfg
 
 internal var DarkColors by mutableStateOf(false)
@@ -129,6 +131,49 @@ val SurfaceCard: Color
     get() = if (DarkColors) lerp(DSurface, Color(tint.dark), 0.10f)
     else lerp(LSurface, Color(tint.light), 0.07f)
 val SurfaceMuted: Color get() = if (DarkColors) DSurfaceMuted else LSurfaceMuted
+
+/**
+ * Depth ladder for the whole-round card.
+ *
+ * Inside one card the body, the reasoning block, the tool row and the user quote used to share a
+ * single fill, so the whole card read as one flat wall of text. These three names give the card an
+ * explicit hierarchy: the card face is the ground floor, [CardWell] sinks reasoning and tool rows
+ * into it, and [CardQuote] lifts the user quote above it. All three are derived from the live theme
+ * tint, so a tint change or dark mode switch moves them together.
+ */
+
+/** Recessed well inside a whole-round card: reasoning blocks and tool rows sit here */
+val CardWell: Color
+    get() = if (DarkColors) lerp(DSurface, Color.Black, 0.18f)
+    else lerp(LSurface, LBorder, 0.55f)
+
+/** Lifted quote inside a whole-round card: the user message keeps the accent family but lighter */
+val CardQuote: Color
+    get() = if (DarkColors) lerp(DSurface, Color(tint.dark), 0.26f)
+    else lerp(LSurface, Color(tint.light), 0.16f)
+
+/** Hairline between two stacked body messages inside the same card */
+val CardDivider: Color
+    get() = if (DarkColors) GlassGlow.copy(alpha = 0.07f) else BorderGray.copy(alpha = 0.45f)
+
+/**
+ * Opacity factor of the "card opacity" setting, 0f..1f.
+ *
+ * This is the ONLY place that divides the 0..100 slider by 100. Card faces must call
+ * [cardFace] instead of building the colour themselves: the slider used to be divided by
+ * hand at every container, and any container that forgot it silently stopped following the
+ * setting, which is exactly how the settings page cards ended up always opaque.
+ */
+fun cardAlphaK(): Float = Cfg.cardAlpha.coerceIn(0, 100) / 100f
+
+/**
+ * Card face colour with the "card opacity" setting applied.
+ *
+ * Keeps the RGB channels of [base] untouched so the theme tint still comes through, only the
+ * alpha is scaled. Passing [Color.Transparent] stays transparent.
+ */
+fun cardFace(base: Color = SurfaceCard): Color = base.copy(alpha = base.alpha * cardAlphaK())
+
 val BorderGray: Color get() = if (DarkColors) DBorder else LBorder
 val TextPrimary: Color get() = if (DarkColors) DText else LText
 val TextSecondary: Color get() = if (DarkColors) DTextSub else LTextSub
@@ -222,11 +267,158 @@ val ChartSeries6: Color get() = Color(0xFF00ACC1)
 val ChartSeries7: Color get() = Color(0xFFF06292)
 val ChartSeries8: Color get() = Color(0xFF8D6E63)
 
+// Fixed eight colour wheel, kept as a named list so the themed palette can fall back to it.
+private val FixedSeries = listOf(
+    ChartSeries1, ChartSeries2, ChartSeries3, ChartSeries4,
+    ChartSeries5, ChartSeries6, ChartSeries7, ChartSeries8
+)
+
+// Themed palette cache: hue rotation is only redone when the accent colour or the dark flag flips,
+// because series colours are read inside the draw loop on every frame.
+private var chartSeriesKey = Long.MIN_VALUE
+private var chartSeriesCache: List<Color> = FixedSeries
+
+/**
+ * Series colours used by the chart renderers.
+ *
+ * With [Cfg.mdChartTint] off the fixed wheel is returned unchanged, so existing diagrams keep their
+ * exact colours. With it on the live accent hue is rotated in eight steps: one series sits exactly on
+ * the appearance colour and the rest spread around the wheel, which keeps every series
+ * distinguishable while the whole diagram follows the theme.
+ */
+fun chartSeriesColors(): List<Color> {
+    if (!Cfg.mdChartTint) return FixedSeries
+    val base = AccentBlue.toArgb()
+    val key = (base.toLong() shl 1) or if (DarkColors) 1L else 0L
+    if (key == chartSeriesKey && chartSeriesCache.isNotEmpty()) return chartSeriesCache
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(base, hsv)
+    // Keep the accent hue but clamp saturation and value so every derived colour stays readable on
+    // the current backdrop: dark mode lifts value, light mode keeps mid value with stronger saturation.
+    val sat = if (DarkColors) hsv[1].coerceIn(0.30f, 0.75f) else hsv[1].coerceIn(0.45f, 0.90f)
+    val value = if (DarkColors) 0.88f else 0.76f
+    val steps = listOf(0f, 38f, 78f, 138f, 192f, 252f, 300f, 332f)
+    val out = steps.map { deg ->
+        val c = hsv.copyOf().apply {
+            this[0] = (hsv[0] + deg) % 360f
+            this[1] = sat
+            this[2] = value
+        }
+        Color(android.graphics.Color.HSVToColor(c))
+    }
+    chartSeriesKey = key
+    chartSeriesCache = out
+    return out
+} //图表配色：固定色轮或跟随主题
+
 // Story reader palette: paper tone behind the narrative card and the muted ink for stage
 // directions such as scene separators or narration asides.
 val StoryPaper: Color get() = if (DarkColors) Color(0xFF22262C) else Color(0xFFFBF9F4)
 val StoryInkMuted: Color get() = if (DarkColors) Color(0xFF8A94A2) else Color(0xFF8A8378)
 val StorySpeaker: Color get() = if (DarkColors) Color(0xFF9DC2FF) else Color(0xFF2F5FA8)
+/**
+ * Selectable ink presets for AI reply text, ordered the way the settings picker lists them.
+ *
+ * Every preset carries a light and a dark variant: the same hex on both backdrops would either
+ * glare in dark mode or turn into mud in light mode. [inkOf] picks the live one.
+ */
+private data class Ink(val light: Long, val dark: Long)
+
+private val Inks = listOf(
+    Ink(0xFF5B6672, 0xFF9EAAB8), // grey
+    Ink(0xFF2F5FA8, 0xFF9DC2FF), // blue
+    Ink(0xFF1F7A75, 0xFF7FD9D2), // teal
+    Ink(0xFF2E7D4F, 0xFF8FD9AC), // green
+    Ink(0xFF9A5B12, 0xFFE3AE55), // amber
+    Ink(0xFFB02A22, 0xFFF09A93), // red
+    Ink(0xFF5B3FB0, 0xFFB4A2FF), // purple
+    Ink(0xFFA83C68, 0xFFF0A0BE)  // pink
+)
+
+/** Number of selectable ink presets; indices start at 1 in [Cfg.mdInk], 0 means follow theme. */
+const val MD_INK_PRESETS: Int = 8
+
+/** Resolved colour of one preset index (1..8). Out of range falls back to the theme ink. */
+fun inkPreset(index: Int): Color {
+    val p = Inks.getOrNull(index - 1) ?: return TextPrimary
+    return Color(if (DarkColors) p.dark else p.light)
+}
+
+/** Snapshots of the eight preset colours for the settings picker's swatch row. */
+fun inkPresetSwatches(): List<Color> = (1..MD_INK_PRESETS).map { inkPreset(it) }
+
+/**
+ * Parse an ink string. Accepted notations, all case insensitive:
+ *
+ * `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `0xRRGGBB`, `0xAARRGGBB`, `r,g,b`, `r,g,b,a`.
+ *
+ * Returns null when nothing matches, so callers can fall back to the theme instead of painting
+ * an invisible (fully transparent) body.
+ */
+fun parseInk(raw: String): Color? {
+    val s = raw.trim()
+    if (s.isEmpty()) return null
+    // Comma separated decimal channels: 255,0,0 or 255,0,0,128
+    if (s.contains(',')) {
+        val parts = s.split(',').map { it.trim().toIntOrNull() ?: return null }
+        if (parts.size != 3 && parts.size != 4) return null
+        if (parts.any { it !in 0..255 }) return null
+        val a = if (parts.size == 4) parts[3] else 255
+        // rgb() already stamps a 0xFF alpha, so the channels are assembled by hand instead of
+        // OR-ing into its result: that would keep alpha at 255 and silently drop the user value
+        return Color((a shl 24) or (parts[0] shl 16) or (parts[1] shl 8) or parts[2])
+    }
+    // 0xRRGGBB / 0xAARRGGBB / bare hex digits
+    val hex = when {
+        s.startsWith("0x", true) -> s.substring(2)
+        s.startsWith("#") -> s.substring(1)
+        else -> s
+    }
+    if (hex.isEmpty() || hex.any { it.digitToIntOrNull(16) == null }) return null
+    return when (hex.length) {
+        3 -> {
+            // #RGB: every nibble doubles, so #F0A is #FF00AA
+            val r = hex[0].digitToInt(16) * 17
+            val g = hex[1].digitToInt(16) * 17
+            val b = hex[2].digitToInt(16) * 17
+            Color(android.graphics.Color.rgb(r, g, b))
+        }
+        6 -> Color(0xFF000000.toInt() or hex.toLong(16).toInt())
+        8 -> Color(hex.toLong(16).toInt())
+        else -> null
+    }
+} //parse ink string
+
+/** Live body ink for AI replies: theme ink, one of the presets, or the custom string. */
+fun inkOf(): Color {
+    val i = Cfg.mdInk
+    return when {
+        i in 1..MD_INK_PRESETS -> inkPreset(i)
+        i == 9 -> parseInk(Cfg.mdInkCustom) ?: TextPrimary
+        else -> TextPrimary
+    }
+} //body ink
+
+/** Live body font weight for AI replies, mapped from the four option setting. */
+fun inkWeight(): FontWeight = when (Cfg.mdWeight) {
+    1 -> FontWeight.Medium
+    2 -> FontWeight.SemiBold
+    3 -> FontWeight.Bold
+    else -> FontWeight.Normal
+} //body weight
+
+/** Weight of `**strong**` runs: always one notch above the body so emphasis never collapses. */
+fun strongWeight(): FontWeight = when (Cfg.mdWeight) {
+    0, 1 -> FontWeight.SemiBold
+    else -> FontWeight.Bold
+} //strong weight
+
+/** Weight of headings: at least semi bold, and bold once the body already sits there. */
+fun headWeight(): FontWeight = when (Cfg.mdWeight) {
+    3 -> FontWeight.Bold
+    else -> FontWeight.SemiBold
+} //heading weight
+
 val AccentPresetPink: Color get() = Color(0xFFE91E63)
 val AccentPresetRed: Color get() = Color(0xFFEA4335)
 val AccentPresetOrange: Color get() = Color(0xFFFF5722)

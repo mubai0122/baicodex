@@ -351,8 +351,13 @@ internal fun CfgPanelBody() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.ip_think), fontSize = 12.sp, color = TextPrimary)
+                val forced = !Cfg.think && b.ai.net.api.llm.ThinkWire.forced(Cfg.baseUrl, Cfg.model)
                 Text(
-                    if (Cfg.think) "reasoning_effort=${Cfg.thinkEffort}" else stringResource(R.string.ip_think_off),
+                    when {
+                        Cfg.think -> "reasoning_effort=${Cfg.thinkEffort}"
+                        forced -> stringResource(R.string.think_forced)
+                        else -> stringResource(R.string.ip_think_off)
+                    },
                     fontSize = 10.sp,
                     color = TextSecondary
                 )
@@ -510,13 +515,14 @@ internal fun ModelPanelBody(onClose: () -> Unit, onOpenSettings: () -> Unit) {
             SheetHead(stringResource(R.string.ip_model), onClose)
             //简约输入框态：运行模式收进模型面板，五档做成带滑块的段选，点谁切谁
             if (Cfg.uiMinimalInput) {
-                //顺序按用户口径：标准在最左、计划第二，其余按枚举原顺序（代码 / 极简 / 创作）
+                //顺序按用户口径：标准在最左、计划第二，其余按枚举原顺序（代码 / 极简 / 创造 / 无）
                 val modes = listOf(
                     b.ai.core.cfg.app.AgentMode.STANDARD,
                     b.ai.core.cfg.app.AgentMode.PLAN,
                     b.ai.core.cfg.app.AgentMode.CODE,
                     b.ai.core.cfg.app.AgentMode.MINIMAL,
-                    b.ai.core.cfg.app.AgentMode.CREATOR
+                    b.ai.core.cfg.app.AgentMode.CREATOR,
+                    b.ai.core.cfg.app.AgentMode.NONE
                 )
                 val idx = modes.indexOf(Cfg.agentMode).coerceAtLeast(0)
                 val hf = LocalHapticFeedback.current

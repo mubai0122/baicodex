@@ -12,11 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * 作用：文生视频生成器。连接信息来自「设置 → 模型 → 多模态 → 生视频」自填项，
- * 默认参数（分辨率档 / 比例 / 时长）也取自该页；按协议族分发到
- * DashScope 万相（异步 video-synthesis）/ 火山方舟 Seedance（异步 tasks）/ OpenAI 兼容（/videos）。
- */
 
 package b.ai.net.mm
 
@@ -24,13 +19,7 @@ import b.ai.core.cfg.app.Cfg
 import org.json.JSONObject
 
 object VideoGen {
-    /**
-     * 生成视频并落盘（mp4）。
-     * @param prompt  画面描述
-     * @param size    显式分辨率（"1280x720"）；留空则用设置页的「分辨率 + 比例」换算
-     * @param seconds 显式时长（秒），0 = 用设置页配置
-     */
-    fun generate(prompt: String, size: String = "", seconds: Int = 0): MmResult {
+        fun generate(prompt: String, size: String = "", seconds: Int = 0): MmResult {
         val c = Mm.conn(MmKind.VIDEO) ?: return MmResult.fail(Mm.notReady(MmKind.VIDEO))
         if (prompt.isBlank()) return MmResult.fail("生视频需要 prompt：描述你想要的镜头。")
         val aspect = Cfg.mmCfg("video", "aspect").ifBlank { "16:9" }
@@ -38,7 +27,6 @@ object VideoGen {
         val dur = if (seconds > 0) seconds else
             (Cfg.mmCfg("video", "seconds").toIntOrNull() ?: 5).coerceIn(1, 30)
         val px = Mm.videoPx(res, aspect)
-        //工具显式给了分辨率就用它，否则按设置页档位换算
         val sz = size.ifBlank { "${px.first}x${px.second}" }
         return runCatching {
             when (c.proto) {
@@ -49,13 +37,9 @@ object VideoGen {
                 MmProto.MINIMAX -> MmResult.fail("MiniMax 视频接口暂未接入，请换 DashScope 或火山方舟。")
             }
         }.getOrElse { MmResult.fail("生视频失败：${it.message}") }
-    } //执行生视频
+    }
 
-    /**
-     * DashScope 万相：异步提交 → 轮询 output.task_status → output.video_url。
-     * wan3.0 / wan2.7 起改用 resolution + ratio 两档参数；更早的模型仍用 size（"1280*720"）。
-     */
-    private fun dashscope(
+        private fun dashscope(
         c: MmConn,
         prompt: String,
         size: String,
@@ -86,7 +70,6 @@ object VideoGen {
         val taskId = JSONObject(raw).optJSONObject("output")?.optString("task_id").orEmpty()
         if (taskId.isBlank()) return MmResult.fail("提交失败：${raw.take(300)}")
         val pollUrl = Mm.join(base, "/tasks/$taskId")
-        //视频比图片慢得多：最长等 10 分钟
         val (done, last) = Mm.poll(pollUrl, c.apiKey, 600) { txt ->
             JSONObject(txt).optJSONObject("output")?.optString("task_status") in listOf("SUCCEEDED", "FAILED", "CANCELED")
         }
@@ -101,13 +84,9 @@ object VideoGen {
         if (url.isBlank()) return MmResult.fail("任务成功但没有视频地址：${last.take(300)}")
         val f = Mm.save(MmKind.VIDEO, Mm.fetch(url), "mp4")
         return MmResult.ok(f, "已生成视频：\n${f.absolutePath}")
-    } //DashScope 万相
+    }
 
-    /**
-     * 火山方舟 Seedance：POST /contents/generations/tasks → GET /tasks/{id} → content.video_url。
-     * 分辨率 / 比例 / 时长走官方推荐的文本后缀参数：--rs720p --rt16:9 --dur5
-     */
-    private fun volc(c: MmConn, prompt: String, res: String, aspect: String, seconds: Int): MmResult {
+        private fun volc(c: MmConn, prompt: String, res: String, aspect: String, seconds: Int): MmResult {
         val base = if (c.baseUrl.contains("ark")) c.baseUrl else "https://ark.cn-beijing.volces.com/api/v3"
         val tail = buildString {
             append(" --rs").append(res.lowercase())
@@ -134,10 +113,9 @@ object VideoGen {
         if (url.isBlank()) return MmResult.fail("任务成功但没有视频地址：${last.take(300)}")
         val f = Mm.save(MmKind.VIDEO, Mm.fetch(url), "mp4")
         return MmResult.ok(f, "已生成视频：\n${f.absolutePath}")
-    } //火山方舟 Seedance
+    }
 
-    /** OpenAI 兼容：/videos 系接口（有则用，没有会明确报错，不做假成功） */
-    private fun openai(c: MmConn, prompt: String, size: String, seconds: Int): MmResult {
+        private fun openai(c: MmConn, prompt: String, size: String, seconds: Int): MmResult {
         val body = JSONObject().put("model", c.model).put("prompt", prompt)
         if (size.isNotBlank()) body.put("size", size)
         if (seconds > 0) body.put("seconds", seconds)
@@ -145,7 +123,6 @@ object VideoGen {
             Mm.postJson(Mm.join(c.baseUrl, "/videos"), c.apiKey, body.toString(), timeoutMs = 180_000)
         }.getOrElse { return MmResult.fail("当前厂商不支持 /videos 接口：${it.message}") }
         val o = JSONObject(raw)
-        //两种形态：直接给 url，或给任务 id（带 status）
         val url = o.optString("url").ifBlank { o.optString("video_url") }
         if (url.isNotBlank()) {
             val f = Mm.save(MmKind.VIDEO, Mm.fetch(url), "mp4")
@@ -166,5 +143,5 @@ object VideoGen {
         if (u2.isBlank()) return MmResult.fail("任务结束但没有视频地址：${last.take(300)}")
         val f = Mm.save(MmKind.VIDEO, Mm.fetch(u2), "mp4")
         return MmResult.ok(f, "已生成视频：\n${f.absolutePath}")
-    } //OpenAI 兼容
-} //文生视频
+    }
+}

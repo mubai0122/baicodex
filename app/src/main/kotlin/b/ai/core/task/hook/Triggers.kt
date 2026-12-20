@@ -14,9 +14,9 @@
 
 package b.ai.core.task.hook
 
+import b.ai.core.misc.state.MainState
 import android.content.Context
 import b.ai.core.cfg.io.Prefs
-import androidx.compose.runtime.mutableStateOf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -35,7 +35,7 @@ data class NoteTrigger(
 object Triggers {
     private const val GAP = 60_000L
 
-    private val cache = mutableStateOf<List<NoteTrigger>>(emptyList())
+    private val cache = MainState<List<NoteTrigger>>(emptyList())
     private var sp: Prefs? = null
 
     val list: List<NoteTrigger> get() = cache.value

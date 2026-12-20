@@ -201,9 +201,24 @@ data class ChatMsg(
     val parentId: Long = 0L,
     /** 同父兄弟里的序号（从 1 起）与总数，只有总数 > 1 时界面才显示 ‹ n/m › */
     val bIdx: Int = 0,
-    val bTotal: Int = 0
+    val bTotal: Int = 0,
+    /**
+     * Suggested follow-up questions the model appended to this reply.
+     *
+     * The model writes them as a fenced ```options block at the very end of the body; the parser
+     * strips that block out of [content] and hands the lines back here, so a bubble never shows the
+     * raw protocol. Only the last assistant message of a finished turn carries them.
+     */
+    val suggests: List<String> = emptyList()
 ) {
-    fun toApiJson(): JSONObject {
+    /**
+     * Build one OpenAI Chat Completions message object.
+     *
+     * [desc] is a multimodal description of [images] used when [vision] is off, so the main model
+     * still learns what the pictures contain. [vision] is passed in by the caller because the
+     * per-session backend snapshot can differ from the global config.
+     */
+    fun toApiJson(desc: String? = null, vision: Boolean = Cfg.modelVision): JSONObject {
         val o = JSONObject().put("role", role)
         //附件文件不走进图片那种多模态结构：路径直接写进正文，模型用 read_file 自己读
         val body = if (files.isEmpty()) content else buildString {
@@ -229,9 +244,14 @@ data class ChatMsg(
             o.put("content", content.ifBlank { "[空]" })
         } else if (role == "user" && images.isNotEmpty()) {
             //模型不支持视觉：不塞图片，降级成一句话，省得上游直接 400
-            if (!Cfg.modelVision) {
-                val note = "（用户附了 ${images.size} 张图片，当前模型不支持图片输入，看不到图片内容）"
-                o.put("content", body.ifBlank { note } + "\n" + note)
+            if (!vision) {
+                // 有多模态描述就用描述，没有就明说看不到，绝不让模型误以为图是空的
+                val note = if (!desc.isNullOrBlank()) {
+                    "（当前模型不支持图片输入，以下是多模态模型对 ${images.size} 张图片的描述）\n" + desc.trim()
+                } else {
+                    "（用户附了 ${images.size} 张图片，当前模型不支持图片输入，看不到图片内容）"
+                }
+                o.put("content", if (body.isBlank()) note else body + "\n" + note)
                 return o
             }
             //多模态：内容走数组，文本在前图片在后，OpenAI 兼容接口都认这个结构

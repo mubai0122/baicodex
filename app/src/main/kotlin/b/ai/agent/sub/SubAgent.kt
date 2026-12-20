@@ -31,6 +31,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -60,12 +61,10 @@ data class SubTask(
 /** 单个分智能体的产物 */
 data class SubOut(val title: String, val ok: Boolean, val text: String, val rounds: Int, val priority: String = "normal")
 
-/** 分智能体：自带消息列表，工具权限跟随主智能体（走同一个确认弹窗），跑够轮次就把结论交回 */
+/** 分智能体：自带消息列表，工具权限跟随主智能体（走同一个确认弹窗），跑到自己给出结论为止 */
 object SubAgents {
     /** 并行上限：8 核但可用内存只有 1.5G 上下，3 路同时请求已经够用，再多只会互相拖慢 */
     const val MAX_PARALLEL = 3
-    const val DEFAULT_ROUNDS = 6
-    const val MAX_ROUNDS = 12
     /** 一批最多收几条：超过就先砍掉，避免模型一次派十几条把内存打满 */
     const val MAX_TASKS = 6
 
@@ -101,7 +100,6 @@ object SubAgents {
      */
     suspend fun run(
         tasks: List<SubTask>,
-        rounds: Int,
         onStatus: (String) -> Unit,
         confirm: suspend (name: String, args: JSONObject, callId: String) -> Boolean
     ): String = coroutineScope {
@@ -119,7 +117,7 @@ object SubAgents {
                 gate.withPermit {
                     onStatus(host.getString(R.string.ag_sub_run, idx, total, t.title.take(20)))
                     val preset = AgentPresets.byName(t.agent)
-                    val out = one(t, effectiveRounds(rounds, preset), defs(preset), preset, confirm)
+                    val out = one(t, defs(preset), preset, confirm)
                     onStatus(host.getString(R.string.ag_sub_done, doneCount.incrementAndGet(), total))
                     out
                 }
@@ -128,21 +126,14 @@ object SubAgents {
         render(outs)
     } //并行调度
 
-    /** 工作流用：单跑一个子智能体，轮次夹在范围内，跑挂了由调用方决定重试还是停下 */
+    /** 工作流用：单跑一个子智能体，跑挂了由调用方决定重试还是停下 */
     suspend fun runOne(
         t: SubTask,
-        rounds: Int,
         confirm: suspend (name: String, args: JSONObject, callId: String) -> Boolean
     ): SubOut {
         val preset = AgentPresets.byName(t.agent)
-        return one(t, effectiveRounds(rounds, preset), defs(preset), preset, confirm)
+        return one(t, defs(preset), preset, confirm)
     } //单步执行
-
-    /** Preset round budget wins when set, otherwise the caller supplied / global default */
-    private fun effectiveRounds(rounds: Int, preset: AgentPreset?): Int {
-        val want = preset?.rounds?.takeIf { it > 0 } ?: rounds
-        return want.coerceIn(1, MAX_ROUNDS)
-    }
 
     /** Queue rank: a preset weight overrides the priority only when the task left it at normal */
     private fun rankOf(t: SubTask): Int {
@@ -161,7 +152,6 @@ object SubAgents {
      */
     private suspend fun one(
         t: SubTask,
-        rounds: Int,
         defs: JSONArray,
         preset: AgentPreset?,
         confirm: suspend (String, JSONObject, String) -> Boolean
@@ -178,7 +168,9 @@ object SubAgents {
         var last = ""
         var round = 0
         try {
-            while (currentCoroutineContext().isActive && round < rounds) {
+            // No round budget: the sub-agent keeps calling tools until it answers
+            // without any tool call, or the caller cancels the whole run
+            while (currentCoroutineContext().isActive) {
                 round++
                 val resp = ask(msgs, defs, preset)
                 val content = resp.text("content")
@@ -204,17 +196,10 @@ object SubAgents {
                     )
                 }
             }
-            //轮次到顶：让它用已经拿到的信息收口，不再下发工具
-            msgs.put(
-                JSONObject().put("role", "user")
-                    .put("content", "轮到上限了，立刻用你已经拿到的信息给出结论，不要再调工具。")
-            )
-            round++
-            val tail = ask(msgs, JSONArray(), preset)
-            return SubOut(
-                t.title, true, tail.text("content").ifBlank { last }.ifBlank { "（没拿到结论）" },
-                round, t.priority
-            )
+            // Loop only exits when the caller cancels: resume the normal cancellation path so a
+            // stopped workflow never treats the aborted step as a successful one
+            currentCoroutineContext().ensureActive()
+            return SubOut(t.title, true, last, round, t.priority)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {

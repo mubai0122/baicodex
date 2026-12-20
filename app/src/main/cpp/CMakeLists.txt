@@ -74,6 +74,7 @@ add_library(baicodex SHARED
         jni/kernel_jni.cpp
         jni/miot_jni.cpp
         jni/net_jni.cpp
+        jni/media_jni.cpp
         jni/secret_jni.cpp)
 target_include_directories(baicodex PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
@@ -97,17 +98,18 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
             set(RUST_TARGET_DIR ${CMAKE_BINARY_DIR}/rust)
         endif()
         set(RUST_LIB ${RUST_TARGET_DIR}/aarch64-linux-android/release/libbaicodex.a)
+        set(RUST_MEDIA_LIB ${RUST_TARGET_DIR}/aarch64-linux-android/release/libbaimedia.a)
         add_custom_target(baicodex_rust ALL
                 COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${RUST_TARGET_DIR}
                         ${CARGO_BIN} build --release --target aarch64-linux-android
-                        --manifest-path ${RUST_MANIFEST}
-                BYPRODUCTS ${RUST_LIB}
+                        --manifest-path ${RUST_MANIFEST} -p baicodex -p baimedia
+                BYPRODUCTS ${RUST_LIB} ${RUST_MEDIA_LIB}
                 COMMENT "cargo build baicodex (aarch64-linux-android)"
                 VERBATIM)
         add_dependencies(baicodex baicodex_rust)
         target_compile_definitions(baicodex PRIVATE BAI_RUST=1)
-        target_link_libraries(baicodex PRIVATE ${RUST_LIB} log dl m)
-        message(STATUS "Rust 层启用：${RUST_LIB}")
+        target_link_libraries(baicodex PRIVATE ${RUST_LIB} ${RUST_MEDIA_LIB} log dl m)
+        message(STATUS "Rust 层启用：${RUST_LIB} + ${RUST_MEDIA_LIB}")
     else()
         message(STATUS "没找到 cargo，Rust 层跳过（该 ABI 走 C++ 实现）")
     endif()

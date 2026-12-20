@@ -243,7 +243,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
-//miuix 风格滑杆自绘要用的一批：Canvas 画轨道、pointerInput 吃拖动、offset 摆滑块
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -262,16 +261,13 @@ import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
 import b.ai.ui.theme.OnAccent
 
-/** 数据保障开关：开启走强制警告 +15s 冷静期，开启后只能强制清空，没有回退 */
 @Composable
 internal fun GuardSection() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var on by remember { mutableStateOf(Guard.on) }
-    //0 空闲 1 开启警告 2 关闭警告 3 执行中 4 已清空
     var mode by remember { mutableStateOf(0) }
     var tip by remember { mutableStateOf("") }
-    //开启进度：1 生成密钥 2 迁移旧数据 3 加密落盘 4 完成
     var step by remember { mutableIntStateOf(1) }
     SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -285,7 +281,6 @@ internal fun GuardSection() {
             }
             SeSwitch(
                 checked = on,
-                //开关是受控的：点「关」只弹警告，真清空成功才把状态改掉
                 onCheckedChange = { want -> if (want != on) mode = if (want) 1 else 2 },
                 colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
             )
@@ -350,20 +345,16 @@ internal fun GuardSection() {
             )
         }
     }
-} //数据保障开关
+}
 
-/** 新增保护：数据输出脱敏与禁止截图录屏，两个开关都不碰数据，随时可关 */
 @Composable
 internal fun ProtectSection() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var mask by remember { mutableStateOf(Cfg.maskOut) }
     var shot by remember { mutableStateOf(Cfg.noShot) }
-    //脱敏开启前的强制警告
     var warn by remember { mutableStateOf(false) }
-    //开启后的结果提示：服务端规则到底拉到没拉到
     var tip by remember { mutableStateOf("") }
-    //当前规则规模：高 8 位键名数，低 8 位前缀数
     var shape by remember { mutableIntStateOf(Mask.shape()) }
     SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -377,7 +368,6 @@ internal fun ProtectSection() {
             }
             SeSwitch(
                 checked = mask,
-                //开要走 15 秒警告，关直接生效
                 onCheckedChange = { want ->
                     if (want != mask) {
                         if (want) {
@@ -422,12 +412,10 @@ internal fun ProtectSection() {
             }
             SeSwitch(
                 checked = shot,
-                //先落盘再改窗口标记：进程被杀重启后也能按新状态恢复
                 onCheckedChange = { want ->
                     Cfg.noShot = want
                     shot = want
                     (ctx as? MainActivity)?.applySecure(want)
-                    //悬浮聊天窗、桌宠、气泡是独立窗口，Activity 的标记管不到它们
                     SecureWin.apply()
                 },
                 colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
@@ -442,7 +430,6 @@ internal fun ProtectSection() {
                 onCancel = { warn = false },
                 onConfirm = {
                     warn = false
-                    //setter 里会顺手关掉流式输出：逐字显示没法事后过滤
                     Cfg.maskOut = true
                     mask = true
                     tip = ""
@@ -457,9 +444,8 @@ internal fun ProtectSection() {
             )
         }
     }
-} //新增保护
+}
 
-/** 一行链接：右侧显示地址，不可点时整行变灰 */
 @Composable
 internal fun LinkRow(label: String, value: String, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
@@ -471,7 +457,6 @@ internal fun LinkRow(label: String, value: String, enabled: Boolean = true, onCl
     ) {
         Text(label, fontSize = 13.sp, color = TextPrimary)
         Spacer(Modifier.weight(1f))
-        // Chain glyph ahead of the URL so outbound links are readable at a glance
         IcLink(color = if (enabled) AccentBlue else TextSecondary, side = 13.dp)
         Spacer(Modifier.width(4.dp))
         Text(
@@ -481,16 +466,15 @@ internal fun LinkRow(label: String, value: String, enabled: Boolean = true, onCl
             maxLines = 1
         )
     }
-} //链接一行
+}
 
-/** 用系统浏览器打开链接 */
 internal fun openUrl(ctx: Context, url: String) {
     runCatching {
         ctx.startActivity(
             Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     }
-} //打开链接
+}
 
 @Composable
 internal fun McpSection(onEdit: (McpServer) -> Unit) {
@@ -551,7 +535,7 @@ internal fun McpSection(onEdit: (McpServer) -> Unit) {
             Text(tip, fontSize = 10.sp, color = if (tipOk) OkGreen else DangerRed)
         }
     }
-} //MCP 服务分区：列表 + 开关 + 刷新能力 + 新增
+}
 
 @Composable
 internal fun McpRow(
@@ -596,7 +580,7 @@ internal fun McpRow(
             colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
         )
     }
-} //MCP 服务一行
+}
 
 @Composable
 internal fun McpDialog(
@@ -660,7 +644,6 @@ internal fun McpDialog(
                 testing = true
                 tip = ""
                 scope.launch {
-                    //测试只拉清单不写缓存，避免拿临时 id 污染能力表
                     val tmp = McpServer(server.id.ifBlank { "tmp" }, name, url.trim(), token.trim(), kind, true)
                     val n = withContext(Dispatchers.IO) { Mcp.listTools(tmp).size }
                     val err = Mcp.lastError
@@ -698,9 +681,8 @@ internal fun McpDialog(
             }
         }
     }
-} //MCP 服务编辑弹窗
+}
 
-/** 弹窗底部等宽文字按钮 */
 @Composable
 internal fun androidx.compose.foundation.layout.RowScope.DialogButton(
     text: String,
@@ -719,7 +701,7 @@ internal fun androidx.compose.foundation.layout.RowScope.DialogButton(
             .tap { onClick() }
             .padding(vertical = 11.dp)
     )
-} //弹窗按钮
+}
 
 @Composable
 internal fun SkillRow(s: Skill, onEdit: () -> Unit) {
@@ -757,7 +739,7 @@ internal fun SkillRow(s: Skill, onEdit: () -> Unit) {
                 .padding(horizontal = 10.dp, vertical = 6.dp)
         )
     }
-} //技能一行
+}
 
 @Composable
 internal fun SkillDialog(
@@ -828,4 +810,4 @@ internal fun SkillDialog(
             )
         }
     }
-} //技能编辑弹窗
+}

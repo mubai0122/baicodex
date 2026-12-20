@@ -55,16 +55,10 @@ import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
 import b.ai.App
 
-/** Overlay state for the wipe confirmation, hosted by the settings root dialog layer. */
 object PrefDraft {
-    /** True while the "clear the profile" confirmation is on screen. */
-    var clearAsk by mutableStateOf(false)
-} //清空确认状态
+        var clearAsk by mutableStateOf(false)
+} 
 
-/**
- * Personal preference section: the injection switch, a read only view of what was collected, and
- * the two actions that matter afterwards, re-run the wizard or wipe everything.
- */
 internal fun LazyListScope.chatPrefSec() {
     item {
         Spacer(Modifier.height(14.dp))
@@ -80,7 +74,7 @@ internal fun LazyListScope.chatPrefSec() {
     item {
         Spacer(Modifier.height(12.dp))
         val data = UserPref.load()
-        // Injection requires a finished wizard, so an unfinished profile is shown as empty.
+        
         val empty = !Cfg.prefDone || (data.summary.isBlank() && data.mbti.isBlank() && data.uses.isEmpty())
         SeCard {
             if (empty) {
@@ -123,7 +117,7 @@ internal fun LazyListScope.chatPrefSec() {
         SeCard {
             Column {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // Primary action: re-run the wizard. The draft is only written on the last step.
+                    
                     PrimaryButton(
                         text = stringResource(R.string.pre_edit),
                         modifier = Modifier.weight(1f)
@@ -138,9 +132,8 @@ internal fun LazyListScope.chatPrefSec() {
             }
         }
     }
-} //个人偏好子页
+} 
 
-/** One read only tag inside the profile summary card. */
 @Composable
 private fun PrefTag(label: String) {
     Box(
@@ -150,9 +143,8 @@ private fun PrefTag(label: String) {
     ) {
         Text(label, fontSize = 11.sp, color = AccentBlue)
     }
-} //画像标签
+} 
 
-/** Chinese label for a usage key; unknown keys fall back to the raw key. */
 private fun useLabel(key: String): String = when (key) {
     UserPref.USE_CODE -> App.self.getString(R.string.b4_pref_code)
     UserPref.USE_OPS -> App.self.getString(R.string.b4_pref_ops)
@@ -161,9 +153,8 @@ private fun useLabel(key: String): String = when (key) {
     UserPref.USE_STUDY -> App.self.getString(R.string.b4_pref_study)
     UserPref.USE_LIFE -> App.self.getString(R.string.b4_pref_daily)
     else -> key
-} //用途文案
+} 
 
-/** Wipe confirmation; the settings root renders this in its overlay layer. */
 @Composable
 fun PrefClearDialog(onClose: () -> Unit) {
     ScrimCard(onDismiss = onClose) {
@@ -180,10 +171,10 @@ fun PrefClearDialog(onClose: () -> Unit) {
             GhostButton(stringResource(R.string.ms_multi_cancel)) { onClose() }
             Spacer(Modifier.width(10.dp))
             PrimaryButton(stringResource(R.string.pre_clear)) {
-                // Drop the stored profile and flip every gate back so the offer returns.
+                
                 UserPref.reset()
                 onClose()
             }
         }
     }
-} //清空确认卡
+} 

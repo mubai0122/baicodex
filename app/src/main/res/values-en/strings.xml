@@ -62,6 +62,7 @@
     <string name="sl_voice">Voice</string>
     <string name="sl_voice_d">Dictate and insert it into the input</string>
     <string name="sl_title">Shortcuts</string>
+    <string name="sl_picks">Tools and skills</string>
     <string name="sl_sub">Tap one to run it; nothing is sent to the model</string>
     <string name="sl_cleared">Current chat cleared</string>
     <string name="sl_nothing">Nothing to export yet</string>
@@ -113,6 +114,7 @@
     <string name="mn_off">(off)</string>
     <string name="mn_chars">%1$d chars</string>
     <string name="mn_tools">Tools</string>
+    <string name="mn_search">Search providers</string>
     <string name="mn_ws_files">Workspace files</string>
     <string name="mn_ws_empty">No workspace file matches "%1$s"</string>
     <string name="mn_files_desc">Browse by path, starting at</string>
@@ -125,6 +127,14 @@
     <string name="dh_allow_forever">Always allow</string>
     <string name="dh_allow">Allow</string>
     <string name="dh_policy_tip">You can reset permanent choices in Settings → Tool permissions</string>
+    <string name="dh_always_tip">This tool asks every single time; there is no forever option</string>
+    <string name="mod_reboot_t">Reboot needed to take effect</string>
+    <string name="mod_reboot_d">%1$s has been flashed, but a module only mounts after a reboot. Reboot now?</string>
+    <string name="mod_reboot_warn">Rebooting interrupts whatever is running and drops unsaved work.</string>
+    <string name="mod_reboot_now">Reboot now</string>
+    <string name="mod_reboot_doing">Rebooting…</string>
+    <string name="mod_reboot_later">Not now</string>
+    <string name="mod_reboot_tip">If nothing happens after a while, reboot the device by hand</string>
     <string name="dh_perm_title">Missing permissions</string>
     <string name="dh_perm_body">Without these permissions tool calls are denied outright: file access, image picking and voice input all stop working. You can grant them again in system settings.</string>
     <string name="dh_perm_later">Not now</string>
@@ -329,6 +339,7 @@
     <string name="ip_model">Model</string>
     <string name="ip_think">Deep thinking</string>
     <string name="ip_think_off">Answer directly</string>
+    <string name="think_forced">This model always thinks and cannot be disabled (effort lowered to minimum)</string>
     <string name="ip_strength">Thinking effort</string>
     <string name="ip_budget">Tool result budget</string>
     <string name="ip_budget_max">max (unlimited)</string>
@@ -351,6 +362,7 @@
     <string name="ss_current">Current</string>
     <string name="ss_count">%1$d msgs</string>
     <string name="ss_draft_tag">Draft</string>
+    <string name="ss_ask_tag">Question</string>
     <string name="ss_queued_tag">Queued %1$d</string>
     <string name="ss_rename_btn">Rename</string>
     <string name="ss_del_confirm">Confirm delete</string>
@@ -621,7 +633,12 @@
     <string name="se_126">Text only, no speech</string>
     <string name="se_127">Read-aloud is on</string>
     <string name="se_128">Voice input is the mic button left of the input box: tap to start, it fills in when you stop. The first use asks for mic permission.</string>
-    <string name="se_129">Switching and deleting live in the left drawer; reopening the app lands on the newest chat</string>
+    <string name="se_129">Switching and deleting live in the left drawer; the option below decides which chat the app opens on next launch</string>
+    <string name="se_sess_start">Open on launch</string>
+    <string name="se_sess_start_note">Picked = reopen the chat you last chose by hand; Newest = the chat with the latest activity; New chat = start a blank chat every time</string>
+    <string name="se_sess_start_remember">Picked</string>
+    <string name="se_sess_start_latest">Newest</string>
+    <string name="se_sess_start_new">New chat</string>
     <string name="se_131">New chat</string>
     <string name="se_132">Each chat gets its own directory; directories no chat uses can be deleted in one tap</string>
     <string name="se_133">Loading…</string>
@@ -905,6 +922,9 @@
     <string name="mode_minimal_desc">Only the four file tools plus exec_shell; no search, memory, MCP</string>
     <string name="mode_creator">Creator</string>
     <string name="mode_creator_desc">Standard plus editing its own prompt, skills and config</string>
+    <string name="mode_none">None</string>
+    <string name="mode_none_desc">No system prompt injection, every injection is off</string>
+    <string name="mode_none_tip">In this mode nothing is injected into the system prompt: tool list, memory, device and environment, workspace, skills, rules and date are all off; only the custom system prompt and the persona stay. Tools are still callable, the model just no longer receives their instructions.</string>
     <string name="pl_title">Plan to confirm</string>
     <string name="pl_desc">Confirming leaves plan mode and starts executing this plan</string>
     <string name="pl_note_hint">What should change? One line and the model re-plans</string>
@@ -1000,6 +1020,8 @@
     <string name="se2_search_needless">%1$s needs no configuration, just select it</string>
     <string name="se2_search_ok">Configured; the model can call web_search itself</string>
     <string name="se2_search_miss">Missing %1$s: calls return a not-configured notice</string>
+    <string name="se2_search_multi">Tick any search providers to enable: every search queries all ticked providers in parallel and merges the results</string>
+    <string name="se2_search_default">Default provider</string>
     <string name="se2_persona_sub">Each chat keeps its own persona; the one selected here applies to the current chat and follows you when you switch</string>
     <string name="se2_persona_none">Default assistant</string>
     <string name="se2_persona_none_sub">No persona prompt is loaded</string>
@@ -1213,6 +1235,15 @@
     <!-- 无障碍：屏幕操作 -->
     <string name="a11y_label">BaiAgent Screen Control</string>
     <string name="a11y_desc">Lets the AI read on-screen controls and screenshots, then tap, swipe, long-press and type for you. Used only for tasks you start.</string>
+    <string name="a11y_quiet_t">Quiet ops (experimental)</string>
+    <string name="a11y_quiet_d">Keeps the AI from tapping the wrong screen. If the foreground app changes, the action is aborted instead of landing elsewhere.</string>
+    <string name="a11y_quiet_warn">Experimental: behavior varies by device. If something breaks, switch back to Off.</string>
+    <string name="a11y_quiet_off_t">Off</string>
+    <string name="a11y_quiet_off_d">No extra checks, lowest overhead.</string>
+    <string name="a11y_quiet_guard_t">Window check (recommended)</string>
+    <string name="a11y_quiet_guard_d">Compares the focused window and its bounds before and after each tap, long-press and swipe. If the screen changed, the action aborts and asks for fresh coordinates.</string>
+    <string name="a11y_quiet_iso_t">Secondary display isolation</string>
+    <string name="a11y_quiet_iso_d">Moves the target app to a secondary display before acting, leaving the main screen untouched. Requires Shizuku or Root; falls back to window check when unavailable.</string>
     <string name="ag_capsule_fmt">Running %1$s</string>
     <string name="shiz_manual">You chose "Deny and don\'t ask again" in Shizuku, so no dialog will appear: open Shizuku -> authorized apps -> enable BaiAgent</string>
     <string name="shiz_open_app">Open app</string>
@@ -1537,7 +1568,7 @@
     <string name="model_intro_body">A profile is now provider + BASEURL + Key: pull the model list once in Settings, tick the ones you use, and chat only offers those.</string>
     <string name="model_intro_ok">Got it</string>
     <string name="ms_search">Search models</string>
-<string name="se_tab_voice">Voice</string>
+    <string name="se_tab_voice">Voice</string>
     <string name="se_v_in_t">Speech to text</string>
     <string name="se_v_in_d">Speak and get text; the mic button in the input bar uses this</string>
     <string name="se_v_out_t">Text to speech</string>
@@ -2434,13 +2465,24 @@
     <string name="cs_voice_cancel" formatted="false">Release to cancel</string>
     <string name="cs_keyboard" formatted="false">Keyboard</string>
     <string name="cs_typing" formatted="false">Typing…</string>
+    <string name="cs_media_relayed">Described by the multimodal model</string>
     <string name="wp_pick_hint" formatted="false">Bound to this session only</string>
+    <string name="se_wsplit_t">Sentence split mode</string>
+    <string name="se_wsplit_d">Four levels of splitting strength. The guarded level skips code fences, tables and math so they never get cut apart</string>
+    <string name="se_wsplit_off">Off</string>
+    <string name="se_wsplit_legacy">Classic</string>
+    <string name="se_wsplit_real">Lifelike</string>
+    <string name="se_wsplit_safe">Guarded</string>
     <string name="se_wreal_t" formatted="false">More lifelike splitting</string>
     <string name="se_wreal_d" formatted="false">Breaks at commas too, narrows bubbles to 3/7 of the screen, and swaps the pop-in for a soft fade-and-rise, closer to someone firing off short messages</string>
     <string name="se_wtype_t" formatted="false">Typing speed per fragment</string>
     <string name="se_wtype_v" >%1$d ms/char</string>
     <string name="se_wtyping_t" formatted="false">Show a typing indicator</string>
     <string name="se_wtyping_d" formatted="false">Shows “typing…” between fragments; dwell time = characters in that fragment × typing speed</string>
+    <string name="se_sg_on_t" formatted="false">Follow-up suggestions</string>
+    <string name="se_sg_on_d" formatted="false">End a finished answer with three tappable follow-up questions</string>
+    <string name="se_sg_send_t" formatted="false">Send on tap</string>
+    <string name="se_sg_send_d" formatted="false">Off puts the question in the input box instead, so you can edit it first</string>
     <string name="se_tools_more" >Show all %1$d tools</string>
     <string name="se_bk_secrets" formatted="false">Export encrypted secrets</string>
     <string name="se_bk_secrets_d" formatted="false">Packs API keys, SSH passwords, GitHub tokens and skill secrets together so another device can restore them. They stay encrypted and only the same Baicodex version can open them</string>
@@ -2572,11 +2614,17 @@
     <string name="cs_draft_keep_edit" formatted="false">Save the draft while editing</string>
     <string name="cs_draft_keep_edit_on" formatted="false">On by default: leaving and coming back keeps the edit state, sending rewrites that message</string>
     <string name="cs_draft_keep_edit_off" formatted="false">Off: leaving the session drops the edit state, sending creates a new message</string>
+    <string name="cs_ask_draft" formatted="false">Keep the question panel across restarts</string>
+    <string name="cs_ask_draft_on" formatted="false">On by default: an unanswered model question is saved and reopens with your ticks on the next visit</string>
+    <string name="cs_ask_draft_off" formatted="false">Off: the question panel is dropped when the app is closed</string>
+    <string name="cs_ask_resume" formatted="false">Deliver the answer automatically</string>
+    <string name="cs_ask_resume_on" formatted="false">When the turn that asked is gone (app restarted or turn stopped) the answer is sent to the model as a user message</string>
+    <string name="cs_ask_resume_off" formatted="false">Off: the answer is only placed in the input box for you to send</string>
     <string name="ag_queue_next" formatted="false">Moved to the front: sent as soon as this turn finishes</string>
     <string name="ag_queue_other" formatted="false">This belongs to another session; switch back to send it</string>
     <string name="ag_par_fmt" >Running %1$d tools in parallel</string>
     <string name="ag_par_done" >%1$d/%2$d parallel tools done</string>
-    <string name="ag_loop_stop" >Tool "%1$s" failed %2$d times in a row with identical arguments, so this run was stopped instead of retrying forever. Try a different approach or fix the cause first.</string>
+    <string name="ag_loop_stop" >Tool "%1$s" has now failed %2$d times in a row with identical arguments. This turn keeps running, but replaying the same call usually returns the same result: try a different approach, or fix the cause first.</string>
     <string name="se_pg_voice" formatted="false">Voice</string>
     <string name="se_pg_voice_sub" formatted="false">Speech recognition, synthesis and read-aloud replies</string>
     <string name="se_pg_mem" formatted="false">Memory</string>
@@ -2621,8 +2669,8 @@
     <string name="se_pg_ext_auto_sub" formatted="false">Scheduled tasks, workflows, notification triggers</string>
     <string name="se_pg_ext_link" formatted="false">Integrations</string>
     <string name="ns_custom_label" formatted="false">Custom web-search declaration (JSON, empty = built-in rules)</string>
-<string name="ns_custom_tip" formatted="false">Combine any of: {"body":{...}} merged into the request / {"tools":[...]} appended / {"type":"web_search",...} single tool; a top-level tool_choice is applied too</string>
-<string name="se_pg_ext_link_sub" formatted="false">A2A nodes and MCP services:</string>
+    <string name="ns_custom_tip" formatted="false">Combine any of: {"body":{...}} merged into the request / {"tools":[...]} appended / {"type":"web_search",...} single tool; a top-level tool_choice is applied too</string>
+    <string name="se_pg_ext_link_sub" formatted="false">A2A nodes and MCP services:</string>
     <string name="se_pg_ext_ws" formatted="false">Workspace</string>
     <string name="se_pg_ext_ws_sub" formatted="false">Data root, session workspace binding and directory tree</string>
     <string name="se_pg_linux" formatted="false">Linux sandbox</string>
@@ -2808,6 +2856,16 @@
     <string name="tx_pic_open">Open</string>
     <string name="tx_pic_copied">Image path copied</string>
     <string name="tx_pic_openfail">No app can open this file</string>
+    <string name="tx_media_view">Preview</string>
+    <string name="tx_media_send">Send</string>
+    <string name="tx_media_forward">Forward</string>
+    <string name="tx_media_locate">Locate</string>
+    <string name="tx_media_added">Added to pending attachments</string>
+    <string name="tx_media_play">Play</string>
+    <string name="tx_media_pause">Pause</string>
+    <string name="tx_media_close">Close</string>
+    <string name="tx_media_video">Video</string>
+    <string name="tx_media_audio">Audio</string>
     <string name="tx_walltint_t">Wallpaper color</string>
     <string name="tx_walltint_on">On: colors follow your background</string>
     <string name="tx_walltint_off">Off: using preset palettes</string>
@@ -2879,6 +2937,27 @@
     <string name="vb_s_http">Network error (HTTP %1$d)</string>
     <string name="vb_s_failhttp">Request failed (HTTP %1$d)</string>
     <string name="vb_s_net">Network error: %1$s</string>
+    <string name="md_weight_title">Body text weight</string>
+    <string name="md_weight_desc">Four steps for the weight of AI reply text; inline bold and headings always sit one step heavier than the body</string>
+    <string name="md_weight_normal">Normal</string>
+    <string name="md_weight_medium">Medium</string>
+    <string name="md_weight_semi">Semi bold</string>
+    <string name="md_weight_bold">Bold</string>
+    <string name="md_ink_title">Body text colour</string>
+    <string name="md_ink_desc">Only recolours AI body text and inline runs: quotes, code blocks and table rules keep their own contrast, and every preset carries a light and a dark value</string>
+    <string name="md_ink_follow">Follow theme</string>
+    <string name="md_ink_grey">Grey</string>
+    <string name="md_ink_blue">Blue</string>
+    <string name="md_ink_teal">Teal</string>
+    <string name="md_ink_green">Green</string>
+    <string name="md_ink_amber">Amber</string>
+    <string name="md_ink_red">Red</string>
+    <string name="md_ink_purple">Purple</string>
+    <string name="md_ink_pink">Pink</string>
+    <string name="md_ink_custom">Custom</string>
+    <string name="md_ink_custom_label">Custom colour</string>
+    <string name="md_ink_custom_hint">Accepts #RGB, #RRGGBB, #AARRGGBB, 0xRRGGBB and 255,0,0; applies as you type</string>
+    <string name="md_ink_custom_bad">That colour cannot be parsed, the body falls back to the theme colour for now</string>
     <string name="md_math_title">Math formula engine</string>
     <string name="md_math_desc">Detects inline $…$ and \\(…\\), block $$…$$ and \\[…\\], and typesets LaTeX into real formulas</string>
     <string name="md_math_katex">KaTeX</string>
@@ -2976,7 +3055,7 @@
     <string name="se_mm_proto">Protocol</string>
     <string name="se_mm_proto_d">Keep it on Auto unless you know the provider\'s native API; a wrong choice makes requests fail</string>
     <string name="se_mm_proto_auto">Auto</string>
-<string name="se_mm_base">Endpoint</string>
+    <string name="se_mm_base">Endpoint</string>
     <string name="se_mm_key">API key</string>
     <string name="se_mm_model">Model</string>
     <string name="se_mm_aspect">Aspect ratio</string>
@@ -2986,15 +3065,16 @@
     <string name="se_mm_seconds">Duration</string>
     <string name="se_mm_voicename">Voice</string>
     <string name="se_mm_format">Output format</string>
-<string name="se_mm_auth">Auth header</string>
-<string name="se_mm_preset">Model preset</string>
-<string name="se_mm_preset_custom">Custom (manual)</string>
+    <string name="se_mm_auth">Auth header</string>
+    <string name="se_mm_preset">Model preset</string>
+    <string name="se_mm_preset_custom">Custom (manual)</string>
     <string name="se_card_style_none">No chat cards</string>
     <string name="se_card_style_none_d">Messages and tool calls have no card backgrounds; content is edge-aligned. Avatars follow the avatar setting.</string>
     <string name="se_no_avatar">Hide both avatars</string>
     <string name="se_no_avatar_d">Hides your avatar and the AI avatar at once; auto-enabled when chat cards are turned off.</string>
     <string name="cs_tool_args_live">%1$s characters received</string>
     <string name="cs_tool_args_pending">Arguments are still being generated…</string>
+    <string name="cs_tool_stream">Streaming reply</string>
     <string name="cs_tool_doing">Running</string>
     <string name="md_code">Code</string>
     <string name="md_fullscreen">Full screen</string>
@@ -3246,6 +3326,7 @@
     <string name="dw_grp_month">Last month</string>
     <string name="dw_grp_year">Last year</string>
     <string name="dw_grp_old">Older</string>
+    <string name="se_new_style_t">Use the new style</string>
     <string name="se_new_ui_d">The Settings UI has been fully redesigned; switch it on for a more comfortable look and feel</string>
     <string name="se_new_drawer_d">The side drawer has been fully redesigned; switch it on for a more comfortable look and feel</string>
     <string name="se_orch_chain_d">An ordered checklist: 1 \u2192 2 \u2192 3 run in turn</string>
@@ -3301,6 +3382,22 @@
     <string name="se_orch_extra_ph">e.g. list risks first; add one self-check command per step; keep it within two levels</string>
     <string name="se_orch_extra_d">Appended verbatim to the end of the planning block, highest weight; empty means no extra requirement</string>
     <string name="se_orch_note">When on, "break down, execute, adjust on feedback" is written into the system prompt; it only changes how the model plans and never widens tool permissions</string>
+    <string name="se_orch_mode">Orchestration mode</string>
+    <string name="se_orch_mode_d">Comprehensive planning mode stacks the step chain and the DAG and enables every planning aid; classic mode keeps the old either/or pair</string>
+    <string name="se_orch_mode_full">Comprehensive planning</string>
+    <string name="se_orch_mode_classic">Classic</string>
+    <string name="se_orch_full_chain_t">Step chain</string>
+    <string name="se_orch_full_chain_d">One ordered step list, the backbone of the orchestration</string>
+    <string name="se_orch_full_dag_t">DAG aid</string>
+    <string name="se_orch_full_dag_d">Use the dependency edges to see which steps can advance together; the backbone stays the chain</string>
+    <string name="se_orch_planmode_t">Plan mode orchestration</string>
+    <string name="se_orch_planmode_d">Hand the full plan over for confirmation before executing</string>
+    <string name="se_orch_dual_t">Dual plan confirmation</string>
+    <string name="se_orch_dual_d">Offer two candidate plans and let the user pick one before starting</string>
+    <string name="se_orch_backup_t">Arm the backup plan</string>
+    <string name="se_orch_backup_d">Keep the plan that was not picked as the fallback and switch to it when the main line blocks</string>
+    <string name="se_orch_priority_t">Automatic subtask priority</string>
+    <string name="se_orch_priority_d">Every subtask carries high, normal or low automatically, and execution follows that order</string>
     <string name="se_pg_orch">Planning</string>
     <string name="se_pg_orch_sub">Task breakdown and planning, multi-step execution and adjustment on feedback</string>
     <string name="tx_star_page">Favorites</string>
@@ -3377,6 +3474,27 @@
     <string name="cs2_lang_ru">Russian</string>
     <string name="cs2_lang_es">Spanish</string>
     <string name="cs2_lang_pt">Portuguese</string>
+    <string name="mdl_grok_import">Import a shared Grok chat</string>
+    <string name="mdl_grok_import_sub">Paste a grok.com or x.com share link and turn it into a new session</string>
+    <string name="mdl_grok_title">Import shared Grok chat</string>
+    <string name="mdl_grok_hint">Use Share on a Grok conversation to get a link like grok.com/share/... or x.com/i/grok/share/... . Only chats the author shared publicly can be imported; a dead link fails immediately.</string>
+    <string name="mdl_grok_url_ph">Paste the share link https://grok.com/share/...</string>
+    <string name="mdl_grok_need_url">Paste the share link first</string>
+    <string name="mdl_grok_start">Start import</string>
+    <string name="mdl_grok_fail">Import failed: </string>
+    <string name="mdl_grok_count">Imported %1$d messages, %2$d reasoning traces and %3$d images</string>
+    <string name="mdl_sh_import">Import shared web chats</string>
+    <string name="mdl_sh_import_sub">Paste ChatGPT, Gemini, Doubao or DeepSeek web share links; import all or pick some</string>
+    <string name="mdl_sh_title">Import shared web chats</string>
+    <string name="mdl_sh_hint">Paste one share link per line from any supported board (space separated works too). The board is detected automatically and the session title gets a platform suffix; dead or private links are reported one by one without blocking the rest.</string>
+    <string name="mdl_sh_url_ph">Paste share links, one per line, e.g. https://chatgpt.com/share/...</string>
+    <string name="mdl_sh_need_url">Paste the share links first</string>
+    <string name="mdl_sh_start">Read and import</string>
+    <string name="mdl_sh_fail">Import failed: </string>
+    <string name="mdl_sh_count">Imported %1$d chats, %2$d messages, %3$d reasoning traces and %4$d images</string>
+    <string name="mdl_sh_suffix_on">Imported sessions get a (platform) suffix so they stay apart from your own</string>
+    <string name="mdl_sh_scan_empty">No importable conversation in these links</string>
+    <string name="mdl_grok_suffix_on">Imported sessions get a (Grok) suffix so they stay apart from your own</string>
     <string name="mdl_ds_import">Import from DeepSeek</string>
     <string name="mdl_ds_import_sub">Paste the export link; it downloads, parses and binds the workspace</string>
     <string name="mdl_ds_need_url">Paste the export link first</string>
@@ -3726,9 +3844,6 @@ Task: </string>
     <string name="se_sa_more_t" formatted="false">Run settings</string>
     <string name="se_sa_more_d" formatted="false">Everything follows the session by default; change only when this sub-agent must behave differently.</string>
     <string name="se_sa_follow" formatted="false">Follow</string>
-    <string name="se_sa_rounds_t" formatted="false">Round budget</string>
-    <string name="se_sa_rounds_d" formatted="false">Max tool rounds for this sub-agent; Follow keeps the global default.</string>
-    <string name="se_sa_rounds_n">%1$d rounds</string>
     <string name="se_sa_temp_t" formatted="false">Temperature</string>
     <string name="se_sa_temp_d" formatted="false">Drop to 0 for search and cleanup, raise it for writing; Follow keeps the session value.</string>
     <string name="se_sa_think_t" formatted="false">Thinking effort</string>
@@ -3762,11 +3877,19 @@ Raw arguments: %2$s</string>
     <string name="mdl_ds_scan_empty">No importable conversation in this package</string>
     <string name="se_think_full_t">Use the new thinking expand style</string>
     <string name="se_think_full_d">On: thinking expands fully with no height limit. Off: keeps the capped scrolling view.</string>
+    <string name="se_search_cite_t">Render search result citations</string>
+    <string name="se_search_cite_d">On: [n] markers become tappable source chips. Off: the prompt no longer asks for citations and nothing is rendered.</string>
     <string name="se_tool_fold_t">Auto-collapse tool calls</string>
     <string name="se_tool_fold_v">%1$d</string>
     <string name="se_tool_fold_off">Never</string>
     <string name="se_tool_fold_d">Consecutive tool calls beyond this count fold into a single "called N tools" row, tap to expand. 0 never collapses.</string>
     <string name="crash_title">The app crashed during its last run</string>
+    <string name="exit_confirm_t">Leave the app?</string>
+    <string name="exit_confirm_d">Back-press confirmation is on. Press back again, or tap the button below, to really exit.</string>
+    <string name="exit_confirm_cancel">Cancel</string>
+    <string name="exit_confirm_ok">Exit</string>
+    <string name="se_exit_confirm_t">Confirm before exit</string>
+    <string name="se_exit_confirm_d">When on, back at the chat root shows a confirm card; a second back press leaves the app</string>
     <string name="crash_body">If it affected your usage, send the log to the developer. The log holds only the crash stack and device info, never chat content.</string>
     <string name="crash_share">Share log</string>
     <string name="crash_mail">Send by email</string>
@@ -3780,6 +3903,16 @@ Raw arguments: %2$s</string>
     <string name="md_chart_fit_sub">Every point squeezed into the current width so the whole series is visible at once</string>
     <string name="md_chart_scroll">Scrollable</string>
     <string name="md_chart_scroll_sub">Fixed point pitch with horizontal dragging, about seven points visible at first</string>
+    <string name="md_chart_cols_adaptive">Adaptive</string>
+    <string name="md_chart_cols_adaptive_sub">Pick the visible point count automatically from the fixed pitch</string>
+    <string name="md_chart_cols_manual">Manual</string>
+    <string name="md_chart_cols_manual_sub">Choose how many categories fit one screen, the rest scrolls sideways</string>
+    <string name="md_chart_cols_slider">Visible columns</string>
+    <string name="md_chart_cols_value">%1$d cols</string>
+    <string name="md_chart_mode">Render mode</string>
+    <string name="md_chart_cols_label">Visible columns</string>
+    <string name="md_chart_tint">Follow theme colours</string>
+    <string name="md_chart_tint_sub">Series colours derive from the appearance colour; off keeps the fixed eight-colour wheel</string>
     <string name="md_md_blocks">Markdown blocks</string>
     <string name="md_md_blocks_desc">Code, tables, math and charts each render as their own card so scrolling stays stable</string>
     <string name="cs_trunc">Truncated</string>
@@ -3792,4 +3925,23 @@ Raw arguments: %2$s</string>
     <string name="se_hw_ws_d">Lets auto rotate, orientation lock and brightness work without root; when off the tool falls back to root or Shizuku.</string>
     <string name="se_hw_dnd">Do Not Disturb access</string>
     <string name="se_hw_dnd_d">Lowering the ring or notification volume to zero toggles Do Not Disturb, which the system only allows with this grant. Adjusting without hitting zero needs nothing.</string>
+    <string name="bgkeep_title">Persistent background run</string>
+    <string name="bgkeep_desc">Keeps tool streams and other automatic wake-ups reliable. While this is on, the device may use more battery and run warmer.</string>
+    <string name="bgkeep_grant">Authorize</string>
+    <string name="bgkeep_revoke">Revoke persistent background</string>
+    <string name="bgkeep_on">Authorized (channel: %1$s)</string>
+    <string name="bgkeep_ok">Done (channel: %1$s)</string>
+    <string name="bgkeep_fail">%1$s failed: %2$s</string>
+    <string name="bgkeep_working">Running…</string>
+    <string name="bgkeep_wait">Confirm in %1$d s</string>
+    <string name="bgkeep_confirm">Confirm</string>
+    <string name="bgkeep_cancel">Cancel</string>
+    <string name="bgkeep_grant_t">Authorize persistent background</string>
+    <string name="bgkeep_grant_b">This lifts the background restrictions through a shell, adds the app to the battery optimization allow list, raises its standby bucket and hides its recents entry. The app then stays resident, which may cost battery and add heat.</string>
+    <string name="bgkeep_revoke_t">Revoke persistent background</string>
+    <string name="bgkeep_revoke_b">Restores the default background restrictions and standby bucket, and shows the recents entry again. After this, tool streams and other automatic wake-ups may stop firing reliably.</string>
+    <string name="bgkeep_hide_off_t">Turn off recents hiding</string>
+    <string name="bgkeep_hide_off_b">With this off, a careless swipe can remove the app from recents and it will not start itself again.</string>
+    <string name="bgkeep_hide">Hide from recents</string>
+    <string name="bgkeep_hide_sub">On by default together with the main grant. Turning it off means you have to keep the app alive from recents yourself, because one upward swipe ends the background run.</string>
 </resources>

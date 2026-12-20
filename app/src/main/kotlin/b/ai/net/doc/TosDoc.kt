@@ -20,16 +20,13 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** 服务端下发的用户协议：版本号 + 当前语言的正文；拉不到就返回 null，客户端退回内置 assets */
 object TosDoc {
     private val BASE: String get() = Bai.api("/api/tos")
     private const val TAG = "bai.tos"
 
-    /** version 决定要不要重新同意，lang 是正文实际语言，body 是纯文本正文 */
-    data class Doc(val version: Int, val lang: String, val updated: String, val body: String)
+        data class Doc(val version: Int, val lang: String, val updated: String, val body: String)
 
-    /** 按语言拉一次协议：lang 只传当前界面语言，服务端按需返回对应正文，不整包下发 */
-    fun fetch(lang: String): Doc? {
+        fun fetch(lang: String): Doc? {
         val conn = (URL("$BASE/get.php?lang=$lang").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 4000
@@ -51,5 +48,5 @@ object TosDoc {
         } finally {
             conn.disconnect()
         }
-    } //拉一次协议
+    }
 }

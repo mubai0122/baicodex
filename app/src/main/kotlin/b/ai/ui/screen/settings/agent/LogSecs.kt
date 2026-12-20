@@ -12,10 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * System log settings: global on/off, rolling retention, read-only encryption state and a
- * small in-place viewer for today's plaintext log. Backed by core/data/log/Logs.kt.
- */
 
 package b.ai.ui.screen.settings.agent
 
@@ -65,14 +61,12 @@ import b.ai.ui.widget.SeSwitch
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
+import b.ai.core.misc.time.Dates
 import java.util.Date
 import java.util.Locale
 
-// Same day layout as Logs.kt, only used to locate today's file for the viewer.
-private val DAY_FMT = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+private val DAY_FMT = Dates.of("yyyy-MM-dd", Locale.US)
 
-// System log page: switches + retention + read-only encryption note + viewer.
 internal fun LazyListScope.logSec() {
     item {
         SectionTitle(stringResource(R.string.se_pg_log), stringResource(R.string.se_pg_log_sub))
@@ -88,7 +82,6 @@ internal fun LazyListScope.logSec() {
                 }
                 SeSwitch(checked = Cfg.logOn, onCheckedChange = { haptic(); Cfg.logOn = it })
             }
-            // Retention only matters while logging is on; the row slides away instead of popping.
             FollowBlock(Cfg.logOn) {
                 KeepDaysField(Cfg.logKeepDays) {
                     Cfg.logKeepDays = it
@@ -108,7 +101,6 @@ internal fun LazyListScope.logSec() {
                         color = TextSecondary
                     )
                 }
-                //Encryption is permanent: the switch shows state only and never flips.
                 SeSwitch(checked = true, onCheckedChange = null, enabled = false)
             }
         }
@@ -120,15 +112,12 @@ internal fun LazyListScope.logSec() {
     }
 }//system log page
 
-// Log storage facts, today's plaintext viewer and the wipe action.
 @Composable
 private fun LogTools() {
     val ctx = LocalContext.current
     var open by remember { mutableStateOf(false) }
     var rev by remember { mutableStateOf(0) }
-    // Wipe confirmation dialog flag, hosted on the root overlay layer
     var askWipe by remember { mutableStateOf(false) }
-    // Past-day list expand flag for the share rows
     var daysOpen by remember { mutableStateOf(false) }
     val days = remember(rev) { Logs.days() }
     val dir = remember { Logs.root() }
@@ -184,7 +173,6 @@ private fun LogTools() {
             )
         }
     }
-    //当日日志转发：直接调起分享面板，把今天的加密文件发出去
     val todayName = remember(rev) { DAY_FMT.format(Date()) }
     fun fail(msg: String) {
         Toast.makeText(ctx, ctx.getString(R.string.se_log_fail, msg), Toast.LENGTH_SHORT).show()
@@ -206,7 +194,6 @@ private fun LogTools() {
         }
         Text(stringResource(R.string.se_log_act_share), fontSize = 12.sp, color = AccentBlue)
     }
-    //其他日志：按天展开，每天两个动作（转发 / 打开方式）
     Row(
         Modifier.fillMaxWidth().heightIn(min = 44.dp).tap { daysOpen = !daysOpen },
         verticalAlignment = Alignment.CenterVertically
@@ -222,7 +209,6 @@ private fun LogTools() {
         )
     }
     FollowBlock(daysOpen) {
-        //当天那条已经在上面单独给了入口，这里只列历史
         val hist = remember(rev, daysOpen, todayName) {
             Logs.days().filter { it != todayName }.reversed()
         }
@@ -264,7 +250,6 @@ private fun LogTools() {
             }
         }
     }
-    //打开日志所在目录：交给外部文件管理器（MT 管理器 / 系统文件）
     Row(
         Modifier.fillMaxWidth().heightIn(min = 44.dp).tap {
             Opener.openDir(ctx, Logs.root().absolutePath)?.let { fail(it) }
@@ -288,8 +273,6 @@ private fun LogTools() {
             modifier = Modifier.weight(1f).tap { askWipe = true }
         )
     }
-    // Wipe is destructive and irreversible: second confirmation with a five second cool-down so
-    // the button cannot be hit by muscle memory
     HostInOverlay(askWipe) {
         if (askWipe) {
             WipeConfirmDialog(
@@ -305,7 +288,6 @@ private fun LogTools() {
     }
 }
 
-/** 清空日志二次确认：5 秒倒计时结束后才允许确认，倒计时期间关闭即作废 */
 @Composable
 private fun WipeConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
     var left by remember { mutableStateOf(5) }
@@ -336,7 +318,6 @@ private fun WipeConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 9.dp)
             )
             Spacer(Modifier.width(8.dp))
-            // Blocked until the countdown ends: label carries the remaining seconds
             Text(
                 if (left > 0) stringResource(R.string.se_log_wipe_wait, left)
                 else stringResource(R.string.se_log_wipe_now),
@@ -352,4 +333,4 @@ private fun WipeConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
             )
         }
     }
-} //清空日志确认
+}

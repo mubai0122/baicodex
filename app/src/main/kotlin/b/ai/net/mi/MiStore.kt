@@ -19,15 +19,9 @@ import b.ai.core.cfg.secret.Secret
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * 米家设备台账：非敏感字段落 miot.json（可读可改），设备 token 落加密库单独存。
- * token 是能直接开灯的钥匙，写进明文 JSON 等于把家门钥匙贴在门上。
- */
 object MiStore {
     private const val FILE = "miot.json"
-
-    /** 一台设备在台账里的样子 */
-    class Row(
+        class Row(
         val did: String,
         var name: String,
         var model: String,
@@ -39,14 +33,14 @@ object MiStore {
         var lastSeen: Long
     )
 
-    private fun tokKey(did: String) = "miot_tok_$did" //设备 token 的加密库键名
+    private fun tokKey(did: String) = "miot_tok_$did"
 
     fun token(did: String): String = Secret.get(tokKey(did))
 
     fun putToken(did: String, token: String) {
         if (did.isEmpty() || token.isEmpty()) return
         Secret.put(tokKey(did), token)
-    } //存 token
+    }
 
     fun load(): MutableList<Row> {
         val raw = Store.read(FILE) ?: return ArrayList()
@@ -71,7 +65,7 @@ object MiStore {
             )
         }
         return out
-    } //读台账
+    }
 
     fun save(rows: List<Row>): Boolean {
         val arr = JSONArray()
@@ -90,10 +84,9 @@ object MiStore {
             )
         }
         return Store.write(FILE, arr.toString())
-    } //写台账（不含 token）
+    }
 
-    /** 云端清单并进台账：已有的更新名字/型号/IP/token，没有的补一条，云端没了的保留（本地还能连） */
-    fun merge(cloud: List<MiCloud.Dev>): MutableList<Row> {
+        fun merge(cloud: List<MiCloud.Dev>): MutableList<Row> {
         val rows = load()
         val byDid = LinkedHashMap<String, Row>()
         rows.forEach { byDid[it.did] = it }
@@ -118,7 +111,7 @@ object MiStore {
         }
         save(rows)
         return rows
-    } //并库
+    }
 
     fun find(did: String): Row? = load().firstOrNull { it.did == did }
 
@@ -126,5 +119,5 @@ object MiStore {
         val rows = load()
         rows.forEach { Secret.put(tokKey(it.did), "") }
         Store.write(FILE, "[]")
-    } //清空台账与 token
-} //设备台账
+    }
+}

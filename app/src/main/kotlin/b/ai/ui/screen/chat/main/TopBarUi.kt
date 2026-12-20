@@ -245,7 +245,6 @@ import b.ai.core.model.voice.Speak
 import b.ai.core.model.voice.Audio
 import b.ai.core.model.voice.Voice
 import b.ai.device.fs.Diff
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import b.ai.ui.theme.AccentBlue
@@ -290,33 +289,25 @@ internal fun TopBar(
     onOpenWorkspace: () -> Unit,
     onPersona: () -> Unit,
     onPersonaPos: (Rect) -> Unit,
-    //角色切换弹窗的锚点：挂在「头像 + 名字」这一小块上，点它从原位缩放展开
     personaAnchor: GlassPopupAnchor? = null,
     onOpenCtx: () -> Unit,
     onCtxPos: (Int, Int) -> Unit,
     ctxTok: Int,
     ctxFreshCount: Int,
     ctxFreshTok: Int,
-    //极简标题栏：只留按钮，标题文字整块去掉
     minimal: Boolean = false,
-    //玻璃按钮的采样源：OS4 玻璃按钮要用它取背景
     backdrop: Backdrop? = null
 ) {
-    //标题严格居中：左侧留空，三条杠 / 加号 / 工作区统一收到右上角；
-    //标题按右侧图标组的实测宽度做对称避让，保证它始终在屏幕水平正中且不被按钮压住
     var rightW by remember { mutableIntStateOf(0) }
     val den = LocalDensity.current
     val scrDp = LocalConfiguration.current.screenWidthDp.dp
-    //右侧最多吃掉「半屏 - 40dp」，任何情况下标题都还有 80dp 可用宽度
     val maxSide = (scrDp / 2 - 40.dp).coerceAtLeast(0.dp)
     val sidePad = with(den) { rightW.toDp() }.coerceAtMost(maxSide)
     Box(
         modifier
             .fillMaxWidth()
-            //栏内容高对齐参考实现 的 60dp：状态栏内边距在外层，这里只管内容行本身的高度
             .heightIn(min = 60.dp)
     ) {
-        //右上角：上下文环 + 动作胶囊（左＝加号新建会话，右＝更多玻璃菜单）
         Row(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -328,8 +319,6 @@ internal fun TopBar(
                 CtxRing(tokens = ctxTok, budget = Cfg.ctxTokenBudget, onPos = onCtxPos) { onOpenCtx() }
                 Spacer(Modifier.width(8.dp))
             }
-            //新建会话：与左侧侧边栏键同一颗玻璃圆按钮（同组件、同 28dp 图标），左右对称。
-            //按下先转半圈再落回（只转绘制层，圆形玻璃底看不出旋转），给「换了一张新纸」一个反馈
             val newScope = rememberCoroutineScope()
             val newSpin = remember { Animatable(0f) }
             TopBarGlassButton(
@@ -348,23 +337,19 @@ internal fun TopBar(
                 modifier = Modifier.graphicsLayer { rotationZ = newSpin.value }
             )
         }
-        //左侧：侧边栏抽屉唤醒键（三条杠）保持原位不动，热区放大到 56dp 方便单手点
         TopBarGlassButton(
             icon = MiuixIcons.Glass.Sidebar,
             contentDescription = stringResource(R.string.new_ui_action_conversation_history),
             backdrop = backdrop,
             onClick = onOpenDrawer,
-            // padding 由 10 收到 2：热区向外扩 8dp，圆心仍在原处
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 2.dp),
             hitSize = 56.dp
         )
-        //中间：标题（极简标题栏也保留标题，只是不再显示下面那行角色/模型信息）
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
                 .padding(horizontal = sidePad)
-                //整块往上收 3dp：用户要求标题抬高一点，副标题行才有呼吸
                 .offset(y = (-3).dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -377,19 +362,16 @@ internal fun TopBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 180.dp)
             )
-            //副标题一律显示（极简标题栏也留这一行）：左＝智能体（头像 + 名字，无底色），竖线分隔，右＝供应商图标 + 模型 ID
             run {
                 Spacer(Modifier.height(2.dp))
                 val role = Personas.current()
                 val prof = Profiles.list.firstOrNull { it.id == Cfg.profileId }
                 val prov = prof?.let { Providers.byId(it.providerId) }
-                //整行居中对齐，不再左右分栏：智能体紧挨供应商，中间一条竖线
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    //智能体：只有头像 + 名字，没有胶囊底色；点击仍从底部拉起选择面板
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -414,21 +396,18 @@ internal fun TopBar(
                             modifier = Modifier.widthIn(max = 96.dp)
                         )
                     }
-                    //竖线分隔：只做视觉分隔，极淡，不抢主体
                     Text(
                         "|",
                         fontSize = 10.sp,
                         color = TextSecondary.copy(alpha = 0.4f),
                         modifier = Modifier.padding(horizontal = 7.dp)
                     )
-                    //右侧：供应商图标 + 模型 ID（用户要的是 id，不是供应商名）
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BrandIcon(
                             id = prof?.providerId.orEmpty(),
                             baseUrl = prof?.baseUrl.orEmpty(),
                             name = prov?.name.orEmpty(),
                             side = 13.dp,
-                            //模型 id 优先参与品牌匹配：mimo-v2.6-flash 这类一眼就能对上厂商
                             hint = Cfg.model
                         )
                         Spacer(Modifier.width(4.dp))
@@ -445,14 +424,10 @@ internal fun TopBar(
             }
         }
     }
-} //顶栏：抽屉 + 居中标题 + 角色胶囊 + 新建会话 + 工作区绑定（OS4 玻璃按钮，极简态只留按钮）
+}
 
 
 
-/**
- * 顶栏玻璃图标按钮：OS4 风格 [GlassIconButton]。
- * 比顶栏默认尺寸轻微放大（约 0.9 的增量），并加一层柔和投影；图标 28dp，颜色跟随 MiuixTheme。
- */
 @Composable
 private fun TopBarGlassButton(
     icon: ImageVector,
@@ -460,20 +435,17 @@ private fun TopBarGlassButton(
     backdrop: Backdrop?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    // Optional enlarged touch target: the glass circle keeps its size, the tappable area grows
     hitSize: Dp = 0.dp
 ) {
     val body: @Composable () -> Unit = {
         GlassIconButton(
             onClick = onClick,
             backdrop = backdrop,
-            //放大：组件内部会自己套一层 size，外层 size 改不动它，只能用 scale 放大图形
             modifier = Modifier
                 .graphicsLayer {
                     scaleX = 1.04f
                     scaleY = 1.04f
                 }
-                //投影：clip=false 让阴影画到圆外，做出悬起一层的手感
                 .shadow(elevation = 8.dp, shape = CircleShape, clip = false)
         ) {
             MiuixIcon(
@@ -485,19 +457,15 @@ private fun TopBarGlassButton(
         }
     }
     if (hitSize > 0.dp) {
-        // Bigger invisible target around the same circle: easier to hit with one hand
         Box(modifier.size(hitSize).clickable(onClick = onClick), contentAlignment = Alignment.Center) { body() }
     } else {
         Box(modifier) { body() }
     }
 }//顶栏玻璃按钮
-/** 角色快速切换：只改 Cfg.personaId，系统提示每轮重算，所以下一句就生效 */
 @Composable
 internal fun PersonaPanel(onClose: () -> Unit, onManage: () -> Unit) {
     SheetShell {
         SheetHead(stringResource(R.string.cs_persona_title), onClose)
-        // Rows are deliberately reduced to avatar plus role name: the description made the list
-        // noisy and did not help picking a role
         PersonaPickRow(
             avatar = "",
             name = stringResource(R.string.cs_default_persona),
@@ -517,9 +485,8 @@ internal fun PersonaPanel(onClose: () -> Unit, onManage: () -> Unit) {
             Text(stringResource(R.string.cs_persona_manage_sub), fontSize = 10.sp, color = TextSecondary)
         }
     }
-} //角色面板
+}
 
-/** Character picker row: leading avatar plus the role name only */
 @Composable
 private fun PersonaPickRow(avatar: String, name: String, selected: Boolean, onClick: () -> Unit) {
     Row(
@@ -551,11 +518,9 @@ private fun PersonaPickRow(avatar: String, name: String, selected: Boolean, onCl
         )
         if (selected) Text("✓", fontSize = 14.sp, color = AccentBlue)
     }
-} //角色选择行
+}
 
-/** 空会话标题的候选：按当前时段分池——23:00–04:30 深夜、06:00–06:59 清早，其余走通用问候 */
 internal fun greetingPool(ctx: Context, h: Int, m: Int): List<String> = when {
-    //跨零点算一段：23 点之后、4 点 30 之前都算深夜
     h >= 23 || h < 4 || (h == 4 && m < 30) -> listOf(
         ctx.getString(R.string.cs_greet_n1),
         ctx.getString(R.string.cs_greet_n2),
@@ -574,20 +539,18 @@ internal fun greetingPool(ctx: Context, h: Int, m: Int): List<String> = when {
         ctx.getString(R.string.cs_greet_g6),
         ctx.getString(R.string.cs_greet_g7)
     )
-} //按时段挑问候池
+}
 
 @Composable
 internal fun EmptyState(
     modifier: Modifier = Modifier,
     onPick: (String) -> Unit
 ) {
-    // Minimal home: only a centered two line greeting, no typewriter and no capability tiles
     if (Cfg.uiMinimalHome) {
         MinimalHome(modifier = modifier)
         return
     }
     val hint = stringResource(R.string.cs_empty_tip)
-    //打字机：逐字冒出来，每字 100ms；打完再让卡片依次飞入
     var typed by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         typed = 0
@@ -603,7 +566,6 @@ internal fun EmptyState(
         modifier.fillMaxWidth().padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        //标题按时段随机：进空会话抽一次，同一时段内不跳；跨时段（池子变了）自动重抽
         val cal = java.util.Calendar.getInstance()
         val pool = greetingPool(LocalContext.current, cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE))
         val greeting = remember(pool) { pool.random() }
@@ -622,7 +584,6 @@ internal fun EmptyState(
             modifier = Modifier.padding(horizontal = 8.dp)
         )
         Spacer(Modifier.height(14.dp))
-        //两列能力卡，按顺序逐张飞入：点一下把起手式填进输入框
         Cards.all.chunked(2).forEachIndexed { rowIdx, row ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                 row.forEachIndexed { i, c ->
@@ -640,9 +601,8 @@ internal fun EmptyState(
             }
         }
     }
-} //空会话引导：打字机文案 + 能力卡依次飞入
+}
 
-// Pairs of greeting lines for the minimal home page; each page pick randomly selects one pair
 private val HOME_PAIRS: List<Pair<Int, Int>> = listOf(
     R.string.cs_home_1a to R.string.cs_home_1b,
     R.string.cs_home_2a to R.string.cs_home_2b,
@@ -651,12 +611,10 @@ private val HOME_PAIRS: List<Pair<Int, Int>> = listOf(
     R.string.cs_home_5a to R.string.cs_home_5b
 )
 
-// Minimal home page: centered two line greeting, first line larger, second line one step down
 @Composable
 private fun MinimalHome(
     modifier: Modifier = Modifier
 ) {
-    // Pick one pair per composition entry so the same page does not reshuffle on every recompose
     val pair = remember { HOME_PAIRS.random() }
     val lineA = stringResource(pair.first)
     val lineB = stringResource(pair.second)
@@ -686,7 +644,7 @@ private fun MinimalHome(
             )
         }
     }
-} //极简开屏页
+}
 
 @Composable
 internal fun FeatureTile(
@@ -698,7 +656,6 @@ internal fun FeatureTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    //每张卡错开 80ms：从下方 32dp 淡入并放大到 1，依次落位
     var go by remember { mutableStateOf(false) }
     LaunchedEffect(show) {
         if (!show) return@LaunchedEffect
@@ -728,9 +685,8 @@ internal fun FeatureTile(
         Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = TextPrimary, maxLines = 1)
         Text(desc, fontSize = 10.sp, color = TextSecondary, maxLines = 1)
     }
-} //一张能力卡
+}
 
-/** 能力卡的图标：全部自绘矢量，不用 emoji 字形（不同机型字形差异太大） */
 @Composable
 internal fun CardGlyph(icon: String, color: Color) {
     when (icon) {
@@ -742,4 +698,4 @@ internal fun CardGlyph(icon: String, color: Color) {
         "code" -> IcCode(color, side = 20.dp)
         else -> IcGrid(color, side = 20.dp)
     }
-} //能力卡图标
+}

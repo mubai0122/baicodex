@@ -88,14 +88,14 @@ import b.ai.ui.widget.Tag
 import b.ai.ui.widget.tap
 import kotlinx.coroutines.launch
 import java.io.File
-import java.text.SimpleDateFormat
+import b.ai.core.misc.time.Dates
 import java.util.Date
 import java.util.Locale
 
 /** 时间戳：统一 MM-dd HH:mm */
 internal fun sessTime(t: Long): String {
     if (t <= 0L) return ""
-    return SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(t))
+    return Dates.of("MM-dd HH:mm", Locale.getDefault()).format(Date(t))
 } //时间戳
 
 /**

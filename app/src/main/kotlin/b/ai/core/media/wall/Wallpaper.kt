@@ -20,7 +20,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.compose.runtime.mutableStateMapOf
+import b.ai.core.misc.state.MainStateMap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.CoroutineScope
@@ -81,7 +81,7 @@ object Wallpaper {
     private var cacheImg: ImageBitmap? = null
 
     /** 已算好的背景图：key 是「路径#模糊」。draw 里只读它，没算完先画缩略图 */
-    private val ready = mutableStateMapOf<String, ImageBitmap>()
+    private val ready = MainStateMap<String, ImageBitmap>()
     private val working = java.util.Collections.synchronizedSet(HashSet<String>())
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 

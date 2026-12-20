@@ -14,13 +14,13 @@
 
 package b.ai.agent.memory
 
+import b.ai.core.misc.state.MainState
 import b.ai.agent.run.PromptStore
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.model.chat.FnModel
 import b.ai.core.plugin.skill.Providers
 import b.ai.net.api.llm.LlmClient
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,12 +32,12 @@ import org.json.JSONObject
  * 只出建议不直接落库——用户看过再点应用，避免模型把一条重要偏好改没了。
  */
 object MemOrganizer {
-    var busy by mutableStateOf(false)
+    var busy by MainState(false)
         private set
-    var error by mutableStateOf("")
+    var error by MainState("")
         private set
     /** 整理后的候选清单：非空就说明有一份待确认的结果 */
-    var suggestions by mutableStateOf<List<String>>(emptyList())
+    var suggestions by MainState<List<String>>(emptyList())
         private set
 
     fun clear() {

@@ -28,6 +28,16 @@ import b.ai.ui.widget.IcPlay
 import b.ai.ui.widget.IcRefresh
 import b.ai.ui.widget.PrimaryButton
 import b.ai.device.sys.a11y.AutoA11y
+import b.ai.device.sys.a11y.A11y
+import b.ai.device.sys.a11y.Quiet
+import b.ai.device.sys.a11y.QuietLevel
+import b.ai.device.sys.a11y.QuietSupport
+import b.ai.core.cfg.app.Cfg
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.widget.tap
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import b.ai.ui.theme.SurfaceMuted
 import b.ai.net.api.llm.text
 
 import androidx.compose.animation.core.LinearEasing
@@ -207,6 +217,109 @@ fun A11yPermCard(desc: String) {
         }
     }
 } //屏幕操作权限卡
+
+/**
+ * Quiet screen operation level picker, experimental.
+ *
+ * Three levels are offered because the guarantee gets weaker as the cost goes up: off keeps the
+ * old behaviour, guard needs nothing extra, and isolate needs Shizuku or Root. The card probes
+ * the device before offering isolate so the user never picks a level that can not work here:
+ * the accessibility gesture API has no display parameter, which makes shell input the only way
+ * to aim at a second display.
+ */
+@Composable
+fun A11yQuietCard() {
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    var sup by remember { mutableStateOf<QuietSupport?>(null) }
+    // Probing touches root / Shizuku, so it runs on IO and never in composition
+    LaunchedEffect(tick) {
+        sup = withContext(Dispatchers.IO) {
+            val svc = A11y.service()
+            if (svc == null) QuietSupport(canGuard = false, canIsolate = false, note = "无障碍服务未连接，勿扰操作暂不可用")
+            else Quiet.support(svc)
+        }
+    }
+    val s = sup
+    val cur = Cfg.a11yQuiet
+    // Whatever is stored may not be reachable right now, so show the level that would really run
+    val (eff, degNote) = if (s != null) Quiet.effective(cur, s) else cur to ""
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.a11y_quiet_t),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary
+            )
+            Spacer(Modifier.weight(1f))
+            CircleGlyphBox(desc = stringResource(R.string.tx_4f8d48ef), onClick = { tick++ }) {
+                IcRefresh(AccentBlue, 15.dp)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.a11y_quiet_d), fontSize = 12.sp, color = TextSecondary)
+        Spacer(Modifier.height(8.dp))
+        QuietLevel.entries.forEach { lv ->
+            // The isolate level is only offered when the device can really drive a second display
+            val blocked = lv.id == "isolate" && s != null && !s.canIsolate
+            QuietLevelRow(
+                label = stringResource(lv.labelRes),
+                hint = stringResource(lv.hintRes),
+                on = eff == lv.id,
+                dim = blocked,
+                onClick = {
+                    if (blocked) return@QuietLevelRow
+                    Cfg.a11yQuiet = lv.id
+                    tick++
+                }
+            )
+        }
+        if (degNote.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(degNote, fontSize = 11.sp, color = WarnAmber)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.a11y_quiet_warn), fontSize = 11.sp, color = TextSecondary)
+    }
+} //勿扰操作设置卡
+
+/** One selectable level row: pure Compose so it can dim itself when the level is unreachable */
+@Composable
+private fun QuietLevelRow(
+    label: String,
+    hint: String,
+    on: Boolean,
+    dim: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .liquidBg(RoundedCornerShape(10.dp), tint = if (on) AccentBlueSoft else SurfaceMuted, gate = 0.dp)
+            .tap(enabled = !dim) { onClick() }
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                fontSize = 13.sp,
+                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (dim) TextSecondary.copy(alpha = 0.5f) else if (on) AccentBlue else TextPrimary
+            )
+            if (on) {
+                Spacer(Modifier.width(6.dp))
+                Text("✓", fontSize = 12.sp, color = AccentBlue, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Text(
+            hint,
+            fontSize = 11.sp,
+            color = if (dim) TextSecondary.copy(alpha = 0.5f) else TextSecondary
+        )
+    }
+} //勿扰档位一行
 
 /** 一步一条：小圆圈里写序号，后面接一句话，路径类教程按它排队 */
 @Composable

@@ -74,12 +74,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
 
-/** 设置页里工作区 「浏览」按钮的开关：真正的目录选择弹窗由设置页的弹窗挂载点负责 */
 internal object WorkspacePick {
     var open by mutableStateOf(false)
 } //目录选择开关
 
-/** 工作区绑定卡：设置页内联与聊天页弹窗共用一张 */
 @Composable
 internal fun WorkspaceSection(onBrowse: () -> Unit = {}) {
     var draft by remember { mutableStateOf(Workspace.path()) }
@@ -217,11 +215,9 @@ internal fun WorkspaceSection(onBrowse: () -> Unit = {}) {
     }
 } //工作区卡：当前工作区、快捷目录、绑定 / 恢复默认 / 重建索引、目录树预览
 
-/** 聊天页右上角 </> 打开的弹窗版：同一个卡片里在「绑定卡」和「目录选择器」之间切换 */
 @Composable
 internal fun WorkspaceDialog(onClose: () -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    //绑定成功后换 key 重建绑定卡，草稿、统计与目录树一起刷新
     var ver by remember { mutableStateOf(0) }
     var tip by remember { mutableStateOf("") }
     val ctx = LocalContext.current

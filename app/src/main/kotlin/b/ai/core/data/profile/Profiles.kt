@@ -13,12 +13,12 @@
  */
 
 package b.ai.core.data.profile
+import b.ai.core.misc.state.MainState
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.io.Paths
 import b.ai.core.cfg.io.Store
 import b.ai.core.plugin.skill.Providers
 
-import androidx.compose.runtime.mutableStateOf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -66,7 +66,7 @@ data class ModelProfile(
 object Profiles {
     const val FILE = "models.json"
 
-    private val cache = mutableStateOf<List<ModelProfile>>(emptyList())
+    private val cache = MainState<List<ModelProfile>>(emptyList())
 
     val list: List<ModelProfile> get() = cache.value
 

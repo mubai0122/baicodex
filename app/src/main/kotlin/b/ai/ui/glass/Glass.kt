@@ -73,6 +73,7 @@ import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.BorderGray
 import b.ai.ui.theme.DarkColors
 import b.ai.ui.theme.SurfaceCard
+import b.ai.ui.theme.cardFace
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TintGradient
 import b.ai.ui.theme.GlassGlow
@@ -150,11 +151,11 @@ fun GlassPanel(
                         }
                     )
                 } else {
-                    // Non-glass mode: the face still respects the card opacity slider;
-                    // SurfaceCard keeps the card tinted by the theme instead of pure white.
+                    // Non glass mode: the face still respects the card opacity slider
+                    // SurfaceCard keeps the card tinted by the theme instead of pure white
                     Modifier.background(
                         if (glass) GlassBrush(touch.x, touch.y, pressed, dark)
-                        else SolidColor(SurfaceCard.copy(alpha = Cfg.cardAlpha.coerceIn(0, 100) / 100f))
+                        else SolidColor(cardFace(SurfaceCard))
                     )
                 }
             )

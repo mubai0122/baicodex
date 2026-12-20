@@ -12,10 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * 作用：Serper.dev 客户端（POST google.serper.dev/search，Header 带 X-API-KEY）。
- * Serper 是 Google 结果的第三方代理，Google 官方 CSE 已关闭新注册，新用户走这里。
- */
 
 package b.ai.net.search
 
@@ -24,7 +20,6 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Serper：body 只要 {"q": ..., "num": n}，结果在 organic[] */
 object Serper {
     private const val ENDPOINT = "https://google.serper.dev/search"
 
@@ -35,7 +30,7 @@ object Serper {
         val body = JSONObject().put("q", query).put("num", n).toString()
         val raw = runCatching { post(body, key) }.getOrElse { return "搜索失败：${it.message}" }
         return render(raw, query)
-    } //执行一次搜索
+    }
 
     private fun post(body: String, key: String): String {
         val c = URL(ENDPOINT).openConnection() as HttpURLConnection
@@ -55,7 +50,7 @@ object Serper {
         } finally {
             c.disconnect()
         }
-    } //POST 并统一错误文本
+    }
 
     private fun render(raw: String, query: String): String {
         val o = runCatching { JSONObject(raw) }.getOrElse { return "响应不是 JSON：${raw.take(300)}" }
@@ -74,5 +69,5 @@ object Serper {
         val answer = o.optJSONObject("answerBox")?.optString("answer", "").orEmpty()
         if (answer.isNotBlank()) sb.insert(0, "摘要回答：$answer\n\n")
         return sb.toString().trim()
-    } //整理成可读文本
-} //Serper 搜索客户端
+    }
+}

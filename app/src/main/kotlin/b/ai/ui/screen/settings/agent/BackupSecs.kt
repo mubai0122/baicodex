@@ -12,12 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * Tool preferences: automatic file backup for the edit / delete tools. The two policies are
- * rendered as two independent cards under a single group title. Rendered inside the tool
- * permission page, between the timeout block and the global permission card.
- */
-
 package b.ai.ui.screen.settings.agent
 
 import androidx.compose.foundation.background
@@ -64,32 +58,18 @@ import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.SelectField
 import b.ai.ui.widget.tap
 
-// Custom day count sentinel: picking it reveals the free-form input.
 internal const val KEEP_CUSTOM = -1
-
-// Retention presets; KEEP_CUSTOM is always the last entry.
 internal val KEEP_PRESETS = listOf(0, 3, 5, 7, 10, 30, KEEP_CUSTOM)
-
-// Lower / upper bound for the free-form day input.
 internal const val KEEP_MIN_DAYS = 0
 internal const val KEEP_MAX_DAYS = 3650
-
-// True when the stored day count is outside the preset table, meaning the custom slot holds it.
 internal fun keepIsCustom(days: Int): Boolean = days !in KEEP_PRESETS
-
-// Initial text of the free-form input: only a positive custom value is prefilled.
 internal fun keepCustomSeed(days: Int): String =
     if (days !in KEEP_PRESETS && days > 0) days.toString() else ""
-
-// Clamp a free-form day count into the accepted range.
 internal fun keepClamp(days: Int): Int = days.coerceIn(KEEP_MIN_DAYS, KEEP_MAX_DAYS)
-
-// Tool preferences block: one group title followed by two independent backup cards.
 internal fun LazyListScope.toolPrefSec() {
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_tool_pref), stringResource(R.string.se_tool_pref_sub))
-        // Card one: snapshot taken before a file edit.
         SeCard {
             var editOn by remember { mutableStateOf(Cfg.backupEditOn) }
             var editDays by remember { mutableStateOf(Cfg.backupEditKeepDays) }
@@ -102,14 +82,11 @@ internal fun LazyListScope.toolPrefSec() {
                     Cfg.backupEditOn = it
                 }
             )
-            //Retention row slides in and out with the switch, never pops.
             FollowBlock(editOn) {
                 KeepDaysField(editDays) { editDays = it; Cfg.backupEditKeepDays = it }
             }
         }
         Spacer(Modifier.height(10.dp))
-        // Card two: snapshot taken before a file delete. Kept as a separate card so the two
-        // policies never read as one combined switch group.
         SeCard {
             var delOn by remember { mutableStateOf(Cfg.backupDeleteOn) }
             var delDays by remember { mutableStateOf(Cfg.backupDeleteKeepDays) }
@@ -127,9 +104,8 @@ internal fun LazyListScope.toolPrefSec() {
             }
         }
     }
-}//tool preferences block
+}
 
-// One on/off row with a two-line title.
 @Composable
 private fun BackupToggle(title: String, hint: String, on: Boolean, onToggle: (Boolean) -> Unit) {
     val haptic = switchHaptic()
@@ -143,12 +119,10 @@ private fun BackupToggle(title: String, hint: String, on: Boolean, onToggle: (Bo
         }
         SeSwitch(checked = on, onCheckedChange = { haptic(); onToggle(it) })
     }
-}//two-line toggle row
+}
 
-// Retention picker: presets in the dropdown, free-form input only while "custom" is picked.
 @Composable
 internal fun KeepDaysField(days: Int, onPick: (Int) -> Unit) {
-    //Anything outside the preset table means the custom slot is active.
     var customOn by remember { mutableStateOf(keepIsCustom(days)) }
     var custom by remember { mutableStateOf(keepCustomSeed(days)) }
     val value = if (customOn) {
@@ -171,13 +145,11 @@ internal fun KeepDaysField(days: Int, onPick: (Int) -> Unit) {
             }
         }
     )
-    //The day input only exists while the custom slot is picked.
     FollowBlock(customOn) {
         Row(
             Modifier.fillMaxWidth().padding(bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            //自定义天数输入框：胶囊形（圆角拉满）+ 常规输入框(56dp)一半的高度，别在卡片里撑出一大块空白
             BasicTextField(
                 value = custom,
                 onValueChange = { v -> custom = v.filter { it.isDigit() }.take(4) },
@@ -190,7 +162,6 @@ internal fun KeepDaysField(days: Int, onPick: (Int) -> Unit) {
                     .height(28.dp)
                     .background(SurfaceMuted, CircleShape),
                 decorationBox = { inner ->
-                    //BasicTextField 默认顶端对齐，矮胶囊里必须手动垂直居中，否则文字贴着上边
                     Box(
                         Modifier.fillMaxSize().padding(horizontal = 12.dp),
                         contentAlignment = Alignment.CenterStart
@@ -214,9 +185,9 @@ internal fun KeepDaysField(days: Int, onPick: (Int) -> Unit) {
             )
         }
     }
-}//retention picker
+}
 
 @Composable
 internal fun keepText(days: Int): String =
     if (days <= 0) stringResource(R.string.se_backup_forever)
-    else stringResource(R.string.se_backup_days, days)//retention label
+    else stringResource(R.string.se_backup_days, days)

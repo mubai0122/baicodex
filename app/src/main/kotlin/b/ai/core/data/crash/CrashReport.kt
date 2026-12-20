@@ -205,7 +205,7 @@ object CrashReport {
     /** Compose the whole report: stack, logs, device, environment, snapshot location. */
     internal fun buildText(t: Thread, e: Throwable, at: Long, dir: File): String {
         val sb = StringBuilder(8192)
-        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+        val fmt = Dates.of("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
         sb.append("Baicodex crash snapshot\n")
         sb.append("time      : ").append(fmt.format(Date(at))).append('\n')
         sb.append("thread    : ").append(t.name).append(" (id ").append(t.id).append(")\n")
@@ -235,7 +235,7 @@ object CrashReport {
         sb.append('\n')
 
         sb.append("== logs ==\n")
-        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(at))
+        val day = Dates.of("yyyy-MM-dd", Locale.US).format(Date(at))
         val logs = runCatching { Logs.read(day) }.getOrDefault("")
         if (logs.isBlank()) {
             sb.append("(no log lines for ").append(day).append(")\n")

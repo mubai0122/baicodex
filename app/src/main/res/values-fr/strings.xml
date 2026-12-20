@@ -62,6 +62,7 @@
     <string name="sl_voice">Voix</string>
     <string name="sl_voice_d">Dicter et insérer dans le champ</string>
     <string name="sl_title">Raccourcis</string>
+    <string name="sl_picks">Outils et compétences</string>
     <string name="sl_sub">Appuyez pour exécuter ; rien n\'est envoyé au modèle</string>
     <string name="sl_cleared">Conversation effacée</string>
     <string name="sl_nothing">Rien à exporter pour l\'instant</string>
@@ -113,6 +114,7 @@
     <string name="mn_off">(désactivé)</string>
     <string name="mn_chars">%1$d car.</string>
     <string name="mn_tools">Outils</string>
+    <string name="mn_search">Moteurs de recherche</string>
     <string name="mn_ws_files">Fichiers de l\'espace</string>
     <string name="mn_ws_empty">Aucun fichier de l\'espace ne correspond à « %1$s »</string>
     <string name="mn_files_desc">Parcourir par chemin, depuis</string>
@@ -125,6 +127,14 @@
     <string name="dh_allow_forever">Toujours autoriser</string>
     <string name="dh_allow">Autoriser</string>
     <string name="dh_policy_tip">Les choix permanents se changent dans Réglages → Permissions des outils</string>
+    <string name="dh_always_tip">Cet outil demande une confirmation à chaque appel, sans option permanente</string>
+    <string name="mod_reboot_t">Redémarrage nécessaire</string>
+    <string name="mod_reboot_d">%1$s a été flashé, mais un module ne se monte qu\'après un redémarrage. Redémarrer maintenant ?</string>
+    <string name="mod_reboot_warn">Redémarrer interrompt ce qui tourne et fait perdre le travail non enregistré.</string>
+    <string name="mod_reboot_now">Redémarrer</string>
+    <string name="mod_reboot_doing">Redémarrage…</string>
+    <string name="mod_reboot_later">Plus tard</string>
+    <string name="mod_reboot_tip">Si rien ne se passe, redémarrez l\'appareil à la main</string>
     <string name="dh_perm_title">Autorisations manquantes</string>
     <string name="dh_perm_body">Sans elles, les appels d\'outils sont refusés : fichiers, choix d\'images et dictée cessent de fonctionner. Vous pouvez les réactiver dans les réglages système.</string>
     <string name="dh_perm_later">Pas maintenant</string>
@@ -329,6 +339,7 @@
     <string name="ip_model">Modèle</string>
     <string name="ip_think">Réflexion approfondie</string>
     <string name="ip_think_off">Réponse directe</string>
+    <string name="think_forced">Ce modèle réfléchit toujours et ne peut pas être désactivé (effort réduit au minimum)</string>
     <string name="ip_strength">Intensité de réflexion</string>
     <string name="ip_budget">Budget des resultats outil</string>
     <string name="ip_budget_max">max (illimite)</string>
@@ -351,6 +362,7 @@
     <string name="ss_current">Actuelle</string>
     <string name="ss_count">%1$d msg</string>
     <string name="ss_draft_tag">Brouillon</string>
+    <string name="ss_ask_tag">Question</string>
     <string name="ss_queued_tag">En attente %1$d</string>
     <string name="ss_rename_btn">Renommer</string>
     <string name="ss_del_confirm">Confirmer</string>
@@ -621,7 +633,12 @@
     <string name="se_126">Texte seul, sans lecture</string>
     <string name="se_127">Lecture activée</string>
     <string name="se_128">La saisie vocale est le bouton micro à gauche du champ : appuyez pour commencer, le texte s\'insère à la fin. La première fois, le micro est demandé.</string>
-    <string name="se_129">Basculer et supprimer se fait dans le tiroir de gauche ; à la réouverture, vous revenez sur la conversation la plus récente</string>
+    <string name="se_129">Basculer et supprimer se fait dans le tiroir de gauche ; l\'option ci-dessous décide de la conversation ouverte à la relance</string>
+    <string name="se_sess_start">Ouvrir au lancement</string>
+    <string name="se_sess_start_note">Choisie = rouvrir la conversation choisie à la main ; Récente = celle avec l\'activité la plus récente ; Nouvelle = ouvrir une conversation vide à chaque fois</string>
+    <string name="se_sess_start_remember">Choisie</string>
+    <string name="se_sess_start_latest">Récente</string>
+    <string name="se_sess_start_new">Nouvelle conversation</string>
     <string name="se_131">Nouvelle conversation</string>
     <string name="se_132">Chaque conversation a son dossier ; ceux qu\'aucune conversation n\'utilise peuvent être supprimés en un geste</string>
     <string name="se_133">Chargement…</string>
@@ -905,6 +922,9 @@
     <string name="mode_minimal_desc">Uniquement les quatre outils fichiers et exec_shell</string>
     <string name="mode_creator">Créateur</string>
     <string name="mode_creator_desc">Standard plus la modification de son prompt, de ses skills et de sa config</string>
+    <string name="mode_none">Aucun</string>
+    <string name="mode_none_desc">Aucune injection dans le prompt système, toutes les injections sont désactivées</string>
+    <string name="mode_none_tip">Dans ce mode rien n’est injecté dans le prompt système : liste des outils, mémoire, appareil et environnement, espace de travail, skills, règles et date sont désactivés ; seuls le prompt système personnalisé et la persona restent. Les outils restent appelables, le modèle ne reçoit simplement plus leurs instructions.</string>
     <string name="pl_title">Plan à confirmer</string>
     <string name="pl_desc">Confirmer quitte le mode plan et lance ce plan</string>
     <string name="pl_note_hint">Que changer ? Une ligne suffit, le modèle replanifie</string>
@@ -1000,6 +1020,8 @@
     <string name="se2_search_needless">%1$s ne demande aucune configuration, il suffit de le choisir</string>
     <string name="se2_search_ok">Configuré ; le modèle peut appeler web_search</string>
     <string name="se2_search_miss">Il manque %1$s : les appels renvoient un avis « non configuré »</string>
+    <string name="se2_search_multi">Cochez les moteurs de recherche à activer : chaque recherche interroge tous les moteurs cochés en parallèle et fusionne les résultats</string>
+    <string name="se2_search_default">Moteur par défaut</string>
     <string name="se2_persona_sub">Chaque discussion garde son propre rôle ; la sélection ici vaut pour la discussion courante et suit lors du changement</string>
     <string name="se2_persona_none">Assistant par défaut</string>
     <string name="se2_persona_none_sub">Aucun prompt de rôle chargé</string>
@@ -1175,7 +1197,7 @@
     <string name="mem_del">Supprimer</string>
     <string name="mem_clear">Tout vider</string>
     <string name="mem_clear_ok">Confirmer</string>
-<string name="bg_img_t">Image de fond</string>
+    <string name="bg_img_t">Image de fond</string>
     <string name="bg_img_d">Choisir une photo pour remplir la page ; régler le flou ci-dessous pour garder le texte lisible</string>
     <string name="bg_blur">Flou %1$d</string>
     <string name="bg_blur_t">Intensité du flou</string>
@@ -1272,6 +1294,15 @@
     <string name="halt_exit">Quitter maintenant</string>
     <string name="a11y_label">BaiAgent Contrôle d\'écran</string>
     <string name="a11y_desc">Permet à l\'IA de lire les contrôles à l\'écran et les captures, puis de taper, glisser, appuyer longuement et saisir du texte à votre place. Utilisé uniquement pour les tâches que vous lancez.</string>
+    <string name="a11y_quiet_t">Opérations silencieuses (expérimental)</string>
+    <string name="a11y_quiet_d">Empêche l\'IA de toucher le mauvais écran. Si l\'application au premier plan change, l\'action est annulée au lieu d\'atterrir ailleurs.</string>
+    <string name="a11y_quiet_warn">Fonction expérimentale : le comportement varie selon l\'appareil. En cas de problème, revenez à Désactivé.</string>
+    <string name="a11y_quiet_off_t">Désactivé</string>
+    <string name="a11y_quiet_off_d">Aucune vérification supplémentaire, coût minimal.</string>
+    <string name="a11y_quiet_guard_t">Vérification de fenêtre (recommandé)</string>
+    <string name="a11y_quiet_guard_d">Compare la fenêtre au premier plan et ses limites avant et après chaque appui, appui long et glissement. Si l\'écran change, l\'action est annulée et de nouvelles coordonnées sont demandées.</string>
+    <string name="a11y_quiet_iso_t">Isolation sur écran secondaire</string>
+    <string name="a11y_quiet_iso_d">Déplace l\'application cible vers un écran secondaire avant d\'agir, sans toucher à l\'écran principal. Nécessite Shizuku ou Root ; revient à la vérification de fenêtre sinon.</string>
     <string name="ag_capsule_fmt">%1$s en cours</string>
     <string name="ob_step_lang">Étape 1 : choisissez la langue de l\'interface. Le réglage système est sélectionné ; validez pour continuer.</string>
     <string name="ob_lang_follow">Suivre la langue du système</string>
@@ -1536,7 +1567,7 @@
     <string name="model_intro_body">Un profil se limite au fournisseur, a la BASEURL et a la cle : tirez la liste une fois dans les reglages, cochez les modeles voulus, le chat ne propose que ceux-la.</string>
     <string name="model_intro_ok">Compris</string>
     <string name="ms_search">Rechercher un modele</string>
-<string name="se_tab_voice">Voix</string>
+    <string name="se_tab_voice">Voix</string>
     <string name="se_v_in_t">Reconnaissance vocale</string>
     <string name="se_v_in_d">Parlez et obtenez du texte ; le micro de la zone de saisie utilise ceci</string>
     <string name="se_v_out_t">Synthese vocale</string>
@@ -1564,7 +1595,7 @@
     <string name="fb_att_open">Ouvrir</string>
     <string name="fb_att_open_fail">Aucune application ne peut ouvrir ce fichier</string>
     <string name="tos_changed">Les conditions d\'utilisation ont changé. Merci de les relire et de les accepter.</string>
-<string name="dw_plugins">Plugins</string>
+    <string name="dw_plugins">Plugins</string>
     <string name="plg_title">Boutique de plugins</string>
     <string name="plg_tab_market">Boutique</string>
     <string name="plg_tab_upload">Envoyer</string>
@@ -2433,13 +2464,24 @@
     <string name="cs_voice_cancel" formatted="false">Relâcher pour annuler</string>
     <string name="cs_keyboard" formatted="false">Clavier</string>
     <string name="cs_typing" formatted="false">En train d\'écrire…</string>
+    <string name="cs_media_relayed">Décrit par le modèle multimodal</string>
     <string name="wp_pick_hint" formatted="false">Le dossier choisi n\'est lié qu\'à cette conversation</string>
+    <string name="se_wsplit_t">Mode de découpage</string>
+    <string name="se_wsplit_d">Quatre niveaux de découpage. Le niveau protégé évite les blocs de code, les tableaux et les formules</string>
+    <string name="se_wsplit_off">Désactivé</string>
+    <string name="se_wsplit_legacy">Classique</string>
+    <string name="se_wsplit_real">Naturel</string>
+    <string name="se_wsplit_safe">Protégé</string>
     <string name="se_wreal_t" formatted="false">Découpage plus naturel</string>
     <string name="se_wreal_d" formatted="false">Coupe aussi aux virgules, réduit les bulles à 3/7 de l\'écran et remplace l\'apparition par un fondu qui monte, comme quelqu\'un qui envoie des messages courts</string>
     <string name="se_wtype_t" formatted="false">Vitesse de frappe par fragment</string>
     <string name="se_wtype_v" >%1$d ms/car.</string>
     <string name="se_wtyping_t" formatted="false">Afficher « en train d\'écrire »</string>
     <string name="se_wtyping_d" formatted="false">Affiche « en train d\'écrire… » entre deux fragments ; durée = nombre de caractères du fragment × vitesse de frappe</string>
+    <string name="se_sg_on_t" formatted="false">Suggestions de relance</string>
+    <string name="se_sg_on_d" formatted="false">Termine une réponse par trois questions cliquables</string>
+    <string name="se_sg_send_t" formatted="false">Envoyer au clic</string>
+    <string name="se_sg_send_d" formatted="false">Désactivé, la question est placée dans le champ de saisie pour être modifiée</string>
     <string name="se_tools_more" >Afficher les %1$d outils</string>
     <string name="se_bk_secrets" formatted="false">Exporter les secrets chiffrés</string>
     <string name="se_bk_secrets_d" formatted="false">Regroupe les clés API, mots de passe SSH, jetons GitHub et secrets de compétences pour les restaurer sur un autre appareil. Ils restent chiffrés et seule la même version de Baicodex peut les ouvrir</string>
@@ -2571,11 +2613,17 @@
     <string name="cs_draft_keep_edit" formatted="false">Conserver le brouillon en édition</string>
     <string name="cs_draft_keep_edit_on" formatted="false">Activé par défaut : quitter puis revenir garde l\'édition, envoyer réécrit ce message</string>
     <string name="cs_draft_keep_edit_off" formatted="false">Désactivé : quitter la session annule l\'édition, envoyer crée un nouveau message</string>
+    <string name="cs_ask_draft" formatted="false">Conserver la question après fermeture</string>
+    <string name="cs_ask_draft_on" formatted="false">Activé par défaut : une question sans réponse est enregistrée et réapparaît avec vos choix à la prochaine visite</string>
+    <string name="cs_ask_draft_off" formatted="false">Désactivé : le panneau de question est perdu à la fermeture de l\'application</string>
+    <string name="cs_ask_resume" formatted="false">Envoyer la réponse automatiquement</string>
+    <string name="cs_ask_resume_on" formatted="false">Si la question d\'origine n\'existe plus (application redémarrée ou tour arrêté) la réponse est envoyée au modèle comme message utilisateur</string>
+    <string name="cs_ask_resume_off" formatted="false">Désactivé : la réponse est seulement placée dans le champ de saisie</string>
     <string name="ag_queue_next" formatted="false">Placé en tête : envoyé dès la fin de ce tour</string>
     <string name="ag_queue_other" formatted="false">Ce message appartient à une autre conversation ; revenez-y pour l\'envoyer</string>
     <string name="ag_par_fmt" >Exécution de %1$d outils en parallèle</string>
     <string name="ag_par_done" >%1$d/%2$d outils terminés en parallèle</string>
-    <string name="ag_loop_stop" >L\'outil « %1$s » a échoué %2$d fois de suite avec les mêmes arguments : exécution arrêtée pour éviter des essais inutiles. Changez d\'approche ou corrigez la cause d\'abord.</string>
+    <string name="ag_loop_stop" >L\'outil « %1$s » a échoué %2$d fois de suite avec les mêmes arguments. Ce tour continue, mais rejouer le même appel donne généralement le même résultat : changez d\'approche ou corrigez la cause d\'abord.</string>
     <string name="se_pg_voice" formatted="false">Voix</string>
     <string name="se_pg_voice_sub" formatted="false">Reconnaissance vocale, synthèse et lecture des réponses</string>
     <string name="se_pg_mem" formatted="false">Mémoire</string>
@@ -2805,6 +2853,16 @@
     <string name="tx_pic_open">Ouvrir</string>
     <string name="tx_pic_copied">Chemin de l\'image copié</string>
     <string name="tx_pic_openfail">Aucune application ne peut ouvrir ce fichier</string>
+    <string name="tx_media_view">Aperçu</string>
+    <string name="tx_media_send">Envoyer</string>
+    <string name="tx_media_forward">Transférer</string>
+    <string name="tx_media_locate">Localiser</string>
+    <string name="tx_media_added">Ajouté aux pièces jointes</string>
+    <string name="tx_media_play">Lecture</string>
+    <string name="tx_media_pause">Pause</string>
+    <string name="tx_media_close">Fermer</string>
+    <string name="tx_media_video">Vidéo</string>
+    <string name="tx_media_audio">Audio</string>
     <string name="tx_walltint_t">Couleur du fond d\'écran</string>
     <string name="tx_walltint_on">Activé : les couleurs suivent le fond</string>
     <string name="tx_walltint_off">Désactivé : palettes prédéfinies</string>
@@ -2876,6 +2934,27 @@
     <string name="vb_s_http">Erreur réseau (HTTP %1$d)</string>
     <string name="vb_s_failhttp">Requête échouée (HTTP %1$d)</string>
     <string name="vb_s_net">Erreur réseau : %1$s</string>
+    <string name="md_weight_title">Graisse du texte</string>
+    <string name="md_weight_desc">Quatre niveaux pour le texte des réponses ; le gras en ligne et les titres restent toujours un cran au-dessus du corps</string>
+    <string name="md_weight_normal">Normal</string>
+    <string name="md_weight_medium">Moyen</string>
+    <string name="md_weight_semi">Semi-gras</string>
+    <string name="md_weight_bold">Gras</string>
+    <string name="md_ink_title">Couleur du texte</string>
+    <string name="md_ink_desc">Ne recolore que le corps des réponses et les passages en ligne : citations, blocs de code et filets de tableau gardent leur contraste, et chaque préréglage a une valeur claire et une valeur sombre</string>
+    <string name="md_ink_follow">Suivre le thème</string>
+    <string name="md_ink_grey">Gris</string>
+    <string name="md_ink_blue">Bleu</string>
+    <string name="md_ink_teal">Turquoise</string>
+    <string name="md_ink_green">Vert</string>
+    <string name="md_ink_amber">Ambre</string>
+    <string name="md_ink_red">Rouge</string>
+    <string name="md_ink_purple">Violet</string>
+    <string name="md_ink_pink">Rose</string>
+    <string name="md_ink_custom">Personnalisée</string>
+    <string name="md_ink_custom_label">Couleur personnalisée</string>
+    <string name="md_ink_custom_hint">Accepte #RGB, #RRGGBB, #AARRGGBB, 0xRRGGBB et 255,0,0 ; appliqué à la saisie</string>
+    <string name="md_ink_custom_bad">Couleur illisible, le texte utilise la couleur du thème en attendant</string>
     <string name="md_math_title">Moteur de rendu mathématique</string>
     <string name="md_math_desc">Détecte les formules en ligne $…$ et \\(…\\), les blocs $$…$$ et \\[…\\], et compose le LaTeX en vraies formules</string>
     <string name="md_math_katex">KaTeX</string>
@@ -2884,7 +2963,7 @@
     <string name="md_math_jlatex_sub">Rendu natif en bitmap : rapide et économe, quelques commandes rares non prises en charge</string>
     <string name="md_math_off">Désactivé</string>
     <string name="md_math_off_sub">Ne pas interpréter : afficher le source LaTeX tel quel</string>
-<string name="new_ui_multimodal_title">Multimodal</string>
+    <string name="new_ui_multimodal_title">Multimodal</string>
     <string name="new_ui_multimodal_entry_summary">Image / vidéo / voix, modèle de décision, recherche web</string>
     <string name="new_ui_multimodal_group_generation">Génération</string>
     <string name="new_ui_multimodal_group_web">Recherche web</string>
@@ -2933,7 +3012,7 @@
     <string name="se_mm_proto">Protocole</string>
     <string name="se_mm_proto_d">Laissez sur Auto sauf si vous connaissez l\'API native du fournisseur ; un mauvais choix fait échouer les requêtes</string>
     <string name="se_mm_proto_auto">Auto</string>
-<string name="se_mm_base">URL de base</string>
+    <string name="se_mm_base">URL de base</string>
     <string name="se_mm_key">Cle API</string>
     <string name="se_mm_model">Modele</string>
     <string name="se_mm_aspect">Ratio</string>
@@ -2943,9 +3022,9 @@
     <string name="se_mm_seconds">Duree</string>
     <string name="se_mm_voicename">Voix</string>
     <string name="se_mm_format">Format de sortie</string>
-<string name="se_mm_auth">Authentification</string>
-<string name="se_mm_preset">Préréglage de modèle</string>
-<string name="se_mm_preset_custom">Personnalisé (manuel)</string>
+    <string name="se_mm_auth">Authentification</string>
+    <string name="se_mm_preset">Préréglage de modèle</string>
+    <string name="se_mm_preset_custom">Personnalisé (manuel)</string>
     <string name="se_card_style_none">Sans cartes de discussion</string>
     <string name="se_card_style_none_d">Les messages et les appels outil affiches sans fond de carte ; le contenu est aligne au bord. Les avatars suivent le reglage.</string>
     <string name="se_no_avatar">Masquer les deux avatars</string>
@@ -3136,6 +3215,7 @@
     <string name="dw_grp_month">Dernier mois</string>
     <string name="dw_grp_year">Dernière année</string>
     <string name="dw_grp_old">Plus anciennes</string>
+    <string name="se_new_style_t">Utiliser le nouveau style</string>
     <string name="se_new_ui_d">L\'interface des réglages a été entièrement repensée ; activée, elle offre un rendu plus confortable</string>
     <string name="se_new_drawer_d">Le tiroir latéral a été entièrement repensé ; activé, il offre un rendu plus confortable</string>
     <string name="se_orch_chain_d">Une liste ordonnée : 1 \u2192 2 \u2192 3 exécutés l\&#8217;un après l\&#8217;autre</string>
@@ -3164,6 +3244,22 @@
     <string name="se_orch_extra_ph">ex. : lister d\'abord les points de risque ; ajouter une commande d\'auto-vérification par étape ; ne pas dépasser deux niveaux</string>
     <string name="se_orch_extra_d">Ajouté tel quel à la fin du bloc de planification, priorité maximale ; vide = aucune exigence supplémentaire</string>
     <string name="se_orch_note">Activé, la consigne « décomposer, exécuter, ajuster selon le retour » entre dans le prompt système ; cela change seulement la façon de planifier, sans élargir les droits des outils</string>
+    <string name="se_orch_mode">Mode d\'orchestration</string>
+    <string name="se_orch_mode_d">Le mode planification complète superpose la chaîne d\'étapes et le DAG et active toutes les aides au plan ; le mode classique garde l\'ancien choix exclusif</string>
+    <string name="se_orch_mode_full">Planification complète</string>
+    <string name="se_orch_mode_classic">Classique</string>
+    <string name="se_orch_full_chain_t">Chaîne d\'étapes</string>
+    <string name="se_orch_full_chain_d">Une liste d\'étapes ordonnée, ossature de l\'orchestration</string>
+    <string name="se_orch_full_dag_t">DAG en appui</string>
+    <string name="se_orch_full_dag_d">Les arêtes de dépendance aident à voir quelles étapes avancent ensemble ; l\'ossature reste la chaîne</string>
+    <string name="se_orch_planmode_t">Orchestration en mode plan</string>
+    <string name="se_orch_planmode_d">Remettre le plan complet pour confirmation avant d\'exécuter</string>
+    <string name="se_orch_dual_t">Confirmation à deux plans</string>
+    <string name="se_orch_dual_d">Proposer deux plans candidats et laisser l\'utilisateur en choisir un avant de commencer</string>
+    <string name="se_orch_backup_t">Armer le plan de secours</string>
+    <string name="se_orch_backup_d">Garder le plan non retenu comme repli et y basculer si la ligne principale se bloque</string>
+    <string name="se_orch_priority_t">Priorité automatique des sous-tâches</string>
+    <string name="se_orch_priority_d">Chaque sous-tâche reçoit automatiquement high, normal ou low, et l\'exécution suit cet ordre</string>
     <string name="se_pg_orch">Planification</string>
     <string name="se_pg_orch_sub">Décomposition et planification des tâches, exécution en plusieurs étapes et ajustement selon le retour</string>
     <string name="se_pg_log">Journal système</string>
@@ -3201,6 +3297,7 @@
     <!-- Chat stream tool status -->
     <string name="cs_tool_args_live">%1$s caractères reçus</string>
     <string name="cs_tool_args_pending">Les paramètres sont encore en cours de génération…</string>
+    <string name="cs_tool_stream">Texte en direct</string>
     <string name="cs_tool_doing">En cours d\'exécution</string>
 
     <!-- Markdown renderer labels -->
@@ -3401,6 +3498,27 @@
     <string name="cs2_lang_ru">Russe</string>
     <string name="cs2_lang_es">Espagnol</string>
     <string name="cs2_lang_pt">Portugais</string>
+    <string name="mdl_grok_import">Importer une conversation Grok partagée</string>
+    <string name="mdl_grok_import_sub">Collez un lien de partage grok.com ou x.com pour en faire une session</string>
+    <string name="mdl_grok_title">Importer une conversation Grok partagée</string>
+    <string name="mdl_grok_hint">Utilisez Partager sur une conversation Grok pour obtenir un lien du type grok.com/share/... ou x.com/i/grok/share/... . Seules les conversations partagées publiquement sont importables ; un lien mort échoue immédiatement.</string>
+    <string name="mdl_grok_url_ph">Collez le lien de partage https://grok.com/share/...</string>
+    <string name="mdl_grok_need_url">Collez d abord le lien de partage</string>
+    <string name="mdl_grok_start">Lancer l import</string>
+    <string name="mdl_grok_fail">Échec de l import : </string>
+    <string name="mdl_grok_count">%1$d messages, %2$d raisonnements et %3$d images importés</string>
+    <string name="mdl_sh_import">Importer des conversations web partagées</string>
+    <string name="mdl_sh_import_sub">Collez des liens de partage ChatGPT, Gemini, Doubao ou DeepSeek ; tout importer ou choisir</string>
+    <string name="mdl_sh_title">Importer des conversations web partagées</string>
+    <string name="mdl_sh_hint">Collez un lien de partage par ligne (séparés par des espaces acceptés aussi). La plateforme est détectée automatiquement et le titre reçoit un suffixe ; les liens morts ou privés sont signalés individuellement sans bloquer le reste.</string>
+    <string name="mdl_sh_url_ph">Collez les liens de partage, un par ligne, ex. https://chatgpt.com/share/...</string>
+    <string name="mdl_sh_need_url">Collez d\'abord les liens de partage</string>
+    <string name="mdl_sh_start">Lire et importer</string>
+    <string name="mdl_sh_fail">Échec de l\'import : </string>
+    <string name="mdl_sh_count">Importé %1$d conversations, %2$d messages, %3$d traces de raisonnement et %4$d images</string>
+    <string name="mdl_sh_suffix_on">Les sessions importées reçoivent un suffixe (plateforme) pour rester distinctes</string>
+    <string name="mdl_sh_scan_empty">Aucune conversation importable dans ces liens</string>
+    <string name="mdl_grok_suffix_on">Les sessions importées reçoivent un suffixe (Grok) pour rester distinctes</string>
     <string name="mdl_ds_import">Importer depuis DeepSeek</string>
     <string name="mdl_ds_import_sub">Collez le lien d export ; téléchargement, analyse et liaison au workspace</string>
     <string name="mdl_ds_need_url">Collez d abord le lien d export</string>
@@ -3750,9 +3868,6 @@ Tâche : </string>
     <string name="se_sa_more_t" formatted="false">Paramètres d\'exécution</string>
     <string name="se_sa_more_d" formatted="false">Tout suit la session par défaut ; à modifier seulement si ce sous-agent doit se comporter autrement.</string>
     <string name="se_sa_follow" formatted="false">Suivre</string>
-    <string name="se_sa_rounds_t" formatted="false">Budget de tours</string>
-    <string name="se_sa_rounds_d" formatted="false">Nombre maximal de tours d\'outils ; Suivre garde la valeur globale.</string>
-    <string name="se_sa_rounds_n">%1$d tours</string>
     <string name="se_sa_temp_t" formatted="false">Température</string>
     <string name="se_sa_temp_d" formatted="false">0 pour la recherche et le nettoyage, plus haut pour la rédaction ; Suivre garde la valeur de la session.</string>
     <string name="se_sa_think_t" formatted="false">Niveau de réflexion</string>
@@ -3786,11 +3901,19 @@ Arguments bruts : %2$s</string>
     <string name="mdl_ds_scan_empty">Aucune conversation importable dans ce paquet</string>
     <string name="se_think_full_t">Utiliser le nouveau style de développement</string>
     <string name="se_think_full_d">Activé : la réflexion se déploie sans limite de hauteur. Désactivé : vue défilante limitée.</string>
+    <string name="se_search_cite_t">Afficher les citations des résultats de recherche</string>
+    <string name="se_search_cite_d">Activé : les marqueurs [n] deviennent des puces de source cliquables. Désactivé : le prompt ne demande plus de citations et rien n\'est affiché.</string>
     <string name="se_tool_fold_t">Replier automatiquement les appels d\'outils</string>
     <string name="se_tool_fold_v">%1$d</string>
     <string name="se_tool_fold_off">Jamais</string>
     <string name="se_tool_fold_d">Au-delà de ce nombre, les appels consécutifs sont repliés en une seule ligne « N outils appelés » ; touchez pour déplier. 0 ne replie jamais.</string>
     <string name="crash_title">L\'application a planté lors de la dernière exécution</string>
+    <string name="exit_confirm_t">Quitter l\'application ?</string>
+    <string name="exit_confirm_d">La confirmation du bouton retour est active. Appuyez a nouveau sur retour, ou sur le bouton ci-dessous, pour quitter.</string>
+    <string name="exit_confirm_cancel">Annuler</string>
+    <string name="exit_confirm_ok">Quitter</string>
+    <string name="se_exit_confirm_t">Confirmer avant de quitter</string>
+    <string name="se_exit_confirm_d">Active, le retour sur l\'ecran de chat affiche une confirmation ; un second retour quitte l\'application</string>
     <string name="crash_body">Si cela a gêné votre utilisation, envoyez le journal au développeur. Il ne contient que la pile d\'appels et les infos de l\'appareil, jamais vos conversations.</string>
     <string name="crash_share">Partager le journal</string>
     <string name="crash_mail">Envoyer par e-mail</string>
@@ -3804,6 +3927,16 @@ Arguments bruts : %2$s</string>
     <string name="md_chart_fit_sub">Tous les points compressés dans la largeur actuelle pour voir la série d\'un coup</string>
     <string name="md_chart_scroll">Défilant</string>
     <string name="md_chart_scroll_sub">Pas de point fixe avec glissement horizontal, environ sept points visibles au départ</string>
+    <string name="md_chart_cols_adaptive">Adaptatif</string>
+    <string name="md_chart_cols_adaptive_sub">Détermine automatiquement le nombre de points visibles selon le pas fixe</string>
+    <string name="md_chart_cols_manual">Manuel</string>
+    <string name="md_chart_cols_manual_sub">Choisissez combien de catégories tiennent à l\'écran, le reste défile</string>
+    <string name="md_chart_cols_slider">Colonnes visibles</string>
+    <string name="md_chart_cols_value">%1$d col.</string>
+    <string name="md_chart_mode">Mode de rendu</string>
+    <string name="md_chart_cols_label">Colonnes visibles</string>
+    <string name="md_chart_tint">Couleurs du thème</string>
+    <string name="md_chart_tint_sub">Les couleurs des séries dérivent de la couleur principale ; désactivé garde la roue fixe de huit couleurs</string>
     <string name="md_md_blocks">Blocs Markdown</string>
     <string name="md_md_blocks_desc">Code, tableaux, formules et graphiques rendus chacun dans leur carte pour un défilement stable</string>
     <string name="cs_trunc">Tronqué</string>
@@ -3816,4 +3949,23 @@ Arguments bruts : %2$s</string>
     <string name="se_hw_ws_d">Permet la rotation automatique, le verrouillage d orientation et la luminosite sans root ; sinon l outil passe par root ou Shizuku.</string>
     <string name="se_hw_dnd">Acces Ne pas deranger</string>
     <string name="se_hw_dnd_d">Mettre le volume de sonnerie ou de notification a zero bascule Ne pas deranger, ce que le systeme n autorise qu avec cet acces. Regler sans atteindre zero ne demande rien.</string>
+    <string name="bgkeep_title">Execution persistante en arriere-plan</string>
+    <string name="bgkeep_desc">Garde les flux d outils et les autres reveils automatiques fiables. Tant que cette option est activee, l appareil peut consommer plus de batterie et chauffer davantage.</string>
+    <string name="bgkeep_grant">Autoriser</string>
+    <string name="bgkeep_revoke">Revoquer l arriere-plan persistant</string>
+    <string name="bgkeep_on">Autorise (canal : %1$s)</string>
+    <string name="bgkeep_ok">Termine (canal : %1$s)</string>
+    <string name="bgkeep_fail">%1$s a echoue : %2$s</string>
+    <string name="bgkeep_working">En cours…</string>
+    <string name="bgkeep_wait">Confirmer dans %1$d s</string>
+    <string name="bgkeep_confirm">Confirmer</string>
+    <string name="bgkeep_cancel">Annuler</string>
+    <string name="bgkeep_grant_t">Autoriser l arriere-plan persistant</string>
+    <string name="bgkeep_grant_b">Cette action leve les restrictions d arriere-plan via un shell, ajoute l application a la liste blanche d optimisation de batterie, eleve son standby bucket et masque son entree dans les taches recentes. L application reste alors residente, ce qui peut couter de la batterie et chauffer.</string>
+    <string name="bgkeep_revoke_t">Revoquer l arriere-plan persistant</string>
+    <string name="bgkeep_revoke_b">Restaure les restrictions d arriere-plan et le standby bucket par defaut, et reaffiche l entree dans les taches recentes. Ensuite, les flux d outils et les reveils automatiques risquent de ne plus se declencher de maniere fiable.</string>
+    <string name="bgkeep_hide_off_t">Desactiver le masquage des taches recentes</string>
+    <string name="bgkeep_hide_off_b">Une fois desactive, un balayage maladroit peut retirer l application des taches recentes et elle ne redemarrera pas seule.</string>
+    <string name="bgkeep_hide">Masquer des taches recentes</string>
+    <string name="bgkeep_hide_sub">Active par defaut avec l autorisation principale. La desactiver vous oblige a garder l application en vie depuis les taches recentes, car un seul balayage vers le haut termine l execution en arriere-plan.</string>
 </resources>

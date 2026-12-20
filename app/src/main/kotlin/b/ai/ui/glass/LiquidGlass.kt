@@ -60,6 +60,7 @@ import b.ai.ui.theme.DarkColors
 import b.ai.ui.theme.SurfaceCard
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
+import b.ai.ui.theme.cardAlphaK
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -203,12 +204,14 @@ private fun Modifier.glassLite(shape: Shape, tint: Color, veil: Float): Modifier
     // Flat-fill color comes from SurfaceCard instead of hardcoded black/white, so the
     // fallback stays in sync with the current tint.
     val solid = SurfaceCard
-    //半透而不是盖死：透出下面的页面背景，从轻档切到真玻璃时色差很小，不会白一下再变色
-    //veil 越大压得越实：弹窗（0.62）压到 0.71 保文字，普通卡片（0.12）只 0.51 保透感
-    //再乘「卡片不透明度」：100% 保持原观感，往下调整块更透，0% 只剩描边
-    val k = Cfg.cardAlpha.coerceIn(0, 100) / 100f
-    //降档下限提到 0.92：半透白叠在灰页面上会被压成一条脏灰带（滚动时整屏卡片集体变灰），
-    //现在降档只丢模糊、不丢底色，观感与 参考实现 的实色消息卡一致
+    // Translucent rather than opaque: the page background shows through, so switching from the
+    // lite tier to real glass does not flash white. A larger veil presses the face down: dialogs
+    // (0.62) land on 0.71 to keep text readable, plain cards (0.12) stay at 0.51 for transparency.
+    // k is the card opacity setting: 100% keeps the original look, lowering it makes the card
+    // more transparent, 0% leaves only the border.
+    val k = cardAlphaK()
+    // The lowered tier floor sits at 0.92 so a translucent white over a grey page never collapses
+    // into a dirty band while scrolling; dropping a tier now costs only the blur, not the face.
     val a = (0.92f + veil * 0.08f).coerceIn(0.92f, 1f) * k
     var m = background(solid.copy(alpha = a), shape)
     if (tint == AccentBlue || tint == AccentBlueSoft) m = m.background(tint.copy(alpha = 0.55f), shape)
@@ -386,8 +389,9 @@ fun Modifier.liquidBg(
         veil >= 0.30f -> veil
         else -> Cfg.glassVeil / 100f
     }
-    //乳白遮罩同样吃「卡片不透明度」：调低时遮罩一起变淡，玻璃才会真的更透
-    val alphaK = Cfg.cardAlpha.coerceIn(0, 100) / 100f
+    // The veil follows the card opacity setting too, so lowering it makes the glass genuinely
+    // more transparent instead of only thinning the tint
+    val alphaK = cardAlphaK()
     val sheet = if (veilEff <= 0f) Color.Transparent
     else if (DarkColors) ScrimBlack.copy(alpha = veilEff * alphaK)
     else GlassGlow.copy(alpha = veilEff * alphaK)

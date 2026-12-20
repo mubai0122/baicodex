@@ -267,25 +267,53 @@ internal fun LazyListScope.modelOrchSec() {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_pg_orch), stringResource(R.string.se_pg_orch_sub))
         SeCard {
+            // Form selector sits above the master switch: the comprehensive mode is the
+            // default, the classic mode keeps the old exclusive chain-or-DAG behaviour
+            SelectField(
+                stringResource(R.string.se_orch_mode),
+                modeLabel(Cfg.orchMode),
+                listOf("full", "classic"),
+                desc = stringResource(R.string.se_orch_mode_d),
+                optionLabel = { modeLabel(it) },
+                isSelected = { it == Cfg.orchMode },
+                onSelect = { Cfg.orchMode = it }
+            )
+            Spacer(Modifier.height(12.dp))
             CapSwitch(
                 stringResource(R.string.se_orch_plan_t),
                 if (Cfg.planFirst) stringResource(R.string.se_orch_plan_on) else stringResource(R.string.se_orch_plan_off),
                 Cfg.planFirst
             ) { Cfg.planFirst = it }
-            // Two forms are mutually exclusive: one selector owns the choice, so the model
-            // can never be told to use chain and DAG at the same time
+            // Two forms are mutually exclusive in the classic mode: one selector owns the
+            // choice. The comprehensive mode drops the selector and lets both stack, so the
+            // model is never told to run the chain and the DAG as rival alternatives.
             FollowBlock(Cfg.planFirst) {
-                Spacer(Modifier.height(10.dp))
-                SelectField(
-                    stringResource(R.string.se_orch_shape),
-                    formLabel(Cfg.orchForm),
-                    listOf("chain", "dag", "off"),
-                    desc = stringResource(R.string.se_orch_shape_d),
-                    optionLabel = { formLabel(it) },
-                    isSelected = { it == Cfg.orchForm },
-                    onSelect = { Cfg.orchForm = it }
-                )
-                FollowBlock(Cfg.orchForm == "chain") {
+                if (Cfg.orchFull) {
+                    Spacer(Modifier.height(10.dp))
+                    CapSwitch(
+                        stringResource(R.string.se_orch_full_chain_t),
+                        stringResource(R.string.se_orch_full_chain_d),
+                        Cfg.orchFullChain
+                    ) { Cfg.orchFullChain = it }
+                    Spacer(Modifier.height(8.dp))
+                    CapSwitch(
+                        stringResource(R.string.se_orch_full_dag_t),
+                        stringResource(R.string.se_orch_full_dag_d),
+                        Cfg.orchFullDag
+                    ) { Cfg.orchFullDag = it }
+                } else {
+                    Spacer(Modifier.height(10.dp))
+                    SelectField(
+                        stringResource(R.string.se_orch_shape),
+                        formLabel(Cfg.orchForm),
+                        listOf("chain", "dag", "off"),
+                        desc = stringResource(R.string.se_orch_shape_d),
+                        optionLabel = { formLabel(it) },
+                        isSelected = { it == Cfg.orchForm },
+                        onSelect = { Cfg.orchForm = it }
+                    )
+                }
+                FollowBlock(Cfg.orchChainOn) {
                     Column(Modifier.fillMaxWidth().padding(start = 12.dp)) {
                         Text(
                             stringResource(R.string.se_orch_chain_d),
@@ -321,7 +349,7 @@ internal fun LazyListScope.modelOrchSec() {
                         )
                     }
                 }
-                FollowBlock(Cfg.orchForm == "dag") {
+                FollowBlock(Cfg.orchDagOn) {
                     Column(Modifier.fillMaxWidth().padding(start = 12.dp)) {
                         Text(
                             stringResource(R.string.se_orch_dag_d),
@@ -370,7 +398,37 @@ internal fun LazyListScope.modelOrchSec() {
                     stringResource(R.string.se_orch_complex_d),
                     Cfg.planComplexOnly
                 ) { Cfg.planComplexOnly = it }
-                if (Cfg.orchForm == "off") {
+                // Planning aids: comprehensive mode only, they build on the plan that the
+                // choreography protocol keeps on disk
+                if (Cfg.orchFull) {
+                    Spacer(Modifier.height(12.dp))
+                    CapSwitch(
+                        stringResource(R.string.se_orch_planmode_t),
+                        stringResource(R.string.se_orch_planmode_d),
+                        Cfg.orchPlanMode
+                    ) { Cfg.orchPlanMode = it }
+                    Spacer(Modifier.height(8.dp))
+                    CapSwitch(
+                        stringResource(R.string.se_orch_dual_t),
+                        stringResource(R.string.se_orch_dual_d),
+                        Cfg.orchDualPlan
+                    ) { Cfg.orchDualPlan = it }
+                    FollowBlock(Cfg.orchDualPlan) {
+                        Spacer(Modifier.height(8.dp))
+                        CapSwitch(
+                            stringResource(R.string.se_orch_backup_t),
+                            stringResource(R.string.se_orch_backup_d),
+                            Cfg.orchBackupPlan
+                        ) { Cfg.orchBackupPlan = it }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    CapSwitch(
+                        stringResource(R.string.se_orch_priority_t),
+                        stringResource(R.string.se_orch_priority_d),
+                        Cfg.orchAutoPriority
+                    ) { Cfg.orchAutoPriority = it }
+                }
+                if (!Cfg.orchChainOn && !Cfg.orchDagOn) {
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.se_orch_none), fontSize = 10.sp, color = DangerRed)
                 }
@@ -408,6 +466,15 @@ internal fun LazyListScope.modelOrchSec() {
         }
     }
 } //编排子页
+
+/** Localized label for one orchestration mode */
+@Composable
+private fun modeLabel(mode: String): String = stringResource(
+    when (mode) {
+        "classic" -> R.string.se_orch_mode_classic
+        else -> R.string.se_orch_mode_full
+    }
+)
 
 /** Localized label for one orchestration form */
 @Composable

@@ -12,10 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * DeepSeek 历史导入的入口卡与弹窗：贴链接自动下载 → 解析 → 入库并绑定当前工作区。
- * 也支持直接选本地已下好的导出包。
- */
 
 package b.ai.ui.screen.settings.model
 import b.ai.ui.screen.settings.about.*
@@ -90,7 +86,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** 对话分类里的一行入口：从 DeepSeek 导入历史 */
 fun LazyListScope.dsImportEntry(onOpen: () -> Unit) {
     item {
         Spacer(Modifier.height(14.dp))
@@ -109,9 +104,8 @@ fun LazyListScope.dsImportEntry(onOpen: () -> Unit) {
             }
         }
     }
-} //DeepSeek 导入入口
+}
 
-/** 导入弹窗：教程三步 + 链接输入 + 本地文件兜底 + 全部/选择两种导入方式 */
 @Composable
 fun DeepSeekImportDialog(onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -120,29 +114,24 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var step by remember { mutableStateOf("") }
     var result by remember { mutableStateOf("") }
-    //关掉「C 端」后缀时的提示：2 秒后自动收起
     var suffixTip by remember { mutableStateOf(false) }
-    //选择模式：包内会话清单 + 勾选集合，非空表示正在选
     var entries by remember { mutableStateOf<List<DeepSeekImport.Entry>?>(null) }
     var picked by remember { mutableStateOf<Set<String>>(emptySet()) }
-    //落地好的 zip：选择模式下「导入所选」复用它，不必重新下载
     var readyZip by remember { mutableStateOf<File?>(null) }
     LaunchedEffect(suffixTip) {
         if (suffixTip) {
             delay(2000)
             suffixTip = false
         }
-    } //提示倒计时
+    }
 
-    /** 导入一个已落地的 zip（下载完或用户自己选的）；only 为 null 表示全部导入 */
-    fun startZip(f: File, only: Set<String>? = null) {
+        fun startZip(f: File, only: Set<String>? = null) {
         busy = true
         result = ""
         entries = null
         scope.launch {
             val r = withContext(Dispatchers.IO) {
                 DeepSeekImport.importZip(f, Workspace.path(), only, onStep = { s ->
-                    //回调在 IO 线程，写状态要切回主线程
                     scope.launch { step = s }
                 })
             }
@@ -157,10 +146,9 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
             }
             if (r.err == null) Agent.refreshSessions()
         }
-    } //导入本地 zip
+    }
 
-    /** 扫描包内会话并进入选择模式；调用前 zip 已经落地 */
-    fun startPick(f: File) {
+        fun startPick(f: File) {
         busy = true
         result = ""
         scope.launch {
@@ -170,15 +158,13 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 result = App.self.getString(R.string.mdl_ds_scan_empty)
                 return@launch
             }
-            //默认勾选第一个，避免进来一片空白无从下手
             readyZip = f
             entries = list
             picked = setOf(list.first().path)
         }
-    } //进入选择模式
+    }
 
-    /** 下载后导入；链接带签名，过期就只能重新从 DeepSeek 导出。pick 为 true 时下载完进选择模式 */
-    fun startUrl(pick: Boolean) {
+        fun startUrl(pick: Boolean) {
         if (url.isBlank()) {
             result = App.self.getString(R.string.mdl_ds_need_url)
             return
@@ -204,9 +190,8 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
             step = App.self.getString(R.string.mdl_ds_parsing)
             if (pick) startPick(f) else startZip(f)
         }
-    } //下载并导入
+    }
 
-    //本地 zip 选完之后走哪条路：由点的是「全部导入」还是「选择会话」决定
     var localPick by remember { mutableStateOf(false) }
 
     val pickZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -224,7 +209,6 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
 
     ScrimCard(onDismiss = { if (!busy) onClose() }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            //标题行：右边挂矢量关闭图标，关掉弹窗不必滚到底部找文字
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.List, null, tint = AccentBlue, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
@@ -255,7 +239,6 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 lineHeight = 18.sp
             )
             Spacer(Modifier.height(6.dp))
-            //导入方式：全部（默认）或只挑几个会话
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     App.self.getString(R.string.mdl_ds_mode),
@@ -292,7 +275,6 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 minLines = 2
             )
             Spacer(Modifier.height(8.dp))
-            //C 端后缀开关：默认开；关掉时提示来源会混在一起，2 秒后自动收起
             CapSwitch(
                 App.self.getString(R.string.mdl_ds_csuffix),
                 if (Cfg.importSuffix) App.self.getString(R.string.mdl_ds_suffix_on)
@@ -315,7 +297,6 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(10.dp))
-            //选择模式：列出包内全部会话，逐个勾选；至少留一个才能开始
             val list = entries
             if (list != null) {
                 Spacer(Modifier.height(4.dp))
@@ -386,7 +367,6 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
             }
             Row {
                 val picking = entries != null
-                //选择模式下按钮变「导入所选」，且一个都没勾时不可点
                 val label = when {
                     busy -> App.self.getString(R.string.mdl_busy)
                     picking -> App.self.getString(R.string.mdl_ds_import_picked, picked.size)
@@ -407,4 +387,4 @@ fun DeepSeekImportDialog(onClose: () -> Unit) {
             }
         }
     }
-} //导入弹窗
+}
