@@ -291,3 +291,4 @@ JAVA 17以上、Android SDK 37以上
 `seed.lan.code`默认不进包，自用构建才加 `-PallowSeedCred=1` 注入。
 
 </details>
+
