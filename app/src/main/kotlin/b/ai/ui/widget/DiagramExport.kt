@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.core.cfg.io.Paths
+import b.ai.core.misc.time.Dates
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.MmCanvasBg
@@ -88,7 +89,7 @@ internal data class CopyAction(val label: String, val value: () -> String)
 internal object DiagramExport {
 
     /** Timestamp width used by the file name; milliseconds keep two clicks apart. */
-    private val stamp = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US)
+    private fun stamp(): SimpleDateFormat = Dates.of("yyyyMMdd-HHmmss-SSS", Locale.US)
 
     /** Export directory of one family, created on demand. */
     fun dir(kind: DiagramKind): File =
@@ -99,7 +100,7 @@ internal object DiagramExport {
      * The file name carries the family name so a shared folder stays sortable.
      */
     fun savePng(kind: DiagramKind, bmp: Bitmap): String? {
-        val stage = File(dir(kind), "${kind.slug}-${stamp.format(Date())}.png")
+        val stage = File(dir(kind), "${kind.slug}-${stamp().format(Date())}.png")
         val ok = runCatching {
             stage.outputStream().use { out -> bmp.compress(Bitmap.CompressFormat.PNG, 100, out) }
             stage.length() > 0
@@ -152,16 +153,19 @@ internal object DiagramExport {
  * Record this node into [layer] while drawing it, which is what makes the export
  * button able to snapshot the exact frame the user sees without a second renderer.
  * A zero sized node is skipped so the layer never holds a degenerate bitmap.
+ *
+ * The record call must be the DrawScope scoped one, not the member function on
+ * GraphicsLayer. The member function builds its own CanvasDrawScope, so the block runs
+ * against a fresh canvas while drawContent still paints into the on screen canvas: the
+ * layer stayed empty and every export came out as a flat page colour. Only the scoped
+ * version is overridden by LayoutNodeDrawScope, which retargets the canvas into the
+ * layer before running the block.
  */
 internal fun Modifier.snapshotLayer(layer: GraphicsLayer): Modifier = drawWithContent {
     val w = size.width.roundToInt()
     val h = size.height.roundToInt()
     if (w > 0 && h > 0) {
-        layer.record(
-            this,
-            layoutDirection,
-            IntSize(w, h)
-        ) {
+        layer.record(IntSize(w, h)) {
             this@drawWithContent.drawContent()
         }
         drawLayer(layer)

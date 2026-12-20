@@ -18,6 +18,7 @@
 
 package b.ai.ui.screen.chat.list
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,7 @@ import b.ai.R
 import b.ai.core.model.chat.ChatMsg
 import b.ai.ui.glass.baiCardBg
 import b.ai.ui.theme.AccentBlue
+import b.ai.ui.theme.CardWell
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.SurfaceMuted
@@ -108,6 +110,8 @@ internal fun foldToolRuns(items: List<ChatMsg>, threshold: Int): List<ChatRow> {
 @Composable
 internal fun ToolFoldGroup(
     run: List<ChatMsg>,
+    /** true when the folded row is drawn inside a whole-round card, which needs the recessed tone */
+    onCard: Boolean = false,
     inline: @Composable (ChatMsg) -> Unit
 ) {
     // Collapsed by default: the whole point is to get the answer back into view
@@ -124,7 +128,16 @@ internal fun ToolFoldGroup(
             androidx.compose.foundation.layout.Box(
                 Modifier
                     .size(18.dp)
-                    .baiCardBg(RoundedCornerShape(6.dp), tint = if (failed > 0) DangerRedSoft else SurfaceMuted),
+                    // Same rule as the single tool row: the card variant uses the recessed tone so
+                    // the row does not stack a bordered chip on the card face
+                    .background(
+                        when {
+                            failed > 0 -> DangerRedSoft
+                            onCard -> CardWell
+                            else -> SurfaceMuted
+                        },
+                        RoundedCornerShape(6.dp)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 ToolIcon(run.lastOrNull()?.toolName, if (failed > 0) DangerRed else AccentBlue, side = 11.dp)

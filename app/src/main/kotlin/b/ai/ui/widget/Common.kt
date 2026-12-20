@@ -67,6 +67,7 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.theme.cardFace
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -155,14 +156,14 @@ fun CardBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
         return
     }
     val shape = RoundedCornerShape(corner)
-    val alpha = Cfg.cardAlpha.coerceIn(0, 100) / 100f
-    //非玻璃态改用 miuix 组件库的 Card：圆角 / 内边距 / 按压反馈 / 深浅色底都跟系统设置页一致，
-    //以前这里是自绘 Column + 描边，跟同一页面里的 miuix 控件（滑杆、开关）不是一个体系
+    // The card opacity slider is applied through cardFace, the single source of that conversion
+    // The non glass state uses the miuix Card so the radius, padding, press feedback and the
+    // light or dark face all match the system settings page
     Card(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = corner,
         insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        colors = CardDefaults.defaultColors(color = SurfaceWhite.copy(alpha = alpha)),
+        colors = CardDefaults.defaultColors(color = cardFace(SurfaceWhite)),
     ) { body(this) }
 } //白卡（miuix）/ 玻璃卡
 

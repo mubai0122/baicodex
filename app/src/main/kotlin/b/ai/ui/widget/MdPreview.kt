@@ -196,6 +196,73 @@ internal fun WebPreview(
 } //预览渲染
 
 /**
+ * In-app preview for a cited web page: full-screen WebView inside a dialog, same chrome as
+ * [PreviewFullscreen] so the two previews feel like one feature.
+ *
+ * A blank or unreachable url is left to the WebView error page instead of crashing the chat,
+ * and the close button stays on top of the page so the reader is never trapped.
+ */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+internal fun UrlFullscreen(url: String, onClose: () -> Unit) {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        Box(Modifier.fillMaxSize().background(MdPreviewBg)) {
+            key(url) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            isVerticalScrollBarEnabled = true
+                            isHorizontalScrollBarEnabled = true
+                            isFocusable = true
+                            isFocusableInTouchMode = true
+                            isClickable = true
+                            overScrollMode = WebView.OVER_SCROLL_NEVER
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.loadsImagesAutomatically = true
+                            settings.blockNetworkImage = false
+                            settings.allowFileAccess = false
+                            settings.allowContentAccess = false
+                            settings.builtInZoomControls = true
+                            settings.displayZoomControls = false
+                            settings.useWideViewPort = true
+                            settings.loadWithOverviewMode = true
+                            webChromeClient = WebChromeClient()
+                            webViewClient = WebViewClient()
+                            if (url.isNotBlank()) loadUrl(url)
+                        }
+                    }
+                )
+            }
+            //返回按钮：贴着状态栏下方的左上角，点它退出预览
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(10.dp)
+                    .size(38.dp)
+                    .liquidBg(
+                        RoundedCornerShape(12.dp),
+                        tint = MdScrim,
+                        gate = 0.dp
+                    )
+                    .tap { onClose() },
+                contentAlignment = Alignment.Center
+            ) {
+                IcMenu(MdInk, side = 18.dp)
+            }
+        }
+    }
+} //网页预览
+
+/**
  * 全屏预览：真全屏（含状态栏区域），WebView 铺满整屏并且可交互。
  * 返回只留一颗三条杠（和侧边抽屉同款图标）——点它退出预览。
  * 底色按内容类型分：html 用浅色（大多数页面是白底深字），svg 用暗色（图形自带颜色，暗底更好看）。

@@ -38,4 +38,11 @@ bool hasTool(jlong handle, const std::string &name);
 
 std::string callTool(jlong handle, const std::string &name, const std::string &args, jint timeoutMs);
 
+/**
+ * 把一个媒体会话挂到 JS 会话上，脚本里就能用 media.op(...)。
+ *
+ * 会话指针由调用方（Kotlin 的 MediaKernel.Session）持有；这里只借用，脚本结束由调用方解绑。
+ */
+void bindMedia(jlong handle, jlong session);
+
 } //命名空间 jsbridge

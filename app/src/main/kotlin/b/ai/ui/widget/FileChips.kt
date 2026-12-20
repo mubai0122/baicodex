@@ -26,8 +26,10 @@ import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,12 +64,15 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
+import b.ai.ui.theme.LocalAiFont
 
 // Chip metrics: every one of them is used both by the layout and by the measurement pass.
 internal val CHIP_H = 20.dp
@@ -75,9 +80,34 @@ internal val CHIP_ICON = 12.dp
 internal val CHIP_GAP = 3.dp
 internal val CHIP_PAD_H = 5.dp
 internal val CHIP_RADIUS = 6.dp
+// Rounding slack added to a measured chip width so glyphs never spill past the placeholder.
+internal val CHIP_SLACK = 2.dp
+// Horizontal breathing room kept on both sides of an inline chip, inside its placeholder.
+internal val CHIP_GAP_X = 3.dp
+// Vertical breathing room kept above and below an inline chip, inside its placeholder.
+internal val CHIP_GAP_Y = 1.dp
+
+/**
+ * Width of the inline slot for one chip: the measured label width plus every piece the chip
+ * draws (pads, icon, gap) plus rounding slack and the side breathing room. Without the extra
+ * gaps the pill background paints right up against the neighbouring glyphs and looks like it
+ * covers them.
+ */
+internal fun chipSlotW(textW: Dp): Dp =
+    textW + CHIP_PAD_H * 2 + CHIP_ICON + CHIP_GAP + CHIP_SLACK + CHIP_GAP_X * 2
+
+/** Height of the inline slot for one chip: the drawn pill plus the vertical breathing room */
+internal fun chipSlotH(): Dp = CHIP_H + CHIP_GAP_Y * 2
 
 /** Text style of the chip label: measurement and rendering must use the exact same style */
 internal val ChipStyle = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium)
+
+/**
+ * Chip text style bound to the font family the surrounding body text draws with.
+ * The chip Text and the measuring pass must use one and the same style or a wider custom
+ * font measures short and the label gets clipped by the placeholder.
+ */
+internal fun chipStyleOf(family: FontFamily): TextStyle = ChipStyle.copy(fontFamily = family)
 
 /**
  * Collector for inline slot content built while parsing one text run.
@@ -165,12 +195,15 @@ internal fun pathChipSlot(
         maxLines = 1,
         softWrap = false
     ).size.width
-    // +1dp slack absorbs rounding between measured px and laid out dp
-    val widthDp = with(sink.density) { textPx.toDp() } + CHIP_PAD_H * 2 + CHIP_ICON + CHIP_GAP + 1.dp
+    // Measured width plus pads, icon, gaps, slack and side breathing room
+    val widthDp = with(sink.density) { textPx.toDp() }.let { chipSlotW(it) }
     val w = with(sink.density) { widthDp.toSp() }
-    val h = with(sink.density) { CHIP_H.toSp() }
+    val h = with(sink.density) { chipSlotH().toSp() }
     return InlineTextContent(Placeholder(w, h, PlaceholderVerticalAlign.Center)) {
-        PathChip(path, label, onClick)
+        // Centred in the slot so the vertical breathing room is split evenly above and below
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            PathChip(path, label, onClick)
+        }
     }
 } //卡片占位
 
@@ -178,6 +211,7 @@ internal fun pathChipSlot(
 @Composable
 internal fun PathChip(path: String, label: String, onClick: () -> Unit) {
     val apk = rememberFileIcon(path)
+    val style = chipStyleOf(LocalAiFont.current)
     Row(
         Modifier
             .height(CHIP_H)
@@ -193,6 +227,6 @@ internal fun PathChip(path: String, label: String, onClick: () -> Unit) {
             Icon(fileIconOf(path), contentDescription = null, tint = AccentBlue, modifier = Modifier.size(CHIP_ICON))
         }
         Spacer(Modifier.width(CHIP_GAP))
-        Text(label, style = ChipStyle, color = AccentBlue, maxLines = 1, softWrap = false)
+        Text(label, style = style, color = AccentBlue, maxLines = 1, softWrap = false)
     }
 } //文件卡片

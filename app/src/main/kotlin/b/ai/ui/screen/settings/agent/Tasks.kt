@@ -72,14 +72,13 @@ import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import java.text.SimpleDateFormat
+import b.ai.core.misc.time.Dates
 import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import b.ai.R
 import b.ai.ui.theme.OnAccent
 
-/** 通知点开时要自动填进输入框的内容：由 MainActivity 写入，ChatScreen 取走 */
 object IntentInbox {
     var prompt by mutableStateOf<String?>(null)
 }
@@ -87,8 +86,8 @@ object IntentInbox {
 @Composable
 fun TaskDialog(onClose: () -> Unit) {
     val ctx = LocalContext.current
-    val fmtTime = remember { SimpleDateFormat("HH:mm", Locale.CHINA) }
-    val fmtDate = remember { SimpleDateFormat("yyyy-MM-dd", Locale.CHINA) }
+    val fmtTime = remember { Dates.of("HH:mm", Locale.CHINA) }
+    val fmtDate = remember { Dates.of("yyyy-MM-dd", Locale.CHINA) }
     val now = remember { Date() }
     var prompt by remember { mutableStateOf("") }
     var time by remember { mutableStateOf(fmtTime.format(now)) }
@@ -124,7 +123,6 @@ fun TaskDialog(onClose: () -> Unit) {
                 .heightIn(max = 380.dp)
                 .verticalScroll(glassScrollState())
         ) {
-            //到点能不能准时，全看这三项：缺哪个系统都会把唤醒往后推
             PermRow(stringResource(R.string.tk_exact), exact, stringResource(R.string.tk_grant)) { Alarms.openExactAlarmSettings(ctx) }
             PermRow(stringResource(R.string.tk_battery), battery, stringResource(R.string.tk_to_settings)) { Alarms.openBatterySettings(ctx) }
             PermRow(stringResource(R.string.tk_notice), notice, stringResource(R.string.tk_to_settings)) { Perms.openAppSettings(ctx) }
@@ -143,7 +141,6 @@ fun TaskDialog(onClose: () -> Unit) {
                 }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f)) {
-                    //重复任务只看时分，日期框只在「仅一次」时有意义
                     Field(stringResource(R.string.tk_date), date, { date = it }, "2026-01-01")
                 }
             }
@@ -265,9 +262,8 @@ internal fun TaskRow(t: Task, exact: Boolean) {
     }
 } //单条任务
 
-/** 拼成时间戳：重复任务过期就顺延到下一个点，单次任务过期直接算错误 */
 internal fun parseAt(date: String, time: String, daily: Boolean): Long? {
-    val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
+    val fmt = Dates.of("yyyy-MM-dd HH:mm", Locale.CHINA)
     fmt.isLenient = false
     val d = runCatching { fmt.parse("${date.trim()} ${time.trim()}") }.getOrNull() ?: return null
     val now = System.currentTimeMillis()

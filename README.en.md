@@ -182,6 +182,23 @@ gradle/                     Build scripts (incl. seeds.gradle.kts: seed injectio
 .work/script/               Build & release scripts (excluded from the repo; provide your own after cloning)
 ```
 
+### Scaffolding Android projects (`create_android_project`)
+
+The built-in `create_android_project` tool renders a buildable Android project on device, with five templates:
+
+| Mode | What you get |
+|---|---|
+| `java` | Java sources, XML layouts, ViewBinding |
+| `kotlin` | Kotlin sources, XML layouts, ViewBinding |
+| `compose` | Kotlin + Jetpack Compose, no layout XML |
+| `cpp` | Kotlin + XML plus an NDK C++ module wired through CMake |
+| `rust` | Kotlin + XML plus a Rust cdylib built by cargo-ndk |
+
+- The Gradle wrapper trio (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`) is copied out of the APK assets, so no local Gradle install and no wrapper download is needed.
+- `cpp` and `rust` are the native templates: `cpp` builds through CMake, `rust` adds a `cargoBuild` task from cargo-ndk, and both need the NDK installed in the bundled proot.
+- Build inside the bundled Ubuntu proot (`linux_shell`): `./gradlew assembleDebug`, or `./gradlew cargoBuild assembleDebug` for the rust mode. Do not install another toolchain in Termux.
+- An existing `app/build.gradle.kts` in the target directory makes the tool refuse, so real projects are never overwritten.
+
 ### Translating
 
 Translating only touches resource files, no code changes needed. Every string key with

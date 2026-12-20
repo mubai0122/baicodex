@@ -175,6 +175,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.agent.run.Agent
+import b.ai.agent.run.StartPick
 import b.ai.agent.tool.Tools
 import android.app.Activity
 import b.ai.core.media.img.Avatar
@@ -241,7 +242,6 @@ import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import b.ai.App
 import b.ai.R
-//miuix 风格滑杆自绘要用的一批：Canvas 画轨道、pointerInput 吃拖动、offset 摆滑块
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -259,8 +259,6 @@ import b.ai.ui.theme.LocalAiFont
 import b.ai.ui.theme.LocalUserFont
 import kotlin.math.roundToInt
 
-/** 总结补充要求可用的占位变量：取值在 Agent.summarySystem / SessionOps 里替换，这里只负责让用户点得着 */
-/** 总结提示词可用的占位变量：变量名 → 会被替换成什么（点一下追加到补充要求末尾） */
 private val SUM_VARS = listOf(
     "{level}" to App.self.getString(R.string.cs2_sum_name_key),
     "{words}" to App.self.getString(R.string.cs2_sum_words_key),
@@ -269,7 +267,6 @@ private val SUM_VARS = listOf(
     "{budget}" to App.self.getString(R.string.cs2_sum_ctx_key)
 )
 
-/** 压缩触发方式的显示名：0 多分支 / 1 仅看用量 / 2 仅看条数 */
 @Composable
 private fun ctxModeLabel(mode: Int): String = stringResource(
     when (mode) {
@@ -277,7 +274,7 @@ private fun ctxModeLabel(mode: Int): String = stringResource(
         Cfg.CTX_MODE_COUNT -> R.string.se_cmp_count
         else -> R.string.se_cmp_both
     }
-) //压缩方式显示名
+)
 
 internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
     item {
@@ -300,7 +297,6 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
                 Text(stringResource(R.string.se_ctx_bg), fontSize = 14.sp, color = TextPrimary)
                 Text(stringResource(R.string.se_ctx_bg_note), fontSize = 11.sp, color = TextSecondary)
             }
-            //自动压缩关掉时后台压缩没有压缩可跑，灰显但仍允许预置
             SeSwitch(
                 checked = Cfg.ctxBg,
                 onCheckedChange = { Cfg.ctxBg = it },
@@ -317,22 +313,17 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             isSelected = { Cfg.ctxTotal == it },
             onSelect = { Cfg.ctxTotal = it }
         )
-        //配置自己带了窗口时这里的全局值不生效，不说清就会出现「改了没反应」
         if (Cfg.profCtxTotal > 0) {
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.se2_ctx_own), fontSize = 11.sp, color = TextSecondary)
         }
         Spacer(Modifier.height(10.dp))
-        //压缩阈值滑杆 10-99：到窗口的这个比例就开始压缩，默认 70%
-        //统一用本页自研的 miuix 风格 GlassSlider（标题 + 右侧当前值 + 26dp 轨道），
-        //之前这里是 material3 Slider，尺寸/配色/触控区都跟其余滑杆不一致，看着像没继承主题
         GlassSlider(
             stringResource(R.string.se2_pct, Cfg.ctxPct),
             stringResource(R.string.se2_ktok, Cfg.ctxTokenBudget / 1000),
             Cfg.ctxPct.toFloat(),
             10f..99f,
             1f,
-            //仅看条数时用量线不参与判定，滑杆一并灰显，别让人以为改了有用
             enabled = Cfg.ctxMode != Cfg.CTX_MODE_COUNT
         ) { Cfg.ctxPct = it.toInt() }
         Text(
@@ -341,8 +332,6 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             color = TextSecondary
         )
         Spacer(Modifier.height(8.dp))
-        //压缩触发方式：默认多分支；用户反馈「才用一点就压」就是条数分支先到线造成的，
-        //这里允许直接关掉某一条，只按自己认可的口径压
         SelectField(
             stringResource(R.string.se_cmp_mode),
             ctxModeLabel(Cfg.ctxMode),
@@ -366,7 +355,6 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             onSelect = { Cfg.ctxKeep = it }
         )
         Spacer(Modifier.height(8.dp))
-        //未压缩条数阈值：10~150，滑到最右 150 视为无限制；仅在「多分支 / 仅看条数」下参与判定
         GlassSlider(
             stringResource(R.string.se_cmp_cnt_label),
             if (Cfg.ctxCountUnlimited) stringResource(R.string.se_cmp_nolimit)
@@ -382,7 +370,6 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             color = TextSecondary
         )
         Spacer(Modifier.height(8.dp))
-        // Model preference when a request is re-sent after a context compaction
         SelectField(
             stringResource(R.string.ctx_resend_t),
             stringResource(if (Cfg.ctxResendLive) R.string.ctx_resend_live else R.string.ctx_resend_inherit),
@@ -397,7 +384,6 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             color = TextSecondary
         )
         Spacer(Modifier.height(8.dp))
-        //摘要档位：字数上限跟着档位走，具体写多少由总结模型按内容自己控
         SelectField(
             stringResource(R.string.tx_ecc33185),
             b.ai.core.model.chat.Sum.levelName(Cfg.summaryLevel),
@@ -407,7 +393,6 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             onSelect = { Cfg.summaryLevel = it }
         )
         Spacer(Modifier.height(8.dp))
-        //总结用模型：留空跟随聊天选中的那条配置，选了就单独走它的 base_url / Key / 模型
         val sumProfiles = Profiles.list
         val sumCur = sumProfiles.firstOrNull { it.id == Cfg.summaryProfileId }
         SelectField(
@@ -419,7 +404,6 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             onSelect = { Cfg.summaryProfileId = it }
         )
         Spacer(Modifier.height(8.dp))
-        //标题生成用模型：同一套候选，留空跟随当前聊天；新建会话取名只花几十 token
         val titleCur = sumProfiles.firstOrNull { it.id == Cfg.titleProfileId }
         SelectField(
             stringResource(R.string.tx_3c70a377),
@@ -430,19 +414,16 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             onSelect = { Cfg.titleProfileId = it }
         )
         Spacer(Modifier.height(10.dp))
-        //总结补充要求：留空不追加，填了拼在内置提示词后面；自动总结、立即总结与长按重总结都走它
         Field(
             label = stringResource(R.string.se_sum_prompt),
             value = Cfg.summaryPrompt,
             onValueChange = { Cfg.summaryPrompt = it },
-            //空输入框里直接给说明：这一栏只做「补充」，内置段落骨架不动
             placeholder = App.self.getString(R.string.cs2_sum_extra_ph),
             singleLine = false,
             minLines = 3
         )
         Spacer(Modifier.height(6.dp))
         Spacer(Modifier.height(12.dp))
-        //可用变量：一行一个，左边变量名可点插入，右边写清这个变量会被替换成什么
         Text(App.self.getString(R.string.cs2_sum_vars), fontSize = 11.sp, color = TextSecondary)
         Spacer(Modifier.height(4.dp))
         Column(Modifier.fillMaxWidth()) {
@@ -450,9 +431,7 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        //整行可点：省得只点得中那个小胶囊
                         .tap {
-                            //分隔符按需补：空内容直接写，末尾是空白就只追加
                             val cur = Cfg.summaryPrompt
                             Cfg.summaryPrompt = when {
                                 cur.isBlank() -> v
@@ -475,36 +454,30 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
                     Text(desc, fontSize = 10.sp, color = TextSecondary, modifier = Modifier.weight(1f))
                 }
             }
-        } //变量逐行列表
+        }
     }
 
     }
-} //上下文与压缩子页
+}
 
-/** 记忆条数滑块的右端：拉到最右端视为不限（存 0），避开了再造一个「不限」开关 */
 private const val MEM_MAX = 100f
 
-/**注入块：本机实时信息拼进系统提示。项与项之间互不影响，开一项发一项，全关就一个字都不多发 */
 @Composable
 internal fun InjectBlock() {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_017), stringResource(R.string.se_104))
     SeCard {
         val ctx = LocalContext.current
-        //位置权限不在自动申请清单里：只有你真的打开这个开关才弹，免得缺权限卡住工具调用
         val locPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             Cfg.injectPlace = it
         }
-        //精确位置要单独要权限：用户开了「精确位置注入」才弹
         val finePerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { m ->
             Cfg.injectPrecise = m[Manifest.permission.ACCESS_FINE_LOCATION] == true
         }
-        //注入项：每项一条开关，开一项注入一项；拼接顺序跟这里的顺序一致
         CapSwitch(stringResource(R.string.cs2_inj_time), App.self.getString(R.string.cs2_inj_time_sub), Cfg.injectTime) { Cfg.injectTime = it }
         Spacer(Modifier.height(6.dp))
         CapSwitch(stringResource(R.string.cs2_inj_batt), App.self.getString(R.string.cs2_inj_batt_sub), Cfg.injectBattery) { Cfg.injectBattery = it }
         Spacer(Modifier.height(6.dp))
-        //位置：没授权先要权限，授权回调里再落地开关，避免出现「开关亮了但没权限」
         CapSwitch(stringResource(R.string.cs2_inj_place), App.self.getString(R.string.cs2_inj_place_sub), Cfg.injectPlace) { on ->
             if (on && !Env.hasPlacePerm(ctx)) {
                 locPerm.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -512,7 +485,6 @@ internal fun InjectBlock() {
                 Cfg.injectPlace = on
             }
         }
-        //子项紧跟父开关：展开的内容落在「位置」下面，不掉到整卡最底部
         FollowBlock(Cfg.injectPlace) {
             Spacer(Modifier.height(6.dp))
             CapSwitch(
@@ -541,9 +513,8 @@ internal fun InjectBlock() {
                 if (Cfg.placeGeo) stringResource(R.string.se_370) else stringResource(R.string.se_371),
                 Cfg.placeGeo
             ) { Cfg.placeGeo = it }
-        } //位置子项
+        }
         Spacer(Modifier.height(6.dp))
-        //通知：系统侧要单独授权，缺权限就跳到授权页
         CapSwitch(stringResource(R.string.tk_notice), App.self.getString(R.string.cs2_inj_noti_sub), Cfg.injectNoti) { on ->
             if (on && !b.ai.core.task.hook.Noti.allow(ctx)) {
                 Cfg.injectNoti = true
@@ -552,13 +523,11 @@ internal fun InjectBlock() {
                 Cfg.injectNoti = on
             }
         }
-        //子项紧跟父开关：通知条数只在「通知」下面出现
         FollowBlock(Cfg.injectNoti) {
             Spacer(Modifier.height(6.dp))
             NotiLimitRow()
-        } //通知子项
+        } 
         Spacer(Modifier.height(6.dp))
-        //用量：使用情况访问权限同理
         CapSwitch(stringResource(R.string.se_116), App.self.getString(R.string.cs2_inj_usage_sub), Cfg.injectUsage) { on ->
             if (on && !b.ai.core.data.usage.Usage.allow(ctx)) {
                 Cfg.injectUsage = true
@@ -571,7 +540,6 @@ internal fun InjectBlock() {
         CapSwitch(stringResource(R.string.tx_1aed6ccf), App.self.getString(R.string.cs2_inj_dev_sub), Cfg.injectDevice) { Cfg.injectDevice = it }
         Spacer(Modifier.height(6.dp))
         CapSwitch(stringResource(R.string.tx_44e4d7a3), App.self.getString(R.string.cs2_inj_mem_sub), Cfg.injectMem) { Cfg.injectMem = it }
-        //子项紧跟父开关：记忆条数滑块贴在「记忆」下面，默认 35，拉到最右端 = 不限
         FollowBlock(Cfg.injectMem) {
             Spacer(Modifier.height(8.dp))
             GlassSlider(
@@ -582,21 +550,18 @@ internal fun InjectBlock() {
                 1f
             ) { v ->
                 val n = v.toInt()
-                //拉到最右端存 0 = 不限，其余按实际条数存
                 Cfg.injectMemCount = if (n >= MEM_MAX.toInt()) 0 else n
             }
-        } //记忆子项
+        }
         Spacer(Modifier.height(6.dp))
-        //一条状态行：把「哪几项真的生效」说清，避免勾了没反应时找不到原因
         Text(
             injectSummary(ctx),
             fontSize = 10.sp,
             color = TextSecondary
         )
     }
-} //注入块
+}
 
-/** 注入项状态摘要：只报当前开着的项，全关时给一句提示 */
 private fun injectSummary(ctx: android.content.Context): String {
     val on = ArrayList<String>(7)
     if (Cfg.injectTime) on.add(App.self.getString(R.string.cs2_inj_time))
@@ -606,17 +571,26 @@ private fun injectSummary(ctx: android.content.Context): String {
     if (Cfg.injectUsage) on.add(App.self.getString(R.string.se_116))
     if (Cfg.injectDevice) on.add(App.self.getString(R.string.tx_1aed6ccf))
     if (Cfg.injectMem) on.add(App.self.getString(R.string.tx_44e4d7a3))
-    // Nothing enabled: one short line instead of an empty list
     if (on.isEmpty()) return App.self.getString(R.string.cs2_inj_none)
     val mem = if (!Cfg.injectMem) "" else if (Cfg.injectMemCount <= 0) App.self.getString(R.string.cs2_inj_mem_free)
     else App.self.getString(R.string.cs2_inj_mem_n_v, Cfg.injectMemCount)
-    // Separator stays locale neutral: the ideographic comma only prints for CJK locales
     return App.self.getString(R.string.cs2_inj_done) + on.joinToString(App.self.getString(R.string.cs2_list_sep)) + mem
-} //注入摘要
+}
+
+@Composable
+private fun startModeLabel(mode: Int): String = stringResource(
+    when (mode) {
+        StartPick.LATEST -> R.string.se_sess_start_latest
+        StartPick.NEW -> R.string.se_sess_start_new
+        else -> R.string.se_sess_start_remember
+    }
+)
 
 internal fun LazyListScope.chatSessionSec(
     stats: Pair<Int, Int>,
-    onOpenImport: () -> Unit
+    onOpenImport: () -> Unit,
+    onOpenGrok: () -> Unit,
+    onOpenShare: () -> Unit
 ) {
     item {
     Spacer(Modifier.height(14.dp))
@@ -633,23 +607,33 @@ internal fun LazyListScope.chatSessionSec(
             }
             GhostButton(stringResource(R.string.se_131), modifier = Modifier.height(38.dp)) { Agent.newSession() }
         }
+        Spacer(Modifier.height(6.dp))
+        SelectField(
+            label = stringResource(R.string.se_sess_start),
+            value = startModeLabel(Cfg.sessionStartMode),
+            options = StartPick.ALL,
+            desc = stringResource(R.string.se_sess_start_note),
+            optionLabel = { startModeLabel(it) },
+            isSelected = { Cfg.sessionStartMode == it },
+            onSelect = { Cfg.sessionStartMode = it }
+        )
     }
 
     }
 
-    //会话列表：默认展开 5 条，「展开更多」每次多 5 条；每行右侧是操作菜单
     sessionListSec()
 
     dsImportEntry(onOpenImport)
+    grokImportEntry(onOpenGrok)
+    shareImportEntry(onOpenShare)
 
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_023), stringResource(R.string.se_132))
     WsSection()
     }
-} //会话与导出子页
+}
 
-/** 收藏夹子页：按会话聚合消息级收藏，点「打开」跳到聊天页并定位到那条消息 */
 internal fun LazyListScope.chatStarSec(onOpenChat: (String, Long) -> Unit) {
     item {
         Spacer(Modifier.height(14.dp))
@@ -659,7 +643,6 @@ internal fun LazyListScope.chatStarSec(onOpenChat: (String, Long) -> Unit) {
             if (hits.isEmpty()) {
                 Text(App.self.getString(R.string.cs2_star_empty2), fontSize = 12.sp, color = TextSecondary)
             }
-            //同一会话的收藏折成一行，按最近收藏时间倒序
             val groups = hits.groupBy { it.sessionId }.entries
                 .sortedByDescending { e -> e.value.maxOf { it.at } }
             groups.forEachIndexed { i, e ->
@@ -686,8 +669,6 @@ internal fun LazyListScope.chatStarSec(onOpenChat: (String, Long) -> Unit) {
                         )
                     }
                     GhostButton(App.self.getString(R.string.fb_att_open), modifier = Modifier.height(34.dp)) {
-                        //原来只 openSession：设置页还留在原地，界面上什么都不动，看着就是「没反应」。
-                        //现在交给外层切页面，并带上该会话里最近那条收藏的消息 id，聊天页会滚过去定位
                         val mid = list.maxByOrNull { it.at }?.msg?.id ?: 0L
                         onOpenChat(sid, mid)
                         Agent.refreshSessions()
@@ -696,21 +677,27 @@ internal fun LazyListScope.chatStarSec(onOpenChat: (String, Long) -> Unit) {
             }
         }
     }
-} //收藏夹子页
+}
 
 
-/** 输入与输出：回复怎么展示/怎么流式、草稿怎么存、输出偏好常驻文案；与提示词优化分开 */
-/**注入 → 输入 → 输出：按「喂进去什么 / 你自己写什么 / 回来的东西怎么显示」重新排，注入与输入改得最勤所以放前面 */
+/** Display name of one sentence split mode, shared by the picker row and its dropdown options. */
+@Composable
+private fun splitLabel(mode: Int): String = stringResource(
+    when (mode) {
+        0 -> R.string.se_wsplit_off
+        1 -> R.string.se_wsplit_legacy
+        2 -> R.string.se_wsplit_real
+        else -> R.string.se_wsplit_safe
+    }
+) //split mode label
+
 internal fun LazyListScope.chatInOutSec() {
-    //第一块：注入（本机实时信息）
     item { InjectBlock() }
 
-    //第二块：输入（草稿怎么存）
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle(App.self.getString(R.string.cs2_sec_input), stringResource(R.string.tx_b472edb3))
     SeCard {
-        //输入框本体：行数上限决定输入栏能长多高，超出的文字在框内滚动
         GlassSlider(
             stringResource(R.string.ui_input_lines),
             stringResource(R.string.ui_input_lines_v, Cfg.inputLines),
@@ -729,21 +716,34 @@ internal fun LazyListScope.chatInOutSec() {
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.ui_input_note), fontSize = 10.sp, color = TextSecondary)
         Spacer(Modifier.height(10.dp))
-        //图片默认不落盘：草稿里只留文字与文件引用，隐私风险与体积都能控住
         CapSwitch(
             stringResource(R.string.tx_4f3d139b),
             if (Cfg.draftKeepImg) stringResource(R.string.tx_a114c7a8) else stringResource(R.string.tx_79a86fd2),
             Cfg.draftKeepImg
         ) { Cfg.draftKeepImg = it }
         Spacer(Modifier.height(8.dp))
-        //编辑态也要进草稿：关掉后切会话就退出编辑，再发出去会变成新的一条
         CapSwitch(
             stringResource(R.string.cs_draft_keep_edit),
             if (Cfg.draftKeepEdit) stringResource(R.string.cs_draft_keep_edit_on)
             else stringResource(R.string.cs_draft_keep_edit_off),
             Cfg.draftKeepEdit
         ) { Cfg.draftKeepEdit = it }
-        //有效期是跟随项：只有「保留图片」开着（草稿真的落盘）才滑下来，关着时整项不存在
+        Spacer(Modifier.height(8.dp))
+        CapSwitch(
+            stringResource(R.string.cs_ask_draft),
+            if (Cfg.askDraft) stringResource(R.string.cs_ask_draft_on)
+            else stringResource(R.string.cs_ask_draft_off),
+            Cfg.askDraft
+        ) { Cfg.askDraft = it }
+        FollowBlock(Cfg.askDraft) {
+            Spacer(Modifier.height(8.dp))
+            CapSwitch(
+                stringResource(R.string.cs_ask_resume),
+                if (Cfg.askResume) stringResource(R.string.cs_ask_resume_on)
+                else stringResource(R.string.cs_ask_resume_off),
+                Cfg.askResume
+            ) { Cfg.askResume = it }
+        }
         FollowBlock(Cfg.draftKeepImg) {
             Spacer(Modifier.height(8.dp))
             SelectField(
@@ -763,19 +763,15 @@ internal fun LazyListScope.chatInOutSec() {
     }
     }
 
-    //第三块：输出（回复信息 + 输出偏好，同一张卡里上下两段）
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle(App.self.getString(R.string.cs2_sec_output), stringResource(R.string.tx_1e4ab751))
     SeCard {
-        //附带请求信息：默认收起的一行，点开才逐项列开关；每项一条独立开关，全部默认开启
         MetaFold()
         Spacer(Modifier.height(8.dp))
-        //Waifu 模式决定回复怎么切成多条，跟「显示什么」是同一类事，所以归到回复信息里
         CapSwitch(stringResource(R.string.se_175), stringResource(R.string.se_176), Cfg.waifuMode) {
             Cfg.waifuMode = it
         }
-        //分句气泡动画依赖上面那条：只有切成多条时才有「一条条弹出来」的画面
         FollowBlock(Cfg.waifuMode) {
             Spacer(Modifier.height(8.dp))
             CapSwitch(
@@ -784,14 +780,22 @@ internal fun LazyListScope.chatInOutSec() {
                 Cfg.waifuBounce
             ) { Cfg.waifuBounce = it }
             Spacer(Modifier.height(8.dp))
-            //更真实的分句引擎：切得更碎 + 气泡收窄到屏宽 3/7 + 更自然的弹出动画
-            CapSwitch(
-                stringResource(R.string.se_wreal_t),
-                stringResource(R.string.se_wreal_d),
-                Cfg.waifuReal
-            ) { Cfg.waifuReal = it }
+            // Four modes instead of one boolean: the guarded realistic engine keeps code fences
+            // and tables in one bubble, which is why it is the default
+            SelectField(
+                label = stringResource(R.string.se_wsplit_t),
+                value = splitLabel(Cfg.waifuSplit),
+                options = listOf(0, 1, 2, 3),
+                optionLabel = { splitLabel(it) },
+                isSelected = { Cfg.waifuSplit == it },
+                onSelect = { Cfg.waifuSplit = it }
+            )
+            Text(
+                stringResource(R.string.se_wsplit_d),
+                fontSize = 10.sp,
+                color = TextSecondary
+            )
             Spacer(Modifier.height(8.dp))
-            //打字速度：既决定两条气泡的间隔，也决定「正在输入」停留多久
             GlassSlider(
                 stringResource(R.string.se_wtype_t),
                 stringResource(R.string.se_wtype_v, Cfg.waifuTypeMs),
@@ -807,14 +811,28 @@ internal fun LazyListScope.chatInOutSec() {
             ) { Cfg.waifuTyping = it }
         }
         Spacer(Modifier.height(8.dp))
+        // Follow-up chips: the rule only reaches the model while this is on, so turning it off
+        // also stops the output tokens being spent on a block the parser would ignore
+        CapSwitch(
+            stringResource(R.string.se_sg_on_t),
+            stringResource(R.string.se_sg_on_d),
+            Cfg.suggestOn
+        ) { Cfg.suggestOn = it }
+        FollowBlock(Cfg.suggestOn) {
+            Spacer(Modifier.height(8.dp))
+            CapSwitch(
+                stringResource(R.string.se_sg_send_t),
+                stringResource(R.string.se_sg_send_d),
+                Cfg.suggestSend
+            ) { Cfg.suggestSend = it }
+        }
+        Spacer(Modifier.height(8.dp))
         CapSwitch(
             stringResource(R.string.se_ns_t),
             if (Cfg.noStream) stringResource(R.string.se_ns_on) else stringResource(R.string.se_ns_off),
             Cfg.noStream
         ) { Cfg.noStream = it }
-        //失败重试不在这里：见页面末尾单独一张「失败重试」卡
         Spacer(Modifier.height(14.dp))
-        //输出偏好：常驻拼进系统提示，跟角色人设并行不覆盖
         Field(
             label = stringResource(R.string.tx_c083b46f),
             value = Cfg.replyStyle,
@@ -831,16 +849,11 @@ internal fun LazyListScope.chatInOutSec() {
     }
     }
 
-    //失败重试与个人偏好都作为本页的卡片，不再各自单开二级页
     chatRetrySec()
     chatPrefSec()
 
-} //注入输入与输出子页
+} 
 
-/**
- * 失败重试子页：总开关 +（开关打开后才下发的）状态码勾选 / 重试次数 / 间隔秒数。
- * 依赖项一律走 FollowBlock，跟其它设置页「开关 → 展开」的交互保持一致。
- */
 internal fun LazyListScope.chatRetrySec() {
     item {
         Spacer(Modifier.height(14.dp))
@@ -851,7 +864,6 @@ internal fun LazyListScope.chatRetrySec() {
                 stringResource(R.string.se_retry_on_d),
                 Cfg.retryOn
             ) { Cfg.retryOn = it }
-            //总开关关着时，下面的次数 / 状态码 / 间隔整块不存在，避免「看着开着其实不生效」
             FollowBlock(Cfg.retryOn) {
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.se_retry_codes_t), fontSize = 13.5.sp, color = TextPrimary)
@@ -861,10 +873,8 @@ internal fun LazyListScope.chatRetrySec() {
                     color = TextSecondary
                 )
                 Spacer(Modifier.height(8.dp))
-                //状态码多选：全选中就是「只要失败就重试」；网络错误单独算一项（没有状态码）
                 RetryCodeChips()
                 Spacer(Modifier.height(14.dp))
-                //自定义状态码：预设里没有的码在这里补，运行时与预设码等价
                 RetryCustomCodes()
                 Spacer(Modifier.height(14.dp))
                 GlassSlider(
@@ -891,12 +901,8 @@ internal fun LazyListScope.chatRetrySec() {
             }
         }
     }
-} //失败重试子页
+} 
 
-/**
- * 状态码多选芯片：第一枚「全部」是一键全选 / 全不选，其余每枚对应一个 HTTP 状态码。
- * 全选中等价于「只要请求失败就重试」，这也正是默认值。
- */
 @Composable
 private fun RetryCodeChips() {
     val haptic = switchHaptic()
@@ -906,7 +912,6 @@ private fun RetryCodeChips() {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        //全选 / 清空：默认全选，清空后等于「不重试任何错误」，Agent 侧自然会跳过重试
         RetryCodeChip(
             label = stringResource(R.string.se_retry_all),
             on = picked.containsAll(all)
@@ -914,7 +919,6 @@ private fun RetryCodeChips() {
             haptic()
             Cfg.retryCodes = if (picked.containsAll(all)) emptySet() else all
         }
-        //逐项：0 是网络错误的伪状态码，单独有文案，不显示成「0」
         Cfg.RETRY_ALL.forEach { code ->
             RetryCodeChip(
                 label = if (code == Cfg.RETRY_NET) stringResource(R.string.se_retry_net) else code.toString(),
@@ -925,13 +929,8 @@ private fun RetryCodeChips() {
             }
         }
     }
-} //状态码芯片组
+} 
 
-/**
- * Custom retry codes: chips for what the user already added, plus one input row to add another.
- * Preset codes stay in [RetryCodeChips]; a custom code behaves identically on the agent side, it
- * just lives in its own list so it can be removed without hunting for it in the preset row.
- */
 @Composable
 private fun RetryCustomCodes() {
     val haptic = switchHaptic()
@@ -947,7 +946,6 @@ private fun RetryCustomCodes() {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             custom.sorted().forEach { code ->
-                //Custom chips carry a trailing x so removing one is a single tap
                 RetryCodeChip(
                     label = "$code ×",
                     on = true
@@ -965,7 +963,6 @@ private fun RetryCustomCodes() {
                 label = "",
                 value = draft,
                 onValueChange = { v ->
-                    //Keep the field numeric only: a status code has no letters
                     draft = v.filter { it.isDigit() }.take(3)
                     msg = ""
                 },
@@ -982,7 +979,6 @@ private fun RetryCustomCodes() {
                     draft = ""
                     msg = ""
                 }
-                //Out of 100..599 or the list is already full
                 else -> msg = b.ai.App.self.getString(
                     if (code !in Cfg.RETRY_CODE_MIN..Cfg.RETRY_CODE_MAX) R.string.se_retry_custom_bad
                     else R.string.se_retry_custom_full
@@ -994,9 +990,8 @@ private fun RetryCustomCodes() {
         Spacer(Modifier.height(6.dp))
         Text(msg, fontSize = 10.5.sp, color = DangerRed)
     }
-} //自定义状态码
+} 
 
-/** 单枚芯片：选中时浅主题底 + 主题字，未选中就是普通白底 */
 @Composable
 private fun RetryCodeChip(label: String, on: Boolean, onClick: () -> Unit) {
     Box(
@@ -1015,17 +1010,11 @@ private fun RetryCodeChip(label: String, on: Boolean, onClick: () -> Unit) {
             color = if (on) AccentBlue else TextSecondary
         )
     }
-} //单枚状态码芯片
+} 
 
-/**
- * 附带请求信息：收起时只占一行，显示「已开/总数」，点一下展开成逐项开关。
- * 每一项都是一条独立开关（不是芯片多选），默认全开；不用的时候整行收起，不占版面。
- */
 @Composable
 private fun MetaFold() {
-    //展开状态只活在本页生命周期里：离开设置页就回到收起，跟其它折叠块一致
     var open by remember { mutableStateOf(false) }
-    //顶层三组：用量、速度、请求信息（后者的子项再逐条列在下面）
     val top = listOf(Cfg.showUsage, Cfg.showSpeed, Cfg.showMeta)
     Row(
         Modifier
@@ -1043,17 +1032,14 @@ private fun MetaFold() {
             )
         }
         Spacer(Modifier.width(10.dp))
-        //收起时给个进度：一眼看出还有几项开着，不用展开
         Text("${top.count { it }}/${top.size}", fontSize = 12.sp, color = AccentBlue)
-    } //折叠标题行
+    } 
     FollowBlock(open) {
         Spacer(Modifier.height(6.dp))
-        //用量：token 数一定显，速度单独一项
         CapSwitch(stringResource(R.string.se_116), stringResource(R.string.cs2_meta_usage_sub), Cfg.showUsage) { Cfg.showUsage = it }
         Spacer(Modifier.height(6.dp))
         CapSwitch(stringResource(R.string.cs2_meta_speed), stringResource(R.string.cs2_meta_speed_sub), Cfg.showSpeed) { Cfg.showSpeed = it }
         Spacer(Modifier.height(6.dp))
-        //请求信息总开关：关掉后下面的耗时/首字/时间/厂商/模型全部不显示
         CapSwitch(stringResource(R.string.se_119), stringResource(R.string.cs2_meta_req_sub), Cfg.showMeta) { Cfg.showMeta = it }
         FollowBlock(Cfg.showMeta) {
             Spacer(Modifier.height(6.dp))
@@ -1066,11 +1052,9 @@ private fun MetaFold() {
             CapSwitch(stringResource(R.string.ms_provider), stringResource(R.string.cs2_meta_prov_sub), Cfg.showProvider) { Cfg.showProvider = it }
             Spacer(Modifier.height(6.dp))
             CapSwitch(stringResource(R.string.se_001), stringResource(R.string.cs2_meta_model_sub), Cfg.showModel) { Cfg.showModel = it }
-        } //请求信息细分
-    } //展开的子项
-} //附带请求信息折叠组
-/** 提示词优化：目标语种候选（auto = 自动，由模型按原文判断），关掉「保留原语言」后才出现 */
-// Language labels are resolved lazily because this list is file level, outside any Composition
+        } 
+    } 
+} 
 private val OPT_LANGS get() = listOf(
     "auto",
     App.self.getString(R.string.new_ui_speech_language_chinese),
@@ -1084,38 +1068,32 @@ private val OPT_LANGS get() = listOf(
     App.self.getString(R.string.cs2_lang_pt)
 )
 
-/** 语种下拉的显示名：auto（以及历史存下的空串）都显示成「自动」 */
 private fun floatLangLabel(v: String): String = if (v.isBlank() || v == "auto") App.self.getString(R.string.se_mm_proto_auto) else v
 
-/** 优化偏好档位：管「写多少」。取值要跟 PromptOptimizer.levelRule 对齐 */
 private val OPT_LEVELS = listOf("auto", "brief", "full", "detail")
 
-/** 优化偏好风格：管「往哪个方向写」。取值要跟 PromptOptimizer.toneRule 对齐 */
 private val OPT_TONES = listOf("auto", "strict", "code", "draw", "science")
 
-/** 档位显示名：认不出的值一律当「自动」 */
 private fun levelLabel(key: String): String = when (key) {
     "brief" -> App.self.getString(R.string.cs2_lv_min)
     "full" -> App.self.getString(R.string.cs2_lv_full)
     "detail" -> App.self.getString(R.string.cs2_lv_detail)
     else -> App.self.getString(R.string.se_mm_proto_auto)
-} //档位名
+} 
 
-/** 风格显示名：认不出的值一律当「自动」 */
 private fun toneLabel(key: String): String = when (key) {
     "strict" -> App.self.getString(R.string.cs2_sty_rigor)
     "code" -> App.self.getString(R.string.mode_code)
     "draw" -> App.self.getString(R.string.cs2_sty_draw)
     "science" -> App.self.getString(R.string.cs2_sty_sci)
     else -> App.self.getString(R.string.se_mm_proto_auto)
-} //风格名
+} 
 
 internal fun LazyListScope.chatPromptSec() {
     item {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.tx_a2d86e87), stringResource(R.string.tx_0e48617f))
     SeCard {
-        //总开关：关掉后输入框不再出现魔法棒，下面所有优化选项一并收起（与语音引擎「关闭」同一套交互）
         CapSwitch(
             App.self.getString(R.string.se_pg_prompt),
             if (Cfg.promptOptOn) App.self.getString(R.string.cs2_po_on_sub) else App.self.getString(R.string.cs2_po_off_sub),
@@ -1124,7 +1102,6 @@ internal fun LazyListScope.chatPromptSec() {
         FollowBlock(Cfg.promptOptOn) {
         val profiles = Profiles.list
         val cur = profiles.firstOrNull { it.id == Cfg.promptOptProfileId }
-        //留空跟随当前聊天：省一份配置，多数人不需要单独开专用模型
         SelectField(
             stringResource(R.string.tx_c7049188),
             cur?.label ?: App.self.getString(R.string.tx_929ea71b),
@@ -1134,13 +1111,11 @@ internal fun LazyListScope.chatPromptSec() {
             onSelect = { Cfg.promptOptProfileId = it }
         )
         Spacer(Modifier.height(8.dp))
-        //保留原语言：中英混写时不至于被模型统一翻成英文
         CapSwitch(
             stringResource(R.string.tx_b886dc73),
             if (Cfg.promptOptKeep) stringResource(R.string.tx_d28ecec9) else stringResource(R.string.tx_7ec62ce2),
             Cfg.promptOptKeep
         ) { Cfg.promptOptKeep = it }
-        //关掉「保留原语言」才出现目标语种：空 = 默认语种（不改语言），选了就要求结果统一成该语种
         FollowBlock(!Cfg.promptOptKeep) {
             Spacer(Modifier.height(8.dp))
             SelectField(
@@ -1152,23 +1127,20 @@ internal fun LazyListScope.chatPromptSec() {
                 onSelect = { Cfg.promptOptLang = it }
             )
             Spacer(Modifier.height(6.dp))
-            // 语义写清楚：「保留」是原文语种不动，「不保留」才按这里选的语种统一输出
             Text(
                 App.self.getString(R.string.cs2_po_keep_lang_a) +
                     App.self.getString(R.string.cs2_po_keep_lang_b),
                 fontSize = 10.sp,
                 color = TextSecondary
             )
-        } //语种下拉
+        } 
         Spacer(Modifier.height(8.dp))
-        //永不询问优化方向：默认开。开了以后优化器不许反问，哪怕原话只有一个字也自己补全，补不了就原样返回
         CapSwitch(
             App.self.getString(R.string.cs2_po_noask),
             if (Cfg.promptOptNoAsk) App.self.getString(R.string.cs2_po_noask_sub) else App.self.getString(R.string.cs2_po_ask_on),
             Cfg.promptOptNoAsk
         ) { Cfg.promptOptNoAsk = it }
         Spacer(Modifier.height(8.dp))
-        //自定义优化偏好：总开关，开了才展开档位与风格两个下拉（拼进优化提示词的篇幅与取向要求）
         CapSwitch(
             App.self.getString(R.string.cs2_po_pref),
             if (Cfg.promptOptPrefOn) App.self.getString(R.string.cs2_po_pref_on) else App.self.getString(R.string.cs2_po_pref_off),
@@ -1193,9 +1165,8 @@ internal fun LazyListScope.chatPromptSec() {
                 isSelected = { it == Cfg.promptOptTone },
                 onSelect = { Cfg.promptOptTone = it }
             )
-        } //偏好下拉
+        } 
         Spacer(Modifier.height(8.dp))
-        //开启自定义补充优化：开了才显示下面的输入框，关掉时既不显示也不往提示词里拼
         CapSwitch(
             App.self.getString(R.string.cs2_po_extra),
             if (Cfg.promptOptExtraOn) App.self.getString(R.string.cs2_po_extra_sub) else App.self.getString(R.string.cs2_po_extra_off),
@@ -1210,13 +1181,13 @@ internal fun LazyListScope.chatPromptSec() {
                 singleLine = false,
                 minLines = 3
             )
-        } //自定义方向
-        } //优化总开关
+        } 
+        } 
     }
     }
-} //提示词优化子页
+} 
 
 internal fun LazyListScope.chatPermSec() {
     item { Spacer(Modifier.height(14.dp)) }
     permTab()
-} //权限子页
+} 

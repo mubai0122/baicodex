@@ -234,7 +234,6 @@ import b.ai.core.model.voice.Speak
 import b.ai.core.model.voice.Audio
 import b.ai.core.model.voice.Voice
 import b.ai.device.fs.Diff
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import b.ai.ui.theme.AccentBlue
@@ -428,118 +427,190 @@ internal fun QueueBar(
     }
 } //发送队列条
 
-/** 工具执行中的占位卡：宽度、圆角、缩进与执行完的结果行完全一致，只是右侧挂个转圈 */
+/**
+ * Placeholder card for a running tool: same width, radius and inset as the finished result row,
+ * plus a spinner on the right.
+ *
+ * @param onOpen opens the detail dialog; the dialog lives in the chat overlay layer rather than a
+ *   popup so it can use the shared glass shell and dim the page behind it
+ */
 @Composable
-internal fun RunningCard(rt: RunningTool) {
-    val summary = remember(rt.seq, rt.args) { argSummary(rt.args) }
-    //参数还在流式生成时 args 为空，只有长度在涨；执行阶段 args 完整，就显示参数摘要
-    val live = if (summary.isNotBlank()) {
-        summary + " · " + stringResource(R.string.cs_tool_doing)
-    } else {
-        stringResource(R.string.cs_tool_args_live, fmtNum(rt.argsLen.toLong()))
-    }
-    //点一下看原文：长命令在执行中也能翻完整参数，不用等结果落库
-    var open by remember(rt.seq) { mutableStateOf(false) }
-    Row(
+internal fun RunningCard(rt: RunningTool, onOpen: () -> Unit) {
+    val live = runningLabel(
+        args = rt.args,
+        doing = stringResource(R.string.cs_tool_doing),
+        progress = stringResource(R.string.cs_tool_args_live, fmtNum(rt.argsLen.toLong()))
+    )
+    // The card is not persisted yet, so the intent can only come from the live stream text
+    val intent = remember(rt.seq, Agent.streamText) { streamingIntent(Agent.streamText) }
+    Column(
         Modifier
             .fillMaxWidth()
             .padding(start = if (Cfg.showAvatar) 34.dp else 0.dp)
-            .liquidBg(bubbleShape(12.dp))
-            .border(1.dp, BorderGray, bubbleShape(12.dp))
-            .tap { open = true }
-            .padding(horizontal = bubblePadH(10.dp), vertical = bubblePadV(10.dp)),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .size(22.dp)
-                .liquidBg(RoundedCornerShape(7.dp), tint = AccentBlueSoft),
-            contentAlignment = Alignment.Center
-        ) {
-            ToolIcon(rt.name, AccentBlue, side = 13.dp)
+        // The intent sits above the card, not inside it: the card is what, this line is why
+        if (intent.isNotBlank()) {
+            Text(
+                intent,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 3.dp, end = 8.dp)
+            )
         }
-        Spacer(Modifier.width(7.dp))
-        Column(Modifier.weight(1f)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .liquidBg(bubbleShape(12.dp))
+                .border(1.dp, BorderGray, bubbleShape(12.dp))
+                .tap { onOpen() }
+                .padding(horizontal = bubblePadH(10.dp), vertical = bubblePadV(10.dp)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier
+                    .size(22.dp)
+                    .liquidBg(RoundedCornerShape(7.dp), tint = AccentBlueSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                ToolIcon(rt.name, AccentBlue, side = 13.dp)
+            }
+            Spacer(Modifier.width(7.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    (if (rt.fromSub) stringResource(R.string.cs_tool_sub) else "") + Tools.label(rt.name),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    live,
+                    fontSize = 10.sp,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            CircularProgressIndicator(
+                modifier = Modifier.size(14.dp),
+                strokeWidth = 1.8.dp,
+                color = AccentBlue
+            )
+        } //card body
+    } //intent line plus card
+} //running card
+
+/**
+ * Live view of one running tool: arguments as they stream in, plus the reply text the model is
+ * writing while the call executes. Both halves used to be invisible until the round finished,
+ * which made a long shell command look like a freeze.
+ */
+@Composable
+internal fun RunningToolDialog(rt: RunningTool, onClose: () -> Unit) {
+    val live = runningLabel(
+        args = rt.args,
+        doing = stringResource(R.string.cs_tool_doing),
+        progress = stringResource(R.string.cs_tool_args_live, fmtNum(rt.argsLen.toLong()))
+    )
+    // Back closes the dialog before anything else on the page reacts to it
+    BackHandler { onClose() }
+    ScrimCard(onDismiss = onClose) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(26.dp)
+                    .liquidBg(RoundedCornerShape(8.dp), tint = AccentBlueSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                ToolIcon(rt.name, AccentBlue, side = 15.dp)
+            }
+            Spacer(Modifier.width(8.dp))
             Text(
                 (if (rt.fromSub) stringResource(R.string.cs_tool_sub) else "") + Tools.label(rt.name),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = TextPrimary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Box(
+                Modifier
+                    .size(26.dp)
+                    .liquidBg(RoundedCornerShape(9.dp), tint = SurfaceMuted)
+                    .tap { onClose() },
+                contentAlignment = Alignment.Center
+            ) {
+                IcClose(TextSecondary, side = 11.dp, stroke = 1.6.dp)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(11.dp),
+                strokeWidth = 1.6.dp,
+                color = AccentBlue
+            )
+            Spacer(Modifier.width(6.dp))
             Text(
                 live,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(Modifier.width(8.dp))
-        CircularProgressIndicator(
-            modifier = Modifier.size(14.dp),
-            strokeWidth = 1.8.dp,
-            color = AccentBlue
-        )
-    }
-    //执行参数预览：只读、可滚动、带返回键关闭；内容会随增量更新
-    if (open) {
-        Popup(alignment = Alignment.Center, properties = PopupProperties(focusable = true)) {
-            Column(
+        // Everything below scrolls as one block so a huge payload never pushes the header away
+        Column(Modifier.weight(1f, fill = true).verticalScroll(glassScrollState())) {
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.cs_params), fontSize = 11.sp, color = TextSecondary)
+            Spacer(Modifier.height(4.dp))
+            Box(
                 Modifier
-                    .fillMaxWidth(0.92f)
-                    .squircleSurface(color = MiuixTheme.colorScheme.surface, cornerRadius = 16.dp)
-                    .squircleBorder(
-                        width = 0.5.dp,
-                        color = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
-                        cornerRadius = 16.dp
-                    )
-                    .padding(14.dp)
+                    .fillMaxWidth()
+                    .heightIn(max = 240.dp)
+                    .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                    .padding(10.dp)
+                    .verticalScroll(glassScrollState())
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ToolIcon(rt.name, AccentBlue, side = 15.dp)
-                    Spacer(Modifier.width(7.dp))
-                    Text(
-                        Tools.label(rt.name),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        stringResource(R.string.cs_close),
-                        fontSize = 12.sp,
-                        color = AccentBlue,
-                        modifier = Modifier.tap { open = false }.padding(6.dp)
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
                 Text(
-                    stringResource(R.string.cs_tool_args_live, fmtNum(rt.argsLen.toLong())),
+                    if (rt.args.isBlank()) stringResource(R.string.cs_tool_args_pending) else rt.args,
                     fontSize = 10.sp,
-                    color = TextSecondary
+                    color = TextPrimary,
+                    fontFamily = FontFamily.Monospace
                 )
-                Spacer(Modifier.height(8.dp))
-                Column(
+            }
+            // The reply is the other half of what is happening: the model keeps writing while
+            // the call runs, and that prose was previously only visible after the round ended
+            val stream = Agent.streamText
+            if (stream.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.cs_tool_stream), fontSize = 11.sp, color = TextSecondary)
+                Spacer(Modifier.height(4.dp))
+                Box(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(max = Cfg.inputMaxH.dp)
-                        .verticalScroll(rememberScrollState())
-                        .squircleSurface(color = SurfaceMuted, cornerRadius = 10.dp)
+                        .heightIn(max = 240.dp)
+                        .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
                         .padding(10.dp)
+                        .verticalScroll(glassScrollState())
                 ) {
                     Text(
-                        if (rt.args.isBlank()) stringResource(R.string.cs_tool_args_pending) else rt.args,
+                        // The tail is what matters while converging on the call arguments
+                        stream.takeLast(4000),
                         fontSize = 10.sp,
-                        color = TextPrimary,
-                        fontFamily = FontFamily.Monospace
+                        color = TextPrimary
                     )
                 }
             }
-        }
+        } //scroll body
     }
-} //执行中卡片
+} //running tool dialog
 
 /** 参数摘要：挑一个最能说明在干嘛的字段压成一行 */
 internal fun argSummary(raw: String): String {
@@ -550,6 +621,21 @@ internal fun argSummary(raw: String): String {
     }
     return raw.replace("\n", " ").take(80)
 } //参数摘要
+
+/**
+ * Second line of a running card: the argument digest once it has arrived, otherwise how much of
+ * the call has been received so far.
+ *
+ * Kept as a pure function because the same line is drawn in the card and in the dialog, and the
+ * empty-arguments case is the one that has to stay honest: printing a digest of "" would show an
+ * empty tool call instead of progress.
+ *
+ * @param progress already formatted fallback line, e.g. "384 characters received"
+ */
+internal fun runningLabel(args: String, doing: String, progress: String): String {
+    val summary = argSummary(args)
+    return if (summary.isNotBlank()) summary + " · " + doing else progress
+} //执行中第二行
 
 /** 数字缩写：12,345 显示成 12.3k，1,234,567 显示成 1.2M */
 internal fun fmtNum(v: Long): String = when {

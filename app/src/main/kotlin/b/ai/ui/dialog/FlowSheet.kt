@@ -63,12 +63,12 @@ import b.ai.device.sys.alarm.Alarms
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.DangerRed
+import b.ai.core.misc.time.Dates
 import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import b.ai.ui.theme.OnAccent
@@ -79,8 +79,8 @@ private data class StepDraft(val task: String, val retry: Int, val onFail: Strin
 @Composable
 fun FlowSheet(onClose: () -> Unit) {
     val ctx = LocalContext.current
-    val fmtTime = remember { SimpleDateFormat("HH:mm", Locale.CHINA) }
-    val fmtDate = remember { SimpleDateFormat("yyyy-MM-dd", Locale.CHINA) }
+    val fmtTime = remember { Dates.of("HH:mm", Locale.CHINA) }
+    val fmtDate = remember { Dates.of("yyyy-MM-dd", Locale.CHINA) }
     val now = remember { Date() }
     var name by remember { mutableStateOf("") }
     var steps by remember { mutableStateOf(listOf(StepDraft("", 1, "stop"))) }
@@ -390,7 +390,7 @@ private fun FlowRow(f: Flow, onEdit: () -> Unit) {
 
 /** "yyyy-MM-dd HH:mm" → 时间戳；含时分的地道写法过期顺延（每天）或返 null（仅一次） */
 private fun flowParseAt(date: String, time: String, daily: Boolean): Long? {
-    val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
+    val fmt = Dates.of("yyyy-MM-dd HH:mm", Locale.CHINA)
     fmt.isLenient = false
     val d = runCatching { fmt.parse("${date.trim()} ${time.trim()}") }.getOrNull() ?: return null
     val at = d.time

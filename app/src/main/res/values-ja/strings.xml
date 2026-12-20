@@ -62,6 +62,7 @@
     <string name="sl_voice">音声</string>
     <string name="sl_voice_d">読み上げて入力欄に挿入</string>
     <string name="sl_title">ショートカット</string>
+    <string name="sl_picks">ツールとスキル</string>
     <string name="sl_sub">タップで即実行。モデルには送られません</string>
     <string name="sl_cleared">この会話をクリアしました</string>
     <string name="sl_nothing">書き出せる内容がありません</string>
@@ -113,6 +114,7 @@
     <string name="mn_off">（無効）</string>
     <string name="mn_chars">%1$d 文字</string>
     <string name="mn_tools">ツール</string>
+    <string name="mn_search">検索プロバイダー</string>
     <string name="mn_ws_files">ワークスペースのファイル</string>
     <string name="mn_ws_empty">ワークスペースに「%1$s」に一致するファイルはありません</string>
     <string name="mn_files_desc">パスで参照、起点は</string>
@@ -125,6 +127,14 @@
     <string name="dh_allow_forever">常に許可</string>
     <string name="dh_allow">許可</string>
     <string name="dh_policy_tip">「常に」の設定は設定→ツール権限で戻せます</string>
+    <string name="dh_always_tip">このツールは毎回確認します。「常に」の選択肢はありません</string>
+    <string name="mod_reboot_t">再起動が必要です</string>
+    <string name="mod_reboot_d">%1$s を書き込みましたが、モジュールは再起動後にマウントされます。今すぐ再起動しますか？</string>
+    <string name="mod_reboot_warn">再起動すると実行中の処理が中断され、未保存の内容は失われます。</string>
+    <string name="mod_reboot_now">今すぐ再起動</string>
+    <string name="mod_reboot_doing">再起動中…</string>
+    <string name="mod_reboot_later">あとで手動で</string>
+    <string name="mod_reboot_tip">しばらく反応がなければ手動で再起動してください</string>
     <string name="dh_perm_title">不足している権限</string>
     <string name="dh_perm_body">これらの権限がないとツール呼び出しは拒否され、ファイル入出力・画像選択・音声入力が使えません。システム設定で再度許可できます。</string>
     <string name="dh_perm_later">このまま</string>
@@ -329,6 +339,7 @@
     <string name="ip_model">モデル</string>
     <string name="ip_think">深く考える</string>
     <string name="ip_think_off">そのまま回答</string>
+    <string name="think_forced">このモデルは思考が常に有効で無効にできません（強度を最小に下げました）</string>
     <string name="ip_strength">思考強度</string>
     <string name="ip_budget">ツール結果の予算</string>
     <string name="ip_budget_max">max（無制限）</string>
@@ -351,6 +362,7 @@
     <string name="ss_current">現在</string>
     <string name="ss_count">%1$d 件</string>
     <string name="ss_draft_tag">下書き</string>
+    <string name="ss_ask_tag">質問</string>
     <string name="ss_queued_tag">送信待ち %1$d</string>
     <string name="ss_rename_btn">名前を変更</string>
     <string name="ss_del_confirm">削除を確認</string>
@@ -621,7 +633,12 @@
     <string name="se_126">文字のみ、読み上げなし</string>
     <string name="se_127">読み上げを有効にしました</string>
     <string name="se_128">音声入力は入力欄左のマイクボタン。タップで開始し、話し終えると入力欄に入ります。初回はマイク権限を要求します。</string>
-    <string name="se_129">切り替えと削除は左のドロワー。アプリを開き直すと最新の会話になります</string>
+    <string name="se_129">切り替えと削除は左のドロワー。アプリを開き直したときの会話は下の項目で決まります</string>
+    <string name="se_sess_start">起動時に開く</string>
+    <string name="se_sess_start_note">選択＝最後に手動で選んだ会話を記憶；最新＝最近動きのあった会話；新しい会話＝毎回空白の会話を開く</string>
+    <string name="se_sess_start_remember">選択</string>
+    <string name="se_sess_start_latest">最新</string>
+    <string name="se_sess_start_new">新しい会話</string>
     <string name="se_131">新しい会話</string>
     <string name="se_132">会話ごとに独立したディレクトリ。どの会話にも使われていないものは一括削除できます</string>
     <string name="se_133">読み込み中…</string>
@@ -905,6 +922,9 @@
     <string name="mode_minimal_desc">ファイル 4 種と exec_shell のみ。検索・記憶・MCP なし</string>
     <string name="mode_creator">創造</string>
     <string name="mode_creator_desc">標準に加えて自分のプロンプト・スキル・設定を変更できる</string>
+    <string name="mode_none">なし</string>
+    <string name="mode_none_desc">システムプロンプトを注入せず、すべての注入が無効になる</string>
+    <string name="mode_none_tip">このモードではシステムプロンプトに何も注入しません：ツール一覧、記憶、端末と環境、ワークスペース、スキル、ルール、日付はすべてオフ。カスタムシステムプロンプトとペルソナだけを残します。ツールは呼び出せますが、モデルに使い方の説明は届きません。</string>
     <string name="pl_title">計画の確認</string>
     <string name="pl_desc">確認すると計画モードを抜けて、この計画を実行します</string>
     <string name="pl_note_hint">どこを直す？一言書くと作り直します</string>
@@ -1000,6 +1020,8 @@
     <string name="se2_search_needless">%1$s は設定不要、選ぶだけで使えます</string>
     <string name="se2_search_ok">設定済み。モデルが自分で web_search を呼べます</string>
     <string name="se2_search_miss">%1$s が未設定です。呼ぶと未設定の案内が返ります</string>
+    <string name="se2_search_multi">有効にする検索プロバイダーをチェック：チェックした全プロバイダーを並行検索して結果を統合します</string>
+    <string name="se2_search_default">既定のプロバイダー</string>
     <string name="se2_persona_sub">会話ごとにロールを記憶します。ここでの選択は現在の会話に適用され、会話を切り替えるとそれに従います</string>
     <string name="se2_persona_none">既定のアシスタント</string>
     <string name="se2_persona_none_sub">ロールのプロンプトは読み込みません</string>
@@ -1175,7 +1197,7 @@
     <string name="mem_del">削除</string>
     <string name="mem_clear">すべて消去</string>
     <string name="mem_clear_ok">消去を確定</string>
-<string name="bg_img_t">背景画像</string>
+    <string name="bg_img_t">背景画像</string>
     <string name="bg_img_d">アルバムから画像を選んで全面に敷き、下のぼかしで文字を読みやすく</string>
     <string name="bg_blur">ぼかし %1$d</string>
     <string name="bg_blur_t">ぼかしの強さ</string>
@@ -1272,6 +1294,15 @@
     <string name="halt_exit">今すぐ終了</string>
     <string name="a11y_label">BaiAgent 画面操作</string>
     <string name="a11y_desc">AI が現在の画面のコントロールとスクリーンショットを読み取り、タップ・スワイプ・長押し・文字入力を代行します。あなたが開始したタスクでのみ使用します。</string>
+    <string name="a11y_quiet_t">誤操作防止（実験的機能）</string>
+    <string name="a11y_quiet_d">AI が別の画面をタップしてしまうのを防ぎます。前面のアプリが変わると操作を中止し、別のアプリにタップが届くことはありません。</string>
+    <string name="a11y_quiet_warn">実験的機能です。端末によって挙動が異なる場合があります。問題が起きたら「オフ」に戻してください。</string>
+    <string name="a11y_quiet_off_t">オフ</string>
+    <string name="a11y_quiet_off_d">追加のチェックを行わず、最も軽量です。</string>
+    <string name="a11y_quiet_guard_t">ウィンドウ検証（推奨）</string>
+    <string name="a11y_quiet_guard_d">タップ・長押し・スワイプの前後で前面ウィンドウとその範囲を比較します。画面が変わっていれば操作を中止し、座標の取り直しを促します。</string>
+    <string name="a11y_quiet_iso_t">サブディスプレイ分離</string>
+    <string name="a11y_quiet_iso_d">対象アプリをサブディスプレイへ移動してから操作するため、メイン画面は影響を受けません。Shizuku または Root が必要で、使えない場合はウィンドウ検証に切り替わります。</string>
     <string name="ag_capsule_fmt">%1$s を実行中</string>
     <string name="ob_step_lang">ステップ 1：表示言語を選びます。既定は端末の設定に従うので、選んでから次へ進んでください。</string>
     <string name="ob_lang_follow">端末の言語に従う</string>
@@ -1536,7 +1567,7 @@
     <string name="model_intro_body">設定は「プロバイダー + BASEURL + Key」に分かれました。設定でモデル一覧を取得して使うものにチェックすると、チャットではその中から選べます。</string>
     <string name="model_intro_ok">了解</string>
     <string name="ms_search">モデルを検索</string>
-<string name="se_tab_voice">音声</string>
+    <string name="se_tab_voice">音声</string>
     <string name="se_v_in_t">音声認識</string>
     <string name="se_v_in_d">話した内容を文字に。入力欄のマイクはこれを使う</string>
     <string name="se_v_out_t">音声合成</string>
@@ -1564,7 +1595,7 @@
     <string name="fb_att_open">開く</string>
     <string name="fb_att_open_fail">このファイルを開けるアプリがありません</string>
     <string name="tos_changed">利用規約が変更されました。再度ご確認のうえ同意してください。</string>
-<string name="dw_plugins">プラグイン</string>
+    <string name="dw_plugins">プラグイン</string>
     <string name="plg_title">プラグイン広場</string>
     <string name="plg_tab_market">広場</string>
     <string name="plg_tab_upload">アップロード</string>
@@ -2433,13 +2464,24 @@
     <string name="cs_voice_cancel" formatted="false">離してキャンセル</string>
     <string name="cs_keyboard" formatted="false">キーボード</string>
     <string name="cs_typing" formatted="false">入力中…</string>
+    <string name="cs_media_relayed">マルチモーダルモデルが説明済み</string>
     <string name="wp_pick_hint" formatted="false">選んだフォルダはこの会話にのみ紐づきます</string>
+    <string name="se_wsplit_t">文分割モード</string>
+    <string name="se_wsplit_d">4 段階の分割強度。保護モードはコードブロック・表・数式を避けて分割しません</string>
+    <string name="se_wsplit_off">分割しない</string>
+    <string name="se_wsplit_legacy">クラシック</string>
+    <string name="se_wsplit_real">リアル</string>
+    <string name="se_wsplit_safe">保護</string>
     <string name="se_wreal_t" formatted="false">より自然な文分割</string>
     <string name="se_wreal_d" formatted="false">読点でも区切り、吹き出し幅を画面の 3/7 に絞り、出現アニメをフェード＋せり上がりに変更。短いメッセージを連投する感じに近づきます</string>
     <string name="se_wtype_t" formatted="false">分割ごとの入力速度</string>
     <string name="se_wtype_v" >%1$d ms/字</string>
     <string name="se_wtyping_t" formatted="false">入力中表示を出す</string>
     <string name="se_wtyping_d" formatted="false">分割の間に「入力中…」を表示。滞在時間 = その分割の文字数 × 入力速度</string>
+    <string name="se_sg_on_t" formatted="false">追加質問の候補</string>
+    <string name="se_sg_on_d" formatted="false">回答の最後にタップできる追加質問を 3 つ表示します</string>
+    <string name="se_sg_send_t" formatted="false">タップで即送信</string>
+    <string name="se_sg_send_d" formatted="false">オフにすると入力欄に入るので、書き換えてから送れます</string>
     <string name="se_tools_more" >ツール %1$d 件をすべて表示</string>
     <string name="se_bk_secrets" formatted="false">暗号化設定を書き出す</string>
     <string name="se_bk_secrets_d" formatted="false">API キー、SSH パスワード、GitHub トークン、スキル秘密鍵をまとめて梱包し、別端末で復元できます。暗号文のままで、同じバージョンの Baicodex だけが開けます</string>
@@ -2571,11 +2613,17 @@
     <string name="cs_draft_keep_edit" formatted="false">編集中の下書きを保存</string>
     <string name="cs_draft_keep_edit_on" formatted="false">既定でオン：離れて戻っても編集状態が残り、送信すると元のメッセージを書き換えます</string>
     <string name="cs_draft_keep_edit_off" formatted="false">オフ：セッションを離れると編集は解除され、送信すると新しいメッセージになります</string>
+    <string name="cs_ask_draft" formatted="false">アプリ終了後も質問パネルを保持</string>
+    <string name="cs_ask_draft_on" formatted="false">既定でオン：未回答の質問を保存し、次回そのチャットを開くと選択内容ごと再表示します</string>
+    <string name="cs_ask_draft_off" formatted="false">オフ：アプリを終了すると質問パネルは破棄されます</string>
+    <string name="cs_ask_resume" formatted="false">回答を自動送信</string>
+    <string name="cs_ask_resume_on" formatted="false">質問したターンが既に終了している場合（アプリ再起動や停止）、回答はユーザーメッセージとしてモデルに送信されます</string>
+    <string name="cs_ask_resume_off" formatted="false">オフ：回答は入力欄に入るだけで、送信はご自身で行います</string>
     <string name="ag_queue_next" formatted="false">先頭に移動：このターンが終わり次第すぐ送信</string>
     <string name="ag_queue_other" formatted="false">これは別の会話のものです。戻ってから送信できます</string>
     <string name="ag_par_fmt" >ツール %1$d 件を並列実行</string>
     <string name="ag_par_done" >並列実行の完了 %1$d/%2$d</string>
-    <string name="ag_loop_stop" >ツール「%1$s」が同じ引数で %2$d 回連続失敗したため、無駄な再試行を避けるため今回の実行を停止しました。別の方法を試すか、失敗の原因を先に解決してください。</string>
+    <string name="ag_loop_stop" >ツール「%1$s」が同じ引数で %2$d 回連続失敗しました。このターンは継続しますが、同じ呼び出しを繰り返しても結果は変わらないことが多いため、別の方法を試すか失敗の原因を先に解決してください。</string>
     <string name="se_pg_voice" formatted="false">音声</string>
     <string name="se_pg_voice_sub" formatted="false">音声認識、音声合成、返信の読み上げ</string>
     <string name="se_pg_mem" formatted="false">記憶</string>
@@ -2805,6 +2853,16 @@
     <string name="tx_pic_open">開く</string>
     <string name="tx_pic_copied">画像パスをコピーしました</string>
     <string name="tx_pic_openfail">このファイルを開けるアプリがありません</string>
+    <string name="tx_media_view">プレビュー</string>
+    <string name="tx_media_send">送信</string>
+    <string name="tx_media_forward">転送</string>
+    <string name="tx_media_locate">場所を開く</string>
+    <string name="tx_media_added">送信待ちの添付に追加しました</string>
+    <string name="tx_media_play">再生</string>
+    <string name="tx_media_pause">一時停止</string>
+    <string name="tx_media_close">閉じる</string>
+    <string name="tx_media_video">動画</string>
+    <string name="tx_media_audio">音声</string>
     <string name="tx_walltint_t">壁紙から色を取得</string>
     <string name="tx_walltint_on">オン：背景画像の色に合わせます</string>
     <string name="tx_walltint_off">オフ：プリセット配色を使用</string>
@@ -2876,6 +2934,27 @@
     <string name="vb_s_http">通信エラー（HTTP %1$d）</string>
     <string name="vb_s_failhttp">リクエスト失敗（HTTP %1$d）</string>
     <string name="vb_s_net">通信エラー：%1$s</string>
+    <string name="md_weight_title">本文の太さ</string>
+    <string name="md_weight_desc">AI の返答本文の太さを 4 段階で指定します。インライン太字と見出しは常に本文より 1 段階重くなります</string>
+    <string name="md_weight_normal">標準</string>
+    <string name="md_weight_medium">中</string>
+    <string name="md_weight_semi">セミボールド</string>
+    <string name="md_weight_bold">太字</string>
+    <string name="md_ink_title">本文の色</string>
+    <string name="md_ink_desc">AI の本文とインライン文字だけを着色します。引用・コードブロック・表の罫線は元のコントラストを保ち、各プリセットはライト用とダーク用の値を持ちます</string>
+    <string name="md_ink_follow">テーマに従う</string>
+    <string name="md_ink_grey">グレー</string>
+    <string name="md_ink_blue">ブルー</string>
+    <string name="md_ink_teal">ティール</string>
+    <string name="md_ink_green">グリーン</string>
+    <string name="md_ink_amber">アンバー</string>
+    <string name="md_ink_red">レッド</string>
+    <string name="md_ink_purple">パープル</string>
+    <string name="md_ink_pink">ピンク</string>
+    <string name="md_ink_custom">カスタム</string>
+    <string name="md_ink_custom_label">カスタムカラー</string>
+    <string name="md_ink_custom_hint">#RGB、#RRGGBB、#AARRGGBB、0xRRGGBB、255,0,0 に対応。入力と同時に反映されます</string>
+    <string name="md_ink_custom_bad">この色は解析できないため、本文はテーマ色で表示されます</string>
     <string name="md_math_title">数式レンダリングエンジン</string>
     <string name="md_math_desc">インラインの $…$ と \\(…\\)、ブロックの $$…$$ と \\[…\\] を認識し、LaTeX を数式として組版します</string>
     <string name="md_math_katex">KaTeX</string>
@@ -2884,7 +2963,7 @@
     <string name="md_math_jlatex_sub">ネイティブのビットマップ描画：高速で省メモリ。一部の珍しいコマンドは非対応</string>
     <string name="md_math_off">オフ</string>
     <string name="md_math_off_sub">数式として解釈せず、LaTeX のソースをそのまま表示</string>
-<string name="new_ui_multimodal_title">マルチモーダル</string>
+    <string name="new_ui_multimodal_title">マルチモーダル</string>
     <string name="new_ui_multimodal_entry_summary">画像 / 動画 / 音声生成、判断モデル、ウェブ検索</string>
     <string name="new_ui_multimodal_group_generation">生成機能</string>
     <string name="new_ui_multimodal_group_web">ウェブ検索</string>
@@ -2933,7 +3012,7 @@
     <string name="se_mm_proto">プロトコル</string>
     <string name="se_mm_proto_d">不明な場合は「自動」を選んでください。プロバイダー名と URL から自動判定します</string>
     <string name="se_mm_proto_auto">自動</string>
-<string name="se_mm_base">エンドポイント</string>
+    <string name="se_mm_base">エンドポイント</string>
     <string name="se_mm_key">API キー</string>
     <string name="se_mm_model">モデル名</string>
     <string name="se_mm_aspect">アスペクト比</string>
@@ -2943,9 +3022,9 @@
     <string name="se_mm_seconds">長さ</string>
     <string name="se_mm_voicename">音色</string>
     <string name="se_mm_format">出力形式</string>
-<string name="se_mm_auth">認証方式</string>
-<string name="se_mm_preset">モデルプリセット</string>
-<string name="se_mm_preset_custom">カスタム（手動入力）</string>
+    <string name="se_mm_auth">認証方式</string>
+    <string name="se_mm_preset">モデルプリセット</string>
+    <string name="se_mm_preset_custom">カスタム（手動入力）</string>
     <string name="se_card_style_none">チャットカードを使用しない</string>
     <string name="se_card_style_none_d">メッセージとツール呼び出しにカード背景を表示せず、画面端に沿って配置します。アバターは設定に従います。</string>
     <string name="se_no_avatar">双方のアバターを使用しない</string>
@@ -3136,6 +3215,7 @@
     <string name="dw_grp_month">過去1か月</string>
     <string name="dw_grp_year">過去1年</string>
     <string name="dw_grp_old">1年以前</string>
+    <string name="se_new_style_t">新しいスタイルを使用</string>
     <string name="se_new_ui_d">設定UIを全面的に刷新しました。オンにするとより快適な見た目と操作感になります</string>
     <string name="se_new_drawer_d">サイドドロワーを全面的に刷新しました。オンにするとより快適な見た目と操作感になります</string>
     <string name="se_orch_chain_d">順序付きの手順リスト：1 \u2192 2 \u2192 3 と順に実行します</string>
@@ -3191,6 +3271,22 @@
     <string name="se_orch_extra_ph">例：先にリスクを列挙、各ステップに自己確認コマンドを 1 つ、2 階層まで</string>
     <string name="se_orch_extra_d">計画ブロックの末尾にそのまま結合、優先度は最高、空欄なら追加要件なし</string>
     <string name="se_orch_note">オンにすると「分解・実行・フィードバックで調整」をシステムプロンプトに書き込みます。計画の仕方だけを変え、ツール権限は広げません</string>
+    <string name="se_orch_mode">オーケストレーションモード</string>
+    <string name="se_orch_mode_d">総合計画モード = ステップチェーンと DAG を重ね、計画補助をすべて有効にします。クラシック = 従来の二者択一のまま</string>
+    <string name="se_orch_mode_full">総合計画モード</string>
+    <string name="se_orch_mode_classic">クラシック</string>
+    <string name="se_orch_full_chain_t">ステップチェーン</string>
+    <string name="se_orch_full_chain_d">順序付きの手順リストをオーケストレーションの主線にします</string>
+    <string name="se_orch_full_dag_t">DAG 補助</string>
+    <string name="se_orch_full_dag_d">依存辺でどの手順を同時に進められるかを見極めます。骨格はステップ列のままです</string>
+    <string name="se_orch_planmode_t">計画モード連携</string>
+    <string name="se_orch_planmode_d">完全な計画を先にユーザーへ渡して確認を取り、それから実行します</string>
+    <string name="se_orch_dual_t">二案確認</string>
+    <string name="se_orch_dual_d">候補計画を二案出し、ユーザーに一案を選ばせてから着手します</string>
+    <string name="se_orch_backup_t">予備計画を待機</string>
+    <string name="se_orch_backup_d">選ばれなかった案を予備として保持し、主線が通らなくなったら切り替えます</string>
+    <string name="se_orch_priority_t">オーケストレーションの自動優先度</string>
+    <string name="se_orch_priority_d">各サブタスクに high / normal / low を自動で付け、その順に実行します</string>
     <string name="se_pg_orch">計画</string>
     <string name="se_pg_orch_sub">タスク分解と計画、多段実行、フィードバックによる調整</string>
     <string name="se_pg_log">システムログ</string>
@@ -3201,6 +3297,7 @@
     <!-- Chat stream tool status -->
     <string name="cs_tool_args_live">%1$s 文字を受信済み</string>
     <string name="cs_tool_args_pending">引数を生成中…</string>
+    <string name="cs_tool_stream">ストリーミング本文</string>
     <string name="cs_tool_doing">実行中</string>
 
     <!-- Markdown renderer labels -->
@@ -3401,6 +3498,27 @@
     <string name="cs2_lang_ru">ロシア語</string>
     <string name="cs2_lang_es">スペイン語</string>
     <string name="cs2_lang_pt">ポルトガル語</string>
+    <string name="mdl_grok_import">共有された Grok 会話を取り込む</string>
+    <string name="mdl_grok_import_sub">grok.com か x.com の共有リンクを貼ると新しい会話になります</string>
+    <string name="mdl_grok_title">Grok 共有会話を取り込む</string>
+    <string name="mdl_grok_hint">Grok の会話で「共有」を押すと grok.com/share/… または x.com/i/grok/share/… 形式のリンクが得られます。公開共有された会話のみ取り込めます。無効なリンクは即座にエラーになります。</string>
+    <string name="mdl_grok_url_ph">共有リンクを貼る https://grok.com/share/…</string>
+    <string name="mdl_grok_need_url">先に共有リンクを貼ってください</string>
+    <string name="mdl_grok_start">取り込み開始</string>
+    <string name="mdl_grok_fail">取り込み失敗：</string>
+    <string name="mdl_grok_count">%1$d 件のメッセージ・%2$d 件の思考・%3$d 枚の画像を取り込みました</string>
+    <string name="mdl_sh_import">共有された Web 会話を取り込む</string>
+    <string name="mdl_sh_import_sub">ChatGPT / Gemini / 豆包 / DeepSeek の共有リンクを貼り、一括または選択して取り込む</string>
+    <string name="mdl_sh_title">共有された Web 会話を取り込む</string>
+    <string name="mdl_sh_hint">各サービスの「共有」で得たリンクを 1 行に 1 つ貼ってください（空白区切りも可）。提供元は自動判別され、題名にサービス名が付きます。無効・非公開のリンクは個別に通知され、他のリンクの取り込みは続きます。</string>
+    <string name="mdl_sh_url_ph">共有リンクを 1 行に 1 つ貼る 例 https://chatgpt.com/share/...</string>
+    <string name="mdl_sh_need_url">先に共有リンクを貼ってください</string>
+    <string name="mdl_sh_start">読み込んで取り込む</string>
+    <string name="mdl_sh_fail">取り込み失敗： </string>
+    <string name="mdl_sh_count">%1$d 件の会話、%2$d 件のメッセージ、%3$d 件の思考、%4$d 枚の画像を取り込みました</string>
+    <string name="mdl_sh_suffix_on">取り込んだ会話の題名に「（サービス名）」を付けて区別します</string>
+    <string name="mdl_sh_scan_empty">これらのリンクには取り込める会話がありません</string>
+    <string name="mdl_grok_suffix_on">取り込んだ会話の題名に「（Grok）」を付けて区別します</string>
     <string name="mdl_ds_import">DeepSeek から履歴を読み込む</string>
     <string name="mdl_ds_import_sub">書き出しリンクを貼ると、自動で取得・解析しワークスペースに紐付けます</string>
     <string name="mdl_ds_need_url">まず書き出しリンクを貼ってください</string>
@@ -3750,9 +3868,6 @@
     <string name="se_sa_more_t" formatted="false">実行パラメータ</string>
     <string name="se_sa_more_d" formatted="false">既定はすべてセッションに追従。このサブエージェントだけ変えたいときだけ変更します。</string>
     <string name="se_sa_follow" formatted="false">追従</string>
-    <string name="se_sa_rounds_t" formatted="false">ラウンド上限</string>
-    <string name="se_sa_rounds_d" formatted="false">このサブエージェントのツール呼び出し回数上限。追従なら全体の既定値を使います。</string>
-    <string name="se_sa_rounds_n">%1$d ラウンド</string>
     <string name="se_sa_temp_t" formatted="false">サンプリング温度</string>
     <string name="se_sa_temp_d" formatted="false">検索や整理は 0 が安定、執筆は高めに。追従ならセッション値を使います。</string>
     <string name="se_sa_think_t" formatted="false">思考レベル</string>
@@ -3786,11 +3901,19 @@
     <string name="mdl_ds_scan_empty">このパッケージに読み込める会話がありません</string>
     <string name="se_think_full_t">新しい思考展開スタイルを使う</string>
     <string name="se_think_full_d">オン：思考を高さ制限なく全展開。オフ：高さ制限付きのスクロール表示。</string>
+    <string name="se_search_cite_t">検索結果の引用を表示</string>
+    <string name="se_search_cite_d">オン：回答内の [n] をタップ可能な出典チップに変換。オフ：プロンプトで引用を求めず、表示もしません。</string>
     <string name="se_tool_fold_t">ツール呼び出しを自動で折りたたむ</string>
     <string name="se_tool_fold_v">%1$d 個</string>
     <string name="se_tool_fold_off">折りたたまない</string>
     <string name="se_tool_fold_d">連続するツール呼び出しがこの数を超えると「N 個のツールを呼び出し」の 1 行に折りたたまれ、タップで展開します。0 は折りたたみません。</string>
     <string name="crash_title">前回の実行中にアプリがクラッシュしました</string>
+    <string name="exit_confirm_t">アプリを終了しますか？</string>
+    <string name="exit_confirm_d">戻るボタンの確認が有効です。もう一度戻るを押すか、下のボタンをタップすると終了します。</string>
+    <string name="exit_confirm_cancel">キャンセル</string>
+    <string name="exit_confirm_ok">終了</string>
+    <string name="se_exit_confirm_t">終了前に確認</string>
+    <string name="se_exit_confirm_d">オンにするとチャット画面で戻るを押すと確認カードが表示され、もう一度押すと終了します</string>
     <string name="crash_body">操作や使用に支障が出た場合は、ログを開発者に送信してください。ログにはクラッシュスタックと端末情報のみが含まれ、会話内容は含まれません。</string>
     <string name="crash_share">ログを共有</string>
     <string name="crash_mail">メールで送信</string>
@@ -3804,6 +3927,16 @@
     <string name="md_chart_fit_sub">すべてのデータ点を現在の幅に収め、一目で全体を見渡せます</string>
     <string name="md_chart_scroll">スクロール</string>
     <string name="md_chart_scroll_sub">点間隔を固定して左右にドラッグ、最初は約七点を表示します</string>
+    <string name="md_chart_cols_adaptive">自動</string>
+    <string name="md_chart_cols_adaptive_sub">固定の点間隔から一画面の表示数を自動で決めます</string>
+    <string name="md_chart_cols_manual">手動指定</string>
+    <string name="md_chart_cols_manual_sub">一画面に表示する列数を指定し、残りは左右にスクロールします</string>
+    <string name="md_chart_cols_slider">一画面の表示列数</string>
+    <string name="md_chart_cols_value">%1$d 列</string>
+    <string name="md_chart_mode">表示方式</string>
+    <string name="md_chart_cols_label">表示列数</string>
+    <string name="md_chart_tint">テーマ配色</string>
+    <string name="md_chart_tint_sub">8 本の系列色を現在のテーマ色から導出します。オフなら固定の 8 色を使用</string>
     <string name="md_md_blocks">Markdown ブロック</string>
     <string name="md_md_blocks_desc">コード・表・数式・グラフをそれぞれカードとして描画し、スクロールが安定します</string>
     <string name="cs_trunc">切り詰め</string>
@@ -3816,4 +3949,23 @@
     <string name="se_hw_ws_d">root なしで自動回転・画面の向き固定・明るさを変更できます。オフの場合は root か Shizuku に切り替えます。</string>
     <string name="se_hw_dnd">サイレントモードへのアクセス</string>
     <string name="se_hw_dnd_d">着信音や通知音量を 0 にするとサイレントモードが切り替わり、その操作にはこの権限が必要です。0 にしない調整には不要です。</string>
+    <string name="bgkeep_title">バックグラウンド実行の常時化</string>
+    <string name="bgkeep_desc">ツールフローなどの自動起動を安定させます。この機能を有効にすると、端末の消費電力と発熱が増える場合があります。</string>
+    <string name="bgkeep_grant">許可する</string>
+    <string name="bgkeep_revoke">常時バックグラウンド実行を取り消す</string>
+    <string name="bgkeep_on">許可済み（経路：%1$s）</string>
+    <string name="bgkeep_ok">完了（経路：%1$s）</string>
+    <string name="bgkeep_fail">%1$s に失敗：%2$s</string>
+    <string name="bgkeep_working">実行中…</string>
+    <string name="bgkeep_wait">%1$d 秒後に確定できます</string>
+    <string name="bgkeep_confirm">確定</string>
+    <string name="bgkeep_cancel">キャンセル</string>
+    <string name="bgkeep_grant_t">常時バックグラウンド実行を許可</string>
+    <string name="bgkeep_grant_b">シェル経由でバックグラウンド制限を解除し、バッテリー最適化の許可リストに追加し、スタンバイバケットを引き上げ、最近使ったアプリの一覧から非表示にします。常駐するため、消費電力と発熱が増える可能性があります。</string>
+    <string name="bgkeep_revoke_t">常時バックグラウンド実行を取り消す</string>
+    <string name="bgkeep_revoke_b">バックグラウンド制限とスタンバイバケットを既定値に戻し、最近使ったアプリの一覧に再表示します。取り消すと、ツールフローなどの自動起動が安定しなくなる場合があります。</string>
+    <string name="bgkeep_hide_off_t">最近使ったアプリでの非表示を解除</string>
+    <string name="bgkeep_hide_off_b">解除すると、誤ってスワイプしただけでバックグラウンドが削除され、自動起動できなくなる可能性があります。</string>
+    <string name="bgkeep_hide">最近使ったアプリから隠す</string>
+    <string name="bgkeep_hide_sub">メインの許可と一緒に既定で有効になります。無効にすると、上方向への 1 回のスワイプでバックグラウンド実行が終わるため、自分で一覧からアプリを残しておく必要があります。</string>
 </resources>

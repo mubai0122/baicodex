@@ -13,11 +13,11 @@
  */
 
 /**
- * Instrumented tests for the six runtime knobs a sub-agent preset now carries:
- * pinned model, round budget, temperature, thinking effort, per-call timeout and
- * queue weight. Every knob defaults to "follow the session"; these cases pin the
- * clamping rules in add(), the copy semantics of duplicate() and the timeout
- * override that lets a preset beat both the global setting and the model value.
+ * Instrumented tests for the runtime knobs a sub-agent preset carries:
+ * pinned model, temperature, thinking effort, per-call timeout and queue weight.
+ * Every knob defaults to "follow the session"; these cases pin the clamping rules
+ * in add(), the copy semantics of duplicate() and the timeout override that lets a
+ * preset beat both the global setting and the model value.
  */
 
 package b.ai.agent.sub
@@ -54,7 +54,6 @@ class AgentPresetKnobsTest {
     fun defaultsFollowTheSession() {
         val p = add()
         assertEquals(ModelRef.FOLLOW, p!!.modelRef)
-        assertEquals(0, p.rounds)
         assertEquals(-1f, p.temperature, 0f)
         assertEquals("", p.thinkEffort)
         assertEquals(0, p.timeoutSec)
@@ -65,8 +64,7 @@ class AgentPresetKnobsTest {
     // Every knob is clamped on write, so the UI can never persist an unusable value
     @Test
     fun knobsAreClampedOnAdd() {
-        val p = add(rounds = 999, temperature = 5f, timeoutSec = 999999, weight = "urgent")
-        assertEquals(SubAgents.MAX_ROUNDS, p!!.rounds)
+        val p = add(temperature = 5f, timeoutSec = 999999, weight = "urgent")!!
         assertEquals(2f, p.temperature, 0f)
         assertEquals(86400, p.timeoutSec)
         assertEquals("an unknown weight is dropped", "", p.weight)
@@ -100,10 +98,9 @@ class AgentPresetKnobsTest {
     fun updateKeepsKnobs() {
         val p = add()!!
         AgentPresets.update(
-            p.copy(rounds = 9, temperature = 0.3f, thinkEffort = "low", timeoutSec = 120, weight = "high")
+            p.copy(temperature = 0.3f, thinkEffort = "low", timeoutSec = 120, weight = "high")
         )
         val back = AgentPresets.byId(p.id)!!
-        assertEquals(9, back.rounds)
         assertEquals(0.3f, back.temperature, 0.0001f)
         assertEquals("low", back.thinkEffort)
         assertEquals(120, back.timeoutSec)
@@ -113,10 +110,9 @@ class AgentPresetKnobsTest {
     // Duplicate must copy every knob, otherwise a tuned preset loses its tuning on copy
     @Test
     fun duplicateCopiesKnobs() {
-        val src = add(rounds = 3, temperature = 0.7f, thinkEffort = "medium", timeoutSec = 60, weight = "low")!!
+        val src = add(temperature = 0.7f, thinkEffort = "medium", timeoutSec = 60, weight = "low")!!
         val copy = AgentPresets.duplicate(src.id)!!
         created += copy.id
-        assertEquals(src.rounds, copy.rounds)
         assertEquals(src.temperature, copy.temperature, 0.0001f)
         assertEquals(src.thinkEffort, copy.thinkEffort)
         assertEquals(src.timeoutSec, copy.timeoutSec)
@@ -177,7 +173,6 @@ class AgentPresetKnobsTest {
 
     // Helper: create one preset and remember it for cleanup
     private fun add(
-        rounds: Int = 0,
         temperature: Float = -1f,
         thinkEffort: String = "",
         timeoutSec: Int = 0,
@@ -187,7 +182,7 @@ class AgentPresetKnobsTest {
         val name = "knob-" + System.nanoTime()
         val p = AgentPresets.add(
             name, "test", listOf(Tools.READ), "", false,
-            modelRef, rounds, temperature, thinkEffort, timeoutSec, weight
+            modelRef, temperature, thinkEffort, timeoutSec, weight
         )
         if (p != null) created += p.id
         return p

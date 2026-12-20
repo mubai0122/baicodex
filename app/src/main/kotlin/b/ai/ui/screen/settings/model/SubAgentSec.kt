@@ -211,7 +211,6 @@ object AgentDraft {
     var readOnly by mutableStateOf(false)
     var picked by mutableStateOf<Set<String>>(emptySet())
     var modelRef by mutableStateOf(ModelRef.FOLLOW)
-    var rounds by mutableStateOf(0)
     var temp by mutableStateOf(-1f)
     var effort by mutableStateOf("")
     var timeout by mutableStateOf(0)
@@ -226,7 +225,6 @@ object AgentDraft {
         readOnly = p?.readOnly ?: false
         picked = p?.tools?.toSet() ?: emptySet()
         modelRef = p?.modelRef ?: ModelRef.FOLLOW
-        rounds = p?.rounds ?: 0
         temp = p?.temperature ?: -1f
         effort = p?.thinkEffort.orEmpty()
         timeout = p?.timeoutSec ?: 0
@@ -262,11 +260,6 @@ private fun modelLabel(ref: String): String {
     val m = ModelRef.model(ref)
     return if (m.isBlank()) stringResource(R.string.se_sa_model_follow) else m
 } //模型胶囊文案
-
-/** Round budget label: zero means inherit the global default */
-@Composable
-private fun roundsLabel(n: Int): String =
-    if (n <= 0) stringResource(R.string.se_sa_follow) else stringResource(R.string.se_sa_rounds_n, n)
 
 /** Temperature label: negative means inherit, otherwise trim a trailing .0 for a tighter pill */
 @Composable
@@ -353,16 +346,6 @@ fun AgentPresetSheet(onClose: () -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
             SectionTitleForSheet(stringResource(R.string.se_sa_more_t), stringResource(R.string.se_sa_more_d))
-            // Round budget: 0 keeps the global default, so the row shows "follow"
-            SelectField(
-                stringResource(R.string.se_sa_rounds_t),
-                roundsLabel(AgentDraft.rounds),
-                listOf(0, 3, 6, 9, 12),
-                desc = stringResource(R.string.se_sa_rounds_d),
-                optionLabel = { roundsLabel(it) },
-                isSelected = { it == AgentDraft.rounds },
-                onSelect = { AgentDraft.rounds = it }
-            )
             // Temperature: coarse steps keep the picker short and cover the real use cases
             SelectField(
                 stringResource(R.string.se_sa_temp_t),
@@ -505,7 +488,7 @@ fun AgentPresetSheet(onClose: () -> Unit) {
                     if (editing == null) {
                         AgentPresets.add(
                             AgentDraft.name, AgentDraft.desc, tools, AgentDraft.extra, AgentDraft.readOnly,
-                            AgentDraft.modelRef, AgentDraft.rounds, AgentDraft.temp, AgentDraft.effort, AgentDraft.timeout, AgentDraft.weight
+                            AgentDraft.modelRef, AgentDraft.temp, AgentDraft.effort, AgentDraft.timeout, AgentDraft.weight
                         )
                     } else {
                         AgentPresets.update(
@@ -516,7 +499,6 @@ fun AgentPresetSheet(onClose: () -> Unit) {
                                 promptExtra = AgentDraft.extra,
                                 readOnly = AgentDraft.readOnly,
                                 modelRef = AgentDraft.modelRef,
-                                rounds = AgentDraft.rounds,
                                 temperature = AgentDraft.temp,
                                 thinkEffort = AgentDraft.effort,
                                 timeoutSec = AgentDraft.timeout,

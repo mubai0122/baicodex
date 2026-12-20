@@ -131,4 +131,18 @@ class ThinkCloseTest {
         assertNull(at(body, "reasoning_effort"))
         assertNull(at(body, "thinking.type"))
     }
+
+    @Test
+    fun aggregatorNamespacedModelMatchesTheDeepSeekRule() {
+        // Regression: an aggregator model such as "deepseek/deepseek-v4.1-flash-1017-free"
+        // used to miss every builtin rule, so closing thinking sent no field at all and the
+        // server kept reasoning because that is its own default.
+        val body = JSONObject()
+        assertTrue(ThinkRules.apply(body, "deepseek/deepseek-v4.1-flash-1017-free", false, 0))
+        assertEquals("disabled", at(body, "thinking.type"))
+
+        val open = JSONObject()
+        assertTrue(ThinkRules.apply(open, "deepseek/deepseek-v4.1-flash-1017-free", true, 0))
+        assertEquals("enabled", at(open, "thinking.type"))
+    }
 }

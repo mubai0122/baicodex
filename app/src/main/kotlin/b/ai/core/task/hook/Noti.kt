@@ -17,12 +17,12 @@ import b.ai.agent.run.PromptI18n
 import b.ai.core.data.io.Layout
 import b.ai.net.api.llm.text
 
+import b.ai.core.misc.time.Dates
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import org.json.JSONObject
 import java.io.File
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -40,7 +40,7 @@ object Noti {
     private fun dir(c: Context): File = Layout.dir(c, Layout.USER + "/noti").apply { mkdirs() }
 
     private fun day(ms: Long = System.currentTimeMillis()): String =
-        SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(ms))
+        Dates.of("yyyyMMdd", Locale.US).format(Date(ms))
 
     private fun file(c: Context, d: String = day()): File = File(dir(c), "n-$d.log")
 

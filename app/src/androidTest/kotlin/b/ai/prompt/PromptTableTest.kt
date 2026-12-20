@@ -44,7 +44,7 @@ class PromptTableTest : PromptTestBase() {
     )
 
     // Entry count of a complete table, matching the source prompt store
-    private val expectedSize = 121
+    private val expectedSize = 128
 
     @Test
     fun everyTableIsFullyPopulated() {

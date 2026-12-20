@@ -93,6 +93,32 @@ object PromptStore {
     val planExtraLabel: String
         get() = PromptI18n.pick("plan.extra")
 
+    /**综合计划模式：DAG 作为步骤链的辅助，而不是与之二选一 */
+    val planFullBridge: String
+        get() = PromptI18n.pick("plan.fullBridge")
+
+    /**综合计划模式：先把整份计划摆出来，等用户确认再动手 */
+    val planFullConfirm: String
+        get() = PromptI18n.pick("plan.fullConfirm")
+
+    /**综合计划模式：给两套候选计划，由用户挑一套 */
+    val planFullDual: String
+        get() = PromptI18n.pick("plan.fullDual")
+
+    /**综合计划模式：没被选中的那套留作备用计划 */
+    val planFullBackup: String
+        get() = PromptI18n.pick("plan.fullBackup")
+
+    /**综合计划模式：拆解出来的每条子任务都要带优先级 */
+    val planFullPriority: String
+        get() = PromptI18n.pick("plan.fullPriority")
+
+    /**编排工具激活后回灌的 choreography 协议，{dir} 是目录路径 */
+    fun choreo(dir: String): String = PromptI18n.render(
+        PromptI18n.pick("choreo.protocol"),
+        mapOf("dir" to dir)
+    )
+
     val rulesBound: String
         get() = of("rules.bound")
 
@@ -132,6 +158,10 @@ object PromptStore {
 
     val screenStep: String
         get() = of("screen.step")
+
+    /** Rule that tells the model how to end a finished answer with follow-up questions */
+    val suggestRule: String
+        get() = of("suggest.rule")
 
     val summaryTpl: String
         get() = of("summary") //压缩器提示

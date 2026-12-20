@@ -25,6 +25,7 @@ import b.ai.net.api.llm.text
 import b.ai.ui.theme.AccentBlueSoft
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +39,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -52,6 +57,7 @@ import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.IcInfo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 
@@ -65,7 +71,9 @@ internal fun ModeCard(onClose: () -> Unit) {
         Column(Modifier.fillMaxWidth()) {
             AgentMode.entries.forEach { m ->
                 val on = Cfg.agentMode == m
-                Row(
+                // Circled exclamation badge on the "none" row reveals what that mode does
+                var tipOn by remember(m) { mutableStateOf(false) }
+                Column(
                     Modifier
                         .fillMaxWidth()
                         .padding(vertical = 3.dp)
@@ -76,29 +84,49 @@ internal fun ModeCard(onClose: () -> Unit) {
                             Agent.setAgentMode(m)
                             onClose()
                         }
-                        .padding(horizontal = 11.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 11.dp, vertical = 9.dp)
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(m.labelRes),
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (on) AccentBlue else TextPrimary
-                        )
-                        Text(
-                            stringResource(m.descRes),
-                            fontSize = 10.5.sp,
-                            color = TextSecondary
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(m.labelRes),
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (on) AccentBlue else TextPrimary
+                                )
+                                if (m.noInject) {
+                                    // Badge sits next to the label, same pattern as the GitHub account card title
+                                    Spacer(Modifier.width(5.dp))
+                                    Box(
+                                        Modifier.size(18.dp).tap { tipOn = !tipOn },
+                                        contentAlignment = Alignment.Center
+                                    ) { IcInfo(TextSecondary, side = 14.dp) }
+                                }
+                            }
+                            Text(
+                                stringResource(m.descRes),
+                                fontSize = 10.5.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        if (on) {
+                            Icon(
+                                Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = AccentBlue,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(8.dp))
-                    if (on) {
-                        Icon(
-                            Icons.Filled.Check,
-                            contentDescription = null,
-                            tint = AccentBlue,
-                            modifier = Modifier.size(16.dp)
+                    // Tap-only explanation bubble: replaces nothing, grows under the row
+                    if (m.noInject && tipOn) {
+                        Text(
+                            stringResource(R.string.mode_none_tip),
+                            fontSize = 10.5.sp,
+                            color = TextSecondary,
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                         )
                     }
                 }

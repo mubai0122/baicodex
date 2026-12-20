@@ -24,13 +24,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-/** 检查更新：版本判定只看 code（纯数字），version 仅用于展示；域名取自构建期注入的服务端根地址 */
 object Update {
     private val BASE: String get() = Bai.api("/api/update")
     private const val TAG = "bai.update"
 
-    /** 服务端返回的一条版本信息：get.php 与 History.php 的字段基本一致，缺的按默认值兜底 */
-    data class Info(
+        data class Info(
         val latestVersion: String = "",
         val latestCode: Int = 0,
         val updateDate: String = "",
@@ -47,27 +45,22 @@ object Update {
         val forceUpdateRequired: Boolean = false,
         val downloadJumpUrl: String = "",
         val downloadDirectUrl: String = "",
-        /** 服务端给的包指纹：有就按它校验本地已下载的包，没有就退回旁注文件 */
-        val sha256: String = "",
-        /** 按 ABI 拆分的包：分包发版后才有，旧接口返回空 */
-        val abis: List<AbiPkg> = emptyList()
+                val sha256: String = "",
+                val abis: List<AbiPkg> = emptyList()
     )
 
-    /** 本机第一个能在 abis 里对上的包；一个都对不上返回 null（调用方退回 downloadDirectUrl） */
-    fun Info.pickAbi(): AbiPkg? {
+        fun Info.pickAbi(): AbiPkg? {
         if (abis.isEmpty()) return null
         for (a in Build.SUPPORTED_ABIS) {
             abis.firstOrNull { it.abi == a && it.url.isNotBlank() }?.let { return it }
         }
-        //个别老设备只报 armeabi（不带 v7a 后缀），按 32 位包处理
         if (Build.SUPPORTED_ABIS.any { it == "armeabi" }) {
             abis.firstOrNull { it.abi == "armeabi-v7a" && it.url.isNotBlank() }?.let { return it }
         }
         return null
-    } //按 ABI 选包
+    }
 
-    /** 更新历史里的一条记录 */
-    data class His(
+        data class His(
         val code: Int = 0,
         val version: String = "",
         val date: String = "",
@@ -76,12 +69,7 @@ object Update {
         val content: String = ""
     )
 
-    /**
-     * 一个按 ABI 拆出来的安装包。
-     * 分包发版后 get.php 会在 data.abis 里按架构下发各自的直链与指纹，
-     * 客户端按本机 SUPPORTED_ABIS 自己挑，不用用户选。
-     */
-    data class AbiPkg(
+        data class AbiPkg(
         val abi: String = "",
         val name: String = "",
         val url: String = "",
@@ -89,19 +77,16 @@ object Update {
         val size: Long = 0L
     )
 
-    /** 客户端 versionCode：API 28 起 versionCode 字段废弃，改读 longVersionCode */
-    fun clientCode(): Int = runCatching {
+        fun clientCode(): Int = runCatching {
         val pi = App.self.packageManager.getPackageInfo(App.self.packageName, 0)
         if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode.toInt() else pi.versionCode
-    }.getOrDefault(0) //客户端版本号
+    }.getOrDefault(0)
 
-    /** 客户端 versionName，只用于展示 */
-    fun clientVersion(): String = runCatching {
+        fun clientVersion(): String = runCatching {
         App.self.packageManager.getPackageInfo(App.self.packageName, 0).versionName ?: ""
-    }.getOrDefault("") //客户端版本名
+    }.getOrDefault("")
 
-    /** 检查更新：必须带 code，服务端才会算 hasUpdate / forceUpdateRequired */
-    fun check(code: Int = clientCode()): Info {
+        fun check(code: Int = clientCode()): Info {
         val json = JSONObject(get("$BASE/get.php?code=$code"))
         if (json.optInt("code") != 200) error(json.optString("msg", "检查更新失败"))
         val d = json.optJSONObject("data") ?: error("返回缺少 data")
@@ -148,17 +133,14 @@ object Update {
                 "abis=${info.abis.joinToString { it.abi }} pick=${info.pickAbi()?.abi ?: "-"}"
         )
         return info
-    } //检查更新
+    }
 
-    /** 取字符串：org.json 把 JSON null 读成 ""，这里统一折成空串，便于判断「上游未返回」 */
-    private fun JSONObject.str(key: String): String {
+        private fun JSONObject.str(key: String): String {
         val s = optString(key, "")
         return if (s == "null") "" else s
-    } //安全取字符串
+    }
 
-    /** 下载更新包到指定文件；contentLength 拿不到时（chunked）progress 一律回 -1 = 不定长 */
-    /** 算文件 sha256：判断本地这份安装包是不是已经完整下好了 */
-    fun sha256(f: File): String {
+            fun sha256(f: File): String {
         val md = MessageDigest.getInstance("SHA-256")
         f.inputStream().use { ins ->
             val buf = ByteArray(256 * 1024)
@@ -169,11 +151,10 @@ object Update {
             }
         }
         return md.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) }
-    } //安装包指纹
+    }
 
     fun download(url: String, dest: File, onProgress: (Int) -> Unit): File {
         var current = url
-        //HttpURLConnection 只自动跟随同协议跳转，http→https 这类要自己跟
         repeat(4) {
             val c = URL(current).openConnection() as HttpURLConnection
             c.connectTimeout = 15_000
@@ -216,10 +197,9 @@ object Update {
             }
         }
         error("跳转次数过多")
-    } //下载更新包
+    }
 
-    /** 更新历史：服务端读 Update.json，第一条为最新 */
-    fun history(): List<His> {
+        fun history(): List<His> {
         val json = JSONObject(get("$BASE/History.php"))
         if (json.optInt("code") != 200) error(json.optString("msg", "读取更新历史失败"))
         val d = json.optJSONObject("data") ?: error("返回缺少 data")
@@ -240,7 +220,7 @@ object Update {
         }
         Log.i(TAG, "更新历史 ${out.size} 条")
         return out
-    } //更新历史
+    }
 
     private fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -256,5 +236,5 @@ object Update {
         } finally {
             c.disconnect()
         }
-    } //GET 请求
-} //检查更新
+    }
+}

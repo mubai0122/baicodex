@@ -23,11 +23,16 @@
 package b.ai.ui.screen.settings.model
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,6 +46,7 @@ import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.widget.SeCard
+import b.ai.ui.widget.SeSwitch
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.SelectField
@@ -278,13 +284,12 @@ private fun MmConnBox(
 } //自填连接行
 
 /**
- * 联网检索：外部搜索平台选择 + 该平台的凭据输入。
+ * 联网检索：外部搜索平台多选 + 默认项 + 每个已选平台的凭据输入。
  * 平台清单来自 [Search.providers]（表驱动），这里不写死任何一家，新增平台无需改 UI。
  */
 @Composable
 private fun MmSearchBox() {
     val providers = Search.providers
-    val sel = Cfg.searchProvider
     if (providers.isEmpty()) {
         androidx.compose.material3.Text(stringResource(R.string.se2_search_empty), fontSize = 13.sp, color = TextPrimary)
         Spacer(Modifier.height(4.dp))
@@ -293,41 +298,82 @@ private fun MmSearchBox() {
             fontSize = 11.sp,
             color = TextSecondary
         )
-    } else {
-        SelectField(
-            stringResource(R.string.se_046),
-            providers.firstOrNull { it.id == sel }?.label ?: stringResource(R.string.se2_search_off),
-            listOf("") + providers.map { it.id },
-            optionLabel = { id -> providers.firstOrNull { it.id == id }?.label ?: stringResource(R.string.se2_search_off) },
-            isSelected = { sel == it },
-            onSelect = { Cfg.searchProvider = it }
-        )
-        val cur = Search.selected
-        if (cur != null) {
-            Spacer(Modifier.height(8.dp))
-            if (cur.fields.isEmpty()) {
-                androidx.compose.material3.Text(stringResource(R.string.se2_search_needless, cur.label), fontSize = 12.sp, color = OkGreen)
-            } else {
-                cur.fields.forEach { f ->
-                    Field(
-                        label = "${cur.label} ${f.label}",
-                        value = Cfg.searchCfg(cur.id, f.id),
-                        onValueChange = { Cfg.setSearchCfg(cur.id, f.id, it) },
-                        placeholder = f.hint,
-                        secret = f.id == "key"
-                    )
-                }
+        return
+    }
+    val activeIds = Search.activeIds
+    Text(
+        stringResource(R.string.se2_search_multi),
+        fontSize = 12.sp,
+        color = TextSecondary
+    )
+    Spacer(Modifier.height(4.dp))
+    // One switch per provider: every checked provider runs in parallel on each search
+    providers.forEach { p ->
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(p.label, fontSize = 13.sp, color = TextPrimary)
+                Text(
+                    if (p.fields.isEmpty()) stringResource(R.string.se2_search_needless, p.label)
+                    else p.hint,
+                    fontSize = 10.sp,
+                    color = if (p.fields.isEmpty()) OkGreen else TextSecondary,
+                    maxLines = 2
+                )
             }
-            Spacer(Modifier.height(6.dp))
-            androidx.compose.material3.Text(cur.hint, fontSize = 10.sp, color = TextSecondary)
-            Spacer(Modifier.height(4.dp))
-            val miss = Search.missing()
-            androidx.compose.material3.Text(
-                if (miss == null) stringResource(R.string.se2_search_ok)
-                else stringResource(R.string.se2_search_miss, miss.label),
-                fontSize = 10.sp,
-                color = if (miss == null) OkGreen else DangerRed
+            Spacer(Modifier.width(8.dp))
+            SeSwitch(
+                checked = p.id in activeIds,
+                onCheckedChange = { on -> Search.setActive(p.id, on) }
             )
         }
+    }
+    val cur = Search.selected
+    if (cur == null) {
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.se2_search_off),
+            fontSize = 11.sp,
+            color = TextSecondary
+        )
+        return
+    }
+    Spacer(Modifier.height(8.dp))
+    // Default pick only matters when several providers are enabled at once
+    val actives = Search.actives
+    if (actives.size > 1) {
+        SelectField(
+            label = stringResource(R.string.se2_search_default),
+            value = cur.label,
+            options = actives.map { it.id },
+            optionLabel = { id -> Search.byId(id)?.label ?: id },
+            isSelected = { it == cur.id },
+            onSelect = { Cfg.searchDefault = it }
+        )
+        Spacer(Modifier.height(6.dp))
+    }
+    // Credentials for every enabled provider so several can be filled in one visit
+    actives.forEach { p ->
+        if (p.fields.isNotEmpty()) {
+            p.fields.forEach { f ->
+                Field(
+                    label = "${p.label} ${f.label}",
+                    value = Cfg.searchCfg(p.id, f.id),
+                    onValueChange = { Cfg.setSearchCfg(p.id, f.id, it) },
+                    placeholder = f.hint,
+                    secret = f.id == "key"
+                )
+            }
+        }
+        val miss = Search.missing(p)
+        androidx.compose.material3.Text(
+            if (miss == null) stringResource(R.string.se2_search_ok)
+            else stringResource(R.string.se2_search_miss, miss.label),
+            fontSize = 10.sp,
+            color = if (miss == null) OkGreen else DangerRed
+        )
+        Spacer(Modifier.height(4.dp))
     }
 } //联网检索卡片

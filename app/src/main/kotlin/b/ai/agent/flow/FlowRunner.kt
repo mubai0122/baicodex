@@ -47,13 +47,10 @@ data class StepOut(
 data class FlowOut(val ok: Boolean, val text: String, val steps: List<StepOut>)
 
 /**
- * 工作流执行引擎：一步一步串起来跑，每步复用一个分智能体（工具权限、确认弹窗、轮次上限全部跟随主智能体）。
+ * 工作流执行引擎：一步一步串起来跑，每步复用一个分智能体（工具权限、确认弹窗全部跟随主智能体）。
  * 失败处理只有两条：retry 次内重试；重试用完按 onFail 决定停住还是跳过。
  */
 object FlowRunner {
-    /** 单步轮次上限：比一次性并行派活更克制，串行跑不容易在一步里绕不出来 */
-    const val MAX_STEP_ROUNDS = 8
-
     /** 后台场景等确认的时长上限：到点自动跑 3 分钟，面板手动跑 9 分钟 */
     private const val CONFIRM_MS = 180_000L
 
@@ -76,7 +73,7 @@ object FlowRunner {
                 return@forEachIndexed
             }
             onStatus("工作流「${flow.name}」第 ${i + 1}/$total 步：" + s.title.take(16))
-            val r = step(s, flow.rounds, onStatus, confirm)
+            val r = step(s, onStatus, confirm)
             outs.add(r)
             if (!r.ok && !s.skip) stop = true
         }
@@ -103,17 +100,15 @@ object FlowRunner {
     /** 单步：失败按 retry 次数重试，间隔线性退避，别在模型连着抽风时打空转 */
     private suspend fun step(
         s: FlowStep,
-        rounds: Int,
         onStatus: (String) -> Unit,
         confirm: suspend (name: String, args: JSONObject, callId: String) -> Boolean
     ): StepOut {
         var tries = 0
         var last: SubOut? = null
-        val cap = rounds.coerceIn(1, MAX_STEP_ROUNDS)
         while (tries <= s.retries) {
             tries++
             val out = try {
-                SubAgents.runOne(SubTask(s.title, s.task), cap, confirm)
+                SubAgents.runOne(SubTask(s.title, s.task), confirm)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {

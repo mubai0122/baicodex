@@ -1,0 +1,8 @@
+{
+  "dsl": 1,
+  "id": "genvideo",
+  "name": "代码做动画",
+  "desc": "用 render_media 逐帧画动画，导出 gif 或 mp4：帧率、时长、每一帧的位移都由代码决定，mp4 还能自动混入音轨",
+  "trigger": ["做动画", "生成视频", "做个动图", "render_media 视频"],
+  "funcs": []
+}

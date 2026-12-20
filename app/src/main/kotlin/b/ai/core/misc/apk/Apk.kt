@@ -22,7 +22,7 @@ import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
-import java.text.SimpleDateFormat
+import b.ai.core.misc.time.Dates
 import java.util.Collections
 import java.util.Date
 import java.util.Locale
@@ -260,7 +260,7 @@ object Apk {
         sb.toString()
     }.getOrDefault("计算失败")
 
-    private fun day(t: Date): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(t)
+    private fun day(t: Date): String = Dates.of("yyyy-MM-dd", Locale.ROOT).format(t)
 
     // Permissions and components
 

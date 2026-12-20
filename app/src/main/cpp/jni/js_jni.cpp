@@ -54,4 +54,8 @@ JNIEXPORT jstring JNICALL Java_b_ai_native_script_Js_nativeCallTool(JNIEnv *env,
     return jni::back(env, jsbridge::callTool(handle, jni::jstr(env, name), jni::jstr(env, args), timeoutMs));
 } //调已注册工具
 
+JNIEXPORT void JNICALL Java_b_ai_native_script_Js_nativeBindMedia(JNIEnv *, jobject, jlong handle, jlong session) {
+    jsbridge::bindMedia(handle, session);
+} //把媒体会话挂进脚本
+
 } //extern "C"

@@ -33,6 +33,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -80,14 +81,7 @@ import b.ai.core.cfg.app.Cfg
 import b.ai.ui.theme.ChartAxis
 import b.ai.ui.theme.ChartGrid
 import b.ai.ui.theme.ChartInk
-import b.ai.ui.theme.ChartSeries1
-import b.ai.ui.theme.ChartSeries2
-import b.ai.ui.theme.ChartSeries3
-import b.ai.ui.theme.ChartSeries4
-import b.ai.ui.theme.ChartSeries5
-import b.ai.ui.theme.ChartSeries6
-import b.ai.ui.theme.ChartSeries7
-import b.ai.ui.theme.ChartSeries8
+import b.ai.ui.theme.chartSeriesColors
 import b.ai.ui.theme.MmLink
 import b.ai.ui.theme.MmNodeBg
 import b.ai.ui.theme.MmNodeBorder
@@ -98,17 +92,19 @@ import androidx.compose.runtime.setValue
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Series colour wheel: index wraps, so eight or more series stay distinguishable. */
-private val SERIES = listOf(
-    ChartSeries1, ChartSeries2, ChartSeries3, ChartSeries4,
-    ChartSeries5, ChartSeries6, ChartSeries7, ChartSeries8
-)
-
 /** Grid line count of the value axis. */
 private const val TICKS = 4
 
-/** Colour of one series by index. */
-internal fun seriesColor(i: Int): Color = SERIES[i % SERIES.size]
+/**
+ * Colour of one series by index.
+ *
+ * The wheel comes from [chartSeriesColors], which returns the fixed palette or a themed one, so every
+ * call site automatically follows the `mdChartTint` setting without extra plumbing.
+ */
+internal fun seriesColor(i: Int): Color {
+    val wheel = chartSeriesColors()
+    return wheel[i % wheel.size]
+}
 
 /** Plot height of a chart block. */
 private val PLOT_H = 200.dp
@@ -121,6 +117,25 @@ private val CHART_PAD_L = 40.dp
 
 /** Right gutter of the plot area. */
 private val CHART_PAD_R = 8.dp
+
+/**
+ * Canvas width of a scrollable chart.
+ *
+ * @param viewport visible width of the block
+ * @param count total number of categories
+ * @param cols 0 = adaptive (fixed [CHART_PITCH], about seven points in one screen), 1..100 = how
+ *        many categories must fit the viewport at first, the rest scroll sideways
+ */
+internal fun chartCanvasWidth(viewport: Dp, count: Int, cols: Int): Dp {
+    val n = count.coerceAtLeast(1)
+    val gutters = CHART_PAD_L + CHART_PAD_R
+    if (cols !in 1..100) return CHART_PITCH * n + gutters
+    // Manual mode: the requested visible count divides the usable width, so those slots fill the
+    // screen exactly and any extra categories live in the horizontal scroller
+    val usable = (viewport - gutters).coerceAtLeast(1.dp)
+    val shown = minOf(cols, n)
+    return gutters + (usable / shown.toFloat()) * n
+}
 
 /** Node text width cap inside a flow chart box. */
 private val FLOW_TEXT_W = 120.dp
@@ -141,18 +156,20 @@ internal fun ChartView(src: String, color: Color) {
     val measurer = rememberTextMeasurer()
     val layer: GraphicsLayer = rememberGraphicsLayer()
     val labelStyle = TextStyle(fontSize = (Cfg.mdFont * 0.72f).sp, color = ChartInk)
-    // Scroll mode keeps a fixed pitch per category so a long series stays readable; the
+    // Scroll mode keeps a per-category pitch so a long series stays readable; the
     // integral mode squeezes every point into the block width instead.
     val scroll = Cfg.mdChartScroll
-    val plotW = remember(spec, scroll) {
-        if (!scroll) null else CHART_PITCH * spec.count.coerceAtLeast(1) + CHART_PAD_L + CHART_PAD_R
-    }
+    val cols = Cfg.mdChartCols
     Column(Modifier.fillMaxWidth()) {
-        if (scroll && plotW != null) {
-            // The scroller is outside the recorded node, so the snapshot captures the whole
-            // chart at its natural width instead of only the visible slice.
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                ChartBody(spec, color, measurer, labelStyle, plotW, layer)
+        if (scroll) {
+            // The width depends on the real viewport so a manual visible count can size its slots
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val plotW = chartCanvasWidth(maxWidth, spec.count, cols)
+                // The scroller is outside the recorded node, so the snapshot captures the whole
+                // chart at its natural width instead of only the visible slice.
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    ChartBody(spec, color, measurer, labelStyle, plotW, layer)
+                }
             }
         } else {
             ChartBody(spec, color, measurer, labelStyle, null, layer)

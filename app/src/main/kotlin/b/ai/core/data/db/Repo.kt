@@ -18,6 +18,7 @@ import b.ai.core.data.usage.RawDay
 import b.ai.core.data.usage.RawDayModel
 import b.ai.agent.memory.MemRow
 import b.ai.core.cfg.io.Paths
+import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.ChatMsg
 import b.ai.core.model.chat.MsgMeta
 import b.ai.core.model.chat.SessionRow
@@ -72,7 +73,7 @@ object Repo {
     fun backupAll(ctx: Context): String? = runCatching {
         checkpoint()
         val dir = File(Paths.ensure(), "backup").also { runCatching { it.mkdirs() } }
-        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+        val stamp = Dates.of("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
         val f = File(dir, "premigrate-$stamp" + b.ai.core.data.io.BackupCrypt.EXT)
         FileOutputStream(f).use { out -> if (Backup.export(ctx, out)) f.absolutePath else null }
     }.getOrNull() //迁移前整库备份
@@ -437,7 +438,7 @@ object Repo {
             "WHERE IFNULL(m.parent_id,0)>0) " +
             "SELECT _id,role,content,tool_calls,tool_call_id,tool_name,error,reasoning,images,meta,starred," +
                 "IFNULL(parent_id,0),files,IFNULL(tool_ms,0),IFNULL(err_kind,'')," +
-                "IFNULL(truncated,0) FROM message " +
+                "IFNULL(truncated,0),suggests FROM message " +
             "WHERE _id IN (SELECT id FROM path WHERE id>0) ORDER BY _id ASC"
         r().rawQuery(sql, arrayOf(sessionId, sessionId)).use { c ->
             while (c.moveToNext()) {
@@ -461,7 +462,8 @@ object Repo {
                         files = parseList(c.getString(12)),
                         toolMs = c.getLong(13),
                         errKind = c.getString(14) ?: "",
-                        truncated = c.getInt(15) == 1
+                        truncated = c.getInt(15) == 1,
+                        suggests = parseList(c.getString(16))
                     )
                 )
             }
@@ -680,6 +682,7 @@ object Repo {
             put("tool_ms", m.toolMs)
             put("err_kind", m.errKind.ifBlank { null })
             put("truncated", if (m.truncated) 1 else 0)
+            put("suggests", if (m.suggests.isEmpty()) null else JSONArray(m.suggests).toString())
             put("meta", m.meta?.toJson()?.toString())
             put("parent_id", parent)
             put("created_at", System.currentTimeMillis())

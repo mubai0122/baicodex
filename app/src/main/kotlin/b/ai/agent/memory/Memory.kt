@@ -13,12 +13,12 @@
  */
 
 package b.ai.agent.memory
+import b.ai.core.misc.state.MainState
 import b.ai.agent.run.PromptI18n
 import b.ai.core.data.db.Repo
 import b.ai.net.api.llm.text
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** 一条永久记忆 */
@@ -27,7 +27,7 @@ data class MemRow(val id: Long, val text: String, val at: Long)
 /** 永久记忆：模型觉得重要的事实 / 偏好写进来，用户不删就每轮都随系统提示下发 */
 object Memory {
     /** 界面直接读这份表，增删都先落库再刷新 */
-    var rows by mutableStateOf<List<MemRow>>(emptyList())
+    var rows by MainState<List<MemRow>>(emptyList())
         private set
 
     fun init() {

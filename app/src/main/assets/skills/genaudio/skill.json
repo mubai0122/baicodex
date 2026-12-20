@@ -1,0 +1,8 @@
+{
+  "dsl": 1,
+  "id": "genaudio",
+  "name": "代码做音轨",
+  "desc": "用 render_media 合成音轨并导出 wav：正弦 / 方波 / 锯齿 / 三角 / 噪声五种波形，ADSR 包络、颤音、回声、归一化都可用代码控制",
+  "trigger": ["做音轨", "生成音频", "合成声音", "render_media 音频"],
+  "funcs": []
+}

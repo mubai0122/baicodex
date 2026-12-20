@@ -14,9 +14,9 @@
 
 package b.ai.core.task.alarm
 
+import b.ai.core.misc.state.MainState
 import android.content.Context
 import b.ai.core.cfg.io.Prefs
-import androidx.compose.runtime.mutableStateOf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
@@ -34,7 +34,7 @@ data class Task(
 
 /** 定时任务库：整表 JSON 存在 bai_cfg 里，任何改动立刻落盘 */
 object Schedules {
-    private val cache = mutableStateOf<List<Task>>(emptyList())
+    private val cache = MainState<List<Task>>(emptyList())
     private var sp: Prefs? = null
 
     val list: List<Task> get() = cache.value

@@ -65,6 +65,8 @@ import b.ai.ui.widget.IcTrain
 import b.ai.ui.widget.ImgFull
 import b.ai.ui.widget.MsgPicCards
 import b.ai.ui.widget.MsgPics
+import b.ai.ui.widget.MsgMedia
+import b.ai.ui.widget.MsgMediaCards
 import b.ai.ui.widget.ImgThumbs
 import b.ai.ui.widget.ImgView
 import b.ai.ui.widget.ImgViewerDialog
@@ -88,9 +90,13 @@ import b.ai.ui.overlay.Ime
 import b.ai.core.cfg.io.Drafts
 import b.ai.ui.screen.settings.agent.IntentInbox
 import b.ai.ui.widget.tap
+import b.ai.net.mm.MediaDesc
 import b.ai.net.api.llm.text
 import b.ai.net.api.llm.OptResult
 import b.ai.net.api.llm.PromptOptimizer
+import b.ai.net.search.SearchAgg
+import b.ai.net.search.SearchHit
+import b.ai.net.search.roundCites
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -100,8 +106,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.Animatable
@@ -206,6 +214,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.sp
 import b.ai.agent.run.Agent
+import b.ai.agent.run.AskInbox
 import b.ai.agent.run.RunningTool
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.AgentMode
@@ -229,13 +238,16 @@ import b.ai.core.model.voice.Speak
 import b.ai.core.model.voice.Audio
 import b.ai.core.model.voice.Voice
 import b.ai.device.fs.Diff
-import java.text.SimpleDateFormat
+import b.ai.core.misc.time.Dates
 import java.util.Date
 import java.util.Locale
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.BorderGray
+import b.ai.ui.theme.CardDivider
+import b.ai.ui.theme.CardQuote
+import b.ai.ui.theme.CardWell
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.OkGreen
@@ -407,9 +419,10 @@ internal fun TypingBubble() {
  */
 @Composable
 internal fun BubbleBounce(id: Long, end: Boolean, content: @Composable () -> Unit) {
-    val on = Cfg.waifuMode && (Cfg.waifuBounce || Cfg.waifuReal)
-    //真实引擎下即使关了「Q弹」也要播：它换的是另一套更克制的动画
-    val real = Cfg.waifuMode && Cfg.waifuReal
+    // Realistic modes swap the springy pop for a restrained fade-and-rise, so they animate even
+    // when the bounce switch is off
+    val real = Cfg.waifuMode && Cfg.waifuNarrow
+    val on = Cfg.waifuMode && (Cfg.waifuBounce || real)
     //首次组合时就把「这条是不是刚来的」定下来，之后重组不再变，滚动时旧消息不会跟着弹
     val fresh = remember(id) { on && id == Agent.lastAppendId }
     if (!fresh) {
@@ -468,7 +481,7 @@ internal fun AiBubbleFrame(
             }
         }
         // Real sentence engine narrows the bubble to 3/7 of the width
-        val narrow = Cfg.waifuMode && Cfg.waifuReal
+        val narrow = Cfg.waifuMode && Cfg.waifuNarrow
         val maxW = (LocalConfiguration.current.screenWidthDp * 3 / 7).dp
         Column(
             Modifier
@@ -490,6 +503,17 @@ internal fun AiBubbleFrame(
         }
     }
 } //共用 AI 气泡壳
+
+/**
+ * Citation map for one reply body: derived from the web_search tool output of the round the
+ * reply belongs to, so a [n] marker is drawn as a source chip only when this very round ran a
+ * search that produced that number. The appearance switch gates the whole feature: with it
+ * off no chip is built at all and the raw [n] text stays as it was written.
+ */
+@Composable
+private fun rememberCites(msgId: Long): Map<Int, SearchHit> = remember(Agent.messages, msgId, Cfg.searchCite) {
+    if (!Cfg.searchCite) emptyMap() else roundCites(Agent.messages, msgId)
+} //引用角标映射
 
 @Composable
 internal fun MessageItem(
@@ -535,13 +559,20 @@ internal fun MessageItem(
                     MsgPicCards(pics) { ImgView.open(it) }
                     Spacer(Modifier.height(6.dp))
                 }
+                // Video and audio artifacts get their own card: poster frame plus player
+                val clips = remember(m.content) { MsgMedia.scan(m.content) }
+                if (clips.isNotEmpty()) {
+                    MsgMediaCards(clips)
+                    Spacer(Modifier.height(6.dp))
+                }
                 if (m.content.isNotBlank()) {
                     // No-card mode: markdown body must not add its own padding, so the
                     // body left edge aligns with the thinking block above it
                     MdText(
                         m.content,
-                        color = if (m.isError) DangerRed else TextPrimary,
-                        flush = Cfg.chatCardStyle == 2
+                        color = if (m.isError) DangerRed else null,
+                        flush = Cfg.chatCardStyle == 2,
+                        cites = rememberCites(m.id)
                     )
                 }
                 // Error reply: recovery actions pinned under the body
@@ -549,6 +580,8 @@ internal fun MessageItem(
                     Spacer(Modifier.height(8.dp))
                     ErrActions(m, onFix)
                 }
+                // Same chips in the split style: one tap stays consistent across both layouts
+                SuggestRow(m.suggests, m.id)
                 // Non-sentence mode keeps the meta line inside the bubble
                 if (mt != null && !Cfg.waifuMode && (Cfg.showUsage || Cfg.showMeta)) {
                     Spacer(Modifier.height(6.dp))
@@ -602,13 +635,32 @@ internal fun RoundCard(
         }
         //本轮回复左侧统一挂一张 AI 头像（整轮一张，和 ChatGPT 一致；多条消息各挂一张会刷屏）
         val body: @Composable () -> Unit = {
+            //每条工具行上方要写出模型为什么做这一步：意图来自它调用前说的那句话，
+            //整轮只在换轮时重算一次，不随每条消息重组
+            val intents = remember(rest) { toolIntents(rest) }
             //本轮所有回复：思考块 / 正文 / 工具入口 / 错误按钮，按到达顺序铺
             // Long stretches of tool calls fold into one row so the answer stays readable;
             // foldToolRuns keeps everything else in place, only adjacent tool results group up
-            foldToolRuns(rest, Cfg.toolFold).forEach { row ->
+            val rows = foldToolRuns(rest, Cfg.toolFold)
+            rows.forEachIndexed { i, row ->
+                // Two prose bodies stacked inside one card read as a single wall of text, so a
+                // hairline goes between them. Tool rows already carry a badge and their own
+                // spacing, so a message that follows a tool row needs none
+                val prev = rows.getOrNull(i - 1)
+                if (i > 0 && isProseRow(row) && prev != null && isProseRow(prev)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp)
+                            .height(0.5.dp)
+                            .background(CardDivider)
+                    )
+                }
                 when (row) {
-                    is ChatRow.Tools -> ToolFoldGroup(row.run) { m -> ToolLine(m) { onToolDetail(m) } }
-                    is ChatRow.One -> roundOne(row.m, onLongPress, onFix, onToolDetail, onSumLong)
+                    is ChatRow.Tools -> ToolFoldGroup(row.run, onCard = true) { m ->
+                        ToolLine(m, intents[m.id].orEmpty()) { onToolDetail(m) }
+                    }
+                    is ChatRow.One -> roundOne(row.m, onLongPress, onFix, onToolDetail, onSumLong, intents)
                 }
                 // Resent / regenerated reply: keep `‹ n/m ›` under the message, aligned to its tail
                 row.msgs.forEach { m ->
@@ -640,6 +692,13 @@ internal fun RoundCard(
 } //整体式聊天卡
 
 /**
+ * True when a render row is an AI prose body, which is the only row type that needs a hairline
+ * separator in front of it. Tool rows and summary cards already draw their own container.
+ */
+private fun isProseRow(row: ChatRow): Boolean =
+    row is ChatRow.One && row.m.role != "tool" && row.m.role != "summary"
+
+/**
  * One non-folded row inside a whole-round card: a tool line, a summary card or an AI body.
  * Kept as a named composable so the folding loop above stays a flat when-expression.
  */
@@ -649,33 +708,60 @@ private fun roundOne(
     onLongPress: (ChatMsg) -> Unit,
     onFix: (String) -> Unit,
     onToolDetail: (ChatMsg) -> Unit,
-    onSumLong: (ChatMsg) -> Unit
+    onSumLong: (ChatMsg) -> Unit,
+    intents: Map<Long, String> = emptyMap()
 ) {
     when (m.role) {
         //执行命令在卡内只留一行入口，参数与输出全在弹窗里看
-        "tool" -> ToolLine(m) { onToolDetail(m) }
+        "tool" -> ToolLine(m, intents[m.id].orEmpty()) { onToolDetail(m) }
         "summary" -> SummaryMsg(m) { onSumLong(m) }
         else -> RoundAiBody(m, onLongPress = onLongPress, onFix = onFix)
     }
 } //卡内单条
 
 /**
- * 整体式卡内的一条工具执行：只留一行入口（图标 + 工具名 + 耗时 + 「详情」），
+ * 整体式卡内的一条工具执行：先一行交代模型为什么做这一步，再一行入口（图标 + 工具名 + 耗时 + 「详情」），
  * 参数与输出全部收进 ToolDetailDialog，不在卡内展开，也不再带 34dp 头像缩进（之前因此偏右）。
+ *
+ * @param intent the sentence the model wrote before this call; empty when it went straight to the
+ *   call with no prose, in which case only the tool row is drawn and nothing shifts
  */
 @Composable
-internal fun ToolLine(m: ChatMsg, onOpen: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .tap { onOpen() }
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+internal fun ToolLine(m: ChatMsg, intent: String = "", onOpen: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        //意图放在工具行前面：先读「为什么」，再读「做了什么」，顺序和模型的思考顺序一致
+        if (intent.isNotBlank()) {
+            Text(
+                intent,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 24.dp, top = 4.dp, end = 8.dp)
+            )
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .tap { onOpen() }
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
         Box(
             Modifier
                 .size(18.dp)
-                .baiCardBg(RoundedCornerShape(6.dp), tint = if (m.isError) DangerRedSoft else SurfaceMuted),
+                // Inside the whole-round card the badge uses the recessed well tone so the row does
+                // not stack a second bordered chip on the card face; no-card mode and the error
+                // state keep their own fills
+                .background(
+                    when {
+                        m.isError -> DangerRedSoft
+                        Cfg.chatCardStyle == 2 -> SurfaceMuted
+                        else -> CardWell
+                    },
+                    RoundedCornerShape(6.dp)
+                ),
             contentAlignment = Alignment.Center
         ) {
             ToolIcon(m.toolName, if (m.isError) DangerRed else AccentBlue, side = 11.dp)
@@ -709,7 +795,8 @@ internal fun ToolLine(m: ChatMsg, onOpen: () -> Unit) {
             Spacer(Modifier.width(6.dp))
         }
         Text(stringResource(R.string.cs_detail), fontSize = 10.sp, color = AccentBlue)
-    }
+        } //工具行
+    } //意图行加工具行
 } //卡内工具入口：内容只在弹窗
 
 /** 整轮汇总：把本轮每条回复的统计加起来，token 取和、耗时取和，模型/供应商取最后一条有值的 */
@@ -751,16 +838,86 @@ internal fun RoundAiBody(m: ChatMsg, onLongPress: (ChatMsg) -> Unit, onFix: (Str
             MsgPicCards(pics) { ImgView.open(it) }
             Spacer(Modifier.height(6.dp))
         }
+        //视频 / 音频产物同样出卡片，点开就是内置播放器
+        val clips = remember(m.content) { MsgMedia.scan(m.content) }
+        if (clips.isNotEmpty()) {
+            MsgMediaCards(clips)
+            Spacer(Modifier.height(6.dp))
+        }
         if (m.content.isNotBlank()) {
-            MdText(m.content, color = if (m.isError) DangerRed else TextPrimary)
+            //同分开式气泡：引用角标只认本轮检索结果
+            MdText(m.content, color = if (m.isError) DangerRed else null, cites = rememberCites(m.id))
         }
         if (m.isError) {
             Spacer(Modifier.height(8.dp))
             ErrActions(m, onFix)
         }
+        // Follow-up chips belong to the bubble that carries them, which the agent leaves only on
+        // the very last step of a finished turn
+        SuggestRow(m.suggests, m.id)
         //整体式卡内同样不铺「→ 执行命令」胶囊与参数原文，工具入口只留 ToolLine 那一行
     }
 } //卡内 AI 回复
+
+/**
+ * Follow-up question chips under a finished answer.
+ *
+ * The block that carried them was already stripped from the body by the agent, so this is plain
+ * content: one tap either sends the question (the whole point of a one tap chip) or drops it into
+ * the composer for the user to edit first, per [Cfg.suggestSend].
+ *
+ * A row lives exactly as long as its turn does. The moment any send starts, the row shrinks and
+ * fades away instead of lingering under an answer that is no longer the last one, and a tap runs
+ * the same exit so the question leaves with the chips that offered it.
+ *
+ * @param msgId the persisted id of the reply that carries these chips, used as the row identity
+ */
+@Composable
+internal fun SuggestRow(items: List<String>, msgId: Long = 0L) {
+    if (items.isEmpty()) return
+    // A reply that is still streaming has no stored id yet and falls back to a key of its own.
+    val fallback = remember(items) { SuggestLive.freshKey() }
+    // Keyed by the reply id so the birth turn survives the message list being reloaded from disk,
+    // which hands back fresh ChatMsg objects after every append.
+    val key = if (msgId != 0L) msgId else fallback
+    // Recorded once per row, so scrolling away and back cannot re-draw one that already expired.
+    remember(key) { SuggestLive.note(key) }
+    AnimatedVisibility(
+        visible = SuggestLive.alive(key),
+        enter = fadeIn(tween(180)) + expandVertically(tween(180)),
+        exit = fadeOut(tween(160)) + shrinkVertically(tween(160))
+    ) {
+        FlowRow(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items.forEach { q ->
+                TactileChip(
+                    active = false,
+                    accent = AccentBlue,
+                    onClick = {
+                        // Hiding the row here makes the removal part of the same gesture: the
+                        // chips cannot stay on screen while the turn they belong to is gone.
+                        SuggestLive.use(key)
+                        // Editing first is the only reason to prefer the composer over sending
+                        if (Cfg.suggestSend) Agent.send(q) else AskInbox.fill = q
+                    }
+                ) {
+                    Text(
+                        q,
+                        fontSize = 12.sp,
+                        color = AccentBlue,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+} //追问建议
 
 /**
  * 用户消息气泡：靠右、蓝调玻璃底、可选头像。
@@ -786,7 +943,10 @@ internal fun UserMsg(
                 //无卡片模式不画用户消息背景，其余模式维持原样。
                 .then(
                     if (Cfg.chatCardStyle == 2) Modifier
-                    else if (onCard) Modifier.background(AccentBlueSoft, bubbleShape())
+                    // Inside a whole-round card the quote uses the lifted quote tone instead of the
+                    // soft accent: the card face is white, so a near white accent fill vanished and
+                    // your own message read as plain card text
+                    else if (onCard) Modifier.background(CardQuote, bubbleShape())
                     else Modifier.baiCardBg(bubbleShape(), tint = AccentBlueSoft)
                 )
                 //长按即复制：先进剪贴板，再弹操作菜单
@@ -812,6 +972,22 @@ internal fun UserMsg(
                         }
                     })
                     Spacer(Modifier.height(6.dp))
+                }
+                // Main model has no image input: the attachments were described by the multimodal
+                // model first, so mark the bubble and preview the description on tap
+                if (MediaDesc.relayed(m.id)) {
+                    val desc = MediaDesc.text(m.id).orEmpty()
+                    Text(
+                        stringResource(R.string.cs_media_relayed),
+                        fontSize = 10.sp,
+                        color = TextSecondary,
+                        modifier = Modifier.tap {
+                            if (desc.isNotBlank()) {
+                                android.widget.Toast.makeText(ctx, desc, android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    )
+                    Spacer(Modifier.height(4.dp))
                 }
                 Text(
                     m.content,
@@ -853,7 +1029,7 @@ internal fun MetaLine(m: MsgMeta) {
     if (Cfg.showMeta) {
         if (m.ms > 0 && Cfg.showLatency) parts.add(stringResource(R.string.cs_elapsed) + secText(m.ms) + "s")
         if (m.firstMs > 0 && Cfg.showFirst) parts.add(stringResource(R.string.cs_first) + secText(m.firstMs) + "s")
-        if (m.at > 0 && Cfg.showTime) parts.add(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(m.at)))
+        if (m.at > 0 && Cfg.showTime) parts.add(Dates.of("HH:mm", Locale.getDefault()).format(Date(m.at)))
         if (m.provider.isNotBlank() && Cfg.showProvider) parts.add(m.provider)
         if (m.model.isNotBlank() && Cfg.showModel) parts.add(m.model)
     } //元信息细分
@@ -903,7 +1079,9 @@ internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false, latest: Boolean = t
             .padding(bottom = if (Cfg.chatCardStyle == 2) 12.dp else 8.dp)
             .then(
                 if (Cfg.chatCardStyle == 2) Modifier
-                else if (onCard) Modifier.background(SurfaceMuted, RoundedCornerShape(10.dp))
+                // Reasoning is the most recessed layer of the whole-round card, so it uses the
+                // well tone rather than the flat muted fill that clashed with the card face
+                else if (onCard) Modifier.background(CardWell, RoundedCornerShape(10.dp))
                 else Modifier.baiCardBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
             )
             .tap { open = !open }

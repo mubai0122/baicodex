@@ -15,13 +15,8 @@
 package b.ai.net.search
 import b.ai.core.cfg.app.Cfg
 
-/** 一个平台需要的配置项；bing 这种免 Key 的平台就是空表 */
 data class KeyField(val id: String, val label: String, val hint: String)
 
-/**
- * 一个搜索平台。id 与 net 层实现一一对应（tavily / bing / google），
- * 表里有平台、且用户选了、且该填的配置都填了，web_search 才会下发给模型。
- */
 data class SearchProvider(
     val id: String,
     val label: String,
@@ -29,12 +24,7 @@ data class SearchProvider(
     val fields: List<KeyField>
 )
 
-/**
- * 搜索平台注册表。
- * 平台清单由用户后续提供，往 [providers] 里加一行、再在 Tools.search 里加一个分支即可。
- */
 object Search {
-    //平台清单：加平台在这里加一行，再在 Tools.search 里加一个分支
     val providers: List<SearchProvider> = listOf(
         SearchProvider(
             id = "tavily",
@@ -127,21 +117,55 @@ object Search {
 
     fun byId(id: String): SearchProvider? = providers.firstOrNull { it.id == id }
 
-    /** 用户选中的平台；null 表示搜索技能没启用 */
-    val selected: SearchProvider? get() = byId(Cfg.searchProvider)
-
-    /** 平台 + 该填的配置都齐了才真正可用 */
-    val ready: Boolean
+    /**
+     * Ids of every provider the user enabled.
+     *
+     * The multi select list lives in [Cfg.searchProviders]; when it is empty the legacy single
+     * value [Cfg.searchProvider] is used so old installs keep working without a migration step.
+     */
+    val activeIds: List<String>
         get() {
-            val p = selected ?: return false
-            return p.fields.all { Cfg.searchCfg(p.id, it.id).isNotBlank() }
+            val raw = Cfg.searchProviders.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            val list = if (raw.isEmpty()) listOf(Cfg.searchProvider.trim()).filter { it.isNotEmpty() } else raw
+            return list.filter { byId(it) != null }.distinct()
         }
 
-    /** 第一个没填的配置项，用来拼提示 */
-    fun missing(): KeyField? {
-        val p = selected ?: return null
-        return p.fields.firstOrNull { Cfg.searchCfg(p.id, it.id).isBlank() }
-    }
+    /** Providers enabled by the user, in selection order */
+    val actives: List<SearchProvider> get() = activeIds.mapNotNull { byId(it) }
 
-    val key: String get() = if (Cfg.searchProvider.isBlank()) "" else Cfg.searchCfg(Cfg.searchProvider, "key")
-} //搜索平台注册表
+    /** Provider used when one has to be named: the explicit default, else the first active */
+    val selected: SearchProvider?
+        get() {
+            val ids = activeIds
+            if (ids.isEmpty()) return byId(Cfg.searchProvider)
+            val d = Cfg.searchDefault.trim()
+            return byId(if (d.isNotEmpty() && d in ids) d else ids.first())
+        }
+
+    val ready: Boolean get() = ready(selected)
+
+    /** Whether every credential field of [p] is filled */
+    fun ready(p: SearchProvider?): Boolean =
+        p != null && p.fields.all { Cfg.searchCfg(p.id, it.id).isNotBlank() }
+
+    /** Enabled providers that can actually run right now */
+    val runnable: List<SearchProvider> get() = actives.filter { ready(it) }
+
+    /** First blank credential field of [p]; null when the provider needs no config */
+    fun missing(p: SearchProvider? = selected): KeyField? =
+        if (p == null) null else p.fields.firstOrNull { Cfg.searchCfg(p.id, it.id).isBlank() }
+
+    /** Toggle one provider in the multi select list; turning the default off moves it */
+    fun setActive(id: String, on: Boolean) {
+        if (byId(id) == null) return
+        val ids = activeIds.toMutableList()
+        if (on && id !in ids) ids.add(id)
+        if (!on) ids.remove(id)
+        Cfg.searchProviders = ids.joinToString(",")
+        val cur = Cfg.searchDefault.trim()
+        if (cur.isNotEmpty() && cur !in ids) Cfg.searchDefault = ids.firstOrNull().orEmpty()
+        if (cur.isEmpty() && ids.isNotEmpty()) Cfg.searchDefault = ids.first()
+    } //toggle provider
+
+    val key: String get() = selected?.let { Cfg.searchCfg(it.id, "key") }.orEmpty()
+}

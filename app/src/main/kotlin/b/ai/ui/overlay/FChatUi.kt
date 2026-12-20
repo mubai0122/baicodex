@@ -129,7 +129,7 @@ fun FChatUi(onClose: () -> Unit) {
         }
         if (tune) Tune()
         //工具确认与 ask_user 都挂在主 Activity 的弹窗层，悬浮窗里画不出来，只能给个回 App 的入口
-        if (Agent.pending != null || Agent.ask != null) {
+        if (Agent.pending != null || Agent.ask != null || Agent.askPanel != null) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -173,7 +173,7 @@ fun FChatUi(onClose: () -> Unit) {
                             )
                         }
                     } else {
-                        MdText(m.content, color = if (m.isError) DangerRed else TextPrimary, size = fs)
+                        MdText(m.content, color = if (m.isError) DangerRed else null, size = fs)
                     }
                 }
             }

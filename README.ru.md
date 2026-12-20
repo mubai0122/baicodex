@@ -182,6 +182,23 @@ gradle/                     Скрипты сборки (включая seeds.gr
 .work/script/               Скрипты сборки и релиза (вне репозитория; добавьте свои после клонирования)
 ```
 
+### Создание Android-проекта через ИИ (`create_android_project`)
+
+Встроенный инструмент `create_android_project` создаёт на устройстве Android-проект, готовый к сборке. Пять шаблонов:
+
+| Режим | Что получается |
+|---|---|
+| `java` | Java-исходники, XML-разметка, ViewBinding |
+| `kotlin` | Kotlin-исходники, XML-разметка, ViewBinding |
+| `compose` | Kotlin + Jetpack Compose, без XML-разметки |
+| `cpp` | Kotlin + XML и NDK-модуль C++ через CMake |
+| `rust` | Kotlin + XML и Rust cdylib, собираемый cargo-ndk |
+
+- Тройка Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`) копируется из ассетов APK: устанавливать Gradle локально и качать wrapper не нужно.
+- `cpp` и `rust` — нативные шаблоны: `cpp` собирается через CMake, `rust` добавляет задачу `cargoBuild` из cargo-ndk; обоим нужен NDK внутри proot.
+- Сборка выполняется во встроенном Ubuntu proot (`linux_shell`): `./gradlew assembleDebug`, для rust — `./gradlew cargoBuild assembleDebug`. Не ставьте другой тулчейн в Termux.
+- Если в целевой папке уже есть `app/build.gradle.kts`, инструмент отказывает и не затирает реальный проект.
+
 ### Помогите с переводом
 
 Для перевода нужно править только файлы ресурсов, код трогать не нужно. Все ключи строк и

@@ -17,11 +17,11 @@ package b.ai.agent.run
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.db.Repo
 import b.ai.core.data.db.Sums
+import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.ChatMsg
 import b.ai.core.model.chat.Sum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -134,7 +134,7 @@ object SessionOps {
         }
         if (out.isBlank()) return@withContext null to "整理失败：总结模型没有返回内容"
         //开一个新会话装整理结果：用户在会话列表里能直接看到这次整理干了什么
-        val title = "记忆整理 " + SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date())
+        val title = "记忆整理 " + Dates.of("MM-dd HH:mm", Locale.getDefault()).format(Date())
         val row = Repo.newSession(title, "默认")
         Repo.append(
             row.id,

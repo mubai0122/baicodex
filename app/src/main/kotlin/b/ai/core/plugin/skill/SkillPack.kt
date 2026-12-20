@@ -13,13 +13,13 @@
  */
 
 package b.ai.core.plugin.skill
+import b.ai.core.misc.state.MainState
 import b.ai.agent.run.PromptI18n
 import b.ai.core.cfg.io.Paths
 import b.ai.native.script.Dsl
 import b.ai.net.api.llm.text
 
 import android.content.Context
-import androidx.compose.runtime.mutableStateOf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -52,7 +52,7 @@ data class SkillPack(
  * 系统提示只放清单（id — 名字：说明），正文由 skill_read 现场取，省 token。
  */
 object SkillPacks {
-    private val cache = mutableStateOf<List<SkillPack>>(emptyList())
+    private val cache = MainState<List<SkillPack>>(emptyList())
 
     val packs: List<SkillPack> get() = cache.value
 

@@ -245,7 +245,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
-//miuix 风格滑杆自绘要用的一批：Canvas 画轨道、pointerInput 吃拖动、offset 摆滑块
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -265,13 +264,11 @@ import kotlin.math.roundToInt
 
 internal const val GITHUB_URL = "https://github.com/mubai0122/baicodex"
 
-/** 关于：应用名 + 一句话描述 + 版本号 / 最新版本 + 检查更新 + 更新历史 + 官网 / GitHub 链接 */
 internal fun LazyListScope.aboutTab(
     onOpenFeedback: () -> Unit,
     onOpenReward: () -> Unit,
     onOpenUpdate: () -> Unit
 ) {
-    //应用信息 +检查更新 +更新历史：状态只活在这一块里，滚出屏幕随 item 一起释放
     item {
     var latest by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -279,7 +276,6 @@ internal fun LazyListScope.aboutTab(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // Silent check on entry: only fills the "latest version" row, never pops a dialog
     LaunchedEffect(Unit) {
         val info = withContext(Dispatchers.IO) { runCatching { Update.check() }.getOrNull() }
         latest = info?.latestVersion ?: ""
@@ -288,8 +284,6 @@ internal fun LazyListScope.aboutTab(
     SectionTitle(stringResource(R.string.se_006))
     SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Real launcher icon, resolved through the package manager so it follows the theme
-            // (night-qualified mipmap variants are picked by the system automatically)
             AppIcon(size = 38.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
@@ -305,7 +299,6 @@ internal fun LazyListScope.aboutTab(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.se_242), fontSize = 12.sp, color = TextSecondary)
             Spacer(Modifier.weight(1f))
-            //连点 5 次解锁开发者模式：解锁后才在关于页最下方放出开关，平时不占地方
             Text(
                 "${Update.clientVersion()}",
                 fontSize = 12.sp,
@@ -329,7 +322,6 @@ internal fun LazyListScope.aboutTab(
             )
         }
         Spacer(Modifier.height(10.dp))
-        // Local check routine: only mutates this item's own state, no navigation
         val doCheck: () -> Unit = {
             if (!busy) {
                 busy = true
@@ -340,11 +332,8 @@ internal fun LazyListScope.aboutTab(
                     r.onSuccess { info ->
                         latest = info.latestVersion
                         when {
-                            // Server turned the update switch off
                             !info.updateEnabled -> UpdateUi.tip = ctx.getString(R.string.se2_upd_off, info.latestVersion)
-                            // New version found: hand over to the original update dialog
                             info.hasUpdate -> UpdateUi.prompt = info
-                            // Already the newest: flip this row into the green check state
                             else -> isLatest = true
                         }
                     }.onFailure {
@@ -356,7 +345,6 @@ internal fun LazyListScope.aboutTab(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (isLatest) {
-                // Already latest: rounded green check plus green label replaces the button
                 Row(
                     Modifier
                         .height(42.dp)
@@ -375,7 +363,6 @@ internal fun LazyListScope.aboutTab(
                     modifier = Modifier.height(42.dp)
                 ) { doCheck() }
             }
-            // The history page owns version records, search and the source switch
             GhostButton(stringResource(R.string.se_250), modifier = Modifier.height(42.dp)) { onOpenUpdate() }
         }
     }
@@ -387,12 +374,10 @@ internal fun LazyListScope.aboutTab(
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.se_252))
     SeCard {
-        //服务端地址没配（fork 出去没填 local.properties）：链接置灰，点了也没意义
         LinkRow(stringResource(R.string.se_253), SITE_URL, enabled = b.ai.core.cfg.app.Bai.configured) {
             openUrl(ctx, SITE_URL)
         }
         Spacer(Modifier.height(6.dp))
-        //仓库还没建，留空就显示成灰的、点不动
         LinkRow("GitHub", GITHUB_URL.ifBlank { stringResource(R.string.se_254) }, enabled = GITHUB_URL.isNotBlank()) {
             openUrl(ctx, GITHUB_URL)
         }
@@ -401,7 +386,6 @@ internal fun LazyListScope.aboutTab(
 
     item {
     Spacer(Modifier.height(14.dp))
-    //反馈入口：单独一张卡，点进去是整页表单（分类 + 内容 + 联系方式）
     SeCard {
         Row(
             Modifier.fillMaxWidth().tap { onOpenFeedback() },
@@ -428,12 +412,10 @@ internal fun LazyListScope.aboutTab(
     }
     }
 
-    //赞赏作者：紧跟在「意见反馈」卡片下面，单独一张卡
     rewardEntry(onOpenReward)
 
     item {
     Spacer(Modifier.height(14.dp))
-    //评价调研：开关控制要不要接受邀请；下面一条是手动入口，点开就是同款 Star 卡片
     SectionTitle(stringResource(R.string.rate_title), stringResource(R.string.rate_title_d))
     SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -473,13 +455,11 @@ internal fun LazyListScope.aboutTab(
     SeCard {
         var bkTip by remember { mutableStateOf("") }
         var bkBusy by remember { mutableStateOf(false) }
-        //导出：系统选择器给个默认文件名，打出来的是加密后的 .baicodex
         val bkSave = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
             if (uri != null) {
                 bkBusy = true
                 bkTip = ctx.getString(R.string.se_bk_doing)
                 scope.launch {
-                    //把导出过程里的每一行日志收起来：失败时把最后一条原因（头不对 / 密钥不对）直接给用户看
                     val logs = java.util.Collections.synchronizedList(ArrayList<String>())
                     val ok = withContext(Dispatchers.IO) {
                         runCatching {
@@ -495,13 +475,11 @@ internal fun LazyListScope.aboutTab(
                 }
             }
         }
-        //导入：先解到私有 restore 目录，重启后由 App.onCreate 换上去
         val bkOpen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
                 bkBusy = true
                 bkTip = ctx.getString(R.string.se_bk_doing)
                 scope.launch {
-                    //同上：解不开 / 不是 zip 这类原因直接抛到界面上，不让用户只看到一句「失败」
                     val logs = java.util.Collections.synchronizedList(ArrayList<String>())
                     val ok = withContext(Dispatchers.IO) {
                         runCatching {
@@ -519,7 +497,6 @@ internal fun LazyListScope.aboutTab(
         }
         Text(stringResource(R.string.se_bk_note), fontSize = 11.sp, color = TextSecondary)
         Spacer(Modifier.height(8.dp))
-        //加密配置开关：默认开，导出时把凭据密文一起打进包里，换机能直接恢复
         CapSwitch(
             stringResource(R.string.se_bk_secrets),
             stringResource(R.string.se_bk_secrets_d),
@@ -531,7 +508,6 @@ internal fun LazyListScope.aboutTab(
                 if (!bkBusy) bkSave.launch("Baicodex-backup-${System.currentTimeMillis()}.baicodex")
             }
             GhostButton(stringResource(R.string.se_bk_import), modifier = Modifier.height(38.dp)) {
-                //老备份是 zip、新备份是 .baicodex，系统都不认识这两个后缀的 mime，放开成任意文件
                 if (!bkBusy) bkOpen.launch(arrayOf("*/*"))
             }
         }
@@ -544,20 +520,16 @@ internal fun LazyListScope.aboutTab(
 
     item {
     Spacer(Modifier.height(14.dp))
-    //隐私与安全：单独一个分块放在关于页最后，不占分类位，也不挨着评价与调研
     SectionTitle(stringResource(R.string.se_sec_tab), stringResource(R.string.se_sec_sub))
     GuardSection()
     }
 
     item {
     Spacer(Modifier.height(14.dp))
-    //新增保护：注入与泄漏相关的两个开关，同样不占分类位，排在隐私与安全后面
     SectionTitle(stringResource(R.string.se_pt_tab), stringResource(R.string.se_pt_sub))
     ProtectSection()
     }
 
-    // Rust kernel self-check panel: disabled. The kernel is only wired into storage paths now,
-    // so the visible entry has no user value. Remove both comment fences to bring it back.
     /*
     item {
     val scope = rememberCoroutineScope()
@@ -570,7 +542,6 @@ internal fun LazyListScope.aboutTab(
         Text(stringResource(R.string.se_kernel_d), fontSize = 11.sp, color = TextSecondary)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            //版本 + 状态：没带内核的 ABI（v7a）如实说明，不假装成功
             Text("v" + BxKernel.version().ifBlank { "—" }, fontSize = 12.sp, color = TextPrimary)
             Spacer(Modifier.weight(1f))
             val okNow = out.contains("\"ok\":true")
@@ -590,7 +561,6 @@ internal fun LazyListScope.aboutTab(
             if (busy) return@GhostButton
             busy = true
             scope.launch {
-                //自检会真写盘（临时桶写完即删），放到 IO 线程跑
                 val r = withContext(Dispatchers.IO) { BxKernel.selfcheck() }
                 busy = false
                 out = r
@@ -609,8 +579,6 @@ internal fun LazyListScope.aboutTab(
     }
     */
 
-    //开发者工具：只有连点版本号解锁过才出现，摆在关于页最下面，不干扰普通用户
-    //（这里是 LazyListScope，不是 Composable 作用域，展开动画交给 item 内部做）
     if (Cfg.devShow) {
         item {
             Spacer(Modifier.height(14.dp))

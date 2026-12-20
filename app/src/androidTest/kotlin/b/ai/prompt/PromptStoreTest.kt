@@ -43,6 +43,11 @@ class PromptStoreTest : PromptTestBase() {
         "planSilent" to { PromptStore.planSilent },
         "planStop" to { PromptStore.planStop },
         "planExtraLabel" to { PromptStore.planExtraLabel },
+        "planFullBridge" to { PromptStore.planFullBridge },
+        "planFullConfirm" to { PromptStore.planFullConfirm },
+        "planFullDual" to { PromptStore.planFullDual },
+        "planFullBackup" to { PromptStore.planFullBackup },
+        "planFullPriority" to { PromptStore.planFullPriority },
         "rulesBound" to { PromptStore.rulesBound },
         "rulesAbs" to { PromptStore.rulesAbs },
         "ruleMask" to { PromptStore.ruleMask },
@@ -58,7 +63,9 @@ class PromptStoreTest : PromptTestBase() {
         "title" to { PromptStore.title },
         "memOrganizer" to { PromptStore.memOrganizer },
         "subAgent" to { PromptStore.subAgent },
-        "memScan" to { PromptStore.memScan }
+        "memScan" to { PromptStore.memScan },
+        // Rendered with a placeholder directory: this checks the template itself
+        "choreo" to { PromptStore.choreo("/sdcard/proj/.baicodex/choreography") }
     )
 
     // Languages whose copy must be free of Han characters

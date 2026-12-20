@@ -95,19 +95,18 @@ fun A2aPanel(onClose: () -> Unit) {
     var result by remember { mutableStateOf("") }
     val nodes = A2aNodes.list
 
-    //端口或 token 改了就重开监听，改完直接生效，不用再点一次开关
     fun restart(newPort: Int, newToken: String) {
         Cfg.a2aPort = newPort
         Cfg.a2aToken = newToken
         if (!serving) return
         val msg = A2aSrv.start(newPort)
         srvMsg = msg
-        token = Cfg.a2aToken //启动时若 token 为空会被自动生成，这里同步回输入框
+        token = Cfg.a2aToken 
         if (msg.contains(App.self.getString(R.string.b4_failed))) {
             serving = false
             Cfg.a2aOn = false
         }
-    } //重启监听
+    } 
 
     ScrimCard(onDismiss = onClose) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -161,7 +160,7 @@ fun A2aPanel(onClose: () -> Unit) {
                             val p = port.toIntOrNull() ?: Cfg.a2aPort
                             val msg = A2aSrv.start(p)
                             srvMsg = msg
-                            token = Cfg.a2aToken //可能刚被自动生成
+                            token = Cfg.a2aToken 
                             serving = !msg.contains(App.self.getString(R.string.b4_failed))
                             if (!serving) Cfg.a2aOn = false
                         } else {
@@ -178,7 +177,6 @@ fun A2aPanel(onClose: () -> Unit) {
                 Box(Modifier.weight(1f)) {
                     Field(stringResource(R.string.tx_c76cfefe), port, {
                         port = it.filter { c -> c.isDigit() }.take(5)
-                        // 改动即生效：服务开着就换个端口重开，不用再点开关
                         port.toIntOrNull()?.let { p -> if (p in 1024..65535) restart(p, token) }
                     }, "8720")
                 }
@@ -292,7 +290,7 @@ fun A2aPanel(onClose: () -> Unit) {
             )
         }
     }
-} //A2A 面板
+} 
 
 @Composable
 internal fun NodeRow(n: A2aNode, testing: Boolean, onTest: () -> Unit) {
@@ -331,4 +329,4 @@ internal fun NodeRow(n: A2aNode, testing: Boolean, onTest: () -> Unit) {
                 .padding(horizontal = 8.dp, vertical = 5.dp)
         )
     }
-} //一个 A2A 对端
+} 

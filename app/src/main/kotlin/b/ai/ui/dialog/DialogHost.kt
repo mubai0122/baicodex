@@ -113,14 +113,25 @@ fun HostInOverlay(active: Boolean, content: @Composable () -> Unit) {
 //玻璃卡片底：深色下是半透明深灰，不然弹窗在深色里会白成一块
 private val GlassWhite: Color get() = if (DarkColors) SheetGlassDark else SheetFlash
 
-/** 弹窗圆角：跟随设置里的「弹窗圆角」（0-32dp），底部吸附卡多给 4dp */
+/**弹窗圆角：跟随设置里的「弹窗圆角」（0-32dp），底部吸附卡多给 4dp */
 private val CardShape: RoundedCornerShape get() = RoundedCornerShape(Cfg.dialogCorner.dp)
+
+/**
+ * True once a dialog entrance animation has landed, which is when real glass may be turned on.
+ *
+ * While the card is still scaling or sliding it is re-drawn every frame, so sampling and blurring
+ * the backdrop at the same time is pure extra cost and makes the motion trail behind the finger.
+ */
+internal fun entranceSettled(value: Float): Boolean = value >= 0.999f
 
 /** 统一弹窗外壳：玻璃卡片，入场 scale+fade；传了 onDismiss 就支持点卡片外部关闭（强制弹窗不传） */
 @Composable
 fun ScrimCard(onDismiss: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val slot = LocalCardSlot.current
     var shown by remember { mutableStateOf(false) }
+    // Real glass is switched off until the entrance animation lands: sampling and blurring the
+    // backdrop again on every animated frame is what makes the dialog look like it trails the finger
+    var settled by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val t by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
@@ -131,7 +142,8 @@ fun ScrimCard(onDismiss: (() -> Unit)? = null, content: @Composable ColumnScope.
     val scale by animateFloatAsState(
         targetValue = if (shown) 1f else 0.88f,
         animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
-        label = "cardScale"
+        label = "cardScale",
+        finishedListener = { settled = entranceSettled(it) }
     )
     Box(
         Modifier
@@ -154,7 +166,8 @@ fun ScrimCard(onDismiss: (() -> Unit)? = null, content: @Composable ColumnScope.
                 }
                 .shadow(26.dp, CardShape)
                 //veil 压到 0.42：真玻璃自己有模糊与高光，乳白再厚就糊成一块白板
-                .liquidBg(CardShape, veil = 0.42f, always = true)
+                //always 只在入场动画落地后打开：动画期间那张卡还在缩放，每帧重建离屏 + blur 追不上手指
+                .liquidBg(CardShape, veil = 0.42f, always = settled)
                 .border(1.dp, BorderGray, CardShape)
                 .padding(18.dp),
             content = content
@@ -173,11 +186,14 @@ fun BottomSheetCard(
 ) {
     val slot = LocalCardSlot.current
     var shown by remember { mutableStateOf(false) }
+    // Same as ScrimCard: real glass only after the slide in has landed
+    var settled by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val t by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
         animationSpec = tween(220),
-        label = "sheetIn"
+        label = "sheetIn",
+        finishedListener = { settled = entranceSettled(it) }
     )
     val sh = LocalConfiguration.current.screenHeightDp
     Box(
@@ -199,7 +215,7 @@ fun BottomSheetCard(
                     translationY = (1f - t) * 80.dp.toPx()
                 }
                 .shadow(26.dp, SheetShape)
-                .liquidBg(SheetShape, veil = 0.42f, always = true)
+                .liquidBg(SheetShape, veil = 0.42f, always = settled)
                 .border(1.dp, BorderGray, SheetShape)
                 .navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
@@ -210,7 +226,15 @@ fun BottomSheetCard(
 
 private fun argPreview(ctx: Context, name: String, args: JSONObject): String = when (name) {
     Tools.SHELL -> args.optString("command")
-    Tools.WEB_SEARCH -> "query: ${args.optString("query")}"
+    Tools.WEB_SEARCH -> "query: " + args.optString("query")
+    // Flashing a module: show the action and the archive so the user reads the target, not just a path
+    Tools.MOD -> buildString {
+        append("action: ").append(args.optString("action"))
+        val p = args.optString("path")
+        append("\npath: ").append(p.ifBlank { "（留空：取下载目录里最新的 zip）" })
+        val id = args.optString("id")
+        if (id.isNotBlank()) append("\nid: ").append(id)
+    }
     Tools.WRITE -> {
         val body = args.optString("content")
         val cut = if (body.length > 1200) body.take(1200) + ctx.getString(R.string.dh_trunc, body.length) else body
@@ -271,17 +295,21 @@ fun ToolConfirmDialog(p: PendingTool) {
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(R.string.dh_deny_forever),
-                fontSize = 12.sp,
-                color = TextSecondary,
-                modifier = Modifier
-                    .weight(1f)
-                    .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
-                    .tap { Agent.resolve(false, true) }
-                    .padding(vertical = 11.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
+            // Tools that must ask every time can not offer a forever option: hiding the two
+            // permanent buttons leaves the user with an explicit yes or no for this call only.
+            if (!p.alwaysAsk) {
+                Text(
+                    stringResource(R.string.dh_deny_forever),
+                    fontSize = 12.sp,
+                    color = TextSecondary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                        .tap { Agent.resolve(false, true) }
+                        .padding(vertical = 11.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
             Text(
                 stringResource(R.string.dh_deny),
                 fontSize = 12.sp,
@@ -293,17 +321,19 @@ fun ToolConfirmDialog(p: PendingTool) {
                     .padding(vertical = 11.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
-            Text(
-                stringResource(R.string.dh_allow_forever),
-                fontSize = 12.sp,
-                color = TextSecondary,
-                modifier = Modifier
-                    .weight(1f)
-                    .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
-                    .tap { Agent.resolve(true, true) }
-                    .padding(vertical = 11.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
+            if (!p.alwaysAsk) {
+                Text(
+                    stringResource(R.string.dh_allow_forever),
+                    fontSize = 12.sp,
+                    color = TextSecondary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                        .tap { Agent.resolve(true, true) }
+                        .padding(vertical = 11.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
             Text(
                 stringResource(R.string.dh_allow),
                 fontSize = 12.sp,
@@ -317,7 +347,11 @@ fun ToolConfirmDialog(p: PendingTool) {
             )
         }
         Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.dh_policy_tip), fontSize = 10.sp, color = TextSecondary)
+        Text(
+            stringResource(if (p.alwaysAsk) R.string.dh_always_tip else R.string.dh_policy_tip),
+            fontSize = 10.sp,
+            color = TextSecondary
+        )
     } //工具确认弹窗
 }
 

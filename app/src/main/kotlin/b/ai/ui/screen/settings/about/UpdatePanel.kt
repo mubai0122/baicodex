@@ -84,26 +84,20 @@ import b.ai.R
 import b.ai.ui.theme.OnAccent
 import b.ai.App
 
-/** 更新弹窗的全局状态：启动时静默检查与设置里手动检查都写这里，由根弹窗层统一渲染 */
 object UpdateUi {
-    /** 有更新时非空；关掉为 null */
-    var prompt by mutableStateOf<Update.Info?>(null)
+        var prompt by mutableStateOf<Update.Info?>(null)
 
-    /** 更新历史弹窗数据；null 表示不显示 */
-    var history by mutableStateOf<List<Update.His>?>(null)
+        var history by mutableStateOf<List<Update.His>?>(null)
 
-    /** 检查结果提示：已是最新 / 更新已关闭 / 检查失败，统一走弹窗，不再在卡片里塞小字 */
-    var tip by mutableStateOf<String?>(null)
+        var tip by mutableStateOf<String?>(null)
 
-    /** 全部关掉 */
-    fun close() {
+        fun close() {
         prompt = null
         history = null
         tip = null
     }
-} //更新弹窗状态
+}
 
-/** 更新内容正文：服务端用 \n 分行，逐行渲染 */
 internal fun lines(s: String): List<String> =
     s.split("\n").map { it.trimEnd() }.filter { it.isNotBlank() }
 
@@ -112,20 +106,14 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val force = info.forceUpdateRequired
-    //按本机 ABI 选包：接口给了 abis 就用对应架构的直链与指纹，没给就退回 downloadDirectUrl
     val picked = remember(info) { info.pickAbi() }
     val direct = picked?.url?.takeIf { it.isNotBlank() } ?: info.downloadDirectUrl
     val jump = info.downloadJumpUrl
-    //服务端给的包指纹：manifest / abis / 顶层三级兜底，取第一个非空的
     val pkgSha = picked?.sha256?.ifBlank { null } ?: info.sha256
-    //本地缓存名带 ABI：两种架构的包不能互相覆盖，否则装上去就是「应用未安装」
     val pkgName = remember(info, picked) { "bai-${info.latestCode}-${picked?.abi ?: "any"}.apk" }
-    //阶段：0 未开始 / 1 拉清单并测速选镜像 / 2 下载 / 3 已下完、正在装
     var stage by remember { mutableStateOf(0) }
-    //测速进度：按「已出结果的节点数 / 总节点数」推进，与下载进度互不干扰
     var probePct by remember { mutableStateOf(0) }
     var probeMsg by remember { mutableStateOf("") }
-    //下载进度：字节口径，既能算百分比也能显示 MB 与速度
     var dlDone by remember { mutableStateOf(0L) }
     var dlTotal by remember { mutableStateOf(0L) }
     var dlSpeed by remember { mutableStateOf(0L) }
@@ -133,36 +121,31 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
     val main = remember { Handler(Looper.getMainLooper()) }
     val busy = stage in 1..3
 
-    /** 本地已下好且指纹对得上的包：权限页来回一趟、弹窗关掉重开都不该重下 */
-    fun cachedCopy(): File? {
+        fun cachedCopy(): File? {
         val f = File(Layout.dir(ctx, Layout.APK), pkgName)
         if (!f.isFile || f.length() <= 0) return null
-        //服务端给了 sha256 就按它验，没给就看上次下载成功时留下的旁注
         val want = pkgSha.ifBlank {
             runCatching { File(f.absolutePath + ".sha").readText().trim() }.getOrDefault("")
         }.lowercase()
         if (want.length != 64) return null
         return if (Update.sha256(f) == want) f else null
-    } //可复用的本地包
+    }
 
-    /** 交给安装器：有 root / Shizuku 就静默装，没有才拉系统安装器 */
-    suspend fun installNow(f: File) {
+        suspend fun installNow(f: File) {
         stage = 3
         msg = ctx.getString(R.string.up_installer)
         val r = withContext(Dispatchers.IO) { ApkInstall.install(ctx, f) }
         msg = r.msg
-        if (!r.ok) stage = 0 //装不上就复位，允许用户重试
-    } //装包
+        if (!r.ok) stage = 0
+    }
 
-    /** 拉清单 → 测速选镜像 → 下载 → 校验 → 装包；节点失败自动换下一个 */
-    fun startDownload() {
+        fun startDownload() {
         if (busy) return
         stage = 1
         probePct = 0
         probeMsg = ctx.getString(R.string.up_probe_fetch)
         msg = ctx.getString(R.string.up_startdl)
         scope.launch {
-            //本地有完整包：直接装，不重新下载
             val ready = withContext(Dispatchers.IO) { runCatching { cachedCopy() }.getOrNull() }
             if (ready != null) {
                 msg = ctx.getString(R.string.up_reuse, ready.length() / 1024 / 1024)
@@ -170,7 +153,6 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                 return@launch
             }
             val dest = File(Layout.dir(ctx, Layout.APK), pkgName)
-            //节点全部由服务端清单下发，客户端不硬编码任何镜像地址；按本机 ABI 取对应那一块
             val manifest = withContext(Dispatchers.IO) { UpdateMirror.fetchManifest(abi = picked?.abi) }
             val nodes = manifest?.nodes ?: direct.takeIf { it.isNotBlank() }
                 ?.let { listOf(UpdateMirror.Node("direct", App.self.getString(R.string.b4_official_link), it)) }
@@ -183,7 +165,6 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
             if (manifest == null) msg = ctx.getString(R.string.up_probe_fallback, UpdateMirror.lastError)
             probeMsg = ctx.getString(R.string.up_probe_start, nodes.size)
 
-            //并行测速：每出一个结果就推进一次进度条，界面始终知道在测哪个节点
             val probes = withContext(Dispatchers.IO) {
                 UpdateMirror.probeAll(nodes) { p, done, total ->
                     main.post {
@@ -200,7 +181,6 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
             val best = UpdateMirror.pick(probes)
             if (best == null && manifest != null) msg = ctx.getString(R.string.up_probe_none)
 
-            //下载顺序：择优优先，其余可用节点依次兜底；最多试 3 个
             val queue = UpdateMirror.order(probes).filter { it.ok }.map { it.node }
                 .ifEmpty { nodes }.take(3)
             stage = 2
@@ -217,7 +197,6 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                         var lastD = 0L
                         UpdateMirror.download(node.url, dest) { done, total ->
                             val now = System.currentTimeMillis()
-                            //400ms 节流：每个 64KB 都刷 UI 会拖慢下载
                             if (now - lastT >= 400) {
                                 val spd = if (lastT > 0) (done - lastD) * 1000 / (now - lastT) else 0L
                                 lastT = now
@@ -248,7 +227,6 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
             }
             if (dlTotal > 0) dlDone = dlTotal
 
-            //指纹校验：服务端给了 sha256 就必须对上，对不上说明包坏了（本机 ABI 的包优先）
             val want = manifest?.meta?.sha256.orEmpty().ifBlank { pkgSha }
             val sum = withContext(Dispatchers.IO) { runCatching { Update.sha256(file) }.getOrDefault("") }
             if (want.isNotBlank() && !sum.equals(want, ignoreCase = true)) {
@@ -263,10 +241,8 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
             msg = ctx.getString(R.string.up_done, file.length() / 1024 / 1024)
             installNow(file)
         }
-    } //拉清单+测速+下载+装包
+    }
 
-    //强制更新不传 onDismiss：点卡片外部关不掉
-    //系统返回键也要吞掉，否则 ScrimCard 拦不住的返回能绕过强制更新
     BackHandler(enabled = force) { }
     ScrimCard(onDismiss = if (force) null else onClose) {
         Text(
@@ -281,7 +257,6 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                 info.subtitle,
                 ctx.getString(R.string.up_ver, info.latestVersion),
                 info.updateDate,
-                //本机自动选中的包：让用户知道下的是哪个架构，出问题好排查
                 picked?.abi?.let { App.self.getString(R.string.b6_pkg_suffix, it) } ?: ""
             ).filter { it.isNotBlank() }.joinToString(" · "),
             fontSize = 11.sp,
@@ -306,14 +281,12 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        //第一条：测速选镜像（0→100 表示已测完的节点比例）
         if (stage >= 1) {
             UpBar(
                 title = probeMsg.ifBlank { ctx.getString(R.string.up_probe_fetch) },
                 pct = probePct
             )
         }
-        //第二条：下载（字节口径，单独一条，不与测速混用）
         if (stage >= 2) {
             val pct = if (dlTotal > 0) (dlDone * 100 / dlTotal).toInt().coerceIn(0, 100) else -1
             UpBar(
@@ -340,11 +313,9 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
             Spacer(Modifier.height(8.dp))
         }
         Spacer(Modifier.height(6.dp))
-        //下载/安装期间（stage 1..3）隐藏「下载页」次按钮：此时它点不了，还白占 1/3 宽把主按钮挤扁
         val running = stage in 1..3
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
-                //直链优先：下完自动拉起安装器，不需要用户再找包
                 direct.isNotBlank() -> {
                     Text(
                         when (stage) {
@@ -353,15 +324,13 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                                 R.string.up_downloading,
                                 (dlDone * 100 / dlTotal).toInt().coerceIn(0, 100)
                             ) else ctx.getString(R.string.up_prep)
-                            //安装阶段只给固定短文案：msg 里是「下载完成，共 16 MB」「已交给系统安装器」这类长句，
-                            //塞进 1/3 宽按钮会换行把三按钮全部挤压，完整说明留在上方那行 msg
                             3 -> ctx.getString(R.string.up_installer)
                             else -> ctx.getString(R.string.up_dl_install)
                         },
                         fontSize = 12.sp,
                         color = OnAccent,
                         textAlign = TextAlign.Center,
-                        maxLines = 1, //单行：宁可省略也不能把按钮撑高
+                        maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -371,7 +340,6 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                             .padding(vertical = 11.dp)
                     )
                 }
-                //没有直链就走下载页：应用内浏览器打不开就用系统浏览器
                 jump.isNotBlank() -> Text(
                     ctx.getString(R.string.up_open_page),
                     fontSize = 12.sp,
@@ -401,7 +369,6 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                         .padding(vertical = 11.dp)
                 )
             }
-            //下载/安装中不显示下载页按钮，给主按钮与「稍后再说」留足宽度
             if (direct.isNotBlank() && jump.isNotBlank() && !running) {
                 Text(
                     ctx.getString(R.string.up_page),
@@ -418,7 +385,6 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                         .padding(vertical = 11.dp)
                 )
             }
-            //强制更新不给关：没有稍后按钮
             if (!force) {
                 Text(
                     ctx.getString(R.string.up_later),
@@ -437,9 +403,8 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
             }
         }
     }
-} //检查更新弹窗
+}
 
-/** 一条细进度条 + 一行说明：测速与下载各用一条，互不干扰 */
 @Composable
 internal fun UpBar(title: String, pct: Int) {
     Text(title, fontSize = 11.sp, color = TextSecondary)
@@ -450,7 +415,6 @@ internal fun UpBar(title: String, pct: Int) {
             .height(6.dp)
             .liquidBg(RoundedCornerShape(3.dp), tint = SurfaceMuted)
     ) {
-        //未知总长（pct < 0）时只画一小段，表示在动但不装作知道进度
         val f = if (pct < 0) 0.12f else (pct.coerceIn(0, 100).coerceAtLeast(2)) / 100f
         Box(
             Modifier
@@ -460,30 +424,27 @@ internal fun UpBar(title: String, pct: Int) {
         )
     }
     Spacer(Modifier.height(6.dp))
-} //进度条
+}
 
-/** 字节数转人看的体积 */
 internal fun sizeText(b: Long): String = when {
     b <= 0 -> "0 KB"
     b < 1024 * 1024 -> "${b / 1024} KB"
     else -> String.format("%.1f MB", b / 1024.0 / 1024.0)
-} //体积文本
+}
 
-/** 速度转人看的字符串 */
 internal fun speedText(bps: Long): String = when {
     bps <= 0 -> "0 KB/s"
     bps < 1024 * 1024 -> "${bps / 1024} KB/s"
     else -> String.format("%.1f MB/s", bps / 1024.0 / 1024.0)
-} //速度文本
+}
 
-/** 用系统浏览器打开下载页，打不开就静默失败（弹窗里已有提示文案） */
 internal fun openBrowser(ctx: Context, url: String) {
     runCatching {
         ctx.startActivity(
             Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     }
-} //打开下载页
+}
 
 @Composable
 fun UpdateHistoryDialog(list: List<Update.His>, onClose: () -> Unit) {
@@ -540,9 +501,8 @@ fun UpdateHistoryDialog(list: List<Update.His>, onClose: () -> Unit) {
             )
         }
     }
-} //更新历史弹窗
+}
 
-/** 检查更新的结果提示：已是最新、更新已关、检查失败都用这张卡，不再在设置页留一行小字 */
 @Composable
 fun UpdateTipDialog(body: String, onClose: () -> Unit) {
     ScrimCard(onDismiss = onClose) {
@@ -567,4 +527,4 @@ fun UpdateTipDialog(body: String, onClose: () -> Unit) {
             )
         }
     }
-} //检查更新提示弹窗
+}

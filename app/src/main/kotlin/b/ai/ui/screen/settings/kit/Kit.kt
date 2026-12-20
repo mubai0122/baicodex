@@ -239,13 +239,15 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.theme.inkPresetSwatches
+import b.ai.ui.theme.parseInk
+import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import b.ai.R
-//miuix 风格滑杆自绘要用的一批：Canvas 画轨道、pointerInput 吃拖动、offset 摆滑块
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -275,7 +277,6 @@ internal fun PersonaRow(p: Persona, selected: Boolean, onSelect: () -> Unit, onE
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        //角色头像：有图就画圆图，没有就默认人形
         Box(Modifier.padding(end = 8.dp)) { AvatarView(p.avatar, 28.dp) }
         Column(Modifier.weight(1f)) {
             Text(Personas.displayName(p).ifBlank { stringResource(R.string.se_265) }, fontSize = 13.sp, color = TextPrimary, maxLines = 1)
@@ -305,7 +306,7 @@ internal fun PersonaRow(p: Persona, selected: Boolean, onSelect: () -> Unit, onE
                 .padding(horizontal = 9.dp, vertical = 5.dp)
         )
     }
-} //角色一行
+}
 
 @Composable
 internal fun PersonaDialog(
@@ -338,7 +339,6 @@ internal fun PersonaDialog(
         )
         Spacer(Modifier.height(6.dp))
         Column(Modifier.weight(1f, fill = false).heightIn(max = 400.dp).verticalScroll(glassScrollState())) {
-            //头像走图片：选一张落私有目录，聊天里 AI 头像选「跟角色卡」时就用它
             AvatarPick(
                 stringResource(R.string.se_271),
                 if (avatar.isBlank()) stringResource(R.string.se_272) else stringResource(R.string.se_273),
@@ -386,7 +386,6 @@ internal fun PersonaDialog(
                 singleLine = false,
                 minLines = 3
             )
-            //绑模型：选中这张卡时把整套模型配置一起切过去，不选就跟当前一致
             val boundName = Profiles.list.firstOrNull { it.id == profileId }?.label.orEmpty()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -468,7 +467,7 @@ internal fun PersonaDialog(
             )
         }
     }
-} //角色编辑弹窗
+}
 
 @Composable
 internal fun PolicyChip(
@@ -490,17 +489,13 @@ internal fun PolicyChip(
             .tap { onClick() }
             .padding(horizontal = 6.dp, vertical = 6.dp)
     )
-} //可选项胶囊：单行不换行，宽度由调用方的 weight 决定
+}
 
-/**
- * 开关触感反馈：个性化页可关。返回一个「切换时轻确认震动」的回调，
- * 供设置页各开关在 onCheckedChange 里调用（CapSwitch 与裸 Switch 共用）。
- */
 @Composable
 internal fun switchHaptic(): () -> Unit {
     val haptic = LocalHapticFeedback.current
     return { if (Cfg.hapticSwitch) haptic.performHapticFeedback(HapticFeedbackType.Confirm) }
-} //开关触感回调
+}
 
 @Composable
 internal fun CapSwitch(title: String, desc: String, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -513,19 +508,17 @@ internal fun CapSwitch(title: String, desc: String, checked: Boolean, onChange: 
         SeSwitch(
             checked = checked,
             onCheckedChange = { v ->
-                haptic() //先震一下再改值，观感更跟手
+                haptic()
                 onChange(v)
             },
             colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
         )
     }
-} //能力勾选一行：标题 + 说明 + 开关
+}
 
-/**通知注入条数：0 或留空 = 不限；滑杆走统一 miuix 样式，数字输入框另起一行右对齐 */
 @Composable
 internal fun NotiLimitRow() {
     var text by remember { mutableStateOf(if (Cfg.notiLimit <= 0) "" else Cfg.notiLimit.toString()) }
-    //滑杆全宽，才能继承主题色 / 轨道浓度（原来是 material3 Slider 挤在横排里，跟其它滑杆不一致）
     GlassSlider(
         stringResource(R.string.se_324),
         if (text.isEmpty()) stringResource(R.string.se_325) else text,
@@ -570,7 +563,7 @@ internal fun NotiLimitRow() {
             )
         }
     }
-} //通知注入条数
+}
 
 @Composable
 internal fun BgImagePick() {
@@ -594,7 +587,6 @@ internal fun BgImagePick() {
                 .tap { pick.launch("image/*") }
                 .padding(horizontal = 9.dp, vertical = 5.dp)
         )
-        //已经选过图才显示清除，没图时不占位置
         if (Cfg.bgImg.isNotBlank()) {
             Spacer(Modifier.width(8.dp))
             Text(
@@ -610,7 +602,6 @@ internal fun BgImagePick() {
     }
     if (Cfg.bgImg.isNotBlank()) {
         Spacer(Modifier.height(8.dp))
-        //走项目统一 miuix 滑杆：能继承主题色 / 轨道浓度，和其余滑杆视觉一致（原 material3 Slider 不走自定义）
         GlassSlider(
             stringResource(R.string.bg_blur_t),
             "${Cfg.bgBlur}%",
@@ -620,13 +611,11 @@ internal fun BgImagePick() {
         ) { Cfg.bgBlur = it.toInt() }
         Text(stringResource(R.string.bg_blur_d), fontSize = 10.sp, color = TextSecondary)
     }
-} //背景图设置
+}
 
-/** 桌宠入口：独立一行，开关在右，配置图标贴在开关左边 */
 @Composable
 internal fun PetEntryRow(onOpenPet: () -> Unit) {
     val ctx = LocalContext.current
-    //不自己画底：统一由外层 SeCard 提供圆角 / 描边 / 玻璃 / 内边距，避免跟设置页其它卡片不一致
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -657,12 +646,10 @@ internal fun PetEntryRow(onOpenPet: () -> Unit) {
         Spacer(Modifier.width(8.dp))
         SeSwitch(
             checked = Cfg.petOn,
-            //跟其它开关一致走主题色，默认材质色是紫色，和页面完全不同一套
             colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue),
             onCheckedChange = { on ->
                 Cfg.petOn = on
                 if (on) {
-                    //全局展示才需要悬浮窗：无障碍在跑就不需要额外权限
                     if (Cfg.petGlobal && b.ai.device.pet.Pet.canShow(ctx)) b.ai.device.pet.PetSvc.start(ctx)
                 } else {
                     b.ai.device.pet.PetSvc.stop(ctx)
@@ -671,14 +658,10 @@ internal fun PetEntryRow(onOpenPet: () -> Unit) {
             }
         )
     }
-} //桌宠入口
+}
 
-/** 跟随项统一展开容器：高度 + 透明度一起动画，滑下来不生硬，收起也不会瞬间消失 */
 @Composable
 internal fun FollowBlock(visible: Boolean, content: @Composable () -> Unit) {
-    //高度只由一个 animateContentSize 驱动，内容只负责淡入淡出。
-    //之前 AnimatedVisibility 的 expandVertically 本身就是高度动画，跟内层一叠加，两次测量打架，
-    //展开途中文案会被后一项盖住（用户反馈「文字都压一起」）。clipToBounds 再兜一层，不让内容溢出。
     Column(
         Modifier
             .fillMaxWidth()
@@ -693,18 +676,8 @@ internal fun FollowBlock(visible: Boolean, content: @Composable () -> Unit) {
             Column(Modifier.fillMaxWidth()) { content() }
         }
     }
-} //跟随项展开
+}
 
-// miuix style slider: label + current value on the right, a thick track and a white round thumb
-// that fully wraps the track.
-//
-// Geometry rules (all three must agree or the visual breaks):
-// 1. Track height is configurable (12dp by default, 8..22dp, Cfg.sliderTrackH); thumb diameter is
-//    track + 6dp, i.e. it wraps the track with 3dp overhang on both sides.
-// 2. Thumb center x = halfThumb + frac * (totalWidth - thumbWidth), so both ends reach the extremes.
-// 3. The filled segment is drawn up to the thumb center, not to width * frac.
-// 4. Finger x to value: ratio = (x - halfThumb) / (totalWidth - thumbWidth), then snap by step.
-// Touch height is 44dp (Material minimum), Canvas and thumb are vertically centered inside.
 @Composable
 internal fun GlassSlider(
     label: String,
@@ -716,7 +689,6 @@ internal fun GlassSlider(
     enabled: Boolean = true,
     onChange: (Float) -> Unit
 ) {
-    //不可调时整体压到 45% 透明度，并拦掉手势：一眼看出「当前模式下这项不生效」
     val dim = if (enabled) Modifier else Modifier.alpha(0.45f)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = dim) {
         Text(label, fontSize = if (compact) 11.sp else 14.sp, color = TextPrimary)
@@ -725,20 +697,16 @@ internal fun GlassSlider(
     }
     val span = (range.endInclusive - range.start).takeIf { it > 0f } ?: 1f
     val frac = ((value - range.start) / span).coerceIn(0f, 1f)
-    //颜色：轨道始终是淡灰（浓度可调），激活段与滑块描边按「是否继承主题」二选一
     val trackColor = TextSecondary.copy(alpha = Cfg.sliderTrack / 100f)
     val activeColor = if (Cfg.sliderAccent) AccentBlue else SurfaceWhite.copy(alpha = 0.92f)
     val edgeColor = if (Cfg.sliderAccent) AccentBlue else BorderGray
     var width by remember { mutableIntStateOf(0) }
-    // Track height is configurable: thumb diameter = track + 6dp and the row grows with it.
-    // compact is for narrow hosts (floating windows): track/thumb shrink to 70%, row height pinned at 32dp.
     val trackH = if (compact) (Cfg.sliderTrackH * 7 / 10).coerceAtLeast(8) else Cfg.sliderTrackH
     val track = trackH.dp
     val thumb = (trackH + 6).dp
     val rowH = if (compact) (trackH + 14).coerceAtLeast(32).dp else (trackH + 18).coerceAtLeast(44).dp
     val thumbPx = with(LocalDensity.current) { thumb.toPx() }
     val half = thumbPx / 2f
-    //手指 x → 值：Rust 侧 bx_slider_value 同一套公式（见 core/feature/compute/slider.rs），此处为绘制期直算
     fun pick(x: Float) {
         val w = width.toFloat()
         if (w <= 0f) return
@@ -746,8 +714,7 @@ internal fun GlassSlider(
         var v = range.start + ((x - half) / usable).coerceIn(0f, 1f) * span
         if (step > 0f) v = range.start + (Math.round((v - range.start) / step) * step)
         onChange(v.coerceIn(range.start, range.endInclusive))
-    } //坐标换值
-    //滑块中心 x（像素）与轨道可绘制宽度：Canvas 与 thumb 共用，保证分界点严丝合缝
+    }
     val usable = (width - thumbPx).coerceAtLeast(0f)
     val centerX = half + frac * usable
     Box(
@@ -756,7 +723,6 @@ internal fun GlassSlider(
             .height(rowH)
             .then(dim)
             .onSizeChanged { width = it.width }
-            //关闭时连手势一起摘掉，避免「看着灰的还能拖」
             .pointerInput(range, step, width, enabled) {
                 if (enabled) detectTapGestures { pick(it.x) }
             }
@@ -767,18 +733,15 @@ internal fun GlassSlider(
             },
         contentAlignment = Alignment.CenterStart
     ) {
-        //轨道 + 已填充段：填充段延伸到滑块中心，圆角与轨道同高的一半
         Canvas(Modifier.fillMaxWidth().height(track)) {
             val h = size.height
             val r = CornerRadius(h / 2f)
             drawRoundRect(trackColor, size = Size(size.width, h), cornerRadius = r)
-            //填充宽度 = 滑块中心到左端；小于一个圆角直径时按直径画，避免圆角被压扁
             if (frac > 0f) {
                 val fillW = centerX.coerceAtLeast(h)
                 drawRoundRect(activeColor, size = Size(fillW, h), cornerRadius = r)
             }
         }
-        //滑块：白色实心圆 + 细描边，直径 32dp 完整包住 26dp 轨道
         Box(
             Modifier
                 .offset { IntOffset((centerX - half).roundToInt(), 0) }
@@ -788,11 +751,66 @@ internal fun GlassSlider(
                 .border(1.dp, edgeColor, CircleShape)
         )
     }
-} //miuix 风格滑杆
+}
+/** Name of one body ink slot: 0 follows the theme, 1..8 are the presets, 9 is the custom string. */
+@Composable
+private fun inkName(index: Int): String = stringResource(
+    when (index) {
+        1 -> R.string.md_ink_grey
+        2 -> R.string.md_ink_blue
+        3 -> R.string.md_ink_teal
+        4 -> R.string.md_ink_green
+        5 -> R.string.md_ink_amber
+        6 -> R.string.md_ink_red
+        7 -> R.string.md_ink_purple
+        8 -> R.string.md_ink_pink
+        9 -> R.string.md_ink_custom
+        else -> R.string.md_ink_follow
+    }
+) //ink slot name
+
+/** One round swatch: a coloured disc plus an optional glyph, ringed when it is the live choice. */
+@Composable
+private fun InkSwatch(active: Boolean, face: Color, glyph: String?, onPick: () -> Unit) {
+    Box(
+        Modifier
+            .size(34.dp)
+            .background(face, CircleShape)
+            // Selected ring is drawn outside the disc so the colour itself is never covered
+            .border(
+                if (active) 2.dp else 1.dp,
+                if (active) AccentBlue else BorderGray,
+                CircleShape
+            )
+            .tap { onPick() },
+        contentAlignment = Alignment.Center
+    ) {
+        if (glyph != null) Text(glyph, fontSize = 13.sp, color = SurfaceWhite)
+    }
+} //colour swatch
+
 /**
- * Markdown 排版独立成页：AI 回复正文的字号 / 行距 / 段间距 / 列表缩进 / 左右留白 / 代码字号，
- * 改完立刻生效，卡片下方用聊天同一套 MdText 做实时预览。
+ * Swatch row for the body ink setting: theme slot first, then the eight presets, then the custom
+ * slot. The row scrolls horizontally because nine discs plus the custom entry never fit a phone.
  */
+@Composable
+private fun InkSwatchRow(selected: Int, onPick: (Int) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        InkSwatch(selected == 0, TextPrimary, "A") { onPick(0) }
+        inkPresetSwatches().forEachIndexed { i, c ->
+            InkSwatch(selected == i + 1, c, null) { onPick(i + 1) }
+        }
+        // Custom slot previews whatever the current string parses to, grey when it does not parse
+        InkSwatch(selected == 9, parseInk(Cfg.mdInkCustom) ?: BorderGray, "✎") { onPick(9) }
+    }
+} //ink swatch row
+
 internal fun LazyListScope.mdSec() {
     item {
         Spacer(Modifier.height(14.dp))
@@ -810,7 +828,7 @@ internal fun LazyListScope.mdSec() {
             }
             Text(stringResource(R.string.tx_fa9bac8d), fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.height(8.dp))
-            GlassSlider(stringResource(R.string.tx_13853b5a), "${Cfg.mdGap} dp", Cfg.mdGap.toFloat(), 0f..20f, step = 2f) {
+            GlassSlider(stringResource(R.string.tx_13853b5a), "${Cfg.mdGap} dp", Cfg.mdGap.toFloat(), 0f..24f, step = 2f) {
                 Cfg.mdGap = it.toInt()
             }
             Text(stringResource(R.string.tx_9fcf1606), fontSize = 10.sp, color = TextSecondary)
@@ -831,9 +849,45 @@ internal fun LazyListScope.mdSec() {
             Text(stringResource(R.string.tx_fe8fe0cc), fontSize = 10.sp, color = TextSecondary)
         }
         Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.md_weight_title), stringResource(R.string.md_weight_desc))
+        SeCard {
+            // Four fixed steps instead of a slider: only these four map onto real font weights
+            val steps = listOf(
+                R.string.md_weight_normal,
+                R.string.md_weight_medium,
+                R.string.md_weight_semi,
+                R.string.md_weight_bold
+            )
+            steps.forEachIndexed { i, res ->
+                ChoiceRow(stringResource(res), null, Cfg.mdWeight == i) { Cfg.mdWeight = i }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.md_ink_title), stringResource(R.string.md_ink_desc))
+        SeCard {
+            // Theme slot, eight presets and the custom slot share one scrollable row
+            InkSwatchRow(Cfg.mdInk) { Cfg.mdInk = it }
+            Spacer(Modifier.height(8.dp))
+            Text(inkName(Cfg.mdInk), fontSize = 11.sp, color = TextSecondary)
+            if (Cfg.mdInk == 9) {
+                Field(
+                    label = stringResource(R.string.md_ink_custom_label),
+                    value = Cfg.mdInkCustom,
+                    onValueChange = { Cfg.mdInkCustom = it },
+                    placeholder = "#1A1C1E"
+                )
+                // Live validation: an unparsable string falls back to the theme, so say it out loud
+                val ok = parseInk(Cfg.mdInkCustom) != null
+                Text(
+                    stringResource(if (ok) R.string.md_ink_custom_hint else R.string.md_ink_custom_bad),
+                    fontSize = 10.sp,
+                    color = if (ok) TextSecondary else DangerRed
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.md_math_title), stringResource(R.string.md_math_desc))
         SeCard {
-            //三选一：关闭 / KaTeX（WebView）/ JLaTeXMath（原生位图）；选中态读 Cfg.mdMath，底层是 MutableState 会自动刷新
             ChoiceRow(
                 stringResource(R.string.md_math_katex),
                 stringResource(R.string.md_math_katex_sub),
@@ -850,8 +904,6 @@ internal fun LazyListScope.mdSec() {
                 Cfg.mdMath == b.ai.ui.widget.MathKit.OFF
             ) { Cfg.mdMath = b.ai.ui.widget.MathKit.OFF }
         }
-        // Mind map card: geometry sliders plus two exclusive-choice rows.
-        // Everything maps 1:1 onto Cfg.mm* and re-lays out the map live.
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.md_mm_title), stringResource(R.string.md_mm_desc))
         SeCard {
@@ -882,7 +934,6 @@ internal fun LazyListScope.mdSec() {
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.md_mm_link_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Spacer(Modifier.height(6.dp))
-            // Connector style is a single-choice enum: 0 straight / 1 elbow / 2 bezier.
             ChoiceRow(
                 stringResource(R.string.md_mm_link_line),
                 stringResource(R.string.md_mm_link_line_sub),
@@ -912,28 +963,61 @@ internal fun LazyListScope.mdSec() {
                 Cfg.mmLayout == 1
             ) { Cfg.mmLayout = 1 }
         }
-        // Chart card: one exclusive choice between fitting the width and scrolling sideways.
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.md_chart_title), stringResource(R.string.md_chart_desc))
         SeCard {
-            ChoiceRow(
-                stringResource(R.string.md_chart_fit),
-                stringResource(R.string.md_chart_fit_sub),
-                !Cfg.mdChartScroll
-            ) { Cfg.mdChartScroll = false }
-            ChoiceRow(
-                stringResource(R.string.md_chart_scroll),
-                stringResource(R.string.md_chart_scroll_sub),
-                Cfg.mdChartScroll
-            ) { Cfg.mdChartScroll = true }
+            val mode = if (Cfg.mdChartScroll) 1 else 0
+            SelectField(
+                label = stringResource(R.string.md_chart_mode),
+                value = stringResource(if (mode == 1) R.string.md_chart_scroll else R.string.md_chart_fit),
+                options = listOf(0, 1),
+                optionLabel = { stringResource(if (it == 1) R.string.md_chart_scroll else R.string.md_chart_fit) },
+                isSelected = { mode == it },
+                onSelect = { Cfg.mdChartScroll = it == 1 }
+            )
+            if (Cfg.mdChartScroll) {
+                val manual = Cfg.mdChartCols > 0
+                var lastManual by remember { mutableIntStateOf(if (Cfg.mdChartCols > 0) Cfg.mdChartCols else 8) }
+                SelectField(
+                    label = stringResource(R.string.md_chart_cols_label),
+                    value = stringResource(
+                        if (manual) R.string.md_chart_cols_manual else R.string.md_chart_cols_adaptive
+                    ),
+                    options = listOf(0, 1),
+                    optionLabel = {
+                        stringResource(
+                            if (it == 1) R.string.md_chart_cols_manual else R.string.md_chart_cols_adaptive
+                        )
+                    },
+                    isSelected = { (it == 1) == manual },
+                    onSelect = { Cfg.mdChartCols = if (it == 1) lastManual else 0 }
+                )
+                if (manual) {
+                    GlassSlider(
+                        stringResource(R.string.md_chart_cols_slider),
+                        stringResource(R.string.md_chart_cols_value, Cfg.mdChartCols),
+                        Cfg.mdChartCols.toFloat(),
+                        1f..100f,
+                        step = 1f
+                    ) {
+                        val n = it.roundToInt().coerceIn(1, 100)
+                        lastManual = n
+                        Cfg.mdChartCols = n
+                    }
+                }
+            }
+            CapSwitch(
+                stringResource(R.string.md_chart_tint),
+                stringResource(R.string.md_chart_tint_sub),
+                Cfg.mdChartTint
+            ) { Cfg.mdChartTint = it }
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.md_md_blocks), stringResource(R.string.md_md_blocks_desc))
         SeCard {
             Text(stringResource(R.string.tx_645dbc55), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Spacer(Modifier.height(6.dp))
-            //预览直接用聊天同一套 MdText：改哪个参数，这里立刻能看出来
             MdText(MD_PREVIEW)
         }
     }
-} //Markdown 排版子页
+}

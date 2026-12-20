@@ -24,7 +24,6 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 
-//局域网互联：UDP 广播发现 +配对码握手 +探活；报文全是「前缀 + JSON」，只认自己发的那三种前缀
 object Lan {
     private const val TAG = "bai.lan"
     private const val VER = 1
@@ -44,10 +43,9 @@ object Lan {
             .put("name", c.name)
             .put("port", c.port)
             .put("a2a", if (Cfg.a2aOn) Cfg.a2aPort else 0)
-        //协作 token 等于派活权限，只跟着配对握手走一次，绝不进广播包
         if (withTok && Cfg.a2aOn && Cfg.a2aToken.isNotEmpty()) o.put("tok", Cfg.a2aToken)
         return o.toString()
-    } //本机名片：端口与协作端口公开，token 只给配对成功的那一方
+    }
 
     fun start(): String {
         if (running) return ""
@@ -64,14 +62,14 @@ object Lan {
         running = true
         th = Thread({ loop(s) }, "lan-serve").apply { isDaemon = true; start() }
         return ""
-    } //开始监听：起成功后别的设备才扫得到本机
+    }
 
     fun stop() {
         running = false
         runCatching { srv?.close() }
         srv = null
         th = null
-    } //停止监听
+    }
 
     private fun loop(s: DatagramSocket) {
         s.soTimeout = 800
@@ -93,7 +91,7 @@ object Lan {
                 }.onFailure { Log.w(TAG, "回包失败: ${it.message}") }
             }
         }
-    } //收包循环：非本协议的包一律不回，免得被当成探测工具
+    }
 
     private fun sha1(s: String): String = MiCrypto.sha1Hex(s.toByteArray(Charsets.UTF_8))
 
@@ -101,7 +99,6 @@ object Lan {
         val o = runCatching { JSONObject(raw) }.getOrNull() ?: return "NO/1"
         val id = o.optString("id")
         if (id.isEmpty() || id == LanCfg.selfId()) return "NO/1"
-        //对方算的是「我给的码 + 我的设备号 + 它的设备号」；我这边用同样的三段自己算一遍
         val key = sha1(LanCfg.load().code + "|" + LanCfg.selfId() + "|" + id)
         if (o.optString("key") != key) {
             Log.w(TAG, "配对请求的摘要对不上：$id")
@@ -120,7 +117,7 @@ object Lan {
         val tok = o.optString("tok")
         if (tok.isNotEmpty()) LanCfg.putPeerToken(id, tok)
         return "OK/1 " + hello(true)
-    } //配对校验：配对码本身不上网，只上行一次摘要
+    }
 
     fun scan(ms: Int = 2000): List<LanCfg.Peer> {
         val c = LanCfg.load()
@@ -155,7 +152,7 @@ object Lan {
             runCatching { s.close() }
         }
         return found.values.toList()
-    } //扫一遍：广播一次，然后在限定时间里收 HELLO
+    }
 
     private fun broadcastAddrs(): List<InetAddress> {
         val out = ArrayList<InetAddress>()
@@ -167,7 +164,7 @@ object Lan {
             }
         }
         return out.distinctBy { it.hostAddress }
-    } //全局广播 + 每张网卡的子网广播：个别 ROM 只吃后者
+    }
 
     fun pair(target: LanCfg.Peer, code: String): String {
         val me = LanCfg.selfId()
@@ -177,7 +174,6 @@ object Lan {
             .put("v", VER).put("id", me).put("name", c.name)
             .put("port", c.port).put("key", key)
             .put("a2a", if (Cfg.a2aOn) Cfg.a2aPort else 0)
-        //顺便把本机协作凭据递过去：对面配对通过后就能直接派活过来
         if (Cfg.a2aOn && Cfg.a2aToken.isNotEmpty()) o.put("tok", Cfg.a2aToken)
         val s = runCatching { DatagramSocket().apply { soTimeout = 2500 } }.getOrNull() ?: return "本机拿不到端口"
         val msg = ("PAIR/1 " + o.toString()).toByteArray(Charsets.UTF_8)
@@ -202,7 +198,7 @@ object Lan {
         if (tok.isNotEmpty()) LanCfg.putPeerToken(target.id, tok)
         LanCfg.addPeer(target)
         return ""
-    } //配对：对端校验通过才落台账，空串是成功
+    }
 
     fun ping(peer: LanCfg.Peer): Boolean {
         val s = runCatching { DatagramSocket().apply { soTimeout = 1200 } }.getOrNull() ?: return false
@@ -220,5 +216,5 @@ object Lan {
             LanCfg.addPeer(peer)
         }
         return ok
-    } //探活：收到 PONG 才算在线，顺手刷新 lastSeen
-} //局域网互联
+    }
+}

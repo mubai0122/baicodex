@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import b.ai.core.cfg.app.Cfg
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.SurfaceCard
+import b.ai.ui.theme.cardFace
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -39,8 +40,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import b.ai.ui.theme.OnAccent
 
 /**
- * 设置页卡片：始终是 miuix 实色 Card，不吃「液态玻璃卡片」开关。
- * 内边距默认 16dp；要让 miuix 组件（ArrowPreference 等）自己带内边距时传 0。
+ * Settings page card: always a miuix solid Card, it does not follow the liquid glass switch.
+ * The inner margin defaults to 16dp; pass 0 when the miuix component (ArrowPreference and so
+ * on) brings its own padding.
  */
 @Composable
 fun SeCard(
@@ -48,17 +50,21 @@ fun SeCard(
     insideMargin: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    //圆角沿用用户设置，跟其它卡片保持一个口径
+    // Corner radius follows the user setting so every card shares one angle
     val corner = Cfg.cardCorner.coerceIn(0, 32).dp
+    // The card opacity slider has to reach this card too: it used to be the only container in
+    // the app that ignored it, which is why the settings page stayed fully opaque while the
+    // chat cards turned translucent. cardFace is the single source of that conversion.
+    val face = cardFace(SurfaceCard)
     Card(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = corner,
         insideMargin = insideMargin,
-        // Card face uses SurfaceCard: white/black mixed with the current tint, so switching the
-        // theme recolors every card. Never hardcode pure white here.
-        colors = CardDefaults.defaultColors(color = SurfaceCard)
-    ) { content() } //实色卡片：首尾两行与卡片边缘的关系由 insideMargin 决定
-} //设置页实体卡片
+        // The face uses the theme tinted SurfaceCard instead of a hardcoded white, so switching
+        // the theme recolors every card. Never hardcode pure white here.
+        colors = CardDefaults.defaultColors(color = face)
+    ) { content() } // Solid card: the first and last row spacing is decided by insideMargin
+} // Settings page solid card
 
 /** 卡片内的行分隔线：左侧留 16dp 缩进，跟 miuix 设置页的观感一致 */
 @Composable

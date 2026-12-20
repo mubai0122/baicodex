@@ -30,9 +30,9 @@ import b.ai.MainActivity
 import b.ai.R
 import b.ai.agent.flow.Flow
 import b.ai.agent.flow.Flows
+import b.ai.core.misc.time.Dates
 import b.ai.core.task.alarm.Schedules
 import b.ai.core.task.alarm.Task
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -284,5 +284,5 @@ object Alarms {
     } //申请忽略电池优化（否则 Doze 会把闹钟压到几十分钟后）
 
     fun fmt(at: Long): String =
-        SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(at))
+        Dates.of("MM-dd HH:mm", Locale.CHINA).format(Date(at))
 } //定时任务调度与通知

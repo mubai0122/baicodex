@@ -182,6 +182,23 @@ gradle/                     ビルドスクリプト（seeds.gradle.kts：シー
 .work/script/               ビルド・リリーススクリプト（このディレクトリはリポジトリに含めません。クローン後に各自用意）
 ```
 
+### AI で Android プロジェクトを作る（`create_android_project`）
+
+組み込みツール `create_android_project` は端末上でビルド可能な Android プロジェクトを生成します。テンプレートは 5 種類：
+
+| モード | 内容 |
+|---|---|
+| `java` | Java ソース + XML レイアウト + ViewBinding |
+| `kotlin` | Kotlin ソース + XML レイアウト + ViewBinding |
+| `compose` | Kotlin + Jetpack Compose（レイアウト XML なし） |
+| `cpp` | Kotlin + XML、さらに CMake の NDK C++ モジュール |
+| `rust` | Kotlin + XML、さらに cargo-ndk でビルドする Rust cdylib |
+
+- Gradle wrapper の 3 点セット（`gradlew` / `gradlew.bat` / `gradle/wrapper/gradle-wrapper.jar`）は APK のアセットから書き出されます。Gradle をローカルにインストールする必要はなく、wrapper をネットから取得しません。
+- `cpp` / `rust` はネイティブテンプレートです。`cpp` は CMake、`rust` は cargo-ndk の `cargoBuild` タスクを使い、どちらも proot 内に NDK が必要です。
+- ビルドは同梱の Ubuntu proot（`linux_shell`）で：`./gradlew assembleDebug`、rust モードは `./gradlew cargoBuild assembleDebug`。Termux に別のツールチェーンを入れる必要はありません。
+- 対象ディレクトリに `app/build.gradle.kts` がある場合は拒否し、既存のプロジェクトを上書きしません。
+
 ### 翻訳にご協力ください
 
 翻訳はリソースファイルだけを変更すればよく、コードには触れません。すべての文字列キーと

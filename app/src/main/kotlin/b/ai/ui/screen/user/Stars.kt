@@ -58,12 +58,12 @@ import b.ai.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
+import b.ai.core.misc.time.Dates
 import java.util.Date
 import java.util.Locale
 
 private fun starTime(t: Long): String =
-    if (t <= 0L) "" else SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(t))
+    if (t <= 0L) "" else Dates.of("MM-dd HH:mm", Locale.getDefault()).format(Date(t))
 
 /** 收藏夹：跨会话列出收藏过的消息，点一行跳回原会话并定位到那条消息，右侧单独取消收藏 */
 @Composable

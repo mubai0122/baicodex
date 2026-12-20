@@ -214,8 +214,13 @@ internal fun ChatCfgSheet(onClose: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.ch_think), fontSize = 13.sp, color = TextPrimary)
+                val forced = !Cfg.think && b.ai.net.api.llm.ThinkWire.forced(Cfg.baseUrl, Cfg.model)
                 Text(
-                    if (Cfg.think) stringResource(R.string.ch_effort, Cfg.thinkEffort) else stringResource(R.string.ch_think_off),
+                    when {
+                        Cfg.think -> stringResource(R.string.ch_effort, Cfg.thinkEffort)
+                        forced -> stringResource(R.string.think_forced)
+                        else -> stringResource(R.string.ch_think_off)
+                    },
                     fontSize = 10.sp,
                     color = TextSecondary
                 )

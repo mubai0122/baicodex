@@ -20,15 +20,12 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Tavily 搜索：只用一个 POST /search，结果按"标题/链接/摘要"整理成纯文本给模型 */
 object Tavily {
     private const val ENDPOINT = "https://api.tavily.com/search"
 
-    /** 只抓正文：给一组 URL，返回每页纯文本 */
-    private const val EXTRACT = "https://api.tavily.com/extract"
+        private const val EXTRACT = "https://api.tavily.com/extract"
 
-    /** 按站爬：从起始 URL 顺着链接抓 N 页 */
-    private const val CRAWL = "https://api.tavily.com/crawl"
+        private const val CRAWL = "https://api.tavily.com/crawl"
 
     fun search(
         key: String,
@@ -36,7 +33,10 @@ object Tavily {
         maxResults: Int = 5,
         depth: String = "basic",
         topic: String = "general",
-        days: Int? = null
+        days: Int? = null,
+        includeDomains: List<String> = emptyList(),
+        excludeDomains: List<String> = emptyList(),
+        timeRange: String = ""
     ): String {
         if (key.isBlank()) return "未配置 Tavily API Key：请到 设置 → 功能专区 里填写后再试。"
         if (query.isBlank()) return "搜索词为空。"
@@ -45,18 +45,21 @@ object Tavily {
             .put("query", query)
             .put("search_depth", if (depth == "advanced") "advanced" else "basic")
             .put("topic", if (topic == "news") "news" else "general")
-            .put("max_results", maxResults.coerceIn(1, 10))
+            // Tavily caps max_results at 20, not 10
+            .put("max_results", maxResults.coerceIn(1, 20))
             .put("include_answer", true)
         if (topic == "news" && days != null) body.put("days", days.coerceIn(1, 30))
+        // Domain filters are plain arrays under the un suffixed keys, per the Tavily schema
+        if (includeDomains.isNotEmpty()) body.put("include_domains", org.json.JSONArray(includeDomains))
+        if (excludeDomains.isNotEmpty()) body.put("exclude_domains", org.json.JSONArray(excludeDomains))
+        // time_range only accepts the four documented buckets, anything else is dropped
+        val range = SearchArgs.timeRange(timeRange)
+        if (range.isNotEmpty()) body.put("time_range", range)
         val raw = runCatching { post(ENDPOINT, key, body.toString()) }.getOrElse { return "搜索失败：${it.message}" }
         return render(raw, query)
-    } //执行一次搜索
+    }
 
-    /**
-     * 提取正文：一批 URL → 每页纯文本（raw_content 按 maxChars 截断）。
-     * 只读一篇文章/文档用它，比 crawl 快；要顺着链接抓整站才用 crawl。
-     */
-    fun extract(
+        fun extract(
         key: String, urls: List<String>, depth: String = "basic", maxChars: Int = 4000
     ): String {
         if (key.isBlank()) return "未配置 Tavily API Key：请到 设置 → 功能专区 里填写后再试。"
@@ -67,13 +70,9 @@ object Tavily {
             .put("extract_depth", if (depth == "advanced") "advanced" else "basic")
         val raw = runCatching { post(EXTRACT, key, body.toString()) }.getOrElse { return "提取失败：${it.message}" }
         return renderPages(raw, maxChars, "提取")
-    } //抓一批网页正文
+    }
 
-    /**
-     * 爬站：从 url 开始按 maxDepth 顺链接抓，最多 limit 页。
-     * 站点地图式收集资料用；只要一页就别用它，extract 更省额度。
-     */
-    fun crawl(
+        fun crawl(
         key: String, url: String, maxDepth: Int = 1, limit: Int = 10,
         depth: String = "basic", maxChars: Int = 3000
     ): String {
@@ -87,10 +86,9 @@ object Tavily {
             .put("extract_depth", if (depth == "advanced") "advanced" else "basic")
         val raw = runCatching { post(CRAWL, key, body.toString()) }.getOrElse { return "爬取失败：${it.message}" }
         return renderPages(raw, maxChars, "爬取")
-    } //按站爬取
+    }
 
-    /** 提取/爬取共用的渲染：每页标题行 + 截断后的正文，失败条目单独列出来 */
-    private fun renderPages(raw: String, maxChars: Int, tag: String): String {
+        private fun renderPages(raw: String, maxChars: Int, tag: String): String {
         val o = runCatching { JSONObject(raw) }
             .getOrElse { return "$tag 失败：响应不是 JSON：${raw.take(300)}" }
         val cap = maxChars.coerceIn(200, 20_000)
@@ -116,7 +114,7 @@ object Tavily {
         }
         if (sb.isBlank()) return "$tag 失败：没拿到正文（可能被站点拦截，或该页需要登录）。"
         return "$tag 结果（${arr?.length() ?: 0} 页）：\n" + sb.toString().trim()
-    } //提取/爬取渲染
+    }
 
     private fun post(endpoint: String, key: String, body: String): String {
         val c = URL(endpoint).openConnection() as HttpURLConnection
@@ -136,7 +134,7 @@ object Tavily {
         } finally {
             c.disconnect()
         }
-    } //POST 并统一错误文本
+    }
 
     private fun render(raw: String, query: String): String {
         val o = runCatching { JSONObject(raw) }.getOrElse { return "响应不是 JSON：${raw.take(300)}" }
@@ -157,5 +155,5 @@ object Tavily {
             if (content.isNotBlank()) sb.append(content.take(600)).append("\n")
         }
         return sb.toString().trim()
-    } //整理成可读文本
-} //Tavily 搜索客户端
+    }
+}

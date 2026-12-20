@@ -406,8 +406,13 @@ internal fun LazyListScope.modelParamSec() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.se_076), fontSize = 14.sp, color = TextPrimary)
+                    val forced = !Cfg.think && b.ai.net.api.llm.ThinkWire.forced(Cfg.baseUrl, Cfg.model)
                     Text(
-                        if (Cfg.think) stringResource(R.string.se_077) else stringResource(R.string.se_078),
+                        when {
+                            Cfg.think -> stringResource(R.string.se_077)
+                            forced -> stringResource(R.string.think_forced)
+                            else -> stringResource(R.string.se_078)
+                        },
                         fontSize = 11.sp,
                         color = TextSecondary
                     )

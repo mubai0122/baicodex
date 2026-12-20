@@ -12,11 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * 本文件作用：dsh 插件广场页 —— 列出本机 dsh profile 里真实装载的插件行，
- * 按 id 开关（写 cordis.patch.yml），并提供「重启内核生效」。
- * 数据全部来自 [b.ai.core.dsh.DshPlugins]，本页不做任何推断。
- */
 
 package b.ai.ui.screen.settings.agent
 import b.ai.ui.screen.settings.about.*
@@ -73,7 +68,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import b.ai.App
 
-/** 分类名：只影响分组标题（走资源，随语言切换） */
 @Composable
 internal fun kindName(kind: String): String = when (kind) {
     "tool" -> stringResource(R.string.dh_kind_tool)
@@ -84,25 +78,15 @@ internal fun kindName(kind: String): String = when (kind) {
     "office" -> stringResource(R.string.dh_kind_office)
     "agent" -> stringResource(R.string.dh_kind_agent)
     else -> stringResource(R.string.dh_kind_core)
-} //分类名
+}
 
-/** 分类展示顺序 */
 internal val KIND_ORDER = listOf("tool", "skill", "web", "mcp", "cmd", "office", "agent", "core")
 
-/**
- * dsh 插件广场：全部是本机真实装载行。
- * 默认只显示「能力类」（工具/技能/联网/MCP/命令/办公/Agent），内部服务收在开关后面。
- */
 @Composable
 fun DshPluginsPage() {
     DshInstalledContent()
-} //设置页里的 dsh 插件子页
+}
 
-/**
- * 已装插件内容（设置页的 dsh 插件子页与抽屉里的插件页共用同一份实现）。
- * @param installToken 变化时重读清单（安装 / 卸载完成后父页 +1 触发）
- * @param onNeedRestart 有改动待重启时回调，父页可据此在顶部提示
- */
 @Composable
 fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit = {}) {
     val ctx = LocalContext.current
@@ -112,13 +96,12 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
     var loading by remember { mutableStateOf(true) }
     var items by remember { mutableStateOf<List<DshPlugin>>(emptyList()) }
     var err by remember { mutableStateOf("") }
-    var showCore by remember { mutableStateOf(false) }   //是否展开内部服务
-    var needRestart by remember { mutableStateOf(false) } //有改动待重启
-    var busyId by remember { mutableStateOf("") }         //正在写盘的那一行
-    var initBusy by remember { mutableStateOf(false) } //环境初始化进行中
-    var initLog by remember { mutableStateOf("") }     //初始化阶段文本（失败即现场）
+    var showCore by remember { mutableStateOf(false) }  
+    var needRestart by remember { mutableStateOf(false) }
+    var busyId by remember { mutableStateOf("") }        
+    var initBusy by remember { mutableStateOf(false) }
+    var initLog by remember { mutableStateOf("") }    
 
-    //读清单：文件 IO，走 IO 线程
     suspend fun reload() {
         loading = true
         val r = withContext(Dispatchers.IO) { DshPlugins.list() }
@@ -127,17 +110,15 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
             err = ""
         }.onFailure { err = it.message ?: ctx.getString(R.string.dh_read_list_failed) }
         loading = false
-    } //重读
+    }
 
     LaunchedEffect(installToken) { reload() }
 
-    //改动状态抛给父页（父页据此在顶部显示「重启内核生效」）
     LaunchedEffect(needRestart) { onNeedRestart(needRestart) }
 
     val shown = items.filter { showCore || it.capable }
     val enabledCount = shown.count { !it.disabled }
 
-    //0. 概览：环境状态 + 刷新/重启动作
     SectionTitle(stringResource(R.string.dh_plugins_title), stringResource(R.string.dh_plugins_sub, DshPlugins.PROFILE))
     SeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -184,7 +165,6 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
         ) { showCore = it }
     }
 
-    //0.1 环境没初始化：与其只丢一句「未初始化」，不如给一个能点的初始化按钮
     if (!loading && err.isBlank() && !DshPlugins.ready()) {
         Spacer(Modifier.height(10.dp))
         SeCard {
@@ -209,7 +189,6 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
                 initBusy = true
                 initLog = ""
                 scope.launch {
-                    //两个阶段都要联网：pnpm 一次、dsh 本体一次，全部落在 IO 线程
                     val r = withContext(Dispatchers.IO) {
                         DshInstall.ensurePnpm().mapCatching {
                             val ok = DshCore.start { line -> initLog = (initLog + line + "\n").takeLast(400) }
@@ -227,7 +206,6 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
         }
     }
 
-    //1. 按分类分组列出：items 已按 KIND_ORDER 排好，groupBy 保留顺序
     shown.groupBy { it.kind }.forEach { (kind, group) ->
         Spacer(Modifier.height(12.dp))
         SectionTitle(kindName(kind), stringResource(R.string.dh_kind_count, group.count { !it.disabled }, group.size))
@@ -245,7 +223,6 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
                             buildString {
                                 append("id: ").append(p.id)
                                 if (p.bundle != "user") append("  ·  ").append(p.bundle)
-                                //条件禁用：真实取值由 dsh 运行时按平台/上下文求值，这里只提示
                                 p.condition?.let { append("  ·  ").append(stringResource(R.string.dh_cond_prefix)).append(it.take(40)) }
                             },
                             fontSize = 9.sp,
@@ -262,7 +239,6 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
                                 haptic()
                                 busyId = p.id
                                 scope.launch {
-                                    //写盘在 IO 线程；回来后才动 Compose 状态（onSuccess 的 lambda 非 suspend，别在里面调 reload）
                                     val r = withContext(Dispatchers.IO) { DshPlugins.setEnabled(p.id, on) }
                                     if (r.isSuccess) {
                                         needRestart = true
@@ -277,7 +253,6 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
                         )
                     }
                 }
-                //条件行额外给一句人话，避免用户以为开关坏了
                 if (p.condition != null) {
                     Text(
                         stringResource(R.string.dh_cap_hint),
@@ -288,7 +263,7 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
                 }
             }
         }
-    } //分组列表
+    }
 
     if (!loading && shown.isEmpty() && err.isBlank()) {
         Spacer(Modifier.height(12.dp))
@@ -298,4 +273,4 @@ fun DshInstalledContent(installToken: Int = 0, onNeedRestart: (Boolean) -> Unit 
     }
     Spacer(Modifier.height(16.dp))
     }
-} //已装插件内容
+}

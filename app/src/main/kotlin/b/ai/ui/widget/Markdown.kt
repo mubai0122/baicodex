@@ -83,8 +83,13 @@ import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.theme.headWeight
+import b.ai.ui.theme.inkOf
+import b.ai.ui.theme.inkWeight
+import b.ai.ui.theme.strongWeight
 import androidx.compose.ui.res.stringResource
 import b.ai.R
+import b.ai.net.search.SearchHit
 import b.ai.ui.theme.CodeBlockBg
 import b.ai.ui.theme.CodeBgDark
 
@@ -329,15 +334,39 @@ private fun AnnotatedString.Builder.appendPathChip(p: String, onPath: (String) -
 } //追加路径卡片
 
 /**行内样式：`代码`、**粗**、*斜*、[文字](链接)、绝对路径，其余原样 */
-private fun inlineMd(text: String, onPath: (String) -> Unit, sink: ChipSink? = null): AnnotatedString =
-    buildAnnotatedString { inlineAppend(text, onPath, sink) }
+private fun inlineMd(text: String, onPath: (String) -> Unit, strong: FontWeight, sink: ChipSink? = null): AnnotatedString =
+    buildAnnotatedString { inlineAppend(text, onPath, strong, sink) }
+
+/** Citation token written by the model: `[3]` */
+private val CITE_RE = Regex("""\[(\d{1,2})]""")
 
 /**行内样式本体：单独拎出来，好让「文本段 + 公式段」混排时能复用同一套样式规则 */
-private fun AnnotatedString.Builder.inlineAppend(text: String, onPath: (String) -> Unit, sink: ChipSink? = null) {
+private fun AnnotatedString.Builder.inlineAppend(
+    text: String,
+    onPath: (String) -> Unit,
+    strong: FontWeight,
+    sink: ChipSink? = null,
+    cites: Map<Int, SearchHit> = emptyMap()
+) {
     var i = 0
     val n = text.length
     while (i < n) {
         val c = text[i]
+        // Citation markers: [n] becomes a source chip when that number is in the reply cite map
+        if (c == '[' && sink != null && cites.isNotEmpty()) {
+            val m = CITE_RE.matchAt(text, i)
+            if (m != null) {
+                val idx = m.groupValues[1].toIntOrNull()
+                val hit = if (idx != null) cites[idx] else null
+                if (hit != null && idx != null) {
+                    val key = "mdcite_${sink.slots.size}"
+                    sink.slots[key] = citeChipSlot(idx, hit, sink)
+                    appendInlineContent(key, alternateText = "[$idx]")
+                    i = m.range.last + 1
+                    continue
+                }
+            }
+        }
         //绝对路径优先：前面不能紧贴字母数字或冒号，否则是 URL / 相对路径 / 除法
         if (c == '/') {
             val prev = if (i > 0) text[i - 1] else ' '
@@ -382,7 +411,7 @@ private fun AnnotatedString.Builder.inlineAppend(text: String, onPath: (String) 
         if (c == '*' && i + 1 < n && text[i + 1] == '*') {
             val end = text.indexOf("**", i + 2)
             if (end > i) {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(text.substring(i + 2, end)) }
+                withStyle(SpanStyle(fontWeight = strong)) { append(text.substring(i + 2, end)) }
                 i = end + 2
                 continue
             }
@@ -420,12 +449,14 @@ private fun buildMathText(
     parts: List<MathKit.Seg>,
     bmps: List<android.graphics.Bitmap?>,
     onPath: (String) -> Unit,
-    sink: ChipSink? = null
+    strong: FontWeight,
+    sink: ChipSink? = null,
+    cites: Map<Int, SearchHit> = emptyMap()
 ): AnnotatedString =
     buildAnnotatedString {
         parts.forEachIndexed { idx, p ->
             when (p) {
-                is MathKit.Seg.Txt -> inlineAppend(p.text, onPath, sink)
+                is MathKit.Seg.Txt -> inlineAppend(p.text, onPath, strong, sink, cites)
                 is MathKit.Seg.Tex ->
                     if (bmps.getOrNull(idx) != null) {
                         appendInlineContent("mdmath_$idx", alternateText = p.tex)
@@ -532,23 +563,33 @@ private class MdInlineOut(
 )
 
 /**
- * 行内样式解析结果按文本缓存：滚动时这些块会反复重组，每次重建 AnnotatedString 就是白烧帧预算。
+ * 行内解析结果按文本缓存：滚动时这些块会反复重组，每次重建 AnnotatedString 就是白烧帧预算。
  * 卡片模式开启时额外产出一份槽位表，调用方把它交给 Text(inlineContent = ...)。
+ * [cites] 是这条回复里 [n] 角标的映射，非空时角标也走同一张槽位表，所以即使关了文件卡片
+ * 也得建 sink，否则角标无处安放。
  */
 @Composable
-private fun mdInlineOut(text: String, onPath: (String) -> Unit): MdInlineOut {
+private fun mdInlineOut(
+    text: String,
+    onPath: (String) -> Unit,
+    strong: FontWeight,
+    cites: Map<Int, SearchHit> = emptyMap()
+): MdInlineOut {
     //回调每次组合都是新实例，用 rememberUpdatedState 让缓存的结果始终打到最新的展开逻辑
     val cb = rememberUpdatedState(onPath)
     val chip = Cfg.fileChip
     val meter = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(text, chip, density, meter) {
-        if (!chip) {
-            MdInlineOut(inlineMd(text, { p -> cb.value(p) }), emptyMap())
+    // Ambient text style: the chip Text merges against it, so the measuring pass must too
+    val aiFont = LocalAiFont.current
+    val chipStyle = remember(aiFont) { chipStyleOf(aiFont) }
+    return remember(text, chip, density, meter, strong, cites, chipStyle) {
+        if (!chip && cites.isEmpty()) {
+            MdInlineOut(inlineMd(text, { p -> cb.value(p) }, strong), emptyMap())
         } else {
             //每次解析新建 sink：槽位 id 从 0 数起，复用旧 sink 会留下上一次的脏槽位
-            val sink = ChipSink(meter, density)
-            val body = buildAnnotatedString { inlineAppend(text, { p -> cb.value(p) }, sink) }
+            val sink = ChipSink(meter, density, chipStyle)
+            val body = buildAnnotatedString { inlineAppend(text, { p -> cb.value(p) }, strong, sink, cites) }
             MdInlineOut(body, sink.slots)
         }
     }
@@ -582,15 +623,17 @@ private fun mdThrottled(src: String): String {
  * Markdown 正文渲染：块级排版 + 行内样式，代码块自带复制按钮。
  * 字号 / 行距 / 块间距 / 列表缩进 / 左右内边距都可配（设置 → 外观 → Markdown 显示）；
  * size 传 null 时跟随配置里的正文字号，显式传值（如悬浮窗、计划面板）则以传值为准。
+ * color 传 null 时跟随配置里的 AI 正文颜色，显式传值（错误回复的红字）则以传值为准。
  * streaming = true throttles re-parsing to one pass per MD_STREAM_MS and appends a block cursor.
  */
 @Composable
 fun MdText(
     src: String,
-    color: Color = TextPrimary,
+    color: Color? = null,
     size: TextUnit? = null,
     flush: Boolean = false,
-    streaming: Boolean = false
+    streaming: Boolean = false,
+    cites: Map<Int, SearchHit> = emptyMap()
 ) {
     //Throttled source: the tree is re-parsed at most once per MD_STREAM_MS while streaming
     val display = if (streaming) mdThrottled(src) else src
@@ -604,6 +647,8 @@ fun MdText(
     val lh = (fs.value * Cfg.mdLine / 100f).sp //行距：按配置的百分比乘字高
     //AI 回复专属字体：设置里没单独挑就跟随全局字体（LocalAiFont 的默认值就是它）
     val ff = LocalAiFont.current
+    //Body ink and weight come from the appearance settings, so one switch restyles every block
+    val ink = color ?: inkOf()
     Column(
         verticalArrangement = Arrangement.spacedBy(Cfg.mdGap.dp),
         //左右内边距 = Markdown 自己的 + 全局缩进；
@@ -621,21 +666,22 @@ fun MdText(
                         2 -> (fs.value * 1.19f).sp
                         else -> (fs.value * 1.08f).sp
                     },
-                    color = color,
+                    color = ink,
                     lineHeight = (fs.value * 1.69f).sp,
-                    weight = FontWeight.SemiBold,
+                    weight = headWeight(),
                     ff = ff,
-                    onPath = hitPath
+                    onPath = hitPath,
+                    cites = cites
                 )
                 is MdBlock.Bul -> Row(Modifier.padding(start = (b.level * Cfg.mdIndent).dp)) {
                     Text("•", fontSize = fs, color = TextSecondary, fontFamily = ff)
                     Spacer(Modifier.width(6.dp))
-                    RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff, onPath = hitPath)
+                    RichLine(b.text, size = fs, color = ink, lineHeight = lh, ff = ff, onPath = hitPath, cites = cites)
                 }
                 is MdBlock.Num -> Row(Modifier.padding(start = (b.level * Cfg.mdIndent).dp)) {
                     Text("${b.num}.", fontSize = fs, color = TextSecondary, fontFamily = ff)
                     Spacer(Modifier.width(6.dp))
-                    RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff, onPath = hitPath)
+                    RichLine(b.text, size = fs, color = ink, lineHeight = lh, ff = ff, onPath = hitPath, cites = cites)
                 }
                 is MdBlock.Quote -> Row(
                     Modifier
@@ -643,7 +689,7 @@ fun MdText(
                         .background(CodeBg, RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 6.dp)
                 ) {
-                    RichLine(b.text, size = fs, color = TextSecondary, lineHeight = lh, ff = ff, onPath = hitPath)
+                    RichLine(b.text, size = fs, color = TextSecondary, lineHeight = lh, ff = ff, onPath = hitPath, cites = cites)
                 }
                 is MdBlock.Rule -> Box(
                     Modifier
@@ -652,20 +698,20 @@ fun MdText(
                         .background(TextSecondary.copy(alpha = 0.25f), RoundedCornerShape(1.dp))
                         .padding(top = 0.5.dp)
                 )
-                is MdBlock.Table -> TableBlock(b, color, fs, lh, ff, hitPath)
+                is MdBlock.Table -> TableBlock(b, ink, fs, lh, ff, hitPath, cites)
                 //块级公式：引擎由设置决定，这里只负责给字号与颜色
-                is MdBlock.Math -> MathBlock(b.tex, fs, color)
+                is MdBlock.Math -> MathBlock(b.tex, fs, ink)
                 //Mind map fence: parsed and drawn on its own canvas, colour comes from the body
-                is MdBlock.MindMap -> MindMapView(b.src, color)
+                is MdBlock.MindMap -> MindMapView(b.src, ink)
                 //Story fence: paper card with speaker lines, narration and stage directions
-                is MdBlock.Story -> StoryView(b.src, color)
+                is MdBlock.Story -> StoryView(b.src, ink)
                 //Chart fence: bar or line plot on a canvas
-                is MdBlock.Chart -> ChartView(b.src, color)
+                is MdBlock.Chart -> ChartView(b.src, ink)
                 //Timeline fence: vertical axis with one row per event
-                is MdBlock.Timeline -> TimelineView(b.src, color)
+                is MdBlock.Timeline -> TimelineView(b.src, ink)
                 //Flow fence: layered node graph with curved arrows
-                is MdBlock.Flow -> FlowView(b.src, color)
-                is MdBlock.Para -> RichLine(b.text, size = fs, color = color, lineHeight = lh, ff = ff, onPath = hitPath)
+                is MdBlock.Flow -> FlowView(b.src, ink)
+                is MdBlock.Para -> RichLine(b.text, size = fs, color = ink, lineHeight = lh, ff = ff, onPath = hitPath, cites = cites)
             }
         }
     }
@@ -685,7 +731,8 @@ private fun TableBlock(
     fs: TextUnit,
     lh: TextUnit,
     ff: FontFamily,
-    onPath: (String) -> Unit
+    onPath: (String) -> Unit,
+    cites: Map<Int, SearchHit> = emptyMap()
 ) {
     val cols = maxOf(b.head.size, b.rows.maxOfOrNull { it.size } ?: 0).coerceAtLeast(1)
     val meter = rememberTextMeasurer()
@@ -712,11 +759,11 @@ private fun TableBlock(
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             Column {
                 Row(Modifier.background(TextSecondary.copy(alpha = 0.12f), RoundedCornerShape(4.dp))) {
-                    for (c in 0 until cols) TableCell(b.head.getOrNull(c).orEmpty(), widths[c], fs, lh, ff, color, true, onPath)
+                    for (c in 0 until cols) TableCell(b.head.getOrNull(c).orEmpty(), widths[c], fs, lh, ff, color, true, onPath, cites)
                 }
                 b.rows.forEach { r ->
                     Row {
-                        for (c in 0 until cols) TableCell(r.getOrNull(c).orEmpty(), widths[c], fs, lh, ff, color, false, onPath)
+                        for (c in 0 until cols) TableCell(r.getOrNull(c).orEmpty(), widths[c], fs, lh, ff, color, false, onPath, cites)
                     }
                 }
             }
@@ -734,22 +781,23 @@ private fun TableCell(
     ff: FontFamily,
     color: Color,
     head: Boolean,
-    onPath: (String) -> Unit
+    onPath: (String) -> Unit,
+    cites: Map<Int, SearchHit> = emptyMap()
 ) {
     Box(Modifier.width(w).padding(horizontal = 4.dp, vertical = 3.dp)) {
         if (head) {
-            val io = mdInlineOut(text, onPath)
+            val io = mdInlineOut(text, onPath, strongWeight(), cites)
             Text(
                 io.text,
                 fontSize = fs,
                 color = color,
                 lineHeight = lh,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = headWeight(),
                 fontFamily = ff,
                 inlineContent = io.inline
             )
         } else {
-            RichLine(text, size = fs, color = color, lineHeight = lh, ff = ff, onPath = onPath)
+            RichLine(text, size = fs, color = color, lineHeight = lh, ff = ff, onPath = onPath, cites = cites)
         }
     }
 } //单元格
@@ -763,8 +811,12 @@ private fun RichLine(
     lineHeight: TextUnit = 20.sp,
     weight: FontWeight? = null,
     ff: FontFamily = FontFamily.Default,
-    onPath: (String) -> Unit = {}
+    onPath: (String) -> Unit = {},
+    cites: Map<Int, SearchHit> = emptyMap()
 ) {
+    // Body weight and the emphasis weight both come from the appearance settings
+    val bodyW = weight ?: inkWeight()
+    val strongW = strongWeight()
     //行内公式优先：命中就把「文本段 / 公式段」拼成带 inlineContent 的文本，公式跟着文字同行共排
     val ctx = LocalContext.current
     val density = LocalDensity.current
@@ -788,11 +840,15 @@ private fun RichLine(
     } //切段 + 渲图
     if (mathLine != null) {
         val chip = Cfg.fileChip
-        //公式与卡片共用一张槽位表：两者都是 inlineContent，必须一起交给 Text
-        val out = remember(mathLine, chip) {
-            val sink = if (chip) ChipSink(meter, density) else null
+        // Formula chips and citation chips share one slot table, so a sink is needed for either
+        val needSink = chip || cites.isNotEmpty()
+        // Same measuring style as the plain branch: chip labels draw with the AI font family
+        val aiFont = LocalAiFont.current
+        val chipStyle = remember(aiFont) { chipStyleOf(aiFont) }
+        val out = remember(mathLine, chip, cites, chipStyle, density) {
+            val sink = if (needSink) ChipSink(meter, density, chipStyle) else null
             MdInlineOut(
-                buildMathText(mathLine.first, mathLine.second, onPath, sink),
+                buildMathText(mathLine.first, mathLine.second, onPath, strongW, sink, cites),
                 sink?.slots ?: emptyMap()
             )
         }
@@ -817,7 +873,7 @@ private fun RichLine(
             fontSize = size,
             color = color,
             lineHeight = lineHeight,
-            fontWeight = weight ?: FontWeight.Normal,
+            fontWeight = bodyW,
             fontFamily = ff,
             inlineContent = ic
         )
@@ -825,13 +881,13 @@ private fun RichLine(
     }
     val segs = remember(text) { Emojis.split(text) }
     if (segs.size == 1 && segs[0] is Emojis.Seg.Txt) {
-        val io = mdInlineOut(text, onPath)
+        val io = mdInlineOut(text, onPath, strongW, cites)
         Text(
             io.text,
             fontSize = size,
             color = color,
             lineHeight = lineHeight,
-            fontWeight = weight ?: FontWeight.Normal,
+            fontWeight = bodyW,
             fontFamily = ff,
             inlineContent = io.inline
         )
@@ -842,13 +898,13 @@ private fun RichLine(
         segs.forEach { s ->
             when (s) {
                 is Emojis.Seg.Txt -> if (s.text.isNotEmpty()) {
-                    val io = mdInlineOut(s.text, onPath)
+                    val io = mdInlineOut(s.text, onPath, strongW, cites)
                     Text(
                         io.text,
                         fontSize = size,
                         color = color,
                         lineHeight = lineHeight,
-                        fontWeight = weight ?: FontWeight.Normal,
+                        fontWeight = bodyW,
                         fontFamily = ff,
                         inlineContent = io.inline
                     )

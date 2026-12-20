@@ -41,6 +41,13 @@ object Ime {
         private set
     //上一次的诊断串：数值没变就不重复打日志，否则键盘动画期间每帧一条
     private var lastLog = ""
+
+    /**
+     * Whether the page should follow this inset directly instead of easing towards it.
+     *
+     * Moved into [ImeFollow]: input methods differ, some animate the inset per frame and some
+     * report it as a single jump, so a fixed rule cannot serve both.
+     */
     //上一次的键盘高度：键盘动画期间全局布局每帧都触发，值一变就说明正在动
     private var lastIme = -1
     fun attach(act: Activity) {

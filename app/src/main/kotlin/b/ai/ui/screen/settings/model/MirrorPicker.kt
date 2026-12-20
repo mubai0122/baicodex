@@ -12,14 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * MirrorPicker.kt — Ubuntu 镜像源选择弹窗
- *
- * 外观走项目统一弹窗外壳 ScrimCard（玻璃卡片 + 背景模糊 + 入场动画），不再自己搭 AlertDialog。
- * 打开即拉清单并并行测速：第一项「自动」把选择权交给客户端（TTFB ≤ 200ms 择优 + 速度排序），
- * 其余每项显示 TTFB / 速度 / 达标标记，点一条写 Cfg.linuxMirrorNode（空串 = 自动）。
- * 只负责选择，不负责下载；下载与校验在 LinuxMirror.fetch 里做。
- */
 package b.ai.ui.screen.settings.model
 import b.ai.ui.screen.settings.about.*
 import b.ai.ui.screen.settings.agent.*
@@ -77,10 +69,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * 镜像源选择弹窗。
- * @param onDismiss 关闭回调
- */
 @Composable
 fun MirrorPickerDialog(onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -90,7 +78,6 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
     var picked by remember { mutableStateOf(Cfg.linuxMirrorNode) }
 
-    //每轮（打开 / 点重测）都重新拉清单 + 并行测速；结果逐条回填，用户能看到测速在推进
     LaunchedEffect(round) {
         busy = true
         probes = emptyList()
@@ -99,7 +86,7 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
             val mf = LinuxMirror.fetchManifest()
             val nodes = mf?.nodes ?: LinuxMirror.FALLBACK_NODES
             val res = LinuxMirror.probeAll(nodes) { p ->
-                acc.add(p) //回调在测速线程里，切回主线程刷新列表
+                acc.add(p)
                 scope.launch(Dispatchers.Main) { probes = acc.toList() }
             }
             mf to res
@@ -107,13 +94,12 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
         manifest = m.first
         probes = m.second
         busy = false
-    } //拉清单 + 测速
+    }
 
     val nodes = manifest?.nodes ?: LinuxMirror.FALLBACK_NODES
     val best = LinuxMirror.pick(probes)
     val byId = probes.associateBy { it.node.id }
 
-    //挂到根弹窗层：背景模糊与其它弹窗保持一致
     HostInOverlay(active = true) {
         ScrimCard(onDismiss = onDismiss) {
             Text(stringResource(R.string.tx_1f8dd094), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
@@ -131,7 +117,6 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
                     .heightIn(max = 330.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                //自动档：不写死节点，交给客户端每次安装时重新择优
                 MirrorRow(
                     title = stringResource(R.string.tx_6d8aba37),
                     subtitle = if (busy) stringResource(R.string.tx_7765b216) else App.self.getString(R.string.mdl_mirror_best, best?.node?.name ?: App.self.getString(R.string.mdl_mirror_none)),
@@ -167,9 +152,8 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
             }
         }
     }
-} //镜像源选择
+}
 
-/** 一行可点的镜像项：选中态用主题色描边，达标项副标题用绿色 */
 @Composable
 internal fun MirrorRow(
     title: String,
@@ -194,4 +178,4 @@ internal fun MirrorRow(
         }
         if (selected) Text("●", fontSize = 10.sp, color = AccentBlue)
     }
-} //镜像项
+}

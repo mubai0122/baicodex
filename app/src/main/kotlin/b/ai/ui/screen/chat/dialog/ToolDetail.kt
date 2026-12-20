@@ -225,7 +225,6 @@ import b.ai.core.model.voice.Speak
 import b.ai.core.model.voice.Audio
 import b.ai.core.model.voice.Voice
 import b.ai.device.fs.Diff
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import b.ai.ui.theme.AccentBlue
@@ -297,8 +296,10 @@ internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit, onFeedback: () ->
     }
     var copied by remember(m.id) { mutableStateOf(false) }
     ScrimCard(onDismiss = onClose) {
-        //内容区自己滚：参数 + 输出再长也只滚不挤，按钮行始终钉在底部
-        Column(Modifier.weight(1f, fill = false).verticalScroll(glassScrollState())) {
+        // The body takes every pixel the card can spare: with fill = false a long transcript
+        // collapsed the card to a thin strip and the buttons floated mid screen, which is what
+        // made this dialog look broken on open
+        Column(Modifier.weight(1f, fill = true).verticalScroll(glassScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 Tools.label(m.toolName ?: ""),

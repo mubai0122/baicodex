@@ -36,12 +36,12 @@ object Bing {
             "&format=rss&count=$n"
         val raw = runCatching { get(url) }.getOrElse { return "搜索失败：${it.message}" }
         val out = render(raw, query)
-        //RSS 被限流或改版时结果为 0：退回抓网页版，免得「必应一条都搜不到」
+       
         if (out.startsWith("没搜到结果") || out.startsWith("响应不是 RSS")) {
             return HtmlEngines.bingWeb(query, n)
         }
         return out
-    } //执行一次搜索
+    }
 
     private fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -61,7 +61,7 @@ object Bing {
         } finally {
             c.disconnect()
         }
-    } //GET 并统一错误文本
+    }
 
     private fun render(raw: String, query: String): String {
         val items = runCatching { parse(raw) }.getOrElse { return "响应不是 RSS：${raw.take(300)}" }
@@ -73,7 +73,7 @@ object Bing {
             if (it.desc.isNotBlank()) sb.append(it.desc.take(600)).append("\n")
         }
         return sb.toString().trim()
-    } //整理成可读文本
+    }
 
     private data class Item(val title: String, val link: String, val desc: String)
 
@@ -106,7 +106,7 @@ object Bing {
             event = p.next()
         }
         return out
-    } //解析 RSS item 列表
+    }
 
     /** RSS 摘要里带 HTML 标签与实体，去掉后再给模型 */
     private fun clean(s: String): String {
@@ -142,5 +142,5 @@ object Bing {
             i++
         }
         return sb.toString().replace(Regex("\\s+"), " ")
-    } //去标签与实体
-} //必应 RSS 搜索
+    }
+}

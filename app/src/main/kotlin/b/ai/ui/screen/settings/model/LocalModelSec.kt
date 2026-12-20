@@ -81,36 +81,34 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
-/** 模型目录：公共路径 /sdcard/baicode/models 下所有 .gguf，导入与下载也落这里 */
 internal fun llmFiles(): List<File> = ModelHub.list()
 
 internal fun gpuLabel(n: Int): String = when {
     n <= 0 -> b.ai.App.self.getString(R.string.tx_4b72c2b7)
     n >= 99 -> b.ai.App.self.getString(R.string.tx_f47f7cb9)
     else -> n.toString()
-} //GPU 层数的显示名
+}
 
 internal fun human(bytes: Long): String = when {
     bytes >= 1L shl 30 -> String.format(Locale.US, "%.2f GB", bytes / 1073741824.0)
     bytes >= 1L shl 20 -> String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
     else -> String.format(Locale.US, "%d KB", bytes / 1024)
-} //体积可读化
+}
 
 internal fun displayName(ctx: Context, uri: Uri): String? = runCatching {
     ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
         val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
         if (i >= 0 && c.moveToFirst()) c.getString(i) else null
     }
-}.getOrNull() //取 SAF 里的原始文件名
+}.getOrNull()
 
 internal fun sizeOf(ctx: Context, uri: Uri): Long = runCatching {
     ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
         val i = c.getColumnIndex(OpenableColumns.SIZE)
         if (i >= 0 && c.moveToFirst()) c.getLong(i) else -1L
     } ?: -1L
-}.getOrDefault(-1L) //SAF 里能拿到的大小，拿不到给 -1
+}.getOrDefault(-1L)
 
-/** 从 SAF 拷进模型目录：先查剩余空间，同名自动加序号，不覆盖已有模型 */
 internal fun importGguf(ctx: Context, uri: Uri): Pair<File?, String> = runCatching {
     val dir = ModelHub.dir()
     val need = sizeOf(ctx, uri)
@@ -130,11 +128,11 @@ internal fun importGguf(ctx: Context, uri: Uri): Pair<File?, String> = runCatchi
         out.outputStream().use { o -> input.copyTo(o, 1 shl 20) }
     } ?: return@runCatching Pair(null, App.self.getString(R.string.mdl_file_stream_fail))
     Pair(out, "")
-}.getOrElse { Pair(null, App.self.getString(R.string.mdl_import_fail) + (it.message ?: App.self.getString(R.string.mdl_unknown_reason))) } //导入结果：文件名或原因
+}.getOrElse { Pair(null, App.self.getString(R.string.mdl_import_fail) + (it.message ?: App.self.getString(R.string.mdl_unknown_reason))) }
 
 internal fun LazyListScope.modelLocalSec() {
     item { LocalModelBody() }
-} //设置·模型分类下的「本地模型」分区
+}
 
 @Composable
 internal fun LocalModelBody() {
@@ -150,14 +148,12 @@ internal fun LocalModelBody() {
     var handle by remember { mutableStateOf(0L) }
     var sess by remember { mutableStateOf(0L) }
     var delTarget by remember { mutableStateOf<File?>(null) }
-    //下载状态在 ModelHub 单例里：关掉设置页再进来，正在下的进度照样在
     val dl by ModelHub.dl.collectAsState()
     val supported = Llama.available()
-    var gateLevel by remember { mutableStateOf(0) } //0 不弹，1 偏大（5 秒），2 过大（15 秒）
+    var gateLevel by remember { mutableStateOf(0) }
     var gateLeft by remember { mutableStateOf(0) }
     var gateFile by remember { mutableStateOf<File?>(null) }
 
-    //老版本把模型存在 filesDir/models，进页面先搬一次到公共目录，别让用户重下 4 个 G
     LaunchedEffect(Unit) {
         scope.launch(Dispatchers.IO) {
             val moved = runCatching { ModelHub.migrate(ctx) }.getOrDefault(emptyList())
@@ -195,17 +191,15 @@ internal fun LocalModelBody() {
                     Cfg.llmModel = f.absolutePath
                     val desc = meta["desc"].orEmpty()
                     val nctx = meta["n_ctx_train"] ?: "?"
-                    //加载即用：顺手把聊天后端切到这条本地模型，省得用户回聊天页还要去「模型配置」里再选一遍
                     val lbl = runCatching { Profiles.useLocal(f) }.getOrDefault("")
                     note = b.ai.App.self.getString(R.string.tx_0d011d38, f.name) +
                         if (lbl.isNotEmpty()) App.self.getString(R.string.mdl_backend_switched, lbl) else ""
                 }
             }
         }
-    } //加载并建上下文：失败把 native 的原因原样带出来
+    }
 
-    /** 加载前先按总内存算占比：超 60% 弹 5 秒、超 90% 弹 15 秒，看完才允许继续 */
-    fun loadFile(f: File) {
+        fun loadFile(f: File) {
         val level = DevMem.risk(DevMem.ratio(ctx, f.length()))
         if (level == 0) {
             doLoad(f)
@@ -213,7 +207,7 @@ internal fun LocalModelBody() {
         }
         gateFile = f
         gateLevel = level
-    } //带内存风险的加载入口
+    }
 
     fun runOnce() {
         val c = sess
@@ -245,9 +239,8 @@ internal fun LocalModelBody() {
                 }
             }
         }
-    } //试跑一轮：prompt 走模型自带 chat template
+    }
 
-    //S9.4 文字连通性：固定发「测试测试」，拿到非空回复就算通，顺带报耗时
     fun connTest() {
         val c = sess
         if (c == 0L) {
@@ -278,10 +271,9 @@ internal fun LocalModelBody() {
                 }
             }
         }
-    } //S9.4 文字连通性测试
+    }
 
-    /** 下载到模型目录：url 必填，mirror 可选（推荐模型才有备源），file 是落盘文件名 */
-    fun downloadTo(url: String, mirror: String?, file: String, label: String) {
+        fun downloadTo(url: String, mirror: String?, file: String, label: String) {
         if (dl.running) {
             note = App.self.getString(R.string.mdl_dl_busy)
             return
@@ -293,11 +285,10 @@ internal fun LocalModelBody() {
         }
         note = ""
         ModelHub.startDownload(url, mirror, file, label)
-    } //下载模型：主源失败自动换镜像
+    }
 
-    fun startDownload(m: RecModel) = downloadTo(m.url, m.mirror, m.file, m.label) //下载推荐模型
+    fun startDownload(m: RecModel) = downloadTo(m.url, m.mirror, m.file, m.label)
 
-    //下完（含失败、取消）刷新一次文件列表，顺带把结果显示到 note
     LaunchedEffect(dl.running, dl.msg) {
         if (!dl.running) {
             files = llmFiles()
@@ -317,9 +308,8 @@ internal fun LocalModelBody() {
                 note = if (f != null) b.ai.App.self.getString(R.string.tx_cbdacbb2, f.name, human(f.length())) else why
             }
         }
-    } //选 GGUF 并拷进模型目录
+    }
 
-    //倒计时读完才允许点「仍然加载」，逼着把风险说明看完
     LaunchedEffect(gateLevel) {
         if (gateLevel == 0) return@LaunchedEffect
         gateLeft = if (gateLevel >= 2) 15 else 5
@@ -536,7 +526,6 @@ internal fun LocalModelBody() {
             }
         }
 
-        //删除要二次确认：模型文件动辄几个 G，误点一次就得重新下
         delTarget?.let { f ->
             Spacer(Modifier.height(8.dp))
             SeCard {
@@ -566,7 +555,6 @@ internal fun LocalModelBody() {
 
         Spacer(Modifier.height(8.dp))
         SeCard {
-            //后端只由「模型配置」决定（选本地模型那条就本地，选云端厂商就云端），这里只显示状态，避免两处开关打架
             Text(
                 App.self.getString(R.string.mdl_backend) + if (Cfg.llmLocal) stringResource(R.string.tx_0d22d46a) else stringResource(R.string.tx_040a63aa),
                 fontSize = 13.sp,
@@ -679,7 +667,7 @@ internal fun LocalModelBody() {
                     if (handle != 0L) Llama.free(handle)
                     sess = 0L
                     handle = 0L
-                    LocalEngine.release() //对话链路那份句柄一起收掉，不然内存还是占着
+                    LocalEngine.release()
                     out = ""
                     note = App.self.getString(R.string.mdl_unloaded)
                 }
@@ -699,6 +687,6 @@ internal fun LocalModelBody() {
             SeCard { Text(note, fontSize = 11.sp, color = TextSecondary) }
         }
     }
-} //本地模型设置页：导入 / 列表 / 参数 / 试跑
+}
 
-internal fun sessionAlive(c: Long): Boolean = c != 0L //句柄非 0 就当作可用的会话
+internal fun sessionAlive(c: Long): Boolean = c != 0L

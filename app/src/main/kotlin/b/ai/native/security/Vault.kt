@@ -46,12 +46,12 @@ object Vault {
             }
         }
         return d.absolutePath
-    } //密文绝对路径
+    }
 
     fun get(key: String, file: String = API): String {
         ensure(file)
         return cache[file]?.get(key).orEmpty()
-    } //读凭据
+    }
 
     var lastError: String = ""
         private set
@@ -59,24 +59,14 @@ object Vault {
     fun locked(file: String = API): Boolean {
         ensure(file)
         return file in locked
-    } //是否被锁
+    }
 
-    /**
-     * 写凭据。
-     * @return true = 真的写进去了；false = 落盘失败（原因见 lastError）
-     *
-     * 桶被锁（旧密文解不开）时不再一拒了之：调用方明确要写，说明那份旧密文用户已经用不上，
-     * 先把旧文件归档成 `*.stale-<时间戳>` 留档，再按当前密钥重建，写成功并在 lastError 里
-     * 说明"旧库已归档、原 Key 需重填"。
-     */
-    fun put(key: String, value: String, file: String = API): Boolean {
-        //「没解锁」先当成偶发故障重试一次：Keystore 抽风过去就好了，别直接把用户挡在门外
+        fun put(key: String, value: String, file: String = API): Boolean {
         if (file in pending && b.ai.native.security.Guard.retry()) {
             pending.remove(file)
             loaded.remove(file)
         }
         ensure(file)
-        //还没解锁就先写 = 把解不开的 v2 密文直接覆盖掉，这里硬拦
         if (file in pending) {
             lastError = "数据保障这次没解锁成功，凭据没法读也没法写：请到 设置-隐私与安全 看数据保障状态，解锁后再填"
             return false
@@ -84,8 +74,6 @@ object Vault {
         var note = ""
         if (file in locked) {
             note = archive(file)
-            //设备密钥已丢失或换了机器：再留着数据保障开关，只会让每个桶都卡在「解不开也写不进」，
-            //这里顺手关掉，让后续读写都回到可用状态（旧密文已归档，需要时能找回）
             if (b.ai.native.security.Guard.on && b.ai.native.security.Guard.unrecoverable()) {
                 b.ai.native.security.Guard.reset()
                 note += "；数据保障已自动关闭（本机已取不到设备密钥），可在设置里重新开启"
@@ -96,10 +84,9 @@ object Vault {
         val wrote = flush(file)
         if (wrote && note.isNotEmpty()) lastError = note
         return wrote
-    } //写凭据
+    }
 
-    /** 把解不开的旧密文挪成 `.stale-时间戳` 留档，然后按全新桶初始化 */
-    private fun archive(file: String): String {
+        private fun archive(file: String): String {
         val f = File(path(file))
         val bak = File(f.parentFile, "${f.name}.stale-${System.currentTimeMillis() / 1000}")
         runCatching {
@@ -114,14 +101,14 @@ object Vault {
         locked.remove(file)
         loaded.remove(file)
         pending.remove(file)
-        ensure(file) //旧文件已挪走，按"文件不存在"重新初始化，这次一定可写
+        ensure(file)
         return "旧凭据库与当前密钥对不上，已归档为 ${bak.name}，请重新填一次 API Key（旧密文保留在 files/data/configs/ 里可随时找回）"
-    } //归档并重建
+    }
 
     fun snapshot(file: String = API): Map<String, String> {
         ensure(file)
         return HashMap(cache[file].orEmpty())
-    } //全量快照
+    }
 
     fun adopt(legacy: Map<String, String>, file: String = API): Int {
         ensure(file)
@@ -136,12 +123,12 @@ object Vault {
         }
         if (n > 0) flush(file)
         return n
-    } //搬入历史明文
+    }
 
     fun writable(file: String = API): Boolean {
         ensure(file)
         return file !in locked && file !in pending
-    } //是否可写
+    }
 
     fun fingerprint(): String = if (ok) runCatching { nativeFingerprint() }.getOrDefault("") else ""
 
@@ -151,7 +138,7 @@ object Vault {
         loaded.clear()
         locked.clear()
         pending.clear()
-    } //重置内存桶
+    }
 
     @Synchronized
     private fun ensure(file: String) {
@@ -162,24 +149,20 @@ object Vault {
         }
         val p = path(file)
         var raw = runCatching { nativeLoad(p) }.getOrDefault("")
-        //文件在、解出来却是空：先分清「这次没解锁」和「确实解不开」，两者后果完全不同
         if (raw.isBlank() && File(p).isFile) {
             val notUnlocked = b.ai.native.security.Guard.on && !b.ai.native.security.Guard.ready
             if (notUnlocked) {
-                //Keystore 偶发失败：当场重试一次解锁，成功就继续按正常流程解密
                 if (b.ai.native.security.Guard.retry()) raw = runCatching { nativeLoad(p) }.getOrDefault("")
                 if (raw.isBlank()) {
                     if (b.ai.native.security.Guard.unrecoverable()) {
-                        //设备密钥永久丢失 / 换了机器：标 locked，写入时走归档重建并关掉数据保障
                         locked.add(file)
                     } else {
                         pending.add(file)
-                        loaded.remove(file) //下次访问再试一次解密
+                        loaded.remove(file)
                     }
                     return
                 }
             } else {
-                //解锁正常却解不开 = 密文与当前密钥对不上（老版本密钥变更、文件被换过）
                 locked.add(file)
                 return
             }
@@ -192,7 +175,7 @@ object Vault {
             val v = o.optString(k)
             if (v.isNotEmpty()) m[k] = v
         }
-    } //首次访问时解密进内存
+    }
 
     @Synchronized
     private fun flush(file: String): Boolean {
@@ -211,10 +194,9 @@ object Vault {
         val okSave = runCatching { nativeSave(path(file), o.toString()) }.getOrDefault(false)
         lastError = if (okSave) "" else "凭据没写进 ${path(file)}（目录不可写或加密失败）"
         return okSave
-    } //整体加密落盘
+    }
 
-    /** 逐桶解进内存：迁移阶段先摸底，解不开的桶进 locked，后面不会被覆盖 */
-    @Synchronized
+        @Synchronized
     fun loadAll(): Int {
         var n = 0
         buckets.forEach { f ->
@@ -222,10 +204,9 @@ object Vault {
             if (f in loaded) n++
         }
         return n
-    } //全部解密进内存
+    }
 
-    /** 逐桶按当前密钥写回：调用前 native 那侧必须已经 unlock，否则写出来的是解不开的密文 */
-    @Synchronized
+        @Synchronized
     fun flushAll(): Int {
         var n = 0
         buckets.forEach { f ->
@@ -235,13 +216,13 @@ object Vault {
             n++
         }
         return n
-    } //全部重新加密落盘
+    }
 
     @Synchronized
     fun rewriteAll(): Int {
         loadAll()
         return flushAll()
-    } //全量重写
+    }
 
     @Synchronized
     fun wipeAll() {
@@ -252,9 +233,9 @@ object Vault {
             locked.remove(f)
             pending.remove(f)
         }
-    } //清空全部凭据
+    }
 
     private external fun nativeSave(path: String, text: String): Boolean
     private external fun nativeLoad(path: String): String
     private external fun nativeFingerprint(): String
-} //凭据库
+}

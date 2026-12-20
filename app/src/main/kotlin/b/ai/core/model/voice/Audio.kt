@@ -20,7 +20,7 @@ import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import b.ai.core.misc.state.MainState
 import androidx.compose.runtime.setValue
 import b.ai.App
 import org.json.JSONObject
@@ -32,13 +32,13 @@ import java.net.URL
 /** 语音模型：录音 -> /audio/transcriptions 转文字；文字 -> /audio/speech 转音频并播放；两个接口都走 OpenAI 兼容协议 */
 object Audio {
     //录音中 / 上传中 / 播放中，界面直接读这三个状态
-    var recing by mutableStateOf(false)
+    var recing by MainState(false)
         private set
-    var busy by mutableStateOf(false)
+    var busy by MainState(false)
         private set
-    var playing by mutableStateOf(false)
+    var playing by MainState(false)
         private set
-    var error by mutableStateOf("")
+    var error by MainState("")
         private set
 
     private var rec: MediaRecorder? = null
@@ -58,7 +58,7 @@ object Audio {
     private fun key(custom: String): String = custom.ifBlank { Cfg.apiKey }.trim()
 
     //录音秒数：界面显示用，到设置的上限自动停并转写
-    var recSec by mutableStateOf(0)
+    var recSec by MainState(0)
         private set
 
     private var clock: Runnable? = null

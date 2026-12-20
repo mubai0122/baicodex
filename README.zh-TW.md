@@ -182,6 +182,23 @@ gradle/                     建置腳本（含 seeds.gradle.kts：種子注入�
 .work/script/               建置與發版腳本（本目錄不進版本庫，複製後需自備）
 ```
 
+### 用 AI 建立 Android 專案（`create_android_project`）
+
+內建工具 `create_android_project` 直接在裝置上產生一個可建置的 Android 專案，五種範本：
+
+| 模式 | 說明 |
+|---|---|
+| `java` | Java 原始碼 + XML 版面 + ViewBinding |
+| `kotlin` | Kotlin 原始碼 + XML 版面 + ViewBinding |
+| `compose` | Kotlin + Jetpack Compose，無版面 XML |
+| `cpp` | Kotlin + XML，另帶 CMake 的 NDK C++ 模組 |
+| `rust` | Kotlin + XML，另帶 cargo-ndk 建置的 Rust cdylib |
+
+- 產生時會把 Gradle wrapper 三件套（`gradlew` / `gradlew.bat` / `gradle/wrapper/gradle-wrapper.jar`）從 App 內建資源寫進專案，不必在本機裝 Gradle，也不會從網路下載 wrapper。
+- `cpp` / `rust` 是原生範本：`cpp` 走 CMake，`rust` 多一個 cargo-ndk 的 `cargoBuild` 任務，兩者都要在 proot 裡先裝好 NDK。
+- 建置統一在內建 Ubuntu proot（`linux_shell`）裡執行：`./gradlew assembleDebug`，rust 模式下是 `./gradlew cargoBuild assembleDebug`；不要在 Termux 裡另裝工具鏈。
+- 目標目錄已有 `app/build.gradle.kts` 時會直接拒絕，不會覆蓋真實專案。
+
 ### 幫助我們翻譯
 
 翻譯只改資源檔，不用碰程式碼。全部字串鍵與基準原文都整理在

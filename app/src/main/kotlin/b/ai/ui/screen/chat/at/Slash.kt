@@ -30,8 +30,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -66,17 +69,64 @@ fun slashToken(input: String): String? {
     val t = input.trimStart()
     if (!t.startsWith("/")) return null
     if (t.contains(' ') || t.contains('\n')) return null
-    if (t.length > 12) return null
+    // Raised from 12 so long tool names can still be typed as a slash query
+    if (t.length > 40) return null
     return t
 } //斜杠片段
 
+/**
+ * A tool or skill the slash panel offers.
+ *
+ * Picking one inserts an @mention rather than running anything: that keeps a single injection
+ * path, because the mention resolver in MentionHint.kt is what tells the model the user picked it.
+ */
+data class SlashPick(val name: String, val label: String, val desc: String, val insert: String)
+
+/**
+ * Tools and skills matching one slash query.
+ *
+ * Tools come first because they are what the model actually calls; skills follow because a skill
+ * still needs a skill_read before it can be used. Both lists are capped so the panel never grows
+ * past the keyboard.
+ */
+fun slashPicks(token: String, toolLabels: Map<String, String>, skills: List<Pair<String, String>>): List<SlashPick> {
+    val q = token.removePrefix("/").trim()
+    val hit = { s: String -> q.isEmpty() || s.contains(q, true) }
+    val tools = toolLabels.entries
+        .filter { hit(it.key) || hit(it.value) }
+        .take(24)
+        .map { (name, label) -> SlashPick(name, label, name, "@$name ") }
+    val sk = skills
+        .filter { hit(it.first) || hit(it.second) }
+        .take(12)
+        // The pair is (display name, pack id): the row names the display name because that is what
+        // the @ panel inserts, while the desc keeps the id so a mismatch is visible on the row
+        .map { (name, id) -> SlashPick(name, name, id, "@$name ") }
+    return tools + sk
+} //斜杠候选：工具与技能
+
 /**命令候选：按前缀过滤，一条都不匹配就不弹 */
 @Composable
-fun SlashPanel(token: String, backdrop: Backdrop? = null, onPick: (SlashCmd) -> Unit) {
-    val cmds = slashCmds(LocalContext.current)
+fun SlashPanel(
+    token: String,
+    backdrop: Backdrop? = null,
+    onPick: (SlashCmd) -> Unit,
+    // Picking a tool inserts an @mention; null hides the group entirely
+    onPickMention: ((String) -> Unit)? = null
+) {
+    val ctx = LocalContext.current
+    val cmds = slashCmds(ctx)
     val q = token.removePrefix("/")
     val rows = cmds.filter { q.isEmpty() || it.name.contains(q, true) }
-    if (rows.isEmpty()) return
+    // Pick group only exists when the host can insert text, so a caller that only wants the
+    // built-in commands keeps its old behaviour byte for byte
+    val picks = if (onPickMention == null) emptyList() else runCatching {
+        val labels = b.ai.agent.tool.Tools.all.associateWith { b.ai.agent.tool.Tools.label(it) }
+        val skills = b.ai.core.plugin.skill.SkillPacks.packs
+            .map { it.name.ifBlank { it.id } to it.id }
+        slashPicks(token, labels, skills)
+    }.getOrDefault(emptyList())
+    if (rows.isEmpty() && picks.isEmpty()) return
     // Same glass as the composer: width and insets are controlled by the caller
     Column(Modifier.fillMaxWidth().panelGlass(backdrop, PANEL_RADIUS)) {
         Column(Modifier.padding(horizontal = 16.dp)) {
@@ -96,6 +146,15 @@ fun SlashPanel(token: String, backdrop: Backdrop? = null, onPick: (SlashCmd) -> 
             }
             Spacer(Modifier.height(6.dp))
         }
+        if (picks.isNotEmpty()) {
+            GroupTitle(stringResource(R.string.sl_picks), picks.size)
+            Column(Modifier.heightIn(max = 190.dp).verticalScroll(rememberScrollState())) {
+                picks.forEach { p ->
+                    MentionRow(p.label, "@" + p.name) { onPickMention?.invoke(p.insert) }
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
     }
 } //快捷指令面板
 

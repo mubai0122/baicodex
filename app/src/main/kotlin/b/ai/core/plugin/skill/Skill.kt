@@ -13,12 +13,12 @@
  */
 
 package b.ai.core.plugin.skill
+import b.ai.core.misc.state.MainState
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.io.Store
 
 import android.content.Context
 import b.ai.core.cfg.io.Prefs
-import androidx.compose.runtime.mutableStateOf
 import b.ai.R
 import org.json.JSONArray
 import org.json.JSONObject
@@ -41,7 +41,7 @@ object Skills {
     /** 预置技能版本号：加过新预置就 +1，老用户只补一次，删掉的不会被塞回来 */
     const val PRESET_SEED = 2
 
-    private val cache = mutableStateOf<List<Skill>>(emptyList())
+    private val cache = MainState<List<Skill>>(emptyList())
     private var sp: Prefs? = null
 
     val list: List<Skill> get() = cache.value

@@ -60,8 +60,11 @@
     - WiFi
     - 闹钟/日程等
 
-13. **deepseek网页端导入会话**
-    支持从DeepSeek网页端导入会话，账号管理，并自动标记。
+13. **网页端导入会话**
+    支持从 DeepSeek 网页端导入会话，账号管理，并自动标记。
+    支持从 Grok 网页端分享的链接导入会话，并自动标记。
+    支持从 ChatGPT 网页端分享的链接导入会话，并自动标记。
+    支持从 Gemini 网页端分享的链接导入会话，并自动标记。
     
 14. **不只是写代码**
     还支持专业的图表分析，例如柱状图、折线图等。
@@ -74,6 +77,10 @@
     - 生成语音、语音转文字模型
     - 生成音乐音轨
     - 决策模型支持
+    
+16. **多模态创作**
+    无需多模态生成模型即可创作图片、视频以及音乐音轨
+    对模型推理要求极低
         
 **更多开发功能**
     我们还在进步，功能越来越多。
@@ -212,6 +219,23 @@
 <details>
 <summary><b>开发者展开</b></summary>
 
+
+### 用 AI 创建 Android 工程（`create_android_project`）
+
+内置工具 `create_android_project` 直接在设备上生成一个能构建的 Android 工程，五档模板：
+
+| 模式 | 说明 |
+|---|---|
+| `java` | Java 源码 + XML 布局 + ViewBinding |
+| `kotlin` | Kotlin 源码 + XML 布局 + ViewBinding |
+| `compose` | Kotlin + Jetpack Compose，无布局 XML |
+| `cpp` | Kotlin + XML，另带 CMake 的 NDK C++ 模块 |
+| `rust` | Kotlin + XML，另带 cargo-ndk 构建的 Rust cdylib |
+
+- 生成时把 Gradle wrapper 三件套（`gradlew` / `gradlew.bat` / `gradle/wrapper/gradle-wrapper.jar`）从 App 内置资源写到工程里，不用本地装 Gradle，也不会去网上拉 wrapper。
+- `cpp` / `rust` 是原生模板：`cpp` 走 CMake，`rust` 多一个 cargo-ndk 的 `cargoBuild` 任务，两者都要在 proot 里先装好 NDK。
+- 构建统一在内置 Ubuntu proot（`linux_shell`）里跑：`./gradlew assembleDebug`，rust 档是 `./gradlew cargoBuild assembleDebug`；不要在 Termux 里另装工具链。
+- 目标目录已有 `app/build.gradle.kts` 时直接拒绝，不会覆盖真实工程。
 
 ### 帮助我们翻译
 

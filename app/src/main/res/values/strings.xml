@@ -62,6 +62,7 @@
     <string name="sl_voice">语音</string>
     <string name="sl_voice_d">把草稿读出来再插入输入框</string>
     <string name="sl_title">快捷指令</string>
+    <string name="sl_picks">工具与技能</string>
     <string name="sl_sub">点一条直接执行，不会发给模型</string>
     <string name="sl_cleared">已清空当前会话</string>
     <string name="sl_nothing">还没有内容可导出</string>
@@ -113,6 +114,7 @@
     <string name="mn_off">（未启用）</string>
     <string name="mn_chars">%1$d 字</string>
     <string name="mn_tools">工具</string>
+    <string name="mn_search">搜索平台</string>
     <string name="mn_ws_files">工作区文件</string>
     <string name="mn_ws_empty">工作区里没有匹配「%1$s」的文件</string>
     <string name="mn_files_desc">接路径浏览，起点是</string>
@@ -125,6 +127,14 @@
     <string name="dh_allow_forever">永久同意</string>
     <string name="dh_allow">同意</string>
     <string name="dh_policy_tip">永久策略可在设置→工具权限里改回</string>
+    <string name="dh_always_tip">这个工具每次调用都要单独确认，不提供「永久」选项</string>
+    <string name="mod_reboot_t">需要重启才能生效</string>
+    <string name="mod_reboot_d">%1$s 已经刷入，但模块要重启后才会真正挂载。现在就重启吗？</string>
+    <string name="mod_reboot_warn">重启会中断当前正在做的事，未保存的内容会丢。</string>
+    <string name="mod_reboot_now">立刻重启</string>
+    <string name="mod_reboot_doing">正在重启…</string>
+    <string name="mod_reboot_later">稍后手动重启</string>
+    <string name="mod_reboot_tip">重启命令下发后若长时间无反应，请手动重启设备</string>
     <string name="dh_perm_title">还缺这些权限</string>
     <string name="dh_perm_body">这些权限没给，工具调用会被直接拒绝，读写文件、选图、语音输入都用不了。可以再去系统设置里重新开启。</string>
     <string name="dh_perm_later">先这样</string>
@@ -304,6 +314,7 @@
     <string name="cs_cancel">取消</string>
     <string name="cs_chars_unit">%1$d 字</string>
     <string name="cs_typing">对方正在输入</string>
+    <string name="cs_media_relayed">已由多模态模型转述</string>
     <string name="cs_think_effort">深度思考 · %1$s</string>
     <string name="cs_think_chars">思考中 · %1$d 字</string>
     <string name="cs_reason_chars">%1$d 字 · 展开</string>
@@ -334,6 +345,7 @@
     <string name="ip_model">模型</string>
     <string name="ip_think">深度思考</string>
     <string name="ip_think_off">直接回答</string>
+    <string name="think_forced">该模型强制开启思考，无法关闭（已自动降到最低强度）</string>
     <string name="ip_strength">思考强度</string>
     <string name="ip_budget">工具结果预算</string>
     <string name="ip_budget_max">max（不限）</string>
@@ -356,6 +368,7 @@
     <string name="ss_current">当前</string>
     <string name="ss_count">%1$d 条</string>
     <string name="ss_draft_tag">草稿</string>
+    <string name="ss_ask_tag">待答</string>
     <string name="ss_queued_tag">待发送 %1$d</string>
     <string name="ss_rename_btn">改名</string>
     <string name="ss_del_confirm">确认删除</string>
@@ -640,7 +653,12 @@
     <string name="se_126">只显示文字，不念</string>
     <string name="se_127">语音朗读已开启</string>
     <string name="se_128">语音输入在输入框左侧的麦克风按钮：点一下开始，说完自动填进输入框。首次使用会申请麦克风权限。</string>
-    <string name="se_129">切换与删除都在左侧抽屉；关掉 App 重进落在最新会话</string>
+    <string name="se_129">切换与删除都在左侧抽屉；关掉 App 重进落在哪个会话，由下面的选项决定</string>
+    <string name="se_sess_start">启动时打开</string>
+    <string name="se_sess_start_note">选中＝记住上次手动选的那个会话；最新＝最近有动静的会话；新会话＝每次进来开一条空白会话</string>
+    <string name="se_sess_start_remember">选中</string>
+    <string name="se_sess_start_latest">最新</string>
+    <string name="se_sess_start_new">新会话</string>
     <string name="se_131">新建会话</string>
     <string name="se_132">每个会话一个独立目录；没被任何会话绑定的可以一键删掉</string>
     <string name="se_133">读取中…</string>
@@ -685,12 +703,22 @@
     <string name="se_175">Waifu模式</string>
     <string name="se_wbounce_t">分句气泡动画增强</string>
     <string name="se_wbounce_d">Waifu 模式下的每条小句弹出时带回弹，像苹果 Messages 那样一条条弹出来</string>
+    <string name="se_wsplit_t">分句模式</string>
+    <string name="se_wsplit_d">四档分句强度。保护档会避开代码块、表格和公式，不会把它们劈开</string>
+    <string name="se_wsplit_off">不分句</string>
+    <string name="se_wsplit_legacy">经典</string>
+    <string name="se_wsplit_real">真实</string>
+    <string name="se_wsplit_safe">保护</string>
     <string name="se_wreal_t">使用更真实的分句引擎</string>
     <string name="se_wreal_d">分句更碎（逗号处也断），气泡宽度收到屏幕的 3/7，弹出动画换成淡入上浮的缓动，更像真人连发短消息</string>
     <string name="se_wtype_t">分句打字速度</string>
     <string name="se_wtype_v">%1$d ms/字</string>
     <string name="se_wtyping_t">模拟对方正在输入</string>
     <string name="se_wtyping_d">两条分句之间显示「正在输入…」提示，停留时长 = 本条字数 × 打字速度</string>
+    <string name="se_sg_on_t" formatted="false">追问建议</string>
+    <string name="se_sg_on_d" formatted="false">收尾时给三条可点的追问，点一下直接追问</string>
+    <string name="se_sg_send_t" formatted="false">点一下直接发送</string>
+    <string name="se_sg_send_d" formatted="false">关掉则先填进输入框，改完再发</string>
     <string name="se_176">启用后，AI 的回复将按标点分割逐句发送，营造更自然的对话体验</string>
     <string name="se_177">我的头像</string>
     <string name="se_178">用户消息右侧显示；没设置就是默认人形</string>
@@ -729,6 +757,7 @@
     <string name="cs_tool_doing">执行中</string>
     <string name="cs_tool_args_live">已接收 %1$s 字符</string>
     <string name="cs_tool_args_pending">参数仍在生成…</string>
+    <string name="cs_tool_stream">流式正文</string>
     <string name="se_197">输入框和发送键单独浮起来、带投影，周围保持页面底色；关掉回到贴底样式</string>
     <string name="se_198">输入框空着时显示的文字；一行一条，多条就每次随机取一条</string>
     <string name="se_199">占位文字（每行一条）</string>
@@ -934,6 +963,9 @@
     <string name="mode_minimal_desc">只留文件四件套加 exec_shell，剥掉搜索、记忆、MCP</string>
     <string name="mode_creator">创造</string>
     <string name="mode_creator_desc">标准之上允许改自己的提示词、技能包与配置</string>
+    <string name="mode_none">无</string>
+    <string name="mode_none_desc">不注入系统提示，所有注入均不生效</string>
+    <string name="mode_none_tip">该模式下不向系统提示注入任何内容：工具清单、记忆、设备与环境、工作区、技能、规则、日期等全部关闭；只保留自定义系统提示与人设。工具仍然可以调用，只是模型不会再收到它们的使用说明。</string>
     <string name="pl_title">计划待确认</string>
     <string name="pl_desc">确认后退出计划模式，按这份计划开始执行</string>
     <string name="pl_note_hint">想改哪一步？写一句意见，模型会重出一版</string>
@@ -1014,6 +1046,8 @@
     <string name="se2_search_needless">%1$s 不需要配置，选中即可用</string>
     <string name="se2_search_ok">已配置，模型可以自己调 web_search</string>
     <string name="se2_search_miss">还缺 %1$s：调用会直接返回未配置提示</string>
+    <string name="se2_search_multi">勾选可同时启用的搜索平台：每次搜索并发查全部已勾选平台并合并去重</string>
+    <string name="se2_search_default">默认平台</string>
     <string name="se2_persona_sub">每个会话各自记角色；这里选中的是当前会话用的，切换会话会跟着换</string>
     <string name="se2_persona_none">默认助手</string>
     <string name="se2_persona_none_sub">不加载任何角色提示</string>
@@ -1231,6 +1265,16 @@
     <!-- 无障碍：屏幕操作 -->
     <string name="a11y_label">Baicodex 屏幕操作</string>
     <string name="a11y_desc">让 AI 读取当前屏幕的控件与截图，并代你点击、滑动、长按、输入文字。仅在你发起任务时使用。</string>
+    <!-- 勿扰操作（实验性功能）：屏幕操作的抗干扰档位 -->
+    <string name="a11y_quiet_t">勿扰操作（实验性功能）</string>
+    <string name="a11y_quiet_d">防止 AI 点在错的界面上。前台 App 一变，本次操作直接中止，不会把点击落到别的应用。</string>
+    <string name="a11y_quiet_warn">实验性功能：不同机型表现可能不一致，出问题先切回「关闭」。</string>
+    <string name="a11y_quiet_off_t">关闭</string>
+    <string name="a11y_quiet_off_d">保持原样，不额外校验，最省性能。</string>
+    <string name="a11y_quiet_guard_t">窗口校验（推荐）</string>
+    <string name="a11y_quiet_guard_d">每次点击 / 长按 / 滑动前后比对前台窗口与窗口边界，界面换了就中止，并让你重新取坐标。</string>
+    <string name="a11y_quiet_iso_t">副屏隔离</string>
+    <string name="a11y_quiet_iso_d">把目标 App 搬到副屏再操作，主屏不受影响。需要 Shizuku 或 Root；不可用时自动降级为窗口校验。</string>
     <string name="ag_capsule_fmt">正在进行%1$s</string>
     <string name="shiz_manual">Shizuku 里已经选过「拒绝且不再询问」，这里不会再弹窗：打开 Shizuku → 授权应用 → 找到 BaiAgent 打开开关</string>
     <string name="shiz_open_app">打开应用</string>
@@ -1795,11 +1839,17 @@
     <string name="cs_draft_keep_edit">编辑时保存草稿</string>
     <string name="cs_draft_keep_edit_on">默认开启：切走再回来仍是编辑态，发送会改写原来那条</string>
     <string name="cs_draft_keep_edit_off">关闭：切走会话即退出编辑，再发出去是一条新的</string>
+    <string name="cs_ask_draft" formatted="false">应用提问弹窗跨进程保留</string>
+    <string name="cs_ask_draft_on" formatted="false">开启：模型提问未被回答时写入草稿，下次进入该会话会重新弹出并保留已选内容</string>
+    <string name="cs_ask_draft_off" formatted="false">关闭：退出应用即丢弃提问弹窗</string>
+    <string name="cs_ask_resume" formatted="false">中断后自动作答</string>
+    <string name="cs_ask_resume_on" formatted="false">提问原有的那一轮已经结束（退出过应用或手动停止）时，提交的答案会自动作为一条消息发给 AI</string>
+    <string name="cs_ask_resume_off" formatted="false">关闭：答案只填进输入框，由你自己确认后发送</string>
     <string name="ag_queue_next">已提到队首：本轮收工后立刻发送</string>
     <string name="ag_queue_other">这条属于别的会话，切回去才能发</string>
     <string name="ag_par_fmt">并行执行 %1$d 个工具</string>
     <string name="ag_par_done">并行完成 %1$d/%2$d</string>
-    <string name="ag_loop_stop">检测到工具「%1$s」用相同参数连续失败 %2$d 次，已停止本轮执行，避免无效重试。请换个做法，或先处理失败原因。</string>
+    <string name="ag_loop_stop">工具「%1$s」用相同参数连续失败 %2$d 次了。本轮不会因此停下，但同样的调用再跑一遍通常还是同样结果：请换个做法，或先处理失败原因。</string>
     <string name="se_pg_voice">语音</string>
     <string name="se_pg_voice_sub">语音识别、语音合成与朗读回复</string>
     <string name="se_pg_mem">记忆</string>
@@ -1844,8 +1894,8 @@
     <string name="se_pg_ext_auto_sub">定时任务、工作流、通知触发</string>
     <string name="se_pg_ext_link">接入</string>
     <string name="ns_custom_label">自定义联网声明（JSON，留空用内置规则）</string>
-<string name="ns_custom_tip">三种写法可叠加：{"body":{...}} 合并进请求体 / {"tools":[...]} 追加工具 / {"type":"web_search",...} 单条工具；顶层 tool_choice 会一并写入</string>
-<string name="se_pg_ext_link_sub">A2A 节点与 MCP 服务</string>
+    <string name="ns_custom_tip">三种写法可叠加：{"body":{...}} 合并进请求体 / {"tools":[...]} 追加工具 / {"type":"web_search",...} 单条工具；顶层 tool_choice 会一并写入</string>
+    <string name="se_pg_ext_link_sub">A2A 节点与 MCP 服务</string>
     <string name="se_pg_ext_ws">工作区</string>
     <string name="se_pg_ext_ws_sub">数据根目录、会话工作区绑定与目录树</string>
     <string name="se_pg_linux">Linux 沙箱</string>
@@ -1938,6 +1988,22 @@
     <string name="se_sa_prompt">附加要求</string>
     <string name="se_sa_prompt_ph">例如：只改必要的行；改完列出改动清单</string>
     <string name="se_orch_note">开启后把「拆解、执行、按反馈调整」写进系统提示；只改变模型的规划方式，不放宽工具权限</string>
+    <string name="se_orch_mode">编排模式</string>
+    <string name="se_orch_mode_d">综合计划模式是全新的编排模式，推荐使用</string>
+    <string name="se_orch_mode_full">综合计划模式</string>
+    <string name="se_orch_mode_classic">经典模式</string>
+    <string name="se_orch_full_chain_t">步骤链</string>
+    <string name="se_orch_full_chain_d">一条有序步骤清单，作为编排主线</string>
+    <string name="se_orch_full_dag_t">DAG 辅助</string>
+    <string name="se_orch_full_dag_d">用依赖边辅助判断哪几步能同时推，主干仍走步骤链</string>
+    <string name="se_orch_planmode_t">Plan 模式编排</string>
+    <string name="se_orch_planmode_d">先把完整计划交给用户确认，确认后再执行</string>
+    <string name="se_orch_dual_t">双计划确认</string>
+    <string name="se_orch_dual_d">同时给出两套候选计划，由用户挑一套再开工</string>
+    <string name="se_orch_backup_t">激活备用计划</string>
+    <string name="se_orch_backup_d">没被选中的那套留作备用，主线走不通时直接切过去</string>
+    <string name="se_orch_priority_t">编排任务自动优先级</string>
+    <string name="se_orch_priority_d">每条子任务自动带上 high / normal / low，按优先级排执行顺序</string>
     <string name="se_orch_complex_t">只在复杂目标时拆解</string>
     <string name="se_orch_complex_d">一句话能做完的直接做，不为了拆解而拆解</string>
     <string name="se_orch_show_t">把计划展示给用户</string>
@@ -2883,6 +2949,16 @@
     <string name="tx_pic_open">打开</string>
     <string name="tx_pic_copied">已复制图片路径</string>
     <string name="tx_pic_openfail">没有能打开这个文件的应用</string>
+    <string name="tx_media_view">预览</string>
+    <string name="tx_media_send">发送</string>
+    <string name="tx_media_forward">转发</string>
+    <string name="tx_media_locate">定位</string>
+    <string name="tx_media_added">已加入待发送附件</string>
+    <string name="tx_media_play">播放</string>
+    <string name="tx_media_pause">暂停</string>
+    <string name="tx_media_close">关闭</string>
+    <string name="tx_media_video">视频</string>
+    <string name="tx_media_audio">音频</string>
     <string name="tx_walltint_t">壁纸取色</string>
     <string name="tx_walltint_on">已开启：颜色跟随背景图</string>
     <string name="tx_walltint_off">已关闭：使用预设色系</string>
@@ -2954,6 +3030,27 @@
     <string name="vb_s_http">网络异常（HTTP %1$d）</string>
     <string name="vb_s_failhttp">请求失败（HTTP %1$d）</string>
     <string name="vb_s_net">网络异常：%1$s</string>
+    <string name="md_weight_title">正文字重</string>
+    <string name="md_weight_desc">AI 输出正文的四档字重；行内加粗与标题会在所选档位的基础上再重一档</string>
+    <string name="md_weight_normal">正常</string>
+    <string name="md_weight_medium">中等</string>
+    <string name="md_weight_semi">半粗</string>
+    <string name="md_weight_bold">加粗</string>
+    <string name="md_ink_title">正文颜色</string>
+    <string name="md_ink_desc">只改 AI 正文与行内文字：引用、代码块与表格分隔线保留原本的层次，深浅色主题下各取对应的明暗值</string>
+    <string name="md_ink_follow">跟随主题</string>
+    <string name="md_ink_grey">灰</string>
+    <string name="md_ink_blue">蓝</string>
+    <string name="md_ink_teal">青</string>
+    <string name="md_ink_green">绿</string>
+    <string name="md_ink_amber">琥珀</string>
+    <string name="md_ink_red">红</string>
+    <string name="md_ink_purple">紫</string>
+    <string name="md_ink_pink">粉</string>
+    <string name="md_ink_custom">自定义</string>
+    <string name="md_ink_custom_label">自定义颜色</string>
+    <string name="md_ink_custom_hint">支持 #RGB、#RRGGBB、#AARRGGBB、0xRRGGBB 与 255,0,0 这几种写法，改动即时生效</string>
+    <string name="md_ink_custom_bad">这个颜色解析不出来，正文会暂时回落到主题色</string>
     <string name="md_math_title">数学公式渲染引擎</string>
     <string name="md_math_desc">识别 $…$ 与 \\(…\\) 行内公式、$$…$$ 与 \\[…\\] 块级公式，把 LaTeX 排成看得懂的公式</string>
     <string name="md_math_katex">KaTeX</string>
@@ -3014,7 +3111,7 @@
     <string name="cs_home_4b">今天想聊点什么？</string>
     <string name="cs_home_5a">在的</string>
     <string name="cs_home_5b">有什么要交给我？</string>
-<string name="new_ui_conversation_stop_and_delete">Stop task and delete</string>
+    <string name="new_ui_conversation_stop_and_delete">Stop task and delete</string>
     <string name="new_ui_conversation_stop_and_delete_message">The task in this conversation will stop first. The conversation will be deleted after its results are saved.</string>
     <string name="new_ui_conversation_delete_save_failed">Could not save or confirm the task results. The conversation has not been deleted.</string>
     <string name="new_ui_run_waiting_for_gui">Waiting for phone control</string>
@@ -4627,9 +4724,9 @@
     <string name="se_mm_seconds">时长</string>
     <string name="se_mm_voicename">音色</string>
     <string name="se_mm_format">输出格式</string>
-<string name="se_mm_auth">鉴权方式</string>
-<string name="se_mm_preset">模型预设</string>
-<string name="se_mm_preset_custom">自定义（手动填写）</string>
+    <string name="se_mm_auth">鉴权方式</string>
+    <string name="se_mm_preset">模型预设</string>
+    <string name="se_mm_preset_custom">自定义（手动填写）</string>
     <string name="se_no_avatar">不使用双方头像</string>
     <string name="se_no_avatar_d">消息列表里同时隐藏你的头像和 AI 头像；选中「不使用聊天卡片」时会自动勾上本项</string>
     <string name="se_pg_log">系统日志</string>
@@ -4865,6 +4962,7 @@
     <string name="dw_grp_month">近一个月</string>
     <string name="dw_grp_year">近一年</string>
     <string name="dw_grp_old">一年前</string>
+    <string name="se_new_style_t">使用新版的样式</string>
     <string name="se_new_ui_d">对设置UI进行了全新优化，开启后拥有更舒适的样式与UI</string>
     <string name="se_new_drawer_d">对侧边抽屉进行了全新优化，开启后拥有更舒适的样式与UI</string>
     <string name="cs2_sum_name_key">当前摘要档位名：简明 / 详细 / 全面</string>
@@ -4938,6 +5036,27 @@
     <string name="cs2_lang_ru">俄文</string>
     <string name="cs2_lang_es">西班牙文</string>
     <string name="cs2_lang_pt">葡萄牙文</string>
+    <string name="mdl_grok_import">从 Grok 导入分享对话</string>
+    <string name="mdl_grok_import_sub">粘贴 grok.com 或 x.com 的分享链接，自动解析成新会话</string>
+    <string name="mdl_grok_title">导入 Grok 分享对话</string>
+    <string name="mdl_grok_hint">在 Grok 对话页点「分享」拿到链接，形如 grok.com/share/… 或 x.com/i/grok/share/… 。只能导入对方公开分享的对话，链接失效会立刻报错。</string>
+    <string name="mdl_grok_url_ph">粘贴分享链接 https://grok.com/share/…</string>
+    <string name="mdl_grok_need_url">先把分享链接粘贴进来</string>
+    <string name="mdl_grok_start">开始导入</string>
+    <string name="mdl_grok_fail">导入失败：</string>
+    <string name="mdl_grok_count">已导入 %1$d 条消息 · %2$d 段思考 · %3$d 张图片</string>
+    <string name="mdl_grok_suffix_on">导入的会话标题自动带「（Grok）」，和原有会话区分开</string>
+    <string name="mdl_sh_import">从分享链接导入会话</string>
+    <string name="mdl_sh_import_sub">粘贴 ChatGPT / Gemini / 豆包 / DeepSeek 网页分享链接，可全部导入或挑着导</string>
+    <string name="mdl_sh_title">导入网页分享会话</string>
+    <string name="mdl_sh_hint">把各平台网页端「分享」得到的链接一行一个粘贴进来（同一行用空格隔开也行）。会自动识别来源平台，导入后标题带平台标记；失效或非公开的链接会单独报错，不影响其余链接。</string>
+    <string name="mdl_sh_url_ph">粘贴分享链接，一行一个，例如 https://chatgpt.com/share/…</string>
+    <string name="mdl_sh_need_url">先把分享链接粘贴进来</string>
+    <string name="mdl_sh_start">读取并导入</string>
+    <string name="mdl_sh_fail">导入失败：</string>
+    <string name="mdl_sh_count">已导入 %1$d 个会话 · %2$d 条消息 · %3$d 段思考 · %4$d 张图片</string>
+    <string name="mdl_sh_suffix_on">导入的会话标题自动带「（平台）」，和原有会话区分开</string>
+    <string name="mdl_sh_scan_empty">这些链接里没有可导入的会话</string>
     <string name="mdl_ds_import">从 DeepSeek 导入历史</string>
     <string name="mdl_ds_import_sub">粘贴导出链接，自动下载解析并绑定工作区</string>
     <string name="mdl_ds_need_url">先把导出链接粘贴进来</string>
@@ -5287,9 +5406,6 @@
     <string name="se_sa_more_t" formatted="false">运行参数</string>
     <string name="se_sa_more_d" formatted="false">默认全部跟随会话；只有需要这个子智能体跑得不一样时才改</string>
     <string name="se_sa_follow" formatted="false">跟随</string>
-    <string name="se_sa_rounds_t" formatted="false">轮次上限</string>
-    <string name="se_sa_rounds_d" formatted="false">这个子智能体最多几轮工具调用；跟随表示用全局默认</string>
-    <string name="se_sa_rounds_n">%1$d 轮</string>
     <string name="se_sa_temp_t" formatted="false">采样温度</string>
     <string name="se_sa_temp_d" formatted="false">检索与整理调到 0 更稳，写作与创意调高；跟随表示用会话当前值</string>
     <string name="se_sa_think_t" formatted="false">思考档位</string>
@@ -5323,11 +5439,19 @@
     <string name="mdl_ds_scan_empty">包里没有可导入的会话</string>
     <string name="se_think_full_t">使用新版的思考展开样式</string>
     <string name="se_think_full_d">开启后思考内容可完整展开、不限高度；关闭沿用限高滚动</string>
+    <string name="se_search_cite_t">渲染搜索结果引用</string>
+    <string name="se_search_cite_d">开启：回答里的 [序号] 渲染成可点击的来源角标；关闭：提示词不再要求引用，界面也不渲染</string>
     <string name="se_tool_fold_t">工具调用自动收起</string>
     <string name="se_tool_fold_v">%1$d 个</string>
     <string name="se_tool_fold_off">从不收起</string>
     <string name="se_tool_fold_d">连续工具调用超过这个数量就折叠成一行「调用了 N 个工具」，点开可展开；0 表示从不收起</string>
     <string name="crash_title">检测到应用在上次运行中发生了崩溃</string>
+    <string name="exit_confirm_t">确定退出？</string>
+    <string name="exit_confirm_d">已开启返回键二次确认。再按一次返回键，或点下面的按钮，才会退出应用。</string>
+    <string name="exit_confirm_cancel">取消</string>
+    <string name="exit_confirm_ok">退出</string>
+    <string name="se_exit_confirm_t">返回键二次确认</string>
+    <string name="se_exit_confirm_d">开启后，在聊天首页按返回键先弹确认卡片，再按一次才退出应用</string>
     <string name="crash_body">如已影响操作与使用，请将日志发送至开发者；日志只含崩溃堆栈与设备信息，不含聊天内容</string>
     <string name="crash_share">分享日志</string>
     <string name="crash_mail">邮件发送</string>
@@ -5341,6 +5465,16 @@
     <string name="md_chart_fit_sub">所有数据点压缩进当前宽度，一眼看全</string>
     <string name="md_chart_scroll">可滑动</string>
     <string name="md_chart_scroll_sub">固定点距左右拖动，初始显示约七个点</string>
+    <string name="md_chart_cols_adaptive">自适应</string>
+    <string name="md_chart_cols_adaptive_sub">按固定点距自动决定一屏显示多少个点</string>
+    <string name="md_chart_cols_manual">手动指定</string>
+    <string name="md_chart_cols_manual_sub">自己定一屏显示几列，其余左右滑动</string>
+    <string name="md_chart_cols_slider">一屏显示列数</string>
+    <string name="md_chart_cols_value">%1$d 列</string>
+    <string name="md_chart_mode">渲染方式</string>
+    <string name="md_chart_cols_label">可见列数</string>
+    <string name="md_chart_tint">配色跟随主题</string>
+    <string name="md_chart_tint_sub">八条序列色由当前主题色推导，关闭时用固定八色色轮</string>
     <string name="md_md_blocks">Markdown 分块</string>
     <string name="md_md_blocks_desc">代码、表格、公式、图表等分块渲染各自成卡，滚动更稳</string>
     <string name="cs_trunc">截断</string>
@@ -5353,4 +5487,23 @@
     <string name="se_hw_ws_d">不 root 也能改自动旋转、方向锁与亮度；没开时会自动改用 root / Shizuku。</string>
     <string name="se_hw_dnd">勿扰访问</string>
     <string name="se_hw_dnd_d">把铃声或通知音量调到 0 会切换勿扰状态，系统要求这一项授权；只调大小不碰 0 时不需要。</string>
+    <string name="bgkeep_title">持续化后台运行</string>
+    <string name="bgkeep_desc">用于工具流等自动唤醒的稳定性。该功能开启后，可能会导致设备耗电和发热。</string>
+    <string name="bgkeep_grant">授权</string>
+    <string name="bgkeep_revoke">撤销持续化后台运行</string>
+    <string name="bgkeep_on">已授权（通道：%1$s）</string>
+    <string name="bgkeep_ok">已完成（通道：%1$s）</string>
+    <string name="bgkeep_fail">%1$s 失败：%2$s</string>
+    <string name="bgkeep_working">正在执行…</string>
+    <string name="bgkeep_wait">%1$d 秒后可确认</string>
+    <string name="bgkeep_confirm">确认</string>
+    <string name="bgkeep_cancel">取消</string>
+    <string name="bgkeep_grant_t">授权持续化后台运行</string>
+    <string name="bgkeep_grant_b">将通过 shell 放开后台运行限制、加入电池优化白名单并提升待机分组，同时隐藏最近任务里的入口。这会让应用常驻后台，可能增加耗电与发热。</string>
+    <string name="bgkeep_revoke_t">撤销持续化后台运行</string>
+    <string name="bgkeep_revoke_b">将恢复系统默认的后台限制与待机分组，并重新显示最近任务里的入口。撤销后工具流等自动唤醒可能无法稳定触发。</string>
+    <string name="bgkeep_hide_off_t">关闭最近任务隐藏</string>
+    <string name="bgkeep_hide_off_b">关闭后可能会导致手滑删除后台，无法自启动。</string>
+    <string name="bgkeep_hide">隐藏最近任务</string>
+    <string name="bgkeep_hide_sub">默认随主开关一起开启；关闭需要在最近任务里手动保住应用，否则一次上滑就会结束后台。</string>
 </resources>

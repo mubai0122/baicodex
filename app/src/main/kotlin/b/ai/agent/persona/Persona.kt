@@ -13,6 +13,7 @@
  */
 
 package b.ai.agent.persona
+import b.ai.core.misc.state.MainState
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.io.Store
 
@@ -20,7 +21,6 @@ import b.ai.R
 
 import android.content.Context
 import b.ai.core.cfg.io.Prefs
-import androidx.compose.runtime.mutableStateOf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -115,7 +115,7 @@ object Personas {
         "口语翻译" to PresetText(R.string.per_n5, R.string.per_d5, 0)
     )
 
-    private val cache = mutableStateOf<List<Persona>>(emptyList())
+    private val cache = MainState<List<Persona>>(emptyList())
     private var sp: Prefs? = null
     private var app: Context? = null
 

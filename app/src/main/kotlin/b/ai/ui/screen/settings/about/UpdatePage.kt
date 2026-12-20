@@ -64,20 +64,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Version records page opened from the About screen.
- *
- * The source switch decides where the version list and changelog come from: the public GitHub
- * Releases API or the project's own History.php. The page stays a single flat column of cards and
- * the source toggle lives as a compact capsule in the top right corner.
- */
 internal fun LazyListScope.aboutUpdSec() {
     item { UpdatePageBody() }
-} //update page entry
+}
 
 @Composable
 private fun UpdatePageBody() {
-    // Mirror Cfg in a Compose state so the capsule switch instantly repaints
     var github by remember { mutableStateOf(Cfg.updSrc != "official") }
     var list by remember { mutableStateOf(UpdateGh.cached()) }
     var busy by remember { mutableStateOf(false) }
@@ -87,7 +79,6 @@ private fun UpdatePageBody() {
     val scope = rememberCoroutineScope()
     val errPrefix = stringResource(R.string.upd_err, "")
 
-    // Load one page in the active source; GitHub keeps its disk cache, official always refetches
     suspend fun load(full: Boolean): List<UpdateGh.Rel> = withContext(Dispatchers.IO) {
         if (github) {
             runCatching { UpdateGh.fetch(full = full) }.getOrDefault(emptyList())
@@ -98,7 +89,6 @@ private fun UpdatePageBody() {
                         tag = if (h.version.startsWith("v")) h.version else "v" + h.version,
                         name = h.title.ifBlank { h.version },
                         date = h.date,
-                        // Official rows carry subtitle + content, joined as one Markdown body
                         body = listOf(h.subtitle, h.content).filter { it.isNotBlank() }.joinToString("\n\n")
                     )
                 }
@@ -106,7 +96,6 @@ private fun UpdatePageBody() {
         }
     }
 
-    // First entry: reuse the GitHub cache when warm, otherwise pull the newest page
     LaunchedEffect(Unit) {
         if (github && list.isNotEmpty()) return@LaunchedEffect
         busy = true
@@ -118,7 +107,6 @@ private fun UpdatePageBody() {
     val shown = remember(list, query) { UpdateGh.search(list, query) }
     val ov = remember(list) { UpdateGh.overview(list) }
 
-    // Reload shared by the refresh buttons and the source switch
     fun reload(full: Boolean) {
         if (busy) return
         busy = true
@@ -131,7 +119,6 @@ private fun UpdatePageBody() {
 
     SectionTitle(stringResource(R.string.upd_page_t), stringResource(R.string.upd_page_d))
 
-    // Search sits on top, the source capsule is pinned to the top right corner
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             Field(
@@ -158,7 +145,6 @@ private fun UpdatePageBody() {
     }
 
     Spacer(Modifier.height(12.dp))
-    // Overview strip: totals plus the newest and oldest tag present in the list
     SeCard {
         Row(Modifier.fillMaxWidth()) {
             StatCell(stringResource(R.string.upd_ov_total), ov.total.toString(), Modifier.weight(1f))
@@ -182,7 +168,6 @@ private fun UpdatePageBody() {
     }
 
     Spacer(Modifier.height(12.dp))
-    // Refresh: incremental by default, a full pull rewrites the GitHub cache from scratch
     SeCard {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GhostButton(
@@ -200,7 +185,6 @@ private fun UpdatePageBody() {
     Spacer(Modifier.height(14.dp))
     SectionTitle(stringResource(R.string.upd_list_t), stringResource(R.string.upd_list_d, shown.size))
     if (shown.isEmpty()) {
-        // Empty state stays inside a card so the page never looks broken
         SeCard {
             Text(
                 if (busy) stringResource(R.string.upd_loading) else stringResource(R.string.upd_empty),
@@ -209,7 +193,6 @@ private fun UpdatePageBody() {
             )
         }
     } else {
-        // Only the first three versions render by default; the rest collapse behind one toggle
         val visible = if (showAll) shown else shown.take(3)
         visible.forEach { r ->
             SeCard { VersionCard(r) }
@@ -228,9 +211,8 @@ private fun UpdatePageBody() {
             }
         }
     }
-} //update page body
+}
 
-// One version record card: header line plus the Markdown-rendered changelog body
 @Composable
 private fun VersionCard(r: UpdateGh.Rel) {
     val cur = r.tag.removePrefix("v").removePrefix("V") == Update.clientVersion()
@@ -242,7 +224,6 @@ private fun VersionCard(r: UpdateGh.Rel) {
             color = TextPrimary,
             modifier = Modifier.weight(1f)
         )
-        // Mark the installed build so the reader can place themselves instantly
         if (cur) {
             Text(stringResource(R.string.upd_cur), fontSize = 10.sp, color = OkGreen)
         } else if (r.prerelease) {
@@ -262,7 +243,6 @@ private fun VersionCard(r: UpdateGh.Rel) {
     if (r.body.isBlank()) {
         Text(stringResource(R.string.upd_no_body), fontSize = 11.sp, color = TextSecondary)
     } else {
-        // flush drops the global Markdown side padding so it lines up with the card edge
         MdText(src = r.body, size = 11.sp, flush = true)
     }
     if (r.url.isNotBlank()) {
@@ -274,9 +254,8 @@ private fun VersionCard(r: UpdateGh.Rel) {
             modifier = Modifier.tap { openUrl(App.self, r.url) }
         )
     }
-} //one version card
+}
 
-// Compact capsule switch pinned to the top right; the selected half fades between accents
 @Composable
 private fun SourcePill(github: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
     Row(
@@ -289,7 +268,7 @@ private fun SourcePill(github: Boolean, modifier: Modifier = Modifier, onChange:
         SourceSegment(stringResource(R.string.upd_src_gh), selected = github) { onChange(true) }
         SourceSegment(stringResource(R.string.upd_src_off), selected = !github) { onChange(false) }
     }
-} //source capsule
+}
 
 @Composable
 private fun SourceSegment(text: String, selected: Boolean, onClick: () -> Unit) {
@@ -312,9 +291,8 @@ private fun SourceSegment(text: String, selected: Boolean, onClick: () -> Unit) 
     ) {
         Text(text, fontSize = 11.sp, color = fg, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal)
     }
-} //capsule half
+}
 
-// Small stat cell used by the overview strip
 @Composable
 private fun StatCell(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier) {

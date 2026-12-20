@@ -16,6 +16,22 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+
+// The media kernel lives in Rust (baimedia). Only two entry points are needed here:
+// apply an op and release the reply string. Everything else is Kotlin or Rust business.
+#ifdef BAI_RUST
+extern "C" {
+char *baim_op(void *m, const char *json);
+void baim_free(char *p);
+}
+#define baim_media_op baim_op
+#define baim_media_free baim_free
+#else
+// Without the Rust kernel the global still exists but every call reports unavailable.
+static char *baim_media_op(void *, const char *) { return nullptr; }
+static void baim_media_free(char *) {}
+#endif
+
 namespace jsrt {
 namespace {
 /**墙钟毫秒：超时只看这个，不用 QuickJS 的指令计数 */
@@ -85,6 +101,8 @@ bool Engine::open(int memMb, int stackKb) {
     JS_SetPropertyStr(ctx_, g, "registerTool", JS_NewCFunction(ctx_, fnRegister, "registerTool", 1));
     JS_SetPropertyStr(ctx_, g, "__baiTools", JS_NewArray(ctx_));
     JS_FreeValue(ctx_, g);
+    // A session bound before open() still needs the global, so install it either way.
+    if (media_ != nullptr) bindMedia(media_);
     return true;
 } //建运行时
 void Engine::close() {
@@ -229,6 +247,68 @@ JSValue Engine::fnRegister(JSContext *ctx, JSValueConst, int argc, JSValueConst 
     JS_FreeValue(ctx, arr);
     return JS_UNDEFINED;
 } //registerTool
+void Engine::bindMedia(void *session) {
+    media_ = session;
+    if (ctx_ == nullptr) return;
+    JSValue g = JS_GetGlobalObject(ctx_);
+    if (session == nullptr) {
+        // Unbinding removes the global so a later script cannot draw into a dead session.
+        JSAtom atom = JS_NewAtom(ctx_, "media");
+        JS_DeleteProperty(ctx_, g, atom, 0);
+        JS_FreeAtom(ctx_, atom);
+        JS_FreeValue(ctx_, g);
+        return;
+    }
+    JSValue media = JS_NewObject(ctx_);
+    JS_SetPropertyStr(ctx_, media, "op", JS_NewCFunction(ctx_, fnMediaOp, "op", 1));
+    JS_SetPropertyStr(ctx_, media, "info", JS_NewCFunction(ctx_, fnMediaInfo, "info", 0));
+    JS_SetPropertyStr(ctx_, g, "media", media);
+    JS_FreeValue(ctx_, g);
+} //绑定媒体会话
+
+// Shared body of media.op: stringify the argument, hand it to Rust, parse the reply.
+static JSValue mediaApply(JSContext *ctx, const void *session, JSValueConst arg) {
+    if (session == nullptr) return JS_ThrowInternalError(ctx, "media 没有绑定会话");
+    JSValue s = JS_JSONStringify(ctx, arg, JS_UNDEFINED, JS_UNDEFINED);
+    if (JS_IsException(s)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        JS_FreeValue(ctx, s);
+        return JS_ThrowTypeError(ctx, "media 的参数转不成 JSON");
+    }
+    const std::string payload = JS_IsUndefined(s) ? "{}" : toStd(ctx, s);
+    JS_FreeValue(ctx, s);
+    char *raw = baim_media_op(const_cast<void *>(session), payload.c_str());
+    if (raw == nullptr) return JS_ThrowInternalError(ctx, "media 内核没有返回结果");
+    JSValue reply = JS_ParseJSON(ctx, raw, std::strlen(raw), "media");
+    baim_media_free(raw);
+    if (JS_IsException(reply)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        return JS_ThrowInternalError(ctx, "media 返回了非法 JSON");
+    }
+    return reply;
+} //媒体 op 公共实现
+
+JSValue Engine::fnMediaOp(JSContext *ctx, JSValueConst, int argc, JSValueConst *argv) {
+    auto *self = static_cast<Engine *>(JS_GetContextOpaque(ctx));
+    if (self == nullptr) return JS_ThrowInternalError(ctx, "引擎已释放");
+    if (argc < 1) return JS_ThrowTypeError(ctx, "media.op(对象或对象数组)");
+    return mediaApply(ctx, self->media_, argv[0]);
+} //media.op
+
+JSValue Engine::fnMediaInfo(JSContext *ctx, JSValueConst, int argc, JSValueConst *) {
+    auto *self = static_cast<Engine *>(JS_GetContextOpaque(ctx));
+    if (self == nullptr) return JS_ThrowInternalError(ctx, "引擎已释放");
+    const char *info = R"({"op":"info"})";
+    char *raw = baim_media_op(self->media_, info);
+    if (raw == nullptr) return JS_ThrowInternalError(ctx, "media 内核没有返回结果");
+    JSValue reply = JS_ParseJSON(ctx, raw, std::strlen(raw), "media.info");
+    baim_media_free(raw);
+    if (JS_IsException(reply)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        return JS_ThrowInternalError(ctx, "media.info 返回了非法 JSON");
+    }
+    return reply;
+} //media.info
 Result Engine::eval(const std::string &code, const std::string &filename, int timeoutMs) {
     Result r;
     if (ctx_ == nullptr) {

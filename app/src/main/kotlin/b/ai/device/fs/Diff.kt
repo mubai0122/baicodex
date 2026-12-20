@@ -14,27 +14,19 @@
 
 package b.ai.device.fs
 
-/**
- * 行级 unified diff，只给界面展示用，不做补丁回放。
- *
- * 输出约定：' ' 上下文 / '-' 删除 / '+' 新增 / '@@' 段头 / '…' 折叠提示，
- * UI 靠首字符上色，所以不要改这套前缀。
- */
 object Diff {
-    /** 正文与 diff 之间的分隔标记：UI 靠它把工具结果拆成「摘要 + 修改行」 */
-    const val MARK = "[[diff]]"
+        const val MARK = "[[diff]]"
     const val MARK_END = "[[/diff]]"
 
-    private const val MAX_OUT = 400   // 最多输出这么多行，再多面板也看不过来
-    private const val MAX_WORK = 800  // 中间段超过这么多行就不做 LCS，直接整段删加
-    private const val CTX = 2         // 每个改动点前后保留的上下文行数
+    private const val MAX_OUT = 400  
+    private const val MAX_WORK = 800 
+    private const val CTX = 2        
 
     fun unified(oldText: String, newText: String): String {
         if (oldText == newText) return ""
         val a = oldText.split('\n')
         val b = newText.split('\n')
 
-        // 先裁掉公共前后缀，剩下的中间段才需要算 LCS
         var pre = 0
         while (pre < a.size && pre < b.size && a[pre] == b[pre]) pre++
         var suf = 0
@@ -48,7 +40,6 @@ object Diff {
         rows += "@@ -${pre + 1},${aMid.size} +${pre + 1},${bMid.size} @@"
 
         if (aMid.size + bMid.size > MAX_WORK) {
-            // 大改直接整段删、整段加，省掉 O(n*m) 的表格
             aMid.forEach { rows += "-$it" }
             bMid.forEach { rows += "+$it" }
         } else {
@@ -59,10 +50,9 @@ object Diff {
             return rows.subList(0, MAX_OUT).joinToString("\n") + "\n…（修改行太多，已截断）"
         }
         return rows.joinToString("\n")
-    } //生成 unified 文本
+    }
 
-    /** 经典 LCS 回溯，返回 ' ' / '-' / '+' 的行序列 */
-    private fun lcs(a: List<String>, b: List<String>): List<Pair<Char, String>> {
+        private fun lcs(a: List<String>, b: List<String>): List<Pair<Char, String>> {
         val n = a.size
         val m = b.size
         val dp = Array(n + 1) { IntArray(m + 1) }
@@ -101,10 +91,9 @@ object Diff {
             j++
         }
         return ops
-    } //最长公共子序列
+    }
 
-    /** 离改动点太远的上下文折成一行「…省略 N 行」 */
-    private fun compact(ops: List<Pair<Char, String>>): List<String> {
+        private fun compact(ops: List<Pair<Char, String>>): List<String> {
         val keep = BooleanArray(ops.size)
         for (k in ops.indices) {
             if (ops[k].first == ' ') continue
@@ -128,5 +117,5 @@ object Diff {
         }
         if (skipped > 0) out += " …省略 $skipped 行"
         return out
-    } //折叠长上下文
+    }
 }

@@ -1,0 +1,27 @@
+# Project:    Baicodex
+# Author:     by 沐白/Baix
+# License:    AGPL-3.0 (GNU Affero General Public License v3.0)
+# Repository: https://github.com/mubai0122/Baicodex
+#
+# Pure Rust media kernel: raster canvas, text layout, PNG / GIF / WAV encoders and
+# an RGBA frame session shared by the GIF path and the MediaCodec MP4 path.
+# Built as a staticlib for every Android ABI and linked into libbaicodex.so.
+
+[package]
+name = "baimedia"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "baimedia"
+# rlib keeps `cargo test` working on the host target, staticlib feeds the NDK link.
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+# Pure Rust glyph rasterizer; no FreeType, no C toolchain dependency.
+fontdue = "0.9"
+# Pure Rust deflate so PNG encoding never pulls a C zlib into the Android build.
+miniz_oxide = "0.8"
+# Op dispatch across the C ABI; scripts send one JSON object per call.
+serde_json = "1"
+# Release profile lives in the workspace root so both crates share one definition.

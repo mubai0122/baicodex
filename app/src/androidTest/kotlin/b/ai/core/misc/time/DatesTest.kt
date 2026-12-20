@@ -87,4 +87,54 @@ class DatesTest {
         val b = Dates.of("yyyy-MM-dd")
         assertNotSame(a, b)
     }
+
+    @Test
+    fun dayPeriodLetterIsMappedInsteadOfDropped() {
+        // 'b' is the CLDR 32+ flexible day period behind the Android 7 crash report. The
+        // rewrite maps it to the am/pm marker so the rendered text keeps a day period,
+        // and the check stays timezone independent by matching only the letter itself.
+        assertEquals("HH:mm a", Dates.clean("HH:mm b"))
+        val text = Dates.of("HH:mm b", Locale.US).format(at)
+        assertTrue(text.isNotBlank())
+        assertFalse(text.contains("b"))
+    }
+
+    @Test
+    fun localeWeekdayDegradesToNumericWeekday() {
+        // 'e' has no API 24 equivalent, the numeric weekday 'E' renders a usable field
+        assertEquals("EEE", Dates.clean("eee"))
+        assertEquals("E", Dates.clean("c"))
+    }
+
+    @Test
+    fun chinesePatternKeepsItsLiterals() {
+        // 年月日 are non-ASCII literals to SimpleDateFormat, stripping them would break the format
+        assertEquals("yyyy年MM月dd日", Dates.clean("yyyy年MM月dd日"))
+    }
+
+    @Test
+    fun quotedLiteralIsCopiedVerbatim() {
+        // Text inside single quotes is plain text: a 'b' there must survive the rewrite,
+        // while the same letter outside the quotes is mapped to 'a'
+        assertEquals("yyyy'-b-'MM", Dates.clean("yyyy'-b-'MM"))
+        assertEquals("yyyy a MM", Dates.clean("yyyy b MM"))
+    }
+
+    @Test
+    fun escapedQuoteStaysLiteral() {
+        // '' is an escaped single quote, so the run after it is still quoted text
+        assertEquals("HH''mm'b'", Dates.clean("HH''mm'b'"))
+    }
+
+    @Test
+    fun separatorOnlyPatternFallsBack() {
+        // A pattern left with nothing but separators renders no field at all
+        assertEquals(Dates.FALLBACK, Dates.clean("-- ::"))
+    }
+
+    @Test
+    fun unsupportedLetterWithoutMappingIsDropped() {
+        // 'n' is an ICU addition with no API 24 meaning and no equivalent to substitute
+        assertEquals("yyyy", Dates.clean("yyyynn"))
+    }
 }

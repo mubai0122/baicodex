@@ -15,6 +15,7 @@
 package b.ai.core.cfg.env
 import b.ai.agent.run.PromptI18n
 import b.ai.core.cfg.app.Cfg
+import b.ai.core.misc.time.Dates
 import b.ai.core.data.usage.Usage
 import b.ai.core.place.geo.Place
 import b.ai.core.task.hook.Noti
@@ -22,7 +23,6 @@ import b.ai.net.api.llm.text
 
 import android.content.Context
 import android.os.BatteryManager
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -50,7 +50,7 @@ object Env {
     /** 稳定段：只有日期与星期，同一天内完全相同，放 system 里不会破缓存 */
     fun stable(): String {
         if (!Cfg.injectTime) return ""
-        val day = SimpleDateFormat("yyyy-MM-dd EEEE", loc()).format(Date())
+        val day = Dates.of("yyyy-MM-dd EEEE", loc()).format(Date())
         // The date line lives inside the system prompt, so it follows the prompt language
         val tpl = PromptI18n.pick("label.envdate")
         return PromptI18n.render(tpl, mapOf("day" to day))
@@ -60,7 +60,7 @@ object Env {
     fun live(c: Context): String {
         val parts = ArrayList<String>(6)
         if (Cfg.injectTime) {
-            parts.add(PromptI18n.pick("label.time") + SimpleDateFormat("HH:mm", loc()).format(Date()))
+            parts.add(PromptI18n.pick("label.time") + Dates.of("HH:mm", loc()).format(Date()))
         }
         if (Cfg.injectBattery) parts.add(battery(c))
         if (Cfg.injectPlace) parts.add(place(c))
