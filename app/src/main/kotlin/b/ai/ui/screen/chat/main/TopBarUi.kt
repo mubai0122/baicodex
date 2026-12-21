@@ -190,6 +190,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
@@ -282,6 +283,18 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.ui.res.stringResource
 import b.ai.R
 
+/** Scale of the chat drawer key relative to its former 100 percent size */
+internal const val DrawerKeyScale = 0.6f
+
+/** Visible glass circle of the chat drawer key, scaled from the 44dp library default */
+internal val DrawerKeySize = GlassTopAppBarDefaults.ButtonSize * DrawerKeyScale
+
+/** Icon inside the chat drawer key, scaled from the former 28dp glyph */
+internal val DrawerKeyIconSize = 28.dp * DrawerKeyScale
+
+/** Touch target of the chat drawer key, scaled from the former 56dp box */
+internal val DrawerKeyHitSize = 56.dp * DrawerKeyScale
+
 @Composable
 internal fun TopBar(
     modifier: Modifier = Modifier,
@@ -343,7 +356,9 @@ internal fun TopBar(
             backdrop = backdrop,
             onClick = onOpenDrawer,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 2.dp),
-            hitSize = 56.dp
+            hitSize = DrawerKeyHitSize,
+            size = DrawerKeySize,
+            iconSize = DrawerKeyIconSize
         )
         Column(
             modifier = Modifier
@@ -435,12 +450,17 @@ private fun TopBarGlassButton(
     backdrop: Backdrop?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    hitSize: Dp = 0.dp
+    hitSize: Dp = 0.dp,
+    // Visible glass circle diameter, defaults to the library button size
+    size: Dp = GlassTopAppBarDefaults.ButtonSize,
+    // Glyph diameter inside the circle
+    iconSize: Dp = 28.dp
 ) {
     val body: @Composable () -> Unit = {
         GlassIconButton(
             onClick = onClick,
             backdrop = backdrop,
+            size = size,
             modifier = Modifier
                 .graphicsLayer {
                     scaleX = 1.04f
@@ -451,7 +471,7 @@ private fun TopBarGlassButton(
             MiuixIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(iconSize),
                 tint = MiuixTheme.colorScheme.onSurface
             )
         }
