@@ -14,6 +14,10 @@
 
 package b.ai.ui.overlay
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+
 /**
  * Keyboard tracking values that must stay out of snapshot state.
  *
@@ -29,4 +33,13 @@ internal class ImeTrack {
 
     /** False while the inset is still moving, here so layout callbacks can skip position capture */
     var settled = true
+
+    /**
+     * Bumped once every time the inset animation finishes.
+     *
+     * The layout callbacks skip position capture while the inset moves, so the input bar's top
+     * value held in snapshot state is stale right after the keyboard closes. Observing this tick
+     * lets the input bar publish the last bounds it saw and re-anchor its popups.
+     */
+    var settleTick by mutableIntStateOf(0)
 }

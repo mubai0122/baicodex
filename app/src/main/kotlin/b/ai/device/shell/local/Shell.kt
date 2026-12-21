@@ -22,6 +22,19 @@ data class ShellResult(val code: Int, val out: String) {
 }
 
 /**
+ * Safe liveness probe for any Process implementation, ShizukuRemoteProcess included.
+ *
+ * Process.isAlive() is implemented on top of exitValue() and only catches
+ * IllegalThreadStateException. ShizukuRemoteProcess breaks that contract and throws
+ * IllegalArgumentException("process hasn't exited") instead, which escapes isAlive() and
+ * crashes the caller. So ask exitValue() directly and treat any failure as "still alive".
+ */
+internal fun procAlive(p: Process?): Boolean {
+    if (p == null) return false
+    return runCatching { p.exitValue() }.isFailure
+} //进程存活判定
+
+/**
  * 等进程退出：0 = 正常结束，1 = 超时，2 = 被线程中断（协程取消）。
  * 不能直接 waitFor(超时) —— 那次调用对协程取消完全无感，用户点「停止」后
  * 工具会继续占着线程和全局 ctxGate，把后续所有请求堵死（v3.4.0 反馈的死锁就出在这里）。

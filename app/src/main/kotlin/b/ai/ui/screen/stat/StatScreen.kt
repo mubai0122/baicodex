@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.core.data.usage.DayUse
 import b.ai.core.dev.PerfStat
+import b.ai.core.data.usage.HourUse
 import b.ai.core.data.usage.ModelUse
 import b.ai.core.data.usage.Price
 import b.ai.core.data.profile.Prices
@@ -121,6 +123,8 @@ class StatUi {
     var eCache by mutableStateOf("")
     //已经扫过库就不再重复扫，滚动来回不重复开销
     var loaded = false
+    // Result line under the export button: file path on success, localized error on failure
+    var exportMsg by mutableStateOf("")
 
     //0=1天 1=7天 2=30天 3=90天 4=自定义
     val shown: List<DayUse>
@@ -136,6 +140,14 @@ class StatUi {
                 else snap.days.filter { it.day >= f && it.day <= t }
             }
         }
+
+    // Per-model totals restricted to the shown range; filters the already loaded rows
+    val rangeModels: List<ModelUse>
+        get() = b.ai.core.data.usage.Stat.rangeModels(snap.dm, shown)
+
+    // The equally long window right before the shown one, empty when history is too short
+    val prev: List<DayUse>
+        get() = b.ai.core.data.usage.Stat.prevDays(snap.days, shown)
 } //统计页状态
 
 /** 统计页：总计、范围柱状图、本月方格图、模型分类、月活跃，一块一个 item */
@@ -248,6 +260,11 @@ fun LazyListScope.statTab(ui: StatUi) {
                 fontSize = 10.sp,
                 color = TextPrimary
             )
+        }
+        // Period over period: same length window right before this range
+        if (ui.prev.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            CmpBlock(ui.shown, ui.prev)
         }
         ui.pick?.let { d ->
             Spacer(Modifier.height(6.dp))
@@ -397,6 +414,369 @@ fun LazyListScope.statTab(ui: StatUi) {
                 }
                 Spacer(Modifier.height(9.dp))
             }
+        }
+    }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.st_mix), stringResource(R.string.st_mix_d))
+    CardBox {
+        val shown = ui.shown
+        val cached = shown.sumOf { it.cached }.coerceAtLeast(0L)
+        val prompt = shown.sumOf { it.prompt }.coerceAtLeast(0L)
+        val out = shown.sumOf { it.completion }.coerceAtLeast(0L)
+        val fresh = (prompt - cached).coerceAtLeast(0L)
+        val all = (fresh + cached + out).coerceAtLeast(1L)
+        // Stacked share bar: uncached input, cached input, output
+        Row(
+            Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(SurfaceMuted)
+        ) {
+            if (fresh > 0) Box(Modifier.weight(fresh.toFloat()).fillMaxHeight().background(ToneBlue))
+            if (cached > 0) Box(Modifier.weight(cached.toFloat()).fillMaxHeight().background(TonePink))
+            if (out > 0) Box(Modifier.weight(out.toFloat()).fillMaxHeight().background(AccentBlue))
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MixLegend(stringResource(R.string.st_mix_in), fresh, fresh * 100.0 / all, ToneBlue, Modifier.weight(1f))
+            MixLegend(stringResource(R.string.st_mix_cache), cached, cached * 100.0 / all, TonePink, Modifier.weight(1f))
+            MixLegend(stringResource(R.string.st_mix_out), out, out * 100.0 / all, AccentBlue, Modifier.weight(1f))
+        }
+    }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.st_cache), stringResource(R.string.st_cache_d))
+    CardBox {
+        val shown = ui.shown
+        if (ui.snap.priceOn) {
+            Text(
+                stringResource(R.string.st_cache_saved, money(ui.snap.savedOf(shown))),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = AccentBlue
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        Text(stringResource(R.string.st_cache_curve), fontSize = 10.sp, color = TextSecondary)
+        Spacer(Modifier.height(4.dp))
+        RateBars(shown.map { it.hitRate })
+        Spacer(Modifier.height(4.dp))
+        Text(dayRangeLabel(shown), fontSize = 9.sp, color = TextSecondary)
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.st_cache_model), fontSize = 10.sp, color = TextSecondary)
+        Spacer(Modifier.height(4.dp))
+        val hit = ui.rangeModels.filter { it.prompt > 0 }.take(8)
+        if (hit.isEmpty()) {
+            Text(stringResource(R.string.st_cache_none), fontSize = 10.sp, color = TextSecondary)
+        } else hit.forEach { m ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    m.name, fontSize = 10.sp, color = TextPrimary, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                )
+                Text(pct(m.hitRate), fontSize = 10.sp, color = AccentBlue)
+            }
+            Spacer(Modifier.height(3.dp))
+            Box(
+                Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(SurfaceMuted)
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(m.hitRate.coerceIn(0.01f, 1f))
+                        .fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(ToneBlue, TonePink)))
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+    }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.st_mdetail), stringResource(R.string.st_mdetail_d))
+    CardBox {
+        val rows = ui.rangeModels
+        if (rows.isEmpty()) {
+            Text(stringResource(R.string.st_empty), fontSize = 11.sp, color = TextSecondary)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.st_models), fontSize = 9.sp, color = TextSecondary, modifier = Modifier.weight(1.5f))
+                Text(stringResource(R.string.st_col_req), fontSize = 9.sp, color = TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.7f))
+                Text(stringResource(R.string.st_col_tok), fontSize = 9.sp, color = TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.9f))
+                Text(stringResource(R.string.st_col_hit), fontSize = 9.sp, color = TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.7f))
+                Text(stringResource(R.string.st_col_cost), fontSize = 9.sp, color = TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.9f))
+            }
+            Spacer(Modifier.height(4.dp))
+            val allTok = rows.sumOf { it.total }.coerceAtLeast(1L)
+            rows.take(12).forEach { m ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                    Text(
+                        m.name, fontSize = 10.sp, color = TextPrimary, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1.5f)
+                    )
+                    Text(m.req.toString(), fontSize = 10.sp, color = TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.7f))
+                    Text(tk(m.total), fontSize = 10.sp, color = TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.9f))
+                    Text(pct(m.hitRate), fontSize = 10.sp, color = TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.7f))
+                    Text(
+                        if (m.cost > 0.0) money(m.cost) else "—", fontSize = 10.sp,
+                        color = if (m.cost > 0.0) TextPrimary else TextSecondary,
+                        textAlign = TextAlign.End, modifier = Modifier.weight(0.9f)
+                    )
+                }
+                // Token share bar under each row, relative to the whole range
+                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(SurfaceMuted)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth((m.total.toFloat() / allTok).coerceIn(0.01f, 1f))
+                            .fillMaxHeight()
+                            .background(Brush.horizontalGradient(listOf(ToneBlue, TonePink)))
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+            val top = rows.filter { it.cost > 0.0 }.sortedByDescending { it.cost }.take(5)
+            if (top.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.st_cost_top), fontSize = 10.sp, color = TextSecondary)
+                Spacer(Modifier.height(4.dp))
+                val sumCost = rows.sumOf { it.cost }.coerceAtLeast(1e-9)
+                top.forEach { m ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                        Text(
+                            m.name, fontSize = 10.sp, color = TextPrimary, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                        )
+                        Text(money(m.cost), fontSize = 10.sp, color = TextPrimary)
+                        Spacer(Modifier.width(6.dp))
+                        Text("%.0f%%".format(m.cost * 100.0 / sumCost), fontSize = 10.sp, color = AccentBlue)
+                    }
+                }
+            }
+        }
+    }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.st_rhythm), stringResource(R.string.st_rhythm_d))
+    CardBox {
+        val shown = ui.shown
+        val active = shown.filter { it.total > 0 }
+        val total = shown.sumOf { it.total }
+        val peak = shown.maxByOrNull { it.total }
+        val avg = if (active.isEmpty()) 0L else total / active.size
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MiniStat(stringResource(R.string.st_avg_day), avg, Modifier.weight(1f))
+            Column(
+                Modifier.weight(1f).liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted).padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    if (peak != null && peak.total > 0) tk(peak.total) else "—",
+                    fontSize = 13.sp, fontWeight = FontWeight.Medium, color = TextPrimary
+                )
+                Text(stringResource(R.string.st_peak_day), fontSize = 9.sp, color = TextSecondary)
+            }
+        }
+        if (peak != null && peak.total > 0) {
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.st_peak_fmt, peak.day, tk(peak.total)), fontSize = 9.sp, color = TextSecondary)
+        }
+        // Current-month forecast: spend so far divided by elapsed days, scaled to the full month
+        if (ui.snap.priceOn) {
+            val today = b.ai.core.data.usage.Stat.todayOfMonth().coerceAtLeast(1)
+            val spent = ui.snap.monthDay.take(today).sumOf { it.cost }
+            if (spent > 0.0) {
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.st_forecast, money(spent / today * ui.snap.monthLen)), fontSize = 11.sp, color = TextPrimary)
+            }
+        }
+        val topDays = active.sortedByDescending { it.total }.take(3)
+        if (topDays.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.st_top_days), fontSize = 10.sp, color = TextSecondary)
+            Spacer(Modifier.height(4.dp))
+            topDays.forEach { d ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                    Text(d.day, fontSize = 10.sp, color = TextPrimary, modifier = Modifier.weight(1f))
+                    Text(tk(d.total), fontSize = 10.sp, color = TextSecondary)
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.st_hour_d), fontSize = 10.sp, color = TextSecondary)
+        Spacer(Modifier.height(4.dp))
+        HourBars(ui.snap.hours)
+        Spacer(Modifier.height(2.dp))
+        Row(Modifier.fillMaxWidth()) {
+            listOf("0", "6", "12", "18", "23").forEachIndexed { i, s ->
+                Text(
+                    s, fontSize = 8.sp, color = TextSecondary,
+                    textAlign = if (i == 0) TextAlign.Start else if (i == 4) TextAlign.End else TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.st_provider), stringResource(R.string.st_provider_d))
+    CardBox {
+        val list = ui.snap.providers
+        if (list.isEmpty()) {
+            Text(stringResource(R.string.st_empty), fontSize = 11.sp, color = TextSecondary)
+        } else list.take(8).forEach { p ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    p.provider, fontSize = 11.sp, color = TextPrimary, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                )
+                Text(tk(p.total), fontSize = 10.sp, color = TextSecondary)
+                Spacer(Modifier.width(6.dp))
+                Text("%.0f%%".format(p.total * 100.0 / ui.snap.total.coerceAtLeast(1L)), fontSize = 10.sp, color = AccentBlue)
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(
+                p.req.toString() + " · " + pct(p.hitRate) + (if (p.cost > 0.0) " · " + money(p.cost) else ""),
+                fontSize = 9.sp, color = TextSecondary
+            )
+            Spacer(Modifier.height(6.dp))
+        }
+    }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.st_src), stringResource(R.string.st_src_d))
+    CardBox {
+        val list = ui.snap.srcs
+        if (list.isEmpty()) {
+            Text(stringResource(R.string.st_empty), fontSize = 11.sp, color = TextSecondary)
+        } else {
+            val allTok = list.sumOf { it.total }.coerceAtLeast(1L)
+            list.take(8).forEach { s ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(srcText(s.src), fontSize = 11.sp, color = TextPrimary, modifier = Modifier.weight(1f))
+                    Text(tk(s.total), fontSize = 10.sp, color = TextSecondary)
+                    Spacer(Modifier.width(6.dp))
+                    Text("%.0f%%".format(s.total * 100.0 / allTok), fontSize = 10.sp, color = AccentBlue)
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    s.req.toString() + " · " + pct(s.hitRate) + (if (s.cost > 0.0) " · " + money(s.cost) else ""),
+                    fontSize = 9.sp, color = TextSecondary
+                )
+                Spacer(Modifier.height(6.dp))
+            }
+        }
+    }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.st_perf), stringResource(R.string.st_perf_d))
+    CardBox {
+        if (ui.snap.msCount == 0) {
+            Text(stringResource(R.string.st_perf_none), fontSize = 11.sp, color = TextSecondary)
+        } else {
+            val cells = listOf(
+                stringResource(R.string.st_lat_avg) to ms(ui.snap.avgMs),
+                stringResource(R.string.st_lat_ttft) to ms(ui.snap.avgFirst),
+                stringResource(R.string.st_lat_p95) to ms(ui.snap.p95),
+                stringResource(R.string.st_tps) to "%.1f tok/s".format(ui.snap.tokPerSec),
+                stringResource(R.string.st_err_rate) to pct(ui.snap.errRate),
+                stringResource(R.string.st_retry_rate) to pct(ui.snap.retryRate),
+                stringResource(R.string.st_retry_cost) to money(ui.snap.dm.filter { it.retry > 0 }.sumOf { it.cost }),
+                stringResource(R.string.st_per_sess) to money(ui.snap.totalCost / ui.snap.sessions.size.coerceAtLeast(1))
+            )
+            cells.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { (k, v) ->
+                        Column(
+                            Modifier.weight(1f).liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted).padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(v, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(k, fontSize = 9.sp, color = TextSecondary)
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+        }
+        if (ui.snap.errCodes.isNotEmpty()) {
+            Spacer(Modifier.height(2.dp))
+            Text(stringResource(R.string.st_err_codes), fontSize = 10.sp, color = TextSecondary)
+            Spacer(Modifier.height(4.dp))
+            val sumErr = ui.snap.errCodes.sumOf { it.count }.coerceAtLeast(1)
+            ui.snap.errCodes.forEach { e ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                    Text(if (e.code == 0) "—" else e.code.toString(), fontSize = 10.sp, color = TextPrimary, modifier = Modifier.weight(1f))
+                    Text("%d · %.0f%%".format(e.count, e.count * 100.0 / sumErr), fontSize = 10.sp, color = TextSecondary)
+                }
+            }
+        }
+    }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.st_sessions), stringResource(R.string.st_sessions_d))
+    CardBox {
+        val list = ui.snap.sessions
+        if (list.isEmpty()) {
+            Text(stringResource(R.string.st_empty), fontSize = 11.sp, color = TextSecondary)
+        } else list.take(10).forEach { s ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                Text(
+                    s.title.ifBlank { s.sid.take(8) }, fontSize = 11.sp, color = TextPrimary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                )
+                Text(tk(s.total), fontSize = 10.sp, color = TextSecondary)
+                Spacer(Modifier.width(6.dp))
+                Text(if (s.cost > 0.0) money(s.cost) else "", fontSize = 10.sp, color = AccentBlue)
+            }
+            Text(
+                stringResource(R.string.st_sess_row, s.req.toString(), pct(s.cached.toFloat() / s.prompt.coerceAtLeast(1L))),
+                fontSize = 9.sp, color = TextSecondary
+            )
+            Spacer(Modifier.height(4.dp))
+        }
+    }
+    }
+
+    item {
+    Spacer(Modifier.height(14.dp))
+    SectionTitle(stringResource(R.string.st_export), stringResource(R.string.st_export_d))
+    CardBox {
+        val ctx = LocalContext.current
+        val scope = rememberCoroutineScope()
+        GhostButton(
+            stringResource(R.string.st_export_btn),
+            modifier = Modifier.fillMaxWidth().height(46.dp)
+        ) {
+            scope.launch {
+                val path = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val dir = b.ai.core.cfg.io.Paths.ensure()
+                        val f = java.io.File(dir, "usage-summary-${System.currentTimeMillis() / 1000}.json")
+                        f.writeText(b.ai.core.data.usage.Stat.exportJson(ui.snap, ui.shown, ui.rangeModels))
+                        f.absolutePath
+                    }.getOrNull()
+                }
+                ui.exportMsg = if (path != null) ctx.getString(R.string.st_export_ok, path)
+                else ctx.getString(R.string.st_export_fail)
+            }
+        }
+        if (ui.exportMsg.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(ui.exportMsg, fontSize = 9.sp, color = TextSecondary)
         }
     }
     }
@@ -750,3 +1130,122 @@ private fun PriceField(value: String, label: String, modifier: Modifier = Modifi
         }
     }
 } //价格输入格
+
+// Percent of a 0..1 ratio, rounded to whole percent for compact labels
+private fun pct(f: Float): String = "%.0f%%".format(f * 100.0)
+
+// Latency in ms below one second, seconds above; dash when nothing was measured
+private fun ms(v: Long): String = when {
+    v <= 0L -> "—"
+    v < 1000L -> "${v}ms"
+    else -> "%.1fs".format(v / 1000.0)
+}
+
+// Localized label of a feature tag; unknown tags fall back to a generic label
+@Composable
+private fun srcText(src: String): String = stringResource(
+    when (src) {
+        "chat" -> R.string.st_src_chat
+        "sub" -> R.string.st_src_sub
+        "title" -> R.string.st_src_title
+        "sum" -> R.string.st_src_sum
+        "media" -> R.string.st_src_media
+        else -> R.string.st_src_other
+    }
+)
+
+// Period over period block: tokens and cost of the shown range against the previous window
+@Composable
+private fun CmpBlock(shown: List<DayUse>, prev: List<DayUse>) {
+    val curTok = shown.sumOf { it.total }
+    val oldTok = prev.sumOf { it.total }
+    val curCost = shown.sumOf { it.cost }
+    val oldCost = prev.sumOf { it.cost }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CmpCell(stringResource(R.string.st_cmp_tok), curTok.toDouble(), oldTok.toDouble(), Modifier.weight(1f))
+        if (curCost > 0.0 || oldCost > 0.0) {
+            CmpCell(stringResource(R.string.st_cmp_cost), curCost, oldCost, Modifier.weight(1f))
+        }
+    }
+}
+
+// One comparison cell: label plus signed percent change, dash when the previous window is empty
+@Composable
+private fun CmpCell(label: String, cur: Double, old: Double, modifier: Modifier = Modifier) {
+    val delta = if (old > 0.0) (cur - old) * 100.0 / old else null
+    Column(
+        modifier.liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            if (delta == null) "—" else "%+.0f%%".format(delta),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = when {
+                delta == null -> TextSecondary
+                delta > 0.0 -> AccentBlue
+                delta < 0.0 -> TonePink
+                else -> TextPrimary
+            }
+        )
+        Text(label, fontSize = 9.sp, color = TextSecondary)
+    }
+}
+
+// One legend row of the usage mix bar: colored dot, label, token count and share
+@Composable
+private fun MixLegend(label: String, value: Long, share: Double, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(color))
+            Spacer(Modifier.width(4.dp))
+            Text(label, fontSize = 9.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(tk(value), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TextPrimary)
+        Text("%.0f%%".format(share), fontSize = 9.sp, color = TextSecondary)
+    }
+}
+
+// Daily cache hit rate curve drawn as slim vertical bars
+@Composable
+private fun RateBars(rates: List<Float>) {
+    Row(
+        Modifier.fillMaxWidth().height(34.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(1.dp)
+    ) {
+        rates.forEach { r ->
+            val h = if (r > 0f) r.coerceIn(0.05f, 1f) else 0.02f
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight(h)
+                    .clip(RoundedCornerShape(1.dp))
+                    .background(if (r > 0f) ToneBlue else SurfaceMuted)
+            )
+        }
+    }
+}
+
+// Hour-of-day distribution: 24 bars scaled against the busiest hour
+@Composable
+private fun HourBars(hours: List<HourUse>) {
+    val max = hours.maxOfOrNull { it.tokens } ?: 0L
+    Row(
+        Modifier.fillMaxWidth().height(40.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        hours.forEach { h ->
+            val f = if (max > 0L) h.tokens.toFloat() / max else 0f
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight(if (h.tokens > 0L) f.coerceAtLeast(0.06f) else 0.02f)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(if (h.tokens > 0L) ToneBlue else SurfaceMuted)
+            )
+        }
+    }
+}

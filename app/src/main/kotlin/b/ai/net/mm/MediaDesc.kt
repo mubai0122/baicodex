@@ -162,7 +162,10 @@ object MediaDesc {
             conn.baseUrl, conn.apiKey, AuthStyle.of(conn.auth),
             protocol = LlmClient.protocolOf(conn.proto)
         )
+        val t0 = System.currentTimeMillis()
         val reply = client.chat(conn.model, msgs, temperature = 0.2, think = false)
+        // Attribute media description spend to its own feature tag in the usage ledger
+        b.ai.core.data.usage.UsageLog.fromResp(reply, "", conn.model, "", "media", t0)
         return contentOf(reply)
     } // network call
 

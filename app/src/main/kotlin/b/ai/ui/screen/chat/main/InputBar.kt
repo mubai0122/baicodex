@@ -300,6 +300,44 @@ import androidx.compose.ui.res.stringResource
 import b.ai.R
 import b.ai.App
 
+/** Corner radius of the input container: pill-like when minimal, regular otherwise. */
+internal fun inputCornerRadius(minimal: Boolean): Dp = if (minimal) 20.dp else 24.dp
+
+/**
+ * Background of the bottom input container: a pured thin glass panel when the page backdrop is
+ * live, otherwise the flat SurfaceCard fill with its hairline border. The send queue sits right
+ * above the input and is meant to read as the very same material, so it calls this helper too
+ * instead of inventing a lighter veil of its own.
+ */
+@Composable
+internal fun inputSurface(glassBackdrop: Backdrop?): Modifier {
+    val minimal = Cfg.uiMinimalInput
+    val radius = inputCornerRadius(minimal)
+    val flatShape = if (minimal) RoundedCornerShape(50) else RoundedCornerShape(14.dp)
+    val glassOn = glassBackdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy
+    return if (glassOn) {
+        Modifier.glassPanel(
+            backdrop = glassBackdrop!!,
+            shape = remember(radius) { GlassShape(radius) },
+            style = GlassDefaults.style(DarkColors),
+            material = GlassMaterials.puredThinGlass(DarkColors),
+            stroke = GlassEdgeStrokes.forTheme(
+                isDark = DarkColors,
+                light = GlassEdgeStrokes.SmallLight,
+                dark = GlassEdgeStrokes.SmallDark
+            ),
+            shadow = GlassShadows.Regular,
+            shading = false,
+            fallback = Modifier.squircleSurface(color = SurfaceCard, cornerRadius = radius)
+        )
+    } else {
+        Modifier
+            .clip(flatShape)
+            .background(SurfaceCard)
+            .border(if (minimal) 0.dp else 1.dp, BorderGray, flatShape)
+    }
+} //输入容器底
+
 @Composable
 internal fun InputBar(
     input: String,
@@ -431,8 +469,21 @@ internal fun InputBar(
     var cfgBottom by remember { mutableFloatStateOf(0f) }
     var cfgPopupH by remember { mutableFloatStateOf(0f) }
     var cardTopPx by remember { mutableFloatStateOf(0f) }
+    // Bounds seen on every frame while the keyboard moves; published once the motion settles
+    val lastCard = remember { arrayOf(Rect.Zero) }
     val idleState = imeTrack
     val drawerShift = b.ai.ui.overlay.LocalDrawerShift.current
+    // The layout callback skips state writes during the keyboard animation, so the final bounds
+    // have to be pushed when the animation ends, otherwise the popups anchor to the old position
+    val settleTick = idleState?.settleTick ?: 0
+    LaunchedEffect(settleTick) {
+        if (settleTick <= 0 || drawerShift() > 0.5f) return@LaunchedEffect
+        val r = lastCard[0]
+        if (r != Rect.Zero) {
+            cardTopPx = r.top
+            onCardBounds(r)
+        }
+    }
     val attachLayout = rememberInputBarPopupLayout(
         inputContainerTopPx = cardTopPx,
         anchorTopPx = attachTop,
@@ -586,30 +637,8 @@ internal fun InputBar(
                 modifier = Modifier.fillMaxWidth().then(floatShadow)
             )
         } else {
-val glassOn = glassBackdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy
-val radius = if (minimal) 20.dp else 24.dp
-val inputShape = remember(radius) { GlassShape(radius) }
-val glassBox = if (glassOn) {
-    Modifier.glassPanel(
-        backdrop = glassBackdrop,
-        shape = inputShape,
-        style = GlassDefaults.style(DarkColors),
-        material = GlassMaterials.puredThinGlass(DarkColors),
-        stroke = GlassEdgeStrokes.forTheme(
-            isDark = DarkColors,
-            light = GlassEdgeStrokes.SmallLight,
-            dark = GlassEdgeStrokes.SmallDark
-        ),
-        shadow = GlassShadows.Regular,
-        shading = false,
-        fallback = Modifier.squircleSurface(color = SurfaceCard, cornerRadius = radius)
-    )
-} else {
-    Modifier
-        .clip(if (minimal) RoundedCornerShape(50) else RoundedCornerShape(14.dp))
-        .background(SurfaceCard)
-        .border(if (minimal) 0.dp else 1.dp, BorderGray, if (minimal) RoundedCornerShape(50) else RoundedCornerShape(14.dp))
-}//输入容器底
+// Input and queue share one material helper so the bar above the box never looks pasted on
+val glassBox = inputSurface(glassBackdrop)
 val boxPadStart = if (minimal) 18.dp else 10.dp
 val boxPadV = if (minimal) 4.dp else 6.dp
 Box(
@@ -619,9 +648,10 @@ Box(
         .then(floatShadow)
         .then(glassBox)
         .onGloballyPositioned {
+            val r = it.boundsInRoot()
+            lastCard[0] = r
             if (idleState?.settled == false) return@onGloballyPositioned
             if (drawerShift() > 0.5f) return@onGloballyPositioned
-            val r = it.boundsInRoot()
             cardTopPx = r.top
             onCardBounds(r)
         }

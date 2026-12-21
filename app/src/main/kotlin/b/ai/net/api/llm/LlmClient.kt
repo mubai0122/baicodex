@@ -33,8 +33,11 @@ class LlmClient(
     baseUrl: String,
     private val apiKey: String,
     private val auth: AuthStyle,
-        private val forceRemote: Boolean = false,
-        protocol: String = ""
+    private val forceRemote: Boolean = false,
+    protocol: String = "",
+    // Conversation id sent to OpenRouter as `session_id` so every request of one chat is routed
+    // to the provider that wrote the prompt cache instead of a fresh upstream on each turn
+    private val sessionId: String = ""
 ) {
     companion object {
                 private const val MAX_CAP = 8192
@@ -59,6 +62,12 @@ class LlmClient(
         private val proto = protocolOf(if (protocol.isBlank()) Cfg.modelProtocol else protocol)
 
     private val isResp: Boolean get() = proto == PROTO_RESPONSES
+
+    // OpenRouter gets its own wire shape for thinking and prompt caching
+    private val isOpenRouter: Boolean get() = ThinkCaps.isOpenRouter(base)
+
+    // Models whose prompt cache only turns on with an explicit breakpoint on OpenRouter
+    private val CACHE_BREAK_MODELS = listOf("anthropic/", "claude", "gemini", "google/")
 
     private fun normalize(u: String): String {
         var b = u.trim().trimEnd('/')
@@ -153,7 +162,8 @@ class LlmClient(
             ThinkWire.applyChat(
                 body, model, think, Cfg.thinkLevel,
                 b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort), Cfg.modelReasoning,
-                ThinkWire.forced(Cfg.baseUrl, model), lowest
+                ThinkWire.forced(Cfg.baseUrl, model), lowest,
+                isOpenRouter, ThinkCaps.get(Cfg.baseUrl, model)
             )
         }
         if (Cfg.modelCreative) {
@@ -180,8 +190,21 @@ class LlmClient(
             }
         }
         runCatching { body.optJSONArray("messages")?.let { ToolPair.fixChat(it) } }
+        orExtras(body, model)
         return body
     }//请求体
+
+    // Sticky routing plus explicit cache breakpoints for OpenRouter: session_id keeps one
+    // conversation on the provider that wrote the cache, and top-level cache_control turns on
+    // automatic caching for the families that require an explicit breakpoint (Anthropic, Google)
+    private fun orExtras(body: JSONObject, model: String) {
+        if (!isOpenRouter) return
+        if (sessionId.isNotBlank()) body.put("session_id", sessionId)
+        val m = model.lowercase()
+        if (CACHE_BREAK_MODELS.any { m.contains(it) }) {
+            body.put("cache_control", JSONObject().put("type", "ephemeral"))
+        }
+    }
 
     private fun messageOf(raw: String): JSONObject {
         val obj = runCatching { JSONObject(raw) }
@@ -193,7 +216,7 @@ class LlmClient(
         val msg = choice.optJSONObject("message")
             ?: throw LlmException("响应缺失 message: ${raw.take(300)}")
         checkCalls(msg.optJSONArray("tool_calls"), choice.text("finish_reason") == "length", "finish_reason=length")
-        obj.optJSONObject("usage")?.let { msg.put("usage", it) }
+        UsageParse.map(obj.optJSONObject("usage"))?.let { msg.put("usage", it) }
         return msg
     }//取出 choices[0].message
 
@@ -319,20 +342,7 @@ class LlmClient(
         return out
     }//tools → 扁平
 
-        private fun mapUsage(u: JSONObject?): JSONObject? {
-        if (u == null) return null
-        val inTok = u.optInt("input_tokens", u.optInt("prompt_tokens", 0))
-        val outTok = u.optInt("output_tokens", u.optInt("completion_tokens", 0))
-        val o = JSONObject()
-            .put("prompt_tokens", inTok)
-            .put("completion_tokens", outTok)
-            .put("total_tokens", u.optInt("total_tokens", inTok + outTok))
-        val cached = u.optJSONObject("input_tokens_details")?.optInt("cached_tokens", 0) ?: 0
-        if (cached > 0) {
-            o.put("prompt_tokens_details", JSONObject().put("cached_tokens", cached))
-        }
-        return o
-    }//usage 字段映射
+        private fun mapUsage(u: JSONObject?): JSONObject? = UsageParse.map(u)//usage 字段映射
 
         private fun responsesBody(
         model: String,
@@ -368,7 +378,8 @@ class LlmClient(
             // to switch reasoning off instead of the lowest effort tier.
             ThinkWire.applyResponses(
                 body, think, b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort),
-                ThinkWire.forced(Cfg.baseUrl, model), lowest
+                ThinkWire.forced(Cfg.baseUrl, model), lowest,
+                isOpenRouter, ThinkCaps.get(Cfg.baseUrl, model)
             )
         }
         if (Cfg.modelCreative && Cfg.topP >= 0f) body.put("top_p", Cfg.topP.toDouble())
@@ -381,6 +392,7 @@ class LlmClient(
                 }
             }
         }
+        orExtras(body, model)
         return body
     }//Responses 请求体
 
@@ -453,6 +465,7 @@ class LlmClient(
     ): JSONObject {
         if (!forceRemote && LocalEngine.route()) return LocalEngine.chat(messages, temperature)
         if (base.isBlank()) noBase()
+        capsFor(model)
         val key = ThinkWire.key(base, model)
         var strip = ThinkWire.skip(key)
         while (true) {
@@ -495,6 +508,7 @@ class LlmClient(
     ): JSONObject {
         if (!forceRemote && LocalEngine.route()) return LocalEngine.stream(messages, temperature, shouldStop, onDelta)
         if (base.isBlank()) noBase()
+        capsFor(model)
         val path = if (isResp) "/responses" else "/chat/completions"
         val key = ThinkWire.key(base, model)
         var strip = ThinkWire.skip(key)
@@ -508,6 +522,10 @@ class LlmClient(
             } else {
                 bodyOf(model, messages, temperature, think, thinkEffort, extraParams, tools, strip)
                     .put("stream", true)
+            }
+            // Direct OpenAI drops streaming usage unless asked; OpenRouter always includes it
+            if (!isResp && !isOpenRouter && Cfg.providerId == "openai") {
+                body.put("stream_options", JSONObject().put("include_usage", true))
             }
             try {
                 c.outputStream.use { it.write(body.toString().toByteArray()) }
@@ -619,7 +637,7 @@ class LlmClient(
             .put("content", content.toString())
             .put("reasoning_content", reason.toString())
             .put("tool_calls", arr)
-            .also { out -> usage?.let { out.put("usage", it) } }
+            .also { out -> UsageParse.map(usage)?.let { out.put("usage", it) } }
     }//Chat SSE
 
         private fun respStream(
@@ -735,9 +753,28 @@ class LlmClient(
             .also { out -> mapUsage(usage)?.let { out.put("usage", it) } }
     }//Responses SSE
 
-        fun listModels(): List<String> {
+        /**
+ * Load the OpenRouter model catalog when [model] has no cached capabilities yet.
+ *
+ * Called from the normal request path so thinking tiers are discovered automatically, not only
+ * after the user manually pulls the model list in settings. One catalog fetch per base url is
+ * allowed every few minutes; failures are silent because the request still works without caps.
+ */
+private fun capsFor(model: String) {
+        if (!isOpenRouter) return
+        if (ThinkCaps.get(base, model) != null) return
+        if (!ThinkCaps.claimFetch(base)) return
+        runCatching {
+            val raw = exec(conn("/models").apply { requestMethod = "GET"; doOutput = false }, null)
+            ThinkCaps.learn(base, ThinkCaps.parse(raw))
+        }
+    }//按需读取 OpenRouter 模型能力
+
+    fun listModels(): List<String> {
         if (base.isBlank()) throw LlmException("base_url 未配置")
         val raw = exec(conn("/models").apply { requestMethod = "GET"; doOutput = false }, null)
+        // The same response carries the reasoning capabilities; remember them for the model picker
+        runCatching { ThinkCaps.learn(base, ThinkCaps.parse(raw)) }
         val obj = runCatching { JSONObject(raw) }.getOrElse {
             return raw.split('\n').map { it.trim().trim('"', ',') }.filter { it.contains("/") || it.length > 2 }
         }

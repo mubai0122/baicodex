@@ -97,8 +97,8 @@ android {
         applicationId = "b.ai"
         minSdk = 24
         targetSdk = 37
-        versionCode = 90
-        versionName = "4.2.0"
+        versionCode = 91
+        versionName = "4.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BAI_HOST", "\"$baiHost\"")
@@ -138,8 +138,8 @@ android {
             java.srcDirs("src/main/java", "src/main/kotlin")
             // Generated prompt tables: written by genPromptTables, never tracked.
             kotlin.srcDir(layout.buildDirectory.dir("generated/promptTables").get().asFile)
-        } //main
-    } //sourceSets
+        }
+    }
 
     buildFeatures {
         compose = true
@@ -148,14 +148,14 @@ android {
     lint {
         checkReleaseBuilds = false
         abortOnError = false
-    } //关 lintVital
+    }
 
     val signProps: Properties = Properties().also { p ->
         val f = rootProject.file("local.properties")
         if (f.exists()) f.inputStream().use { p.load(it) }
-    } //签名
+    }
     val signStore: File? = signProps.getProperty("bai.sign.store")?.trim()
-        ?.takeIf { it.isNotEmpty() }?.let { file(it) }?.takeIf { it.isFile } //keystore
+        ?.takeIf { it.isNotEmpty() }?.let { file(it) }?.takeIf { it.isFile }
     signingConfigs {
         if (signStore != null) {
             create("release") {
@@ -180,7 +180,7 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
         }
-    } //releaseR8
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21

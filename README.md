@@ -4,7 +4,7 @@
 
 **简体中文** · [English](README.en.md) · [Русский](README.ru.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
-**一个 Android Agent 智能体。** 它不只是聊天：你说「帮我做个软件并构建」「这个报错帮我定位」「写个脚本跑一下」，它会自己看屏幕、拆步骤、调工具、写代码、编译构建，做完再把结果交回来。
+**一个 Android Agent 智能体。** 它不只是聊天：你说「帮我做个软件并构建」「这个报错帮我定位」「写个脚本跑一下」，它会自己看屏幕、拆步骤、调工具、写代码、建模、编译构建，做完再把结果交回来。
 
 **开源、便捷**：装上就能跑，不需要电脑陪跑，支持原生 **MCP** 与 **米家** 生态，持续维护。
 
@@ -79,8 +79,11 @@
     - 决策模型支持
     
 16. **多模态创作**
-    无需多模态生成模型即可创作图片、视频以及音乐音轨
-    对模型推理要求极低
+    无需多模态生成模型即可创作图片、视频以及音乐音轨，对模型推理要求极低
+    
+17. **工具集**
+    QQBot官方API支持
+    建模工具：Blender 与 BlenderPython，OpenSCAD / CadQuery 原生支持，`实测0.13s`生成一个圆锥体建模并导出 .glb
         
 **更多开发功能**
     我们还在进步，功能越来越多。
@@ -219,24 +222,6 @@
 <details>
 <summary><b>开发者展开</b></summary>
 
-
-### 用 AI 创建 Android 工程（`create_android_project`）
-
-内置工具 `create_android_project` 直接在设备上生成一个能构建的 Android 工程，五档模板：
-
-| 模式 | 说明 |
-|---|---|
-| `java` | Java 源码 + XML 布局 + ViewBinding |
-| `kotlin` | Kotlin 源码 + XML 布局 + ViewBinding |
-| `compose` | Kotlin + Jetpack Compose，无布局 XML |
-| `cpp` | Kotlin + XML，另带 CMake 的 NDK C++ 模块 |
-| `rust` | Kotlin + XML，另带 cargo-ndk 构建的 Rust cdylib |
-
-- 生成时把 Gradle wrapper 三件套（`gradlew` / `gradlew.bat` / `gradle/wrapper/gradle-wrapper.jar`）从 App 内置资源写到工程里，不用本地装 Gradle，也不会去网上拉 wrapper。
-- `cpp` / `rust` 是原生模板：`cpp` 走 CMake，`rust` 多一个 cargo-ndk 的 `cargoBuild` 任务，两者都要在 proot 里先装好 NDK。
-- 构建统一在内置 Ubuntu proot（`linux_shell`）里跑：`./gradlew assembleDebug`，rust 档是 `./gradlew cargoBuild assembleDebug`；不要在 Termux 里另装工具链。
-- 目标目录已有 `app/build.gradle.kts` 时直接拒绝，不会覆盖真实工程。
-
 ### 帮助我们翻译
 
 翻译只改资源文件，不用碰代码。全部字符串键与基准原文都整理在
@@ -247,13 +232,12 @@
   改了源码重新跑一遍，不要手改表格）；译文落在 `app/src/main/res/values-<语言>/strings.xml`。
 - **如何提交**：改完在 `app/src/main/res` 下跑 `python3 ../../../../tools/check_placeholders.py`，
   输出 `total mismatches: 0` 才算通过；然后 fork 本仓、只动自己的 `values-*` 文件、提 PR。
-  纯补译文、不动代码与表格的 PR 评审最快。
 
 **已支持语言**
 
 | 语言 | 资源目录 | 说明 |
 |---|---|---|
-| 简体中文 | `values` | 基准语言，新增文案先落这里 |
+| 简体中文 | `values` | 基准语言 |
 | 繁體中文 | `values-zh-rTW` | 全量 |
 | English | `values-en` | 全量 |
 | Français | `values-fr` | 全量 |

@@ -480,7 +480,8 @@ internal fun apk(a: JSONObject): ToolOutcome {
     val r = Apk.run(
         a.optString("action", "info"), a.optString("path"),
         a.optString("keyword"), a.optInt("limit", 60),
-        a.optString("out")   //jadx 反编译产物目录，留空则用 apk 同级「包名-jadx」
+        a.optString("out"),   //jadx / apktool 产物目录，留空则用 apk 同级「包名-jadx」
+        a.optString("symbol") //disasm 要反汇编的函数名，留空列函数表
     )
     return ToolOutcome(r.ok, r.text, Route.SANDBOX)
 } //看安装包

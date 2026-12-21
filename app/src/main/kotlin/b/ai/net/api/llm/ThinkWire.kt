@@ -46,7 +46,8 @@ internal object ThinkWire {
     /** Error wording that means the parameter was refused, not that the request was wrong. */
     private val PARAM_HINTS = listOf(
         "unsupported", "not support", "unknown", "unrecognized", "invalid",
-        "unexpected", "extra", "不支持", "无法", "不允许", "未知", "无效"
+        "unexpected", "extra", "mandatory", "cannot be disabled",
+        "不支持", "无法", "不允许", "未知", "无效"
     )
 
     /** Endpoints already known to reject thinking fields, keyed by base url and model. */
@@ -117,8 +118,11 @@ internal object ThinkWire {
         effort: String,
         allowDefault: Boolean,
         forced: Boolean = false,
-        lowest: String = NONE
+        lowest: String = NONE,
+        openRouter: Boolean = false,
+        caps: ThinkCaps.Caps? = null
     ): Boolean {
+        if (openRouter) return applyOpenRouter(body, think, effort, forced, lowest, caps)
         if (ThinkRules.apply(body, model, think, level)) return true
         if (!allowDefault) return false
         // A mandatory-thinking model rejects every disable value; asking for its lowest tier is
@@ -138,14 +142,55 @@ internal object ThinkWire {
         think: Boolean,
         effort: String,
         forced: Boolean = false,
-        lowest: String = NONE
+        lowest: String = NONE,
+        openRouter: Boolean = false,
+        caps: ThinkCaps.Caps? = null
     ) {
+        if (openRouter) {
+            applyOpenRouter(body, think, effort, forced, lowest, caps)
+            return
+        }
         val value = when {
             think -> effort
             forced -> lowest.ifBlank { NONE }
             else -> NONE
         }
         body.put("reasoning", JSONObject().put("effort", value))
+    }
+
+    /**
+     * Write thinking control for an OpenRouter endpoint.
+     *
+     * OpenRouter unifies reasoning under one top-level `reasoning` object on both protocols.
+     * Vendor specific fields (`thinking`, `enable_thinking`) and a bare `reasoning_effort` are
+     * rejected or dropped, and a disable value on a mandatory-reasoning model is a hard 400
+     * ("Reasoning is mandatory for this endpoint and cannot be disabled"). The only safe way to
+     * switch reasoning off is therefore to leave the field out; when the model still reasons
+     * (marked mandatory by the catalog or learned from a reply), the lowest tier the model
+     * accepts is sent instead, which is the closest honest form of "off".
+     *
+     * @return true when this function touched [body]
+     */
+    private fun applyOpenRouter(
+        body: JSONObject,
+        think: Boolean,
+        effort: String,
+        forced: Boolean,
+        lowest: String,
+        caps: ThinkCaps.Caps?
+    ): Boolean {
+        body.remove("reasoning_effort")
+        val want = when {
+            think -> effort
+            forced || caps?.mandatory == true -> ThinkCaps.lowest(caps, lowest)
+            else -> ""
+        }
+        if (want.isBlank()) {
+            body.remove("reasoning")
+            return true
+        }
+        body.put("reasoning", JSONObject().put("effort", ThinkCaps.clamp(caps, want)))
+        return true
     }
 
     /**

@@ -32,13 +32,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
+import b.ai.agent.sub.ModelRef
 import b.ai.core.cfg.app.Cfg
+import b.ai.core.model.chat.AiSumModel
 import b.ai.net.mm.MmPresets
 import b.ai.net.search.Search
 import b.ai.ui.theme.DangerRed
@@ -104,6 +107,28 @@ private fun authLabel(id: String): String = when (id) {
  * 末尾是决策模型（走模型档案）与联网检索。
  */
 internal fun LazyListScope.modelMmSec() {
+    item {
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.se_aisum_t), stringResource(R.string.se_aisum_d))
+        SeCard {
+            // One pinned model reference for the whole block; blank follows the session model
+            val cands = remember { ModelRef.candidates() }
+            val byRef = remember(cands) { cands.associate { it.ref to it.label } }
+            val cur = AiSumModel.ref()
+            val curLabel = byRef[cur] ?: AiSumModel.label() ?: stringResource(R.string.se_aisum_follow)
+            SelectField(
+                label = stringResource(R.string.se_aisum_model),
+                value = curLabel,
+                options = listOf(ModelRef.FOLLOW) + cands.map { it.ref },
+                desc = stringResource(R.string.se_aisum_model_d),
+                optionLabel = { ref ->
+                    if (ref.isEmpty()) stringResource(R.string.se_aisum_follow) else byRef[ref] ?: ref
+                },
+                isSelected = { it == cur },
+                onSelect = { AiSumModel.setRef(it) }
+            )
+        }
+    }
     item {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.se_pg_mm), stringResource(R.string.se_pg_mm_sub))

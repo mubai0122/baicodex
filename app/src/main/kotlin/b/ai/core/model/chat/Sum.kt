@@ -56,10 +56,13 @@ object Sum {
             put(JSONObject().put("role", "system").put("content", system))
             put(JSONObject().put("role", "user").put("content", text))
         }
+        val t0 = System.currentTimeMillis()
         val msg = runCatching {
             LlmClient(m[0], m[1], Providers.byId(m[2]).auth, protocol = m[4])
                 .chat(m[3], pay, temperature = 0.2, tools = JSONArray())
         }.getOrNull() ?: return null
+        // Tag summary requests so their spend shows up under its own feature in the ledger
+        b.ai.core.data.usage.UsageLog.fromResp(msg, Providers.byId(m[2]).name, m[3], "", "sum", t0)
         return msg.optString("content").trim().ifBlank { null }
     } //跑一次总结
 } //总结模型

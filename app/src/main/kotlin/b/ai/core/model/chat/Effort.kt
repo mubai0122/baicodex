@@ -28,6 +28,8 @@
  */
 package b.ai.core.model.chat
 
+import b.ai.core.cfg.app.Cfg
+import b.ai.net.api.llm.ThinkCaps
 import b.ai.net.api.llm.ThinkRules
 import org.json.JSONArray
 
@@ -126,6 +128,10 @@ object Effort {
     fun table(providerId: String, model: String, customCsv: String = "", customJson: String = ""): Table {
         val own = fromProfile(customCsv, customJson)
         if (own.isNotEmpty()) return Table(own, "profile")
+        // Provider catalog wins over name heuristics: an aggregator model id carries its own
+        // supported effort list, and a tier the model does not list is a 400 on the wire.
+        val auto = ThinkCaps.levels(ThinkCaps.get(Cfg.baseUrl, model))
+        if (auto.isNotEmpty()) return Table(auto, "catalog")
         val rule = runCatching { ThinkRules.hit(model)?.levelList() }.getOrNull().orEmpty()
         if (model.isNotBlank() && rule.isNotEmpty()) return Table(rule, "rule")
         val b = builtin(providerId, model)
@@ -137,7 +143,9 @@ object Effort {
 
     /** 下发取值：档位声明了 value 就用它（如显示 xhigh、实际发 max），没写就用显示名 */
     fun sendValue(table: Table, effort: String): String {
-        val lv = table.find(effort) ?: return effort.trim().ifBlank { "medium" }
+        if (table.levels.isEmpty()) return effort.trim().ifBlank { "medium" }
+        // A value the table does not know must still resolve to a tier the model accepts
+        val lv = table.find(effort) ?: table.levels[table.indexOf(effort)]
         return lv.value.trim().ifBlank { lv.label }
     } //档位 → 下发值
 } //思考强度档位表

@@ -963,13 +963,18 @@ object Cfg {
         if (st.value == "") st.value = if (field == "key") Vault.get(k) else (sp?.getString(k, "") ?: "")
         return st.value
     } //读多模态配置
-
     fun setMmCfg(region: String, field: String, v: String) {
         if (region.isBlank() || field.isBlank()) return
         val k = "mm_${region}_$field"
         mem(k, if (field == "proto") "auto" else "").value = v
         if (field == "key") Vault.put(k, v.trim()) else put(k, v)
     } //写多模态配置
+
+    /** Model reference for the "AI concurrent summary" block (ModelRef string); blank follows the session model. */
+    var aiSumRef: String
+        get() = mem("ai_sum_ref", "").value
+        set(v) { mem("ai_sum_ref", "").value = v; put("ai_sum_ref", v) }
+
 
     var personaId: String
         get() = mem("persona_id", "").value
@@ -2256,6 +2261,23 @@ object Cfg {
     var profThinkLevels: String = ""
 
     var profThinkLevelsJson: String = ""
+
+    // Per profile rate limit mirrors. mem() keeps them in memory only (never put to prefs)
+    // and, more importantly, makes them Compose state so a write repaints the settings switch.
+    /** Master switch: on shows RPM / TPM, off disables throttling */
+    var profRateOn: Boolean
+        get() = mem("__prof_rate_on", false).value
+        set(v) { mem("__prof_rate_on", false).value = v }
+
+    /** Requests per minute, 0 = unlimited */
+    var profRpm: Int
+        get() = mem("__prof_rpm", 0).value
+        set(v) { mem("__prof_rpm", 0).value = v }
+
+    /** Tokens per minute, 0 = unlimited */
+    var profTpm: Int
+        get() = mem("__prof_tpm", 0).value
+        set(v) { mem("__prof_tpm", 0).value = v }
 
     val ctxWin: Int
         get() = if (profCtxTotal > 0) profCtxTotal else ctxTotal

@@ -170,6 +170,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.horizontalScroll
@@ -177,6 +178,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -204,12 +206,14 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.focus.FocusRequester
@@ -218,6 +222,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -284,6 +289,7 @@ import org.json.JSONObject
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalScrollCaptureInProgress
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -394,6 +400,8 @@ fun ChatScreen(
                 tween(if (px > 0) 300 else 220, easing = LinearOutSlowInEasing)
             )
             imeTrack.settled = true
+            // Tell the input bar to publish the bounds it captured during the animation
+            imeTrack.settleTick++
         }
     }//键盘上移量
     var imeLayoutPx by remember { mutableIntStateOf(0) }
@@ -496,9 +504,6 @@ fun ChatScreen(
     val cardInsetEndDp = with(den) {
         (rootRight - inputCardRect.right).coerceAtLeast(0f).toDp()
     }
-    val statusDropDp = with(den) {
-        (inputCardRect.top - inputTopY).coerceIn(0f, 32.dp.toPx()).toDp()
-    }
     val inputRadius = if (Cfg.uiMinimalInput) 20.dp else 24.dp
     // Frame sampling is opt in as well: it used to pull 60 frames and write 60 lines after every
     // keyboard settle, which is measurable work on the frame the user is still watching
@@ -528,12 +533,45 @@ fun ChatScreen(
             listState.layoutInfo.totalItemsCount == 0 || !listState.canScrollForward
         }
     }
+    // System scroll capture (Android 14 long screenshot) re-draws the window once per scroll step.
+    // While it runs we hide floating overlays, pause auto paging and anchor the gradient to the
+    // scroll phase so the stitched result has no duplicated keys, no endless paging and no seam.
+    val capturing = LocalScrollCaptureInProgress.current
+    val capturingNow = rememberUpdatedState(capturing)
     var follow by remember(Agent.sessionId) { mutableStateOf(true) }
+    // Visibility of the scroll keys is debounced and gated by auto-follow: the streaming loop
+    // re-pins the list every 100ms, so canScrollForward flips for a frame between new content and
+    // the next follow scroll. Driving the keys off raw atBottom made them twitch on and off.
+    var jumpKeyOn by remember(Agent.sessionId) { mutableStateOf(false) }
+    LaunchedEffect(Agent.sessionId) {
+        snapshotFlow { jumpKeyWanted(atBottom, follow) }
+            .collectLatest { want ->
+                if (!want) {
+                    jumpKeyOn = false
+                } else {
+                    delay(240)
+                    jumpKeyOn = true
+                }
+            }
+    }
     val (pageTop, pageBottom) = backdropPageInset()
     val pageDensity = LocalDensity.current
     val pageBackdrop = rememberLayerBackdrop {
         drawRect(BgGray)
-        drawPageBg(pageDensity, offsetY = -pageTop, fullHeight = size.height + pageTop + pageBottom)
+        val full = size.height + pageTop + pageBottom
+        if (capturingNow.value) {
+            // During scroll capture each frame is redrawn at a new scroll step and only the newly
+            // revealed top strip is stitched in. A viewport fixed gradient repeats per strip and
+            // leaves a hard seam, so anchor it to the scroll phase with a mirrored tile instead.
+            drawPageBg(
+                pageDensity,
+                offsetY = -pageTop - captureGradientShift(listState.capturePhase(), full),
+                fullHeight = full,
+                tileMode = TileMode.Mirror
+            )
+        } else {
+            drawPageBg(pageDensity, offsetY = -pageTop, fullHeight = full)
+        }
         drawContent()
     }
     val cardBackdrop = rememberLayerBackdrop {
@@ -738,7 +776,21 @@ fun ChatScreen(
             rootRight = r.right.roundToInt()
         }
     ) {
-    Box(Modifier.fillMaxSize().layerBackdrop(cardBackdrop).pageBg())
+    Box(
+        Modifier.fillMaxSize().layerBackdrop(cardBackdrop).drawBehind {
+            if (capturingNow.value) {
+                val h = size.height
+                drawPageBg(
+                    pageDensity,
+                    offsetY = -captureGradientShift(listState.capturePhase(), h),
+                    fullHeight = h,
+                    tileMode = TileMode.Mirror
+                )
+            } else {
+                drawPageBg(pageDensity)
+            }
+        }
+    )
     ProvideCardBackdrop(cardBackdrop) {
     Column(
         Modifier
@@ -790,12 +842,20 @@ fun ChatScreen(
                 val headAvatarIds = remember(visRounds, Cfg.chatCardStyle) {
                     if (Cfg.chatCardStyle != 2) emptySet<Long>()
                     else visRounds.mapNotNullTo(HashSet()) { r ->
-                        r.firstOrNull { it.role != "user" && it.role != "tool" && it.role != "summary" }?.id
+                        // Tool call carriers are dropped by foldToolRuns, so the avatar must not
+                        // land on one: it belongs to the first row that is actually drawn
+                        r.firstOrNull {
+                            it.role != "user" && it.role != "tool" && it.role != "summary" && !isToolCarrier(it)
+                        }?.id
                     }
                 }
                 LaunchedEffect(Agent.sessionId, head) {
                     snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
-                        .collect { (i, off) -> if (i == 0 && off == 0 && head > 0) shown += ROUND_PAGE }
+                        .collect { (i, off) ->
+                            // Scroll capture keeps scrolling the list up; without this gate every
+                            // reached top would page in more rounds and the capture would never end.
+                            if (captureAutoPage(i, off, head, capturingNow.value)) shown += ROUND_PAGE
+                        }
                 }
                 LaunchedEffect(Agent.sessionId, Agent.focusMsg, head, whole) {
                     val fid = Agent.focusMsg ?: return@LaunchedEffect
@@ -843,7 +903,8 @@ fun ChatScreen(
                         start = 14.dp,
                         end = 14.dp,
                         top = topPad + 4.dp,
-                        bottom = 14.dp + inputBarDp + with(den) {
+                        // Drop the input bar reservation while capturing so the long screenshot ends flush with the content
+                        bottom = 14.dp + if (capturingNow.value) 0.dp else inputBarDp + with(den) {
                             (imeLayoutPx - bottomGapPx).coerceIn(0, (rootBottom - rootTop).coerceAtLeast(0)).toDp()
                         }
                     ),
@@ -968,12 +1029,16 @@ fun ChatScreen(
 
     }
 
+    // The bottom stack keeps queue, status line and input in normal flow so the queue bar stays
+    // inside its parent's bounds; the old offset trick pushed it outside and broke pointer events
     Box(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .navigationBarsPadding()
-            .graphicsLayer { translationY = -imeLift.value }
+            // Hide the whole bottom stack while capturing: overlays are redrawn in every capture
+            // frame and would otherwise smear or vanish across the stitched screenshot.
+            .graphicsLayer { translationY = -imeLift.value; alpha = if (capturingNow.value) 0f else 1f }
             .onSizeChanged { inputH = it.height }
             .onGloballyPositioned {
                 if (!imeTrack.settled) return@onGloballyPositioned
@@ -985,11 +1050,7 @@ fun ChatScreen(
                 }
             }
     ) {
-    Column(
-        Modifier
-            .align(Alignment.BottomStart)
-            .offset(y = -(inputBarDp + 2.dp))
-    ) {
+        Column(Modifier.fillMaxWidth()) {
         if (editFor != null) {
             Row(
                 Modifier
@@ -1011,6 +1072,8 @@ fun ChatScreen(
         if (Agent.queue.isNotEmpty()) {
             QueueBar(
                 items = Agent.queue,
+                // Same backdrop as the input bar, so both surfaces blur the very same layer
+                glassBackdrop = chatBackdrop,
                 onEdit = { id ->
                     Agent.pullQueued(id)?.let { q ->
                         input = q.text
@@ -1027,10 +1090,9 @@ fun ChatScreen(
             enter = fadeIn(tween(160)) + slideInVertically(tween(200, easing = FastOutSlowInEasing)) { it / 2 },
             exit = fadeOut(tween(120)) + slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { it / 2 }
         ) {
-            RunStatusLine(Modifier.offset(y = statusDropDp - 2.dp))
+            RunStatusLine()
         }
-    }//队列 + 状态行
-    InputBar(
+        InputBar(
         input = input,
         hint = hint,
         modelLabel = modelLabel,
@@ -1076,9 +1138,12 @@ fun ChatScreen(
         imeTrack = imeTrack,
         onSend = { sendNow() }
     )
+        }//排队 + 状态 + 输入栏
     LaunchedEffect(atBottom) { if (atBottom) jumpOpen = false }
-    AnimatedVisibility(
-        visible = !atBottom,
+    // Scroll capture redraws overlays on every frame, so drop the floating keys entirely instead
+    // of letting them repeat down the stitched long screenshot. Removing them avoids a fade frame.
+    if (!capturingNow.value) AnimatedVisibility(
+        visible = jumpKeyOn,
         modifier = Modifier
             .align(Alignment.TopEnd)
             .padding(end = 14.dp)
@@ -1112,7 +1177,7 @@ fun ChatScreen(
     }//输入栏浮层
 
     if (jumpOpen) BackHandler(enabled = true) { jumpOpen = false }
-    ScrollJumpPanel(
+    if (!capturingNow.value) ScrollJumpPanel(
         visible = jumpOpen,
         pills = jumpPills,
         bottomPad = inputBarDp + ScrollUpKeySlot + 20.dp,
@@ -1313,11 +1378,19 @@ fun ChatScreen(
         }
     }
 
+    // Re-read the live instance every frame: the captured one stopped growing the moment the
+    // dialog opened, so streaming arguments would freeze at whatever they were on tap
+    val liveRun = runDetail?.let { old -> Agent.runningTools.firstOrNull { it.seq == old.seq } }
+    // The dialog belongs to a live call: once the call finishes its entry vanishes, so drop the
+    // stale selection here instead of keeping the overlay (and its full-screen blur) open
+    LaunchedEffect(liveRun, runDetail) {
+        if (runDetail != null && liveRun == null) runDetail = null
+    }
     HostInOverlay(
         detail != null || menuFor != null || promptReq != null || fullInput ||
             sumMenu != null || sumNote || b.ai.device.sys.a11y.A11y.needPerm.value || ImgView.path.value != null ||
             petIntro || copyPartFor != null || MediaView.path.value != null ||
-            runDetail != null
+            liveRun != null
     ) {
         val d = detail
         val mn = menuFor
@@ -1325,12 +1398,9 @@ fun ChatScreen(
         val pr = promptReq
         val img = ImgView.path.value
         val clip = MediaView.path.value
-        // Re-read the live instance every frame: the captured one stopped growing the moment the
-        // dialog opened, so streaming arguments would freeze at whatever they were on tap
-        val run = runDetail?.let { old -> Agent.runningTools.firstOrNull { it.seq == old.seq } }
         when {
             // The running call is the most urgent thing on screen, draw it above the rest
-            run != null -> RunningToolDialog(run) { runDetail = null }
+            liveRun != null -> RunningToolDialog(liveRun) { runDetail = null }
             img != null -> ImgViewerDialog(img) { ImgView.close() }
             clip != null -> MediaViewerDialog(clip) { MediaView.close() }
             petIntro -> ModelIntroDialog(
@@ -1385,6 +1455,12 @@ fun ChatScreen(
                 onFeedback = {
                     detail = null
                     onOpenFeedback()
+                },
+                onJump = { j ->
+                    detail = null
+                    // Same handwritten jump the star sheet uses: land before switching
+                    // sessions, so the list has a target the moment the new branch arrives
+                    Agent.openSessionAt(j.sessionId.ifBlank { Agent.sessionId.orEmpty() }, j.id)
                 }
             )
             sm != null -> SummaryMenuDialog(
@@ -1551,9 +1627,13 @@ private fun RunStatusLine(modifier: Modifier = Modifier) {
 @Composable
 private fun RetryCard() {
     val info = Agent.retry ?: return
+    val ctx = LocalContext.current
     val running = info.phase == RetryInfo.PHASE_RUNNING
+    var open by remember { mutableStateOf(false) }
+    // Only a recovered turn auto clears: a failure card stays so the detail can be opened until
+    // the next run replaces it; the success card is a toast-like confirmation
     LaunchedEffect(info.phase) {
-        if (!running) {
+        if (info.phase == RetryInfo.PHASE_OK) {
             delay(6000)
             Agent.clearRetry()
         }
@@ -1590,7 +1670,7 @@ private fun RetryCard() {
             .padding(start = if (Cfg.showAvatar) 34.dp else 0.dp)
             .liquidBg(bubbleShape(12.dp))
             .border(1.dp, BorderGray, bubbleShape(12.dp))
-            .tap { if (!running) Agent.clearRetry() }
+            .tap { open = true }
             .padding(horizontal = bubblePadH(10.dp), vertical = bubblePadV(10.dp))
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1640,9 +1720,11 @@ private fun RetryCard() {
                 )
             } else {
                 Text(code, fontSize = 10.sp, color = tint)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.cs_retry_view), fontSize = 10.sp, color = AccentBlue)
             }
         }
-        if (running && info.detail.isNotBlank()) {
+        if (info.detail.isNotBlank()) {
             Spacer(Modifier.height(4.dp))
             Text(
                 info.detail,
@@ -1651,6 +1733,90 @@ private fun RetryCard() {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+    HostInOverlay(open) {
+        if (open) {
+            RetryDetailDialog(
+                info = info,
+                onCopy = { copyText(ctx, retryCopyText(info)) },
+                onClose = { open = false }
+            )
+        }
+    }
+}
+
+/** Plain text payload copied from the retry detail dialog: status, code and the raw error. */
+private fun retryCopyText(info: RetryInfo): String = buildString {
+    append(info.phase).append('\n')
+    append(if (info.code == Cfg.RETRY_NET) "network" else "HTTP " + info.code).append('\n')
+    append(info.detail.ifBlank { "-" })
+}
+
+@Composable
+private fun RetryDetailDialog(info: RetryInfo, onCopy: () -> Unit, onClose: () -> Unit) {
+    val tint = when (info.phase) {
+        RetryInfo.PHASE_OK -> OkGreen
+        RetryInfo.PHASE_FAIL -> DangerRed
+        RetryInfo.PHASE_ABORT -> TextSecondary
+        else -> AccentBlue
+    }
+    val title = when (info.phase) {
+        RetryInfo.PHASE_OK -> stringResource(R.string.cs_retry_ok)
+        RetryInfo.PHASE_FAIL -> stringResource(R.string.cs_retry_fail)
+        RetryInfo.PHASE_ABORT -> stringResource(R.string.cs_retry_abort)
+        else -> stringResource(R.string.cs_retry_t)
+    }
+    val line = when (info.phase) {
+        RetryInfo.PHASE_OK -> stringResource(R.string.cs_retry_ok_n, info.nth)
+        RetryInfo.PHASE_FAIL -> stringResource(R.string.cs_retry_fail_n, info.nth)
+        RetryInfo.PHASE_ABORT -> stringResource(R.string.cs_retry_abort_n, info.nth)
+        else -> stringResource(R.string.cs_retry_nth, info.nth, info.total)
+    }
+    val code = if (info.code == Cfg.RETRY_NET) stringResource(R.string.cs_retry_net)
+    else stringResource(R.string.cs_retry_code, info.code)
+    ScrimCard(onDismiss = onClose) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.cs_retry_detail_title),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                stringResource(R.string.cs_retry_copy),
+                fontSize = 12.sp,
+                color = AccentBlue,
+                modifier = Modifier
+                    .liquidBg(RoundedCornerShape(8.dp), tint = AccentBlueSoft, gate = 0.dp)
+                    .tap { onCopy() }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(R.string.cs_retry_close),
+                fontSize = 12.sp,
+                color = TextSecondary,
+                modifier = Modifier.tap { onClose() }.padding(horizontal = 6.dp, vertical = 6.dp)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("$title · $line", fontSize = 11.sp, color = tint)
+            Spacer(Modifier.weight(1f))
+            Text(code, fontSize = 11.sp, color = TextSecondary)
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(glassScrollState())) {
+            SelectionContainer {
+                Text(
+                    info.detail.ifBlank { stringResource(R.string.cs_retry_empty) },
+                    fontSize = 12.sp,
+                    lineHeight = 19.sp,
+                    color = TextPrimary
+                )
+            }
         }
     }
 }
@@ -1745,6 +1911,30 @@ internal fun jumpPillText(round: List<ChatMsg>): String {
     if (!Cfg.scrollJumpClip) return text
     val n = Cfg.scrollJumpChars
     return if (text.length > n) text.take(n) + "..." else text
+}
+
+// Scroll keys may appear only when the list is away from the bottom and the user is in control:
+// while auto-follow is on, the list re-pins itself, so a transient canScrollForward is not a signal
+internal fun jumpKeyWanted(atBottom: Boolean, follow: Boolean): Boolean = !atBottom && !follow
+
+// Scroll capture policy helpers used by the LocalScrollCaptureInProgress branches in ChatScreen.
+// The list auto-pages when it reaches the top; while capturing that would keep growing forever.
+internal fun captureAutoPage(index: Int, offset: Int, head: Int, capturing: Boolean): Boolean =
+    !capturing && index == 0 && offset == 0 && head > 0
+
+// Continuous scroll phase in item units. Within the first visible item it is offset / size and it
+// lands on the next integer at an item boundary, so it never jumps between adjacent capture frames.
+internal fun capturePhaseOf(index: Int, offset: Int, size: Int): Float =
+    index + (offset.toFloat() / size.coerceAtLeast(1)).coerceIn(0f, 1f)
+
+// Virtual pixel shift derived from the phase; one gradient period spans about three screens of
+// items, enough for the mirrored tile to read as a slow gradient rather than a repeated pattern.
+internal fun captureGradientShift(phase: Float, height: Float): Float = phase * height / 3f
+
+// Read the current scroll phase from the list state; used by the draw lambdas during capture.
+private fun LazyListState.capturePhase(): Float {
+    val first = layoutInfo.visibleItemsInfo.firstOrNull() ?: return 0f
+    return capturePhaseOf(first.index, firstVisibleItemScrollOffset, first.size)
 }
 
 private fun jumpFirstLine(body: String): String =

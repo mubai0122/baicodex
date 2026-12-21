@@ -18,6 +18,7 @@ import b.ai.App
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.log.Logs
 import b.ai.device.shell.local.Linux
+import b.ai.device.shell.local.procAlive
 import b.ai.device.shell.root.Root
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -110,7 +111,7 @@ object DshSdk {
             Logs.i(TAG, s)
             onLog(s)
         }
-        if (running && proc?.isAlive == true) {
+        if (running && procAlive(proc)) {
             log("已在运行，复用")
             return true
         }
@@ -257,7 +258,7 @@ object DshSdk {
         Logs.i(TAG, "已停止")
     } //停止
 
-    fun isRunning(): Boolean = running && proc?.isAlive == true
+    fun isRunning(): Boolean = running && procAlive(proc)
     fun error(): String = lastError
 
     /** 最近一条 stdout 噪音（dsh 的人类日志），只用于诊断，不代表失败 */

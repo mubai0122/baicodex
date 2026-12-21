@@ -26,6 +26,7 @@ import b.ai.App
 import b.ai.agent.flow.Flows
 import b.ai.core.data.db.Repo
 import b.ai.core.misc.time.Dates
+import b.ai.core.model.chat.ChatMsg
 import b.ai.core.model.chat.FnModel
 import b.ai.core.model.chat.Route
 import b.ai.core.plugin.skill.Providers
@@ -131,7 +132,7 @@ internal fun chatSearch(args: JSONObject): ToolOutcome {
         val who = if (h.role == "user") "用户" else if (h.role == "assistant") "助手（AI）" else if (h.compressed) "压缩摘要" else h.role
         sb.append("\n- [").append(df.format(java.util.Date(h.at))).append("] ")
         sb.append(h.title.ifBlank { "未命名会话" }).append(" · ").append(who)
-        sb.append("（session=").append(h.sessionId).append("）\n  ")
+        sb.append("（id=").append(h.id).append(" session=").append(h.sessionId).append("）\n  ")
         //命中词前后各留一段，短消息直接给全文，避免片段看不出来龙去脉
         val body = h.content.replace('\n', ' ')
         val i = body.indexOf(q)
@@ -142,8 +143,72 @@ internal fun chatSearch(args: JSONObject): ToolOutcome {
         if (to < body.length) sb.append("…")
         sb.append('\n')
     }
+    sb.append("\n要看某条前后的完整对话，拿上面的 id 调 chat_context。")
     return ToolOutcome(true, sb.toString().trim(), Route.SANDBOX)
 } //搜聊天记录
+
+/**
+ * chat_context: read the turns around one message id.
+ *
+ * A search hit is a fragment, and a fragment rarely answers the question on its own; what the
+ * caller wants is the exchange it came from. Reading by id also reaches rows that are no longer
+ * on the current branch, which is the normal case for history search, so every printed turn
+ * carries its id back out and the walk can continue from any row that was shown.
+ */
+internal fun chatContext(args: JSONObject): ToolOutcome {
+    val id = args.optLong("message_id", 0L)
+    if (id <= 0L) {
+        return ToolOutcome(false, "chat_context 需要 message_id（chat_search 命中里的 id）", Route.SANDBOX)
+    }
+    val before = args.optInt("before", 6).coerceIn(0, 30)
+    val after = args.optInt("after", 6).coerceIn(0, 30)
+    val cap = args.optInt("max_chars", 1200).coerceIn(120, 6000)
+    val rows = Repo.contextAround(id, before, after)
+    if (rows.isEmpty()) {
+        return ToolOutcome(
+            false,
+            "没有找到 id=$id 的消息：可能已被删除，或者 id 写错了。",
+            Route.SANDBOX
+        )
+    }
+    val sid = Repo.sessionOfMessage(id).orEmpty()
+    val title = if (sid.isBlank()) "" else Repo.session(sid)?.title.orEmpty()
+    val df = Dates.of("MM-dd HH:mm", Locale.getDefault())
+    val sb = StringBuilder()
+    sb.append("会话「").append(title.ifBlank { "未命名会话" }).append("」（session=").append(sid).append("），")
+    sb.append("锚点 id=").append(id).append(" 的前 ").append(before).append(" / 后 ").append(after).append(" 条：\n")
+    rows.forEach { r ->
+        // The anchor gets a triangle so a long dump has one obvious centre
+        sb.append("\n").append(if (r.msg.id == id) "▶ " else "  ")
+        sb.append('[').append(df.format(java.util.Date(r.at))).append("] ")
+        sb.append(roleWord(r.msg)).append("（id=").append(r.msg.id).append("）\n")
+        sb.append("    ").append(snippetOf(r.msg, cap)).append('\n')
+    }
+    sb.append("\n要看更多：拿其中一条的 id 再调 chat_context，或者调大 before / after。")
+    return ToolOutcome(true, sb.toString().trim(), Route.SANDBOX)
+} //看上下文
+
+/** 一条消息是谁说的：工具结果要带上工具名，否则读上下文时分不清哪一步做了什么 */
+internal fun roleWord(m: ChatMsg): String = when {
+    m.role == "user" -> "用户"
+    m.role == "assistant" -> "助手（AI）"
+    m.role == "summary" -> "压缩摘要"
+    m.role == "tool" -> "工具 " + (m.toolName ?: "") + (if (m.isError) "（失败）" else "")
+    else -> m.role
+} //说话人
+
+/** 一行消息的摘要：折行压成空格，按 cap 截断；思考内容也带上，读上下文时不会丢线索 */
+internal fun snippetOf(m: ChatMsg, cap: Int): String {
+    val body = buildString {
+        if (m.content.isNotBlank()) append(m.content)
+        if (m.reasoning.isNotBlank()) {
+            if (isNotEmpty()) append(' ')
+            append("（思考：").append(m.reasoning).append("）")
+        }
+    }.replace('\n', ' ').replace('\r', ' ').trim()
+    if (body.isEmpty()) return "（空消息）"
+    return if (body.length > cap) body.take(cap) + "…" else body
+} //消息摘要
 
 /** flow_auto：拆步骤 → 补自测 → 存盘，返回可照着验收的测试清单 */
 internal fun flowAuto(args: JSONObject): ToolOutcome {

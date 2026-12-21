@@ -534,7 +534,7 @@ private fun CodeBlock(b: MdBlock.Code) {
         }
     }
     //全屏预览另开窗口：不受气泡宽度与圆角影响
-    if (full && kind != null) PreviewFullscreen(b.code, kind) { full = false }
+    if (full && kind != null) PreviewFullscreen(b.code, kind, onClose = { full = false })
 } //代码块 + 复制 + 预览
 
 /** 代码块头部的小胶囊按钮：复制 / 预览 / 全屏共用一套样式 */

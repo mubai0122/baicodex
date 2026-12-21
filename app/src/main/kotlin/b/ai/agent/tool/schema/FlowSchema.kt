@@ -154,6 +154,28 @@ internal fun flowSchema(arr: JSONArray) {
 
     arr.put(
         fn(
+            Tools.CHAT_CONTEXT,
+            "按消息 id 读它前后的完整对话：chat_search 只给命中片段，片段往往看不出前因后果，" +
+                "要弄清「当时到底怎么回事」就拿命中里的 id 调它。返回锚点前后各若干条，" +
+                "每条都带 id、说话人、时间与正文（工具消息带工具名与成败），" +
+                "可以再拿其中任意一条的 id 继续往前往后翻。",
+            JSONObject().put("type", "object").put(
+                "properties",
+                JSONObject()
+                    .put("message_id", num("锚点消息 id（chat_search 命中里的 id）"))
+                    .put("before", JSONObject().put("type", "integer").put("description", "往前读几条，默认 6，上限 30"))
+                    .put("after", JSONObject().put("type", "integer").put("description", "往后读几条，默认 6，上限 30"))
+                    .put(
+                        "max_chars",
+                        JSONObject().put("type", "integer")
+                            .put("description", "每条正文最多显示多少字，默认 1200，范围 120-6000")
+                    )
+            ).put("required", JSONArray().put("message_id"))
+        )
+    )
+
+    arr.put(
+        fn(
             Tools.FLOW_AUTO,
             "按目标自动创建一条工作流：模型先把目标拆成可执行步骤，再自动补一条「自测与验收」步骤，" +
                 "保存后返回测试清单。只想存现成步骤就直接带 steps（会跳过自动拆解）。",

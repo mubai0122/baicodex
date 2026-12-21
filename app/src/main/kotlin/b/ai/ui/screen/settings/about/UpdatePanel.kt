@@ -314,7 +314,9 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
         }
         Spacer(Modifier.height(6.dp))
         val running = stage in 1..3
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Primary action owns the whole row: the progress label ("下载中 37%") stays readable
+            // even when the dialog has two secondary buttons underneath
             when {
                 direct.isNotBlank() -> {
                     Text(
@@ -334,7 +336,7 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
-                            .weight(1f)
+                            .fillMaxWidth()
                             .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
                             .tap { startDownload() }
                             .padding(vertical = 11.dp)
@@ -349,7 +351,7 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
                         .tap { openBrowser(ctx, jump) }
                         .padding(vertical = 11.dp)
@@ -363,43 +365,48 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
                         .tap { (ctx as? Activity)?.finishAffinity() }
                         .padding(vertical = 11.dp)
                 )
             }
-            if (direct.isNotBlank() && jump.isNotBlank() && !running) {
-                Text(
-                    ctx.getString(R.string.up_page),
-                    fontSize = 12.sp,
-                    color = AccentBlue,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .background(AccentBlue.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
-                        .tap { openBrowser(ctx, jump) }
-                        .padding(vertical = 11.dp)
-                )
-            }
-            if (!force) {
-                Text(
-                    ctx.getString(R.string.up_later),
-                    fontSize = 12.sp,
-                    color = TextSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
-                        .tap { onClose() }
-                        .padding(vertical = 11.dp)
-                )
+            val showPage = direct.isNotBlank() && jump.isNotBlank() && !running
+            if (showPage || !force) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (showPage) {
+                        Text(
+                            ctx.getString(R.string.up_page),
+                            fontSize = 12.sp,
+                            color = AccentBlue,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(AccentBlue.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                                .tap { openBrowser(ctx, jump) }
+                                .padding(vertical = 11.dp)
+                        )
+                    }
+                    if (!force) {
+                        Text(
+                            ctx.getString(R.string.up_later),
+                            fontSize = 12.sp,
+                            color = TextSecondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                                .tap { onClose() }
+                                .padding(vertical = 11.dp)
+                        )
+                    }
+                }
             }
         }
     }

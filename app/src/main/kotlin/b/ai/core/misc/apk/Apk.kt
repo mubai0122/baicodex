@@ -39,16 +39,22 @@ object Apk {
     /** dex 字符串上限：一个 dex 常有十几万条，全吐给模型没意义 */
     private const val MAX_STR = 40_000
 
-    fun run(action: String, path: String, keyword: String, limit: Int, out: String = ""): Res {
+    fun run(action: String, path: String, keyword: String, limit: Int, out: String = "", symbol: String = ""): Res {
         val p = path.trim()
         if (p.isEmpty()) return Res(false, "缺少 path")
         val f = File(p)
         if (!f.exists()) return Res(false, "文件不存在：$p")
         if (!f.isFile) return Res(false, "不是文件：$p")
+        val act = action.trim().lowercase(Locale.ROOT).ifEmpty { "info" }
+        //Native actions take a bare .so / .dex, so they must run before the zip open below
+        if (act in setOf("elf", "soinfo", "disasm", "dis", "反汇编")) {
+            return native(f, act, keyword, limit, out, symbol)
+        }
+        if (act in setOf("apktool", "decode", "拆包")) return Res(true, apktool(f, out))
         val z = runCatching { ZipFile(f) }.getOrElse { return Res(false, "打不开，可能不是 apk/zip：${it.message}") }
         return z.use { zip ->
             runCatching {
-                when (action.trim().lowercase(Locale.ROOT).ifEmpty { "info" }) {
+                when (act) {
                     "sign", "signature", "签名" -> Res(true, sign(zip, f))
                     "permissions", "perm", "权限" -> Res(true, perms(zip))
                     "components", "comp", "组件" -> Res(true, components(zip))
@@ -474,8 +480,8 @@ object Apk {
         val r = Linux.run(cmd, 2_400_000L)
         val text = r.out
         if (text.contains("@NOJADX@") || r.code == 7) {
-            return "Ubuntu 里没有 jadx。先装一次：apt-get update && apt-get install -y jadx" +
-                "（或下载官方 zip 解到 /usr/local/bin）。装好后再调 action=jadx。"
+            return "Ubuntu 里还没装 jadx：到 设置 → 扩展 → 工具集 → 逆向工具 里点一下下载 jadx（约 112 MB），" +
+                "装好后再调 action=jadx。"
         }
         val files = text.substringAfter("@FILES@", "").lineSequence().firstOrNull()?.trim().orEmpty()
         val dirs = text.substringAfter("@DIRS@", "").trim()
@@ -489,6 +495,107 @@ object Apk {
             append("\n下一步：list_dir / grep_files 进这个目录翻，或 read_file 打开具体 java 文件。")
         }.trim()
     } //jadx 反编译
+
+    /** apktool decode: unpack resources + smali into a directory using the built-in Ubuntu apktool. */
+    private fun apktool(f: File, out: String): String {
+        if (!Linux.installed()) {
+            return "apktool 拆包需要内置 Ubuntu：设置 → 扩展 → Linux 环境 先安装，再到 设置 → 扩展 → 工具集 → 逆向工具 下载 apktool"
+        }
+        val dst = out.trim().ifBlank { (f.parent ?: "") + "/" + f.nameWithoutExtension + "-apktool" }
+        val cmd = "command -v apktool >/dev/null 2>&1 || { echo '@NOAPKTOOL@'; exit 7; }; " +
+            "mkdir -p '$dst'; apktool d -f -o '$dst' '${f.absolutePath}' 2>&1 | tail -20; " +
+            "echo '@FILES@'; find '$dst' -type f 2>/dev/null | wc -l; " +
+            "echo '@DIRS@'; find '$dst' -maxdepth 2 -type d 2>/dev/null | head -20"
+        val r = Linux.run(cmd, 600_000L)
+        val text = r.out
+        if (text.contains("@NOAPKTOOL@") || r.code == 7) {
+            return "Ubuntu 里还没装 apktool：到 设置 → 扩展 → 工具集 → 逆向工具 里点一下下载 apktool（约 90 MB），" +
+                "装好后再调 action=apktool。"
+        }
+        val files = text.substringAfter("@FILES@", "").lineSequence().firstOrNull()?.trim().orEmpty()
+        val dirs = text.substringAfter("@DIRS@", "").trim()
+        return buildString {
+            append("apktool 拆包完成（退出码 ").append(r.code).append("）\n")
+            append("产物目录：").append(dst).append('\n')
+            if (files.isNotEmpty()) append("文件：").append(files).append(" 个\n")
+            if (dirs.isNotEmpty()) append("目录结构：\n").append(dirs).append('\n')
+            val tail = text.substringBefore("@FILES@").trim()
+            if (tail.isNotEmpty()) append("\napktool 输出：\n").append(tail.take(1500)).append('\n')
+            append("\n下一步：AndroidManifest.xml 在产物根目录，smali 在 smali*/ 下，res 在 res/ 下；用 read_file / grep_files 翻。")
+        }.trim()
+    } //apktool 拆包
+
+    /** Native actions (elf / disasm) work on a bare .so; they all need the built-in Ubuntu. */
+    private fun native(f: File, act: String, keyword: String, limit: Int, out: String, symbol: String): Res {
+        if (!Linux.installed()) {
+            return Res(
+                false,
+                "这个动作需要内置 Ubuntu：设置 → 扩展 → Linux 环境 先安装，再到 设置 → 扩展 → 工具集 → 逆向工具 下载依赖"
+            )
+        }
+        return if (act == "elf" || act == "soinfo") Res(true, elf(f, keyword, limit))
+        else Res(true, disasm(f, limit, out, symbol))
+    } //native 入口
+
+    /** ELF overview of one .so: header, needed libraries and (filtered) symbol table. */
+    private fun elf(f: File, keyword: String, limit: Int): String {
+        val cap = limit.coerceIn(10, 500)
+        // Keep the keyword shell safe: only letters, digits and a few symbol characters survive
+        val kw = keyword.trim().filter { it.isLetterOrDigit() || it in "_.$@*-" }
+        val grep = if (kw.isEmpty()) "" else "| grep -i -- '$kw' "
+        val cmd = "command -v readelf >/dev/null 2>&1 || { echo '@NOREADELF@'; exit 6; }; " +
+            "echo '@HDR@'; readelf -h '${f.absolutePath}' 2>&1 | head -20; " +
+            "echo '@NEEDED@'; readelf -d '${f.absolutePath}' 2>&1 | grep -E 'NEEDED|SONAME|RPATH|RUNPATH' | head -30; " +
+            "echo '@SYMS@'; readelf -Ws '${f.absolutePath}' 2>/dev/null $grep| head -$cap; " +
+            "echo '@SECT@'; readelf -S '${f.absolutePath}' 2>&1 | grep -E 'Name|\\.text|\\.data|\\.rodata' | head -10"
+        val r = Linux.run(cmd, 120_000L)
+        val text = r.out
+        if (text.contains("@NOREADELF@")) {
+            return "Ubuntu 里没有 readelf（binutils）：到 设置 → 扩展 → 工具集 → 逆向工具 安装 radare2，或到 Linux 环境页装依赖。"
+        }
+        return buildString {
+            append("ELF 概览：").append(f.name).append("（").append(human(f.length())).append("）\n")
+            append("—— 文件头 ——\n").append(section(text, "HDR", "NEEDED")).append('\n')
+            append("—— 依赖库 ——\n").append(section(text, "NEEDED", "SYMS").ifEmpty { "（无动态段）\n" }).append('\n')
+            append("—— 符号表").append(if (kw.isEmpty()) "（前 $cap 条）" else "（按「$kw」过滤，前 $cap 条）").append(" ——\n")
+            append(section(text, "SYMS", "SECT").ifEmpty { "（无符号，可能已被 strip；可用 disasm 看函数）\n" }).append('\n')
+            append("—— 关键节 ——\n").append(section(text, "SECT", null))
+            append("\n下一步：disasm 给 symbol 看某个函数反汇编，或不带 symbol 列函数表；so 看可打印字符串。")
+        }.trim()
+    } //ELF 概览
+
+    /** Disassembly of one .so: radare2 preferred, objdump as the built in fallback. */
+    private fun disasm(f: File, limit: Int, out: String, symbol: String): String {
+        val cap = limit.coerceIn(10, 400)
+        val sym = symbol.trim().filter { it.isLetterOrDigit() || it in "_.@$" }
+        val script = if (sym.isEmpty()) "aaa; afl" else "aaa; pdf @ $sym"
+        val cmd = "if command -v r2 >/dev/null 2>&1; then " +
+            "r2 -q -e scr.color=false -c '$script' '${f.absolutePath}' 2>&1 | head -$cap; " +
+            "elif command -v objdump >/dev/null 2>&1; then objdump -d '${f.absolutePath}' 2>&1 | head -$cap; " +
+            "else echo '@NOTOOL@'; fi"
+        val r = Linux.run(cmd, 240_000L)
+        val text = r.out
+        if (text.contains("@NOTOOL@")) {
+            return "Ubuntu 里没有 r2 / objdump：到 设置 → 扩展 → 工具集 → 逆向工具 下载 radare2（≈30 MB）后再试。"
+        }
+        val head = if (sym.isEmpty()) "函数列表（aaa 自动分析后，前 $cap 行）" else "反汇编 $sym（前 $cap 行）"
+        return buildString {
+            append("反汇编：").append(f.name).append(" · ").append(head).append('\n')
+            if (out.isNotBlank()) append("提示：完整输出可用 exec_shell 落文件后再读（out 参数仅记录，不写盘）。\n")
+            append(text.trim().take(6000))
+            if (sym.isEmpty()) append("\n\n下一步：disasm 传 symbol=<函数名> 看实现；elf 看导入导出符号。")
+        }.trim()
+    } //反汇编
+
+    /** Text between two @MARK@ markers of a combined shell output. */
+    private fun section(text: String, from: String, to: String?): String {
+        val start = text.indexOf("@$from@")
+        if (start < 0) return ""
+        val body = text.substring(start + from.length + 2)
+        if (to == null) return body.trim()
+        val end = body.indexOf("@$to@")
+        return (if (end >= 0) body.substring(0, end) else body).trim()
+    } //切段
 
     private fun files(z: ZipFile, limit: Int): String {
         val all = Collections.list(z.entries()).filter { !it.isDirectory }

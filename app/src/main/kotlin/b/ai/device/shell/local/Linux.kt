@@ -463,7 +463,7 @@ object Linux {
     } //安装/解包
 
     /** 在 Ubuntu 里跑命令；-0 走 proot 的假 root，apt 才能用 */
-    fun run(cmd: String, timeoutMs: Long = 600_000L): ShellResult {
+    fun run(cmd: String, timeoutMs: Long = 600_000L, onLine: ((String) -> Unit)? = null): ShellResult {
         blocked()?.let { return it }
         //每次起 proot 前校一次：重装 APK 后 native 路径会变，软链/副本失效就是 CANNOT LINK EXECUTABLE
         ensureTalloc()
@@ -497,13 +497,18 @@ object Linux {
             if (s.out.startsWith("[Shizuku]")) {
                 return ShellResult(-1, s.out + "\n[linux] Shizuku 通道不可用：先在设置里授权并启动 Shizuku 服务，或切到 Root 模式")
             }
+            //Shizuku 通道拿不到实时流，命令结束后一次性回放给调用方
+            onLine?.let { cb -> s.out.lineSequence().forEach { if (it.isNotBlank()) cb(it) } }
             return s
         }
-        val local = exec(args, timeoutMs)
+        val local = exec(args, timeoutMs, onLine)
         if (local.code == 0 || !(local.out.contains("proot error") || local.out.contains("CANNOT LINK"))) return local
         //App 身份起不来 proot：内核解析不到 guest ELF 的解释器（/lib/ld-linux-aarch64.so.1 在宿主没有），实测只有 Root 通道能起
         val rr = Root.run(args, timeoutMs)
-        if (rr.code == 0 || !rr.out.contains("proot error")) return rr
+        if (rr.code == 0 || !rr.out.contains("proot error")) {
+            onLine?.let { cb -> rr.out.lineSequence().forEach { if (it.isNotBlank()) cb(it) } }
+            return rr
+        }
         return ShellResult(rr.code, rr.out + "\n[linux] 内置 Ubuntu 需要 root / Shizuku：App 身份无法执行 guest 里的程序")
     } //在 proot 里执行
 
@@ -519,7 +524,9 @@ object Linux {
         "openjdk-17-jdk-headless", "gradle", "git", "curl", "wget", "unzip", "zip",
         "xz-utils", "python3", "python3-pip", "python3-venv", "nodejs", "npm",
         "build-essential", "cmake", "make", "pkg-config", "openssh-client",
-        "vim", "nano", "tmux", "ca-certificates"
+        "vim", "nano", "tmux", "ca-certificates",
+        // Archive tooling: extract rar archives and handle 7z archives out of the box
+        "unrar", "p7zip-full", "p7zip-rar"
     )
 
     /** SSH 依赖：openssh-client 不是镜像自带，只在「装依赖」时才装，没装过的机器要单独补 */
@@ -565,7 +572,9 @@ object Linux {
         "node" to existsIn("usr/bin/node"),
         "java" to existsIn("usr/lib/jvm"),
         "gradle" to existsIn("usr/bin/gradle"),
-        "ssh" to existsIn("usr/bin/ssh")
+        "ssh" to existsIn("usr/bin/ssh"),
+        "7z" to existsIn("usr/bin/7z"),
+        "unrar" to existsIn("usr/bin/unrar")
     )
 
     /** 一键装依赖：apt update + install 一整套，日志边跑边回 */

@@ -113,6 +113,8 @@ private fun previewDoc(code: String, kind: String, transparent: Boolean): String
     else -> htmlDoc(code, transparent)
 } //预览文档
 
+// Directory base url and the request interceptor live in PreviewDir.kt
+
 /** 量一次文档真实高度（px），量不到时回 0：调用方自己决定要不要更新 */
 private fun measureDocHeight(wv: WebView, onResult: (Float) -> Unit) {
     val js = "(function(){var d=document.documentElement,b=document.body;" +
@@ -128,6 +130,7 @@ private fun measureDocHeight(wv: WebView, onResult: (Float) -> Unit) {
  * @param interactive true = 全屏态：允许滚动 / 缩放 / 点击，高度由外部 modifier 决定；
  *                    false = 内联态：高度按内容实测自适应，禁滚动（手势留给聊天列表）。
  * @param transparent 是否把页面底色抹透明（内联态用它透出代码块底色）。
+ * @param baseUrl 文件预览时传所在目录（https://preview.local/…/），相对资源按目录整体解析；代码块预览为 null。
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -136,15 +139,18 @@ internal fun WebPreview(
     kind: String,
     modifier: Modifier = Modifier,
     interactive: Boolean = false,
-    transparent: Boolean = true
+    transparent: Boolean = true,
+    baseUrl: String? = null
 ) {
-    val doc = previewDoc(code, kind, transparent)
+    // Memoised: for a large document previewDoc copies the whole text, so it must run once per
+    // document instead of on every measured-height recomposition.
+    val doc = remember(code, kind, transparent) { previewDoc(code, kind, transparent) }
     //实测内容高度：只在非全屏态使用，doc 变了就重新量
     var measured by remember(doc) { mutableStateOf<Dp?>(null) }
     val fitH = (measured ?: PREVIEW_H).coerceIn(PREVIEW_MIN_H, PREVIEW_MAX_H)
     val boxMod = if (interactive) modifier else modifier.height(fitH)
-    //key 用文档内容：内容变了整棵子树重建，只有换代码时才重新 load
-    key(doc) {
+    //key 用文档内容 + baseUrl：内容或目录变了整棵子树重建，只有换代码时才重新 load
+    key(doc, baseUrl) {
         AndroidView(
             modifier = boxMod,
             factory = { ctx ->
@@ -160,7 +166,7 @@ internal fun WebPreview(
                     settings.domStorageEnabled = true        //页面存 localStorage 不崩
                     settings.loadsImagesAutomatically = true
                     settings.blockNetworkImage = false
-                    settings.allowFileAccess = false         //本地文件一律不许读
+                    settings.allowFileAccess = false              //文件预览走 preview.local 拦截，不直接读 file://
                     settings.allowContentAccess = false
                     settings.builtInZoomControls = interactive
                     settings.displayZoomControls = false
@@ -169,6 +175,12 @@ internal fun WebPreview(
                     //没有 WebChromeClient 时 alert / 弹层 / 部分媒体会静默失败，看着就是「点了没反应」
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
+                        //File previews resolve css / js / glb through the synthetic origin, same origin as the page
+                        override fun shouldInterceptRequest(
+                            view: WebView,
+                            request: android.webkit.WebResourceRequest
+                        ): android.webkit.WebResourceResponse? =
+                            previewResponse(request.url.toString(), baseUrl)
                         //页面画完量一次：图片、字体晚到也能把高度撑开
                         override fun onPageFinished(view: WebView, url: String?) {
                             if (interactive) return
@@ -182,13 +194,10 @@ internal fun WebPreview(
                             } //回填高度
                         }
                     }
-                }
-            },
-            update = { wv ->
-                //只在文档真的换了才重载：否则量高触发的重组会反复 reload，白烧 CPU
-                if (wv.tag != doc) {
-                    wv.tag = doc
-                    wv.loadDataWithBaseURL(null, doc, "text/html", "utf-8", null)
+                    // Load once per factory: the whole AndroidView sits under key(doc, baseUrl), so a
+                    // changed document rebuilds the node. The old update-block tag compared and
+                    // re-concatenated the full document string on every recomposition.
+                    loadDataWithBaseURL(baseUrl, doc, "text/html", "utf-8", null)
                 }
             }
         )
@@ -204,7 +213,7 @@ internal fun WebPreview(
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-internal fun UrlFullscreen(url: String, onClose: () -> Unit) {
+internal fun UrlFullscreen(url: String, interceptBase: String? = null, onClose: () -> Unit) {
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(
@@ -213,7 +222,7 @@ internal fun UrlFullscreen(url: String, onClose: () -> Unit) {
         )
     ) {
         Box(Modifier.fillMaxSize().background(MdPreviewBg)) {
-            key(url) {
+            key(url, interceptBase) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
@@ -235,7 +244,15 @@ internal fun UrlFullscreen(url: String, onClose: () -> Unit) {
                             settings.useWideViewPort = true
                             settings.loadWithOverviewMode = true
                             webChromeClient = WebChromeClient()
-                            webViewClient = WebViewClient()
+                            webViewClient = object : WebViewClient() {
+                                // Local file previews: the document and its siblings are streamed
+                                // from the preview directory on the synthetic origin.
+                                override fun shouldInterceptRequest(
+                                    view: WebView,
+                                    request: android.webkit.WebResourceRequest
+                                ): android.webkit.WebResourceResponse? =
+                                    previewResponse(request.url.toString(), interceptBase)
+                            }
                             if (url.isNotBlank()) loadUrl(url)
                         }
                     }
@@ -268,7 +285,7 @@ internal fun UrlFullscreen(url: String, onClose: () -> Unit) {
  * 底色按内容类型分：html 用浅色（大多数页面是白底深字），svg 用暗色（图形自带颜色，暗底更好看）。
  */
 @Composable
-internal fun PreviewFullscreen(code: String, kind: String, onClose: () -> Unit) {
+internal fun PreviewFullscreen(code: String, kind: String, onClose: () -> Unit, baseUrl: String? = null) {
     val dark = kind == "svg"
     val bg = if (dark) MdPreviewBgDark else MdPreviewBg
     Dialog(
@@ -280,7 +297,7 @@ internal fun PreviewFullscreen(code: String, kind: String, onClose: () -> Unit) 
     ) {
         Box(Modifier.fillMaxSize().background(bg)) {
             //真全屏：不预留任何边距，内容一直铺到状态栏 / 导航栏底下
-            WebPreview(code, kind, Modifier.fillMaxSize(), interactive = true, transparent = false)
+            WebPreview(code, kind, Modifier.fillMaxSize(), interactive = true, transparent = false, baseUrl = baseUrl)
             //返回按钮：贴着状态栏下方的左上角，抽屉三条杠
             Box(
                 Modifier

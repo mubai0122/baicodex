@@ -76,16 +76,37 @@ internal sealed class ChatRow {
 }
 
 /**
+ * True when the message is a bare tool-call carrier: an assistant row whose only payload is the
+ * list of calls it is about to make, with no prose, no reasoning and nothing else to show.
+ * The agent writes one such row per step, so adjacent tool results are always separated by it.
+ * It draws no content of its own, so treating it as a rendered row both hides nothing and
+ * breaks every tool run apart; folding therefore looks through it instead. Usage stats it may
+ * carry still reach the whole-round summary, which merges meta straight from the round.
+ */
+internal fun isToolCarrier(m: ChatMsg): Boolean =
+    m.role == "assistant" &&
+        m.content.isBlank() &&
+        m.reasoning.isBlank() &&
+        m.toolCalls.isNotEmpty() &&
+        !m.isError &&
+        m.suggests.isEmpty() &&
+        m.images.isEmpty() &&
+        m.files.isEmpty()
+
+/**
  * Split a message list into render rows, grouping runs of adjacent tool results.
  * A run longer than [threshold] becomes one folded row; [threshold] <= 0 disables folding,
  * and a run at or below the threshold stays expanded because two rows read fine inline.
+ * Tool-call carriers are dropped from the row list: they are invisible, and keeping them
+ * would cut one long tool streak into single-call runs that never reach the threshold.
  */
 internal fun foldToolRuns(items: List<ChatMsg>, threshold: Int): List<ChatRow> {
-    if (threshold <= 0 || items.isEmpty()) return items.map { ChatRow.One(it) }
-    val out = ArrayList<ChatRow>(items.size)
+    val visible = items.filterNot { isToolCarrier(it) }
+    if (threshold <= 0 || visible.isEmpty()) return visible.map { ChatRow.One(it) }
+    val out = ArrayList<ChatRow>(visible.size)
     var i = 0
-    while (i < items.size) {
-        val m = items[i]
+    while (i < visible.size) {
+        val m = visible[i]
         if (m.role != "tool") {
             out.add(ChatRow.One(m))
             i++
@@ -93,8 +114,8 @@ internal fun foldToolRuns(items: List<ChatMsg>, threshold: Int): List<ChatRow> {
         }
         // Walk the whole adjacent tool block first: only its total length decides folding
         var j = i
-        while (j < items.size && items[j].role == "tool") j++
-        val run = items.subList(i, j)
+        while (j < visible.size && visible[j].role == "tool") j++
+        val run = visible.subList(i, j)
         if (run.size > threshold) out.add(ChatRow.Tools(run))
         else run.forEach { out.add(ChatRow.One(it)) }
         i = j

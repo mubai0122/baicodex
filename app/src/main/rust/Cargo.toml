@@ -40,5 +40,5 @@ panic = "abort"
 strip = true
 [workspace]
 # Single build produces both staticlibs so CMake only invokes cargo once.
-members = ["media"]
+members = ["media", "model"]
 resolver = "2"

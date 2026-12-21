@@ -130,7 +130,8 @@ object DshInstall {
     fun add(
         spec: String,
         onLog: (String) -> Unit = {},
-        onStep: (step: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onStep: (step: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        onPct: (Int) -> Unit = {}
     ): InstallOutcome {
         val target = spec.trim()
         if (target.isBlank()) return InstallOutcome(false, "安装目标为空")
@@ -145,9 +146,21 @@ object DshInstall {
         //1. 本条命令失败时 dsh 自己不改 package.json（实测：ERR_PNPM_FETCH_404 后 dependencies 仍为空），
         //   但为了兜住 pnpm 部分写入的极端情况，失败后仍跑一次 remove
         onStep(1, ADD_STEPS, "安装依赖：$target")
-        val r = runPlugin("add", target, 600_000L)
+        //下载百分比：pnpm 的 Progress 行里 resolved 是已知包总数、downloaded 是已下载数
+        var lastPct = -1
+        var peakPct = 0
+        onPct(0)
+        val r = runPlugin("add", target, 600_000L) { line ->
+            val p = parsePnpmProgress(line) ?: return@runPlugin
+            //只往前进，避免 resolved 重新统计时百分比倒退
+            if (p > peakPct) {
+                peakPct = p
+                if (p != lastPct) { lastPct = p; onPct(p) }
+            }
+        }
         onLog(r.out.takeLast(1200))
         if (r.code == 0) {
+            onPct(100)
             onStep(ADD_STEPS, ADD_STEPS, "安装完成")
             val id = shortId(target)
             return InstallOutcome(true, "已安装：$target", id)
@@ -195,7 +208,8 @@ object DshInstall {
         title: String,
         pkgName: String = "",
         onLog: (String) -> Unit = {},
-        onStep: (step: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
+        onStep: (step: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
+        onPct: (Int) -> Unit = {}
     ): Result<String> = runCatching {
         val pid = id.trim().replace(Regex("[^a-zA-Z0-9._-]"), "-").trim('-')
         if (pid.isBlank()) throw IllegalArgumentException("插件 id 不能为空")
@@ -260,9 +274,9 @@ object DshInstall {
 
         //安装用 guest 内的绝对路径（pnpm 在 proot 里跑，看不到宿主路径）
         //add 的步数（0..3）折算成 create 的 1..4 段，进度条从「写文件」无缝接到「装依赖」
-        val r = add("file:$LOCAL_ROOT/$pid", onLog) { s, _, label ->
+        val r = add("file:$LOCAL_ROOT/$pid", onLog, { s, _, label ->
             onStep((1 + s).coerceAtMost(CREATE_STEPS), CREATE_STEPS, label)
-        }
+        }, onPct)
         if (!r.ok) throw IllegalStateException(r.message)
         "$pkg（$LOCAL_ROOT/$pid）"
     } //创建本地插件
@@ -270,12 +284,28 @@ object DshInstall {
     //region 内部
 
     /** 转发一条 pnpm 子命令到 dsh plugin（-w 是必须的，见文件头说明） */
-    private fun runPlugin(sub: String, target: String, timeoutMs: Long): ShellResult {
+    private fun runPlugin(sub: String, target: String, timeoutMs: Long, onLine: ((String) -> Unit)? = null): ShellResult {
         val cmd = PATH_PREFIX +
             "cd $PROFILE_DIR && $NODE $DSH_BIN plugin --profile sdk $sub -w ${q(target)} 2>&1; RC=\$?; " +
             fixPermsCmd() + "; exit \$RC"   //先记原始退出码，再做权限修复，最后原样退出（否则 code 恒为 0）
-        return Linux.run(cmd, timeoutMs)
+        return Linux.run(cmd, timeoutMs, onLine)
     } //转发 pnpm
+
+    /**
+     * 解析 pnpm 的进度行，返回 0..100 的下载百分比，解析不出返回 null。
+     * pnpm 的进度行形如：`Progress: resolved 12, reused 0, downloaded 3, added 0`
+     * 以及收尾的 `... done`；百分比按 downloaded / resolved 计算，resolved 为 0 时不报百分比。
+     */
+    internal fun parsePnpmProgress(line: String): Int? {
+        val s = line.trim()
+        if (!s.contains("Progress:") && !s.contains("Packages:")) return null
+        if (s.endsWith(", done") || s.endsWith(" done")) return 100
+        val resolved = Regex("""resolved\s+(\d+)""").find(s)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: return null
+        val downloaded = Regex("""(?:downloaded|reused)\s+(\d+)""").findAll(s)
+            .mapNotNull { it.groupValues.getOrNull(1)?.toIntOrNull() }.sum()
+        if (resolved <= 0) return null
+        return (downloaded * 100 / resolved).coerceIn(0, 100)
+    } //解析 pnpm 进度
 
     /**
      * 权限修复命令：pnpm 写出来的 package.json / pnpm-lock.yaml 是 600 属主 root，

@@ -256,6 +256,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.SeSections(host: SeHo
         "ext_lan" -> lanSec()
         "ext_box" -> extPlanSec(R.string.se_hub_box, R.string.se_pg_box_sub, EX_BOX_PLAN)
         "ext_log" -> logSec()
+        "ext_toolset" -> toolsetSec()
+        "ext_tooltest" -> toolTestSec()
+        "ext_qqbot" -> qqHubSec()
+        "ext_qqbot_conf" -> qqConfSec()
+        "ext_modeling" -> modelingHubSec()
+        "ext_modeling_conf" -> modelingConfSec()
+        "ext_rev" -> revHubSec()
+        "ext_rev_conf" -> revConfSec()
         "stat" -> statTab(host.statUi)
         "about" -> aboutTab(
             host.onOpenFeedback,

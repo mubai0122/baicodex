@@ -70,6 +70,7 @@ import b.ai.device.sys.probe.Router
 import b.ai.device.fs.Workspace
 import b.ai.net.api.llm.LlmClient
 import b.ai.net.api.llm.LlmException
+import b.ai.net.api.llm.UsageParse
 import b.ai.net.mm.MediaDesc
 import b.ai.net.api.llm.text
 import kotlinx.coroutines.CancellationException
@@ -423,6 +424,7 @@ object Agent {
 
     /** 子智能体要用的后端参数：只给值，不把整个通道对象漏出去 */
     internal data class SubBackend(
+        val profileId: String = "",
         val providerId: String,
         val baseUrl: String,
         val protocol: String,
@@ -717,14 +719,21 @@ object Agent {
             put(JSONObject().put("role", "system").put("content", PromptStore.title))
             put(JSONObject().put("role", "user").put("content", first.take(800)))
         }
+        val t0 = System.currentTimeMillis()
+        //标题生成走「功能模型」里配的那条；没配就跟随当前聊天
+        val m = b.ai.core.model.chat.FnModel.conn(b.ai.core.model.chat.FnModel.TITLE)
         val resp = runCatching {
             withContext(Dispatchers.IO) {
-                //标题生成走「功能模型」里配的那条；没配就跟随当前聊天
-                val m = b.ai.core.model.chat.FnModel.conn(b.ai.core.model.chat.FnModel.TITLE)
                 LlmClient(m[0], m[1], b.ai.core.model.chat.FnModel.auth(b.ai.core.model.chat.FnModel.TITLE), protocol = m[4])
                     .chat(m[3], pay, temperature = 0.3)
             }
         }.getOrNull() ?: return
+        // Tag title generation separately so the dashboard can attribute its tokens
+        withContext(Dispatchers.IO) {
+            b.ai.core.data.usage.UsageLog.fromResp(
+                resp, Providers.byId(m[2]).name, m[3], sid, "title", t0
+            )
+        }
         val line = resp.text("content").lines().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
         if (line.isBlank()) return
         val parts = line.split('|', limit = 2)
@@ -1026,7 +1035,9 @@ object Agent {
         val extraParams: String,
         val noStream: Boolean,
         val temperature: Float,
-        val localOk: Boolean
+        val localOk: Boolean,
+        /** Rate limit of the model profile behind this backend; NONE when it has no profile */
+        val rate: b.ai.net.api.llm.RateSpec = b.ai.net.api.llm.RateSpec.NONE
     ) {
         /** 第 i 个 Key（多 Key 轮换）；一个都没配就退回单条 apiKey */
         fun key(i: Int): String {
@@ -1049,6 +1060,7 @@ object Agent {
     /** 子智能体取本轮后端：和主循环用同一份，别让子任务跑到别的模型上去 */
     internal fun forSub(): SubBackend? = be?.let {
         SubBackend(
+            profileId = it.profileId,
             providerId = it.providerId,
             baseUrl = it.baseUrl,
             protocol = it.protocol,
@@ -1121,7 +1133,9 @@ object Agent {
                 extraParams = Cfg.extraParams,
                 noStream = Cfg.noStream,
                 temperature = Cfg.temperature,
-                localOk = p.providerId != Providers.LOCAL || File(p.model).isFile
+                localOk = p.providerId != Providers.LOCAL || File(p.model).isFile,
+                // Rate limit lives on the profile: the quota belongs to this model / key
+                rate = b.ai.net.api.llm.RateSpec(on = p.rateOn, rpm = p.rpm, tpm = p.tpm)
             )
         }
         //没绑定（老会话 / 新会话还没写回）：跟全局当前这条，行为和以前一致
@@ -1142,7 +1156,9 @@ object Agent {
             extraParams = Cfg.extraParams,
             noStream = Cfg.noStream,
             temperature = Cfg.temperature,
-            localOk = Cfg.localReady
+            localOk = Cfg.localReady,
+            // Legacy sessions follow the global mirrors that Profiles.apply fills in
+            rate = b.ai.net.api.llm.RateSpec(on = Cfg.profRateOn, rpm = Cfg.profRpm, tpm = Cfg.profTpm)
         )
     } //后端快照
 
@@ -1828,10 +1844,31 @@ object Agent {
             retryAbort = false
             //本轮第一个真正会用的 Key：轮换开着时跳过所有仍处于冻结期的 Key
             keyIdx = startKeyIdx(bkKeys, keyIdx)
-            val resp = run {
+            // One window per model: two models sent at the same time from one profile must not
+            // share a quota, while concurrent runs of the same model queue behind each other
+            val rateKey = b.ai.net.api.llm.RateLimit.keyOf(useBk.profileId, useBk.model)
+            // Permit held by the attempt currently in flight; settled with real usage on success,
+            // released with 0 when the attempt is abandoned
+            var ratePermit = b.ai.net.api.llm.RateLimit.Permit.NONE
+            // Attempt-local start; overwritten on every attempt so the success path can read it
+            var tA = 0L
+            val resp = try {
+            run {
                 while (true) {
+                    // Wait for the model's own RPM / TPM window before every attempt; off returns at once
+                    if (useBk.rate.active) status = host.getString(R.string.ag_rate_wait)
+                    ratePermit = b.ai.net.api.llm.RateLimit.await(
+                        rateKey, useBk.rate, b.ai.net.api.llm.RateLimit.estimate(payload)
+                    ) { retryAbort || !ctx.isActive }
+                    if (!ctx.isActive) throw CancellationException("stopped")
+                    if (useBk.rate.active) status = host.getString(R.string.ag_ask_model)
                     val useKey = bkKeys.getOrNull(keyIdx % total) ?: useBk.apiKey
-                    val client = LlmClient(useBk.baseUrl, useKey, useBk.auth, protocol = useBk.protocol)
+                    val client = LlmClient(
+                        useBk.baseUrl, useKey, useBk.auth,
+                        protocol = useBk.protocol, sessionId = runSid ?: sessionId ?: ""
+                    )
+                    // Attempt-local start: latency is charged per attempt, not per retry chain
+                    tA = System.currentTimeMillis()
                     val got = runCatching {
                         val streamed = withContext(Dispatchers.IO) {
                             //关了流式就整包等：端点不支持 SSE 时也走这条，界面上没有逐字过程
@@ -1868,6 +1905,26 @@ object Agent {
                         return@run ok
                     }
                     val e = got.exceptionOrNull()
+                    // Failed attempts go into the ledger too: retries are real spend and the error
+                    // rate needs a denominator. A user cancellation is not a failure, so skip it.
+                    if (e != null && e !is CancellationException) {
+                        val fAt = System.currentTimeMillis()
+                        withContext(Dispatchers.IO) {
+                            Repo.recordUsage(
+                                fAt, Providers.byId(useBk.providerId).name, useBk.model,
+                                runSid ?: sessionId ?: "",
+                                0, 0, 0,
+                                ms = (fAt - tA).coerceAtLeast(0L),
+                                ok = false,
+                                code = if (e is LlmException) retryCodeOf(e) else 0,
+                                retry = attempt > 0,
+                                src = "chat"
+                            )
+                        }
+                    }
+                    // Release the TPM estimate reserved for this failed attempt before retrying
+                    b.ai.net.api.llm.RateLimit.settle(ratePermit, 0)
+                    ratePermit = b.ai.net.api.llm.RateLimit.Permit.NONE
                     // Freeze the key that just failed on every failure, not only when a retry is
                     // scheduled: with the retry switch off the old code never reached the freeze
                     // call, so a dead key stayed in the rotation forever.
@@ -1917,6 +1974,12 @@ object Agent {
                 @Suppress("UNREACHABLE_CODE")
                 throw LlmException("请求失败")
             }
+            } catch (t: Throwable) {
+                // Release the reservation of an aborted run so the window is not charged for it
+                b.ai.net.api.llm.RateLimit.settle(ratePermit, 0)
+                ratePermit = b.ai.net.api.llm.RateLimit.Permit.NONE
+                throw t
+            }
             // The live stream buffers hold everything the server actually pushed, per chunk.
             // Aggregators sometimes drop reasoning_content from the final assembled payload
             // (especially after a retry round), so the streamed copy is the only reliable
@@ -1936,16 +1999,24 @@ object Agent {
             val calls = parseCalls(resp)
             val t1 = System.currentTimeMillis()
             val meta = metaOf(resp, payload, content, reason, t0, t1, firstAt.get())
+            // Replace the reserved estimate with the real usage of this request
+            b.ai.net.api.llm.RateLimit.settle(ratePermit, meta.promptTokens + meta.completionTokens)
             //每一轮请求的用量都并入整轮统计：工具调用轮也要计入总 token
             turnMeta = turnMeta?.plus(meta) ?: meta
             //输出侧脱敏：正文与推理都过一遍，落库的与下一轮回传的都是打码后的文本
             val shown = Mask.text(content)
             val think = Mask.text(reason)
-            //用量独立记账：一次请求一行，删会话不回滚
+            // Usage is booked per request, decoupled from the chat row. Latency is attempt-local so
+            // a retry that finally succeeded is not charged for the earlier waits.
+            val firstTry = firstAt.get().let { if (it >= tA) it - tA else 0L }
             withContext(Dispatchers.IO) {
                 Repo.recordUsage(
                     meta.at, meta.provider, meta.model, runSid ?: sessionId ?: "",
-                    meta.promptTokens, meta.cachedTokens, meta.completionTokens
+                    meta.promptTokens, meta.cachedTokens, meta.completionTokens,
+                    ms = (t1 - tA).coerceAtLeast(0L),
+                    firstMs = firstTry,
+                    retry = attempt > 0,
+                    src = "chat"
                 )
             }
             // Strip the trailing follow-up block before anything else looks at the text: only a
@@ -2578,12 +2649,12 @@ object Agent {
         val u = resp.optJSONObject("usage")
         val pTok = u?.optInt("prompt_tokens", 0) ?: 0
         val cTok = u?.optInt("completion_tokens", 0) ?: 0
-        //缓存命中数各家字段不同：OpenAI 在 prompt_tokens_details.cached_tokens，
-        //Anthropic 在 cache_read_input_tokens，Gemini 在 usageMetadata.cachedContentTokenCount
-        val cached = u?.optJSONObject("prompt_tokens_details")?.optInt("cached_tokens", 0)
-            ?: u?.optInt("cache_read_input_tokens", 0)
-            ?: resp.optJSONObject("usageMetadata")?.optInt("cachedContentTokenCount", 0)
-            ?: 0
+        // Cached prompt tokens come in several vendor shapes; UsageParse reads all of them and the
+        // Gemini counter lives at the response root instead of inside usage
+        val cached = maxOf(
+            UsageParse.cachedOf(u),
+            resp.optJSONObject("usageMetadata")?.optInt("cachedContentTokenCount", 0) ?: 0
+        )
         val prompt = if (pTok > 0) pTok else (payload.toString().length / 1.8).toInt()
         val completion = if (cTok > 0) cTok else ((content.length + reason.length) / 1.8).toInt()
         return MsgMeta(
@@ -2718,9 +2789,21 @@ object Agent {
             Tools.RAIL, Tools.WEB_SEARCH, Tools.LINUX -> Route.SANDBOX
             //汇率换算与世界时间只读公开接口，走应用身份，与本机工作方式无关
             Tools.FX, Tools.WORLD_TIME -> Route.SANDBOX
+            //QQ 机器人走应用自己的网络通道，凭据存在应用加密库里，不走 shell
+            Tools.QQ_BOT -> Route.SANDBOX
+            //Modelling engines and the Rust mesh kernel both live inside the app sandbox
+            Tools.MODEL3D -> Route.SANDBOX
             //device 的路由取决于动作：纯应用层动作（手电筒 / 音量 / 闹钟 / 日程）走沙箱标签，
             //需要 shell 的动作（WiFi / 数据 / 旋转 / 亮度）按工作方式标注，避免弹窗谎报通道
             Tools.DEVICE -> if (b.ai.device.sys.hw.Hw.appLevel(args.optString("action").orEmpty()))
+                Route.SANDBOX
+            else when (Cfg.workMode) {
+                WorkMode.ROOT -> Route.ROOT
+                WorkMode.SHIZUKU -> Route.SHIZUKU
+                WorkMode.NORMAL -> Route.SANDBOX
+            }
+            //media_control：音量与 state 走应用内 AudioManager，播放键按工作方式走 shell
+            Tools.MEDIA_CONTROL -> if (b.ai.device.sys.hw.media.Media.appLevel(args.optString("action").orEmpty()))
                 Route.SANDBOX
             else when (Cfg.workMode) {
                 WorkMode.ROOT -> Route.ROOT
@@ -2904,7 +2987,7 @@ object Agent {
         //空工作区：明说没绑定，别让模型以为相对路径能落地
         if (Workspace.path().isEmpty()) return PromptStore.wsNone + "\n"
         if (!Workspace.bound()) return ""
-        return PromptStore.wsBound(Workspace.path(), Workspace.INDEX, Workspace.tree())
+        return PromptStore.wsBound(Workspace.path(), Workspace.INDEX, runTree())
     } //工作区段
 
     private fun skillPart(): String {
@@ -2920,13 +3003,10 @@ object Agent {
         // backgrounded). Tell the model where it stopped so it can continue instead of redoing
         // every finished step. The hint is dropped as soon as the turn finishes normally.
         // "None" mode turns every injected hint off, resume included.
-        val resume = if (myMode.noInject) null else Checkpoint.read(sid)
-        val sys = if (resume == null) {
-            systemPrompt()
-        } else {
-            val hint = PromptI18n.pick("body.resume")
-            systemPrompt() + PromptI18n.render(hint, mapOf("stop" to resume))
-        }
+        // Everything that can change during a turn is snapshotted once per run: the system prompt
+        // must stay byte identical across the tool rounds or every round misses the prompt cache
+        snapRun()
+        val sys = systemPrompt()
         // Empty system content must not be sent: several vendors answer 400 to a blank system turn
         if (sys.isNotBlank()) arr.put(JSONObject().put("role", "system").put("content", sys))
         val bound = boundOf(list)
@@ -2998,12 +3078,38 @@ object Agent {
         if (pick.isNotEmpty()) {
             mergeTrailingUser(arr, pick)
         }
+        // Resume hint rides on the tail instead of the system prompt. Checkpoint.save() runs after
+        // every successful tool call, so a system-side hint rewrote the prompt prefix on each
+        // round and killed server-side prompt caching for the whole turn.
+        val resume = if (myMode.noInject) null else snapResume
+        if (resume != null) {
+            val hint = PromptI18n.pick("body.resume")
+            mergeTrailingUser(arr, PromptI18n.render(hint, mapOf("stop" to resume)))
+        }
         //实时环境段挂在整个请求体的最末：前面 system 与历史一字不变，服务端 prompt 缓存前缀照样命中，
         //只有尾部这几十个 token 是新的；宁可多一条消息，也别把分钟级时间塞回 system
         val live = if (myMode.noInject) "" else runCatching { Env.live(App.self) }.getOrDefault("").trim()
         if (live.isNotEmpty()) mergeTrailingUser(arr, live)
         return arr
     } //组装请求体：压缩老消息不上送 + tool 配对兜底 + 勾选提示 + 实时环境后置
+
+    // Per run snapshots of the two prompt pieces that can change mid-turn (resume hint and
+    // workspace tree). Keyed by runGen so a new run reads them fresh.
+    private var snapGen: Long = -1L
+    private var snapResume: String? = null
+    private var snapTree: String = ""
+
+    private fun snapRun() {
+        if (snapGen == runGen) return
+        snapGen = runGen
+        snapResume = Checkpoint.read(sid)
+        snapTree = Workspace.tree()
+    } //冻结本轮提示词快照
+
+    private fun runTree(): String {
+        if (snapGen != runGen) snapRun()
+        return snapTree
+    } //本轮工作区目录树快照
 
     /**
      * Append one paragraph to the trailing user message, starting a new one when the tail is not

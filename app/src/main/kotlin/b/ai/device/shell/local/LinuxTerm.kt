@@ -131,7 +131,7 @@ object LinuxTerm {
 
     /** 开会话：已开直接返回；rootfs / proot 没备好就报错并留一行提示 */
     fun start(): Boolean {
-        if (ready && proc?.isAlive == true) return true
+        if (ready && procAlive(proc)) return true
         if (!Linux.installed()) {
             add("[还没装 Ubuntu 环境]先点上面的「安装环境」")
             return false

@@ -45,6 +45,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -101,12 +102,55 @@ private const val ChatScrimAlpha = 0.16f
 private enum class DrawerAnchor { Closed, Open } //抽屉锚点
 
 /**
+ * Pure guard for the intent driver: should the drawer animate toward the wanted anchor?
+ * A drawer already sitting on the wanted anchor with a matching target needs no drive.
+ * An offset stranded between anchors (a cancelled animation) or an unknown offset always
+ * needs a drive, even when targetValue already claims the wanted anchor.
+ */
+internal fun drawerDriveNeeded(offset: Float, targetPos: Float, targetValueMatches: Boolean): Boolean {
+    if (!offset.isFinite() || !targetPos.isFinite()) return true
+    if (!targetValueMatches) return true
+    return abs(offset - targetPos) >= 0.5f
+} //驱动判定
+
+/**
+ * Pure guard for the stranded self heal.
+ *
+ * The heal exists to recover a drawer left between anchors by a cancelled animation while the
+ * state still claims the wanted anchor. It must NOT run while a gesture settle is pending:
+ * right after the finger lifts, dragging is false and no animation has started yet, while
+ * targetValue already points at the anchor the fling is about to reach. Bumping the request
+ * counter there makes the intent driver animate back to the stale intent and kill the fling,
+ * which is exactly the "panel comes half way out then snaps back" bug. Requiring targetValue
+ * to agree with the wanted anchor keeps the heal for the real stranded case only.
+ */
+internal fun drawerSelfHealNeeded(
+    dragging: Boolean,
+    animating: Boolean,
+    offset: Float,
+    wantPos: Float,
+    targetValueMatches: Boolean
+): Boolean {
+    if (dragging || animating) return false
+    if (!targetValueMatches) return false
+    if (!offset.isFinite() || !wantPos.isFinite()) return true
+    return abs(offset - wantPos) >= 0.5f
+} //自愈判定
+
+/** Frame sample pushed through the progress mirror: clamped progress, settled anchor (or null), raw offset. */
+private data class Mirror(val progress: Float, val settled: DrawerAnchor?, val offset: Float)
+
+/**
  * 抽屉控制器：外部只表达「我想开/想关」，真实位移由宿主里的 AnchoredDraggableState 持有。
  * 手势、弹簧收尾、预测性返回全部走同一个状态，所以不会出现「外部动画和手势打架」。
  */
 class DrawerCtl {
     /** 外部意图：open()/close() 只改这个值，宿主用 LaunchedEffect 把它翻译成锚点动画 */
     internal val wantOpen = mutableStateOf(false)
+    /** Request counter bumped on every open()/close(): the host keys its driver on it, so a
+     *  repeated close() (same wantOpen value) still restarts the animation and pulls a
+     *  stranded drawer back to the wanted anchor. */
+    internal val req = mutableIntStateOf(0)
     /** 预测性返回手势塞进来的进度（0..1），宿主消费一次就置回 null */
     internal val followReq = mutableStateOf<Float?>(null)
     /** 宿主回写的进度镜像：给 LocalDrawerProgress / LocalDrawerShift 的消费者读 */
@@ -121,10 +165,12 @@ class DrawerCtl {
 
     fun open() {
         wantOpen.value = true
+        req.intValue++
     } //开
 
     fun close() {
         wantOpen.value = false
+        req.intValue++
     } //关
 
     /** 预测性返回跟手：系统给多少进度就落多少，手势自己带节奏，这里不再插动画 */
@@ -192,14 +238,17 @@ fun DrawerHost(
         //anchors 随宽度变化后要重新登记，否则 Open 锚点还停在旧屏宽上
         SideEffect { dragState.updateAnchors(anchors) }
 
-        //外部意图 → 锚点动画：抽屉平时由 open()/close() 驱动（顶栏汉堡、面板内跳转、返回键）
-        //这里用 buttonSpec（比手势收尾快 1.8 倍）：点按钮是「命令」，要立刻到位；
-        //手拖松手走 settleSpec，惯性和弹簧感留给手指
-        LaunchedEffect(ctl.wantOpen.value, panelWidthPx) {
+        // Intent to anchor animation: driven by open()/close() (hamburger, in-panel navigation, back).
+        // Uses buttonSpec (1.8x faster than the gesture settle): a button press is a command.
+        // The guard is position based, NOT settledValue/targetValue based: cancelling an in-flight
+        // animation leaves the drawer stranded between anchors while targetValue already reads as
+        // the wanted anchor, so the old guard skipped the drive and the drawer stayed half open.
+        LaunchedEffect(ctl.wantOpen.value, ctl.req.intValue, panelWidthPx) {
             val target = if (ctl.wantOpen.value) DrawerAnchor.Open else DrawerAnchor.Closed
-            if (dragState.targetValue != target || dragState.settledValue != target) {
+            val targetPos = anchors.positionOf(target)
+            if (drawerDriveNeeded(dragState.offset, targetPos, dragState.targetValue == target)) {
                 dragState.animateTo(target, buttonSpec)
-            } //目标一致就不重启动画，免得和手势抢
+            } //停在目标锚上就不重启动画，免得和手势抢
         }
 
         //预测性返回跟手：把系统给的 0..1 进度直接落到位移上，松手后由 open()/close() 接管收尾
@@ -222,11 +271,22 @@ fun DrawerHost(
                 val settledPos = dragState.anchors.positionOf(settled)
                 //真的停稳了（没在拖、没有动画在跑、离锚点不到半个像素）才算数
                 val stable = !dragging && !dragState.isAnimationRunning && abs(offset - settledPos) < 0.5f
-                (offset / panelWidthPx.coerceAtLeast(1f)) to (if (stable) settled else null)
-            }.collect { (progress, settled) ->
-                ctl.progressState.value = progress
-                ctl.activeState.value = progress > 0.0005f || dragState.targetValue == DrawerAnchor.Open
-                if (settled != null) ctl.wantOpen.value = settled == DrawerAnchor.Open
+                Mirror(offset / panelWidthPx.coerceAtLeast(1f), if (stable) settled else null, offset)
+            }.collect { m ->
+                ctl.progressState.value = m.progress
+                ctl.activeState.value = m.progress > 0.0005f || dragState.targetValue == DrawerAnchor.Open
+                if (m.settled != null) ctl.wantOpen.value = m.settled == DrawerAnchor.Open
+                // Self heal: a cancelled animation can leave the drawer between anchors with the
+                // state claiming it already rests on the wanted anchor. Ask the driver for one
+                // more run so the drawer never stays stranded (half open and unable to close).
+                val want = if (ctl.wantOpen.value) DrawerAnchor.Open else DrawerAnchor.Closed
+                val wantPos = dragState.anchors.positionOf(want)
+                //The heal only fires when targetValue agrees with the intent, so a pending gesture
+                //settle (dragging false, no animation yet, targetValue already on the other anchor)
+                //is never overridden by the stale intent.
+                if (drawerSelfHealNeeded(dragging, dragState.isAnimationRunning, m.offset, wantPos, dragState.targetValue == want)) {
+                    ctl.req.intValue++
+                }
             } //进度镜像
         }
 

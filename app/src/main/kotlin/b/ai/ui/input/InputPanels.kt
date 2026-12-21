@@ -18,6 +18,7 @@ import b.ai.ui.widget.BrandIcon
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.widget.IcClose
+import b.ai.ui.widget.ModelLabel
 import b.ai.ui.widget.tap
 import b.ai.net.api.llm.text
 
@@ -115,6 +116,7 @@ import b.ai.ui.theme.DangerRed
 import b.ai.R
 import kotlinx.coroutines.isActive
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -620,13 +622,15 @@ internal fun ModelPanelBody(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                             p.label,
                             fontSize = 12.sp,
                             color = if (sel) AccentBlue else TextPrimary,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             p.model.ifBlank { stringResource(R.string.ip_no_model) },
                             fontSize = 10.sp,
                             color = TextSecondary,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Text("›", fontSize = 12.sp, color = AccentBlue)
@@ -699,11 +703,10 @@ internal fun ModelPanelBody(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            m,
+                        ModelLabel(
+                            model = m,
                             fontSize = 12.sp,
                             color = if (sel) AccentBlue else TextPrimary,
-                            maxLines = 1,
                             modifier = Modifier.weight(1f)
                         )
                         if (sel) Text("✓", fontSize = 12.sp, color = AccentBlue)
@@ -1025,11 +1028,11 @@ private fun ModelPickSheet(
                             .padding(horizontal = 12.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            m,
+                        // Vendor prefix above, model name wraps so the id is never clipped down to "vendor/"
+                        ModelLabel(
+                            model = m,
                             fontSize = 15.sp,
                             color = if (sel) AccentBlue else TextPrimary,
-                            maxLines = 1,
                             modifier = Modifier.weight(1f)
                         )
                         if (sel) Text("✓", fontSize = 13.sp, color = AccentBlue)

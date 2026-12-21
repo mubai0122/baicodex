@@ -280,7 +280,7 @@ object AgentPresets {
             id = "seed_search",
             name = "检索-仓库搜索",
             desc = "全仓关键词与符号定位，只回报命中位置",
-            tools = listOf(Tools.GREP, Tools.LIST, Tools.READ, Tools.INFO, Tools.CHAT_SEARCH),
+            tools = listOf(Tools.GREP, Tools.LIST, Tools.READ, Tools.INFO, Tools.CHAT_SEARCH, Tools.CHAT_CONTEXT),
             promptExtra = "只回报文件、行号与关键片段，不要复制大段代码。",
             readOnly = true,
             builtin = true

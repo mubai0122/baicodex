@@ -16,6 +16,8 @@ package b.ai.core.data.db
 import b.ai.core.data.io.Backup
 import b.ai.core.data.usage.RawDay
 import b.ai.core.data.usage.RawDayModel
+import b.ai.core.data.usage.RawGroup
+import b.ai.core.data.usage.RawHour
 import b.ai.agent.memory.MemRow
 import b.ai.core.cfg.io.Paths
 import b.ai.core.misc.time.Dates
@@ -29,6 +31,7 @@ import b.ai.net.api.llm.text
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -346,6 +349,8 @@ object Repo {
 
     /** 一条消息级命中：给 chat_search 用，带会话标题与时间，方便模型引用「哪次对话说过什么」 */
     data class MsgHit(
+        /** 消息 id：命中必须带出它，模型才能拿它去 chat_context 看前后文 */
+        val id: Long,
         val sessionId: String,
         val title: String,
         val role: String,
@@ -374,7 +379,7 @@ object Repo {
         val like = "%$key%"
         val cap = limit.coerceIn(1, 50)
         val sql = StringBuilder(
-            "SELECT m.session_id, IFNULL(s.title,''), m.role, m.content, m.created_at " +
+            "SELECT m.session_id, IFNULL(s.title,''), m.role, m.content, m.created_at, m._id " +
                 "FROM message m LEFT JOIN session s ON s.id = m.session_id WHERE m.content LIKE ?"
         )
         val args = ArrayList<String>(listOf(like))
@@ -408,6 +413,7 @@ object Repo {
             while (c.moveToNext()) {
                 out.add(
                     MsgHit(
+                        id = c.getLong(5),
                         sessionId = c.getString(0) ?: "",
                         title = c.getString(1) ?: "",
                         role = c.getString(2) ?: "",
@@ -441,32 +447,7 @@ object Repo {
                 "IFNULL(truncated,0),suggests FROM message " +
             "WHERE _id IN (SELECT id FROM path WHERE id>0) ORDER BY _id ASC"
         r().rawQuery(sql, arrayOf(sessionId, sessionId)).use { c ->
-            while (c.moveToNext()) {
-                val role = c.getString(1)
-                val raw = c.getString(2) ?: ""
-                out.add(
-                    ChatMsg(
-                        id = c.getLong(0),
-                        role = role,
-                        //摘要正文不在库里：按覆盖上界去加密桶取回来
-                        content = if (role == "summary") Sums.open(sessionId, raw) else raw,
-                        toolCalls = parseCalls(c.getString(3)),
-                        toolCallId = c.getString(4),
-                        toolName = c.getString(5),
-                        isError = c.getInt(6) == 1,
-                        reasoning = c.getString(7) ?: "",
-                        images = parseList(c.getString(8)),
-                        meta = parseMeta(c.getString(9)),
-                        starred = c.getInt(10) == 1,
-                        parentId = c.getLong(11),
-                        files = parseList(c.getString(12)),
-                        toolMs = c.getLong(13),
-                        errKind = c.getString(14) ?: "",
-                        truncated = c.getInt(15) == 1,
-                        suggests = parseList(c.getString(16))
-                    )
-                )
-            }
+            while (c.moveToNext()) out.add(rowOf(c, sessionId))
         }
         if (out.isEmpty()) return out
         val slots = branchSlots(sessionId)
@@ -476,6 +457,93 @@ object Repo {
             if (slot == null) m else m.copy(bIdx = slot.first, bTotal = slot.second)
         }
     } //读当前分支
+
+    /**
+     * One row of the full message column list, in the order every query here selects it.
+     * Shared by the branch reader and by the context reader so a column added later can
+     * never be read at two different offsets.
+     */
+    private fun rowOf(c: Cursor, sessionId: String): ChatMsg {
+        val role = c.getString(1)
+        val raw = c.getString(2) ?: ""
+        return ChatMsg(
+            id = c.getLong(0),
+            role = role,
+            //摘要正文不在库里：按覆盖上界去加密桶取回来
+            content = if (role == "summary") Sums.open(sessionId, raw) else raw,
+            toolCalls = parseCalls(c.getString(3)),
+            toolCallId = c.getString(4),
+            toolName = c.getString(5),
+            isError = c.getInt(6) == 1,
+            reasoning = c.getString(7) ?: "",
+            images = parseList(c.getString(8)),
+            meta = parseMeta(c.getString(9)),
+            starred = c.getInt(10) == 1,
+            parentId = c.getLong(11),
+            files = parseList(c.getString(12)),
+            toolMs = c.getLong(13),
+            errKind = c.getString(14) ?: "",
+            truncated = c.getInt(15) == 1,
+            suggests = parseList(c.getString(16))
+        )
+    } //读一行消息
+
+    /** 一条消息属于哪个会话；消息不存在返回 null */
+    fun sessionOfMessage(id: Long): String? = runCatching {
+        r().rawQuery("SELECT session_id FROM message WHERE _id=?", arrayOf(id.toString())).use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    }.getOrNull()
+
+    /** 最近的直系子节点；阐值有多个时取最新的那一个 */
+    private fun firstChild(id: Long): Long = runCatching {
+        r().rawQuery(
+            "SELECT IFNULL(MAX(_id),0) FROM message WHERE CAST(IFNULL(parent_id,0) AS INTEGER)=CAST(? AS INTEGER)",
+            arrayOf(id.toString())
+        ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+    }.getOrDefault(0L)
+
+    /** One row of context plus the time it was written, which chat_context prints per turn */
+    data class CtxRow(val msg: ChatMsg, val at: Long)
+
+    /**
+     * Context around one message: walk up the parent chain for [before] rows, then down the
+     * child chain for [after] rows, with the anchor itself always in the middle. Reading by
+     * id instead of by session keeps this working for a row that is no longer on the current
+     * branch, which is exactly the case when searching history.
+     */
+    fun contextAround(msgId: Long, before: Int = 6, after: Int = 6): List<CtxRow> {
+        val sid = sessionOfMessage(msgId) ?: return emptyList()
+        val up = ArrayList<Long>()
+        var cur = msgId
+        var step = 0
+        while (cur > 0L && step <= before.coerceAtLeast(0)) {
+            up.add(cur)
+            cur = parentOf(cur)
+            step++
+        }
+        val down = ArrayList<Long>()
+        var child = msgId
+        var depth = 0
+        while (depth < after.coerceAtLeast(0)) {
+            val next = firstChild(child)
+            if (next <= 0L) break
+            down.add(next)
+            child = next
+            depth++
+        }
+        val ids = up.asReversed() + down
+        val out = ArrayList<CtxRow>(ids.size)
+        ids.forEach { id ->
+            r().rawQuery(
+                "SELECT _id,role,content,tool_calls,tool_call_id,tool_name,error,reasoning,images,meta,starred," +
+                    "IFNULL(parent_id,0),files,IFNULL(tool_ms,0),IFNULL(err_kind,'')," +
+                    "IFNULL(truncated,0),suggests,IFNULL(created_at,0) FROM message WHERE _id=?",
+                arrayOf(id.toString())
+            ).use { c -> if (c.moveToFirst()) out.add(CtxRow(rowOf(c, sid), c.getLong(17))) }
+        }
+        return out
+    } //按锚点读上下文
 
     /**改写某条摘要的正文：重新总结只换文字，不动它覆盖到哪一段历史 */
     fun updateSummary(id: Long, text: String) {
@@ -692,7 +760,14 @@ object Repo {
         return m.copy(id = id, parentId = parent)
     } //追加一条记录
 
-    /** 记一笔用量：每次请求一行，与会话解耦——删会话 / 清消息都不回滚它 */
+    /**
+     * Record one usage row: one row per request, decoupled from conversations so deleting a chat
+     * never rolls the ledger back.
+     *
+     * [ok] false marks a failed attempt (normally zero tokens) and feeds the error and retry
+     * counters. [retry] marks an attempt that was already a retry of an earlier failure. [src]
+     * tags the feature that spent the tokens (chat / sub / title / sum / media).
+     */
     fun recordUsage(
         at: Long,
         provider: String,
@@ -700,28 +775,43 @@ object Repo {
         sessionId: String,
         prompt: Int,
         cached: Int,
-        completion: Int
+        completion: Int,
+        ms: Long = 0L,
+        firstMs: Long = 0L,
+        ok: Boolean = true,
+        code: Int = 0,
+        retry: Boolean = false,
+        src: String = ""
     ) {
-        if (prompt + completion <= 0) return
-        //写库前先做体检：脏数据（时间戳跑未来、数字离谱、会话 id 不是本 App 的 UUID）一律拒收，统计页就不会被假数据撑爆
+        // Successful requests must carry tokens; failed attempts are allowed to carry none
+        if (ok && prompt + completion <= 0) return
+        // Sanity check before writing: dirty rows (future timestamps, absurd counts, foreign
+        // session ids) are dropped so the dashboard can never be blown up by fake data
         if (prompt < 0 || completion < 0 || prompt > 5_000_000 || completion > 5_000_000) return
         val now = System.currentTimeMillis()
         val stamp = if (at in (now - 7L * 86_400_000L)..(now + 60_000L)) at else now
         val sid = if (UUID_RE.matches(sessionId)) sessionId else ""
+        val dur = ms.coerceIn(0L, 86_400_000L)
         runCatching {
             sw().insert("usage", null, ContentValues().apply {
                 put("at", stamp)
                 put("provider", provider)
                 put("model", model)
                 put("session_id", sid)
-                put("prompt", prompt)
-                put("cached", cached.coerceIn(0, prompt))
-                put("completion", completion)
+                put("prompt", if (ok) prompt else 0)
+                put("cached", if (ok) cached.coerceIn(0, prompt) else 0)
+                put("completion", if (ok) completion else 0)
+                put("ms", dur)
+                put("first_ms", if (ok) firstMs.coerceIn(0L, dur) else 0L)
+                put("ok", if (ok) 1 else 0)
+                put("code", code)
+                put("retry", if (retry) 1 else 0)
+                put("src", src)
             })
         }
     } //记一笔用量
 
-    /**统计用：一次 SQL 聚合出总量（行数 / prompt / cached / completion），不把行搬进内存 */
+    /** One SQL aggregate of the ledger totals (rows / prompt / cached / completion) */
     fun usageTotals(): LongArray {
         val out = LongArray(4)
         sr().rawQuery(
@@ -732,40 +822,152 @@ object Repo {
         return out
     } //账本总量
 
-    /**统计用：按本地日聚合，日期折叠交给 SQL，页面只拿几百行 */
+    /**
+     * Health counters of the ledger:
+     * [0] attempts, [1] failed attempts, [2] retry attempts, [3] latency samples,
+     * [4] sum of request ms, [5] sum of first-token ms.
+     */
+    fun usageHealth(): LongArray {
+        val out = LongArray(6)
+        runCatching {
+            sr().rawQuery(
+                "SELECT COUNT(*)," +
+                    "IFNULL(SUM(CASE WHEN ok=0 THEN 1 ELSE 0 END),0)," +
+                    "IFNULL(SUM(CASE WHEN retry>0 THEN 1 ELSE 0 END),0)," +
+                    "IFNULL(SUM(CASE WHEN ok=1 AND ms>0 THEN 1 ELSE 0 END),0)," +
+                    "IFNULL(SUM(CASE WHEN ok=1 AND ms>0 THEN ms ELSE 0 END),0)," +
+                    "IFNULL(SUM(CASE WHEN ok=1 AND ms>0 THEN first_ms ELSE 0 END),0) " +
+                    "FROM usage",
+                null
+            ).use { c -> if (c.moveToNext()) { for (i in 0..5) out[i] = c.getLong(i) } }
+        }
+        return out
+    } //账本健康度
+
+    /** P95 latency of recorded successful requests (0 when nothing was measured) */
+    fun usageP95(): Long {
+        var v = 0L
+        runCatching {
+            sr().rawQuery(
+                "SELECT ms FROM usage WHERE ok=1 AND ms>0 ORDER BY ms LIMIT 1 OFFSET " +
+                    "(SELECT COUNT(*)*95/100 FROM usage WHERE ok=1 AND ms>0)",
+                null
+            ).use { c -> if (c.moveToFirst()) v = c.getLong(0) }
+        }
+        return v
+    } //P95 延迟
+
+    /** Per-day aggregate with the v2 health counters, grouped in SQL */
     fun usageDaily(): List<RawDay> {
         val out = ArrayList<RawDay>()
         sr().rawQuery(
             "SELECT strftime('%Y-%m-%d',at/1000,'unixepoch','localtime') d," +
-                "IFNULL(SUM(prompt),0),IFNULL(SUM(MIN(cached,prompt)),0),IFNULL(SUM(completion),0) " +
-                "FROM usage WHERE prompt+completion>0 AND at>0 GROUP BY d ORDER BY d",
+                "IFNULL(SUM(prompt),0),IFNULL(SUM(MIN(cached,prompt)),0),IFNULL(SUM(completion),0)," +
+                "COUNT(*),IFNULL(SUM(CASE WHEN ok=0 THEN 1 ELSE 0 END),0)," +
+                "IFNULL(SUM(CASE WHEN retry>0 THEN 1 ELSE 0 END),0)," +
+                "IFNULL(SUM(CASE WHEN ok=1 AND ms>0 THEN ms ELSE 0 END),0)," +
+                "IFNULL(SUM(CASE WHEN ok=1 AND ms>0 THEN first_ms ELSE 0 END),0) " +
+                "FROM usage WHERE at>0 AND (prompt+completion>0 OR ok=0) GROUP BY d ORDER BY d",
             null
         ).use { c ->
-            while (c.moveToNext()) out.add(RawDay(c.getString(0) ?: "", c.getLong(1), c.getLong(2), c.getLong(3)))
+            while (c.moveToNext()) out.add(
+                RawDay(
+                    c.getString(0) ?: "", c.getLong(1), c.getLong(2), c.getLong(3),
+                    c.getInt(4), c.getInt(5), c.getInt(6), c.getLong(7), c.getLong(8)
+                )
+            )
         }
         return out
     } //按日聚合
 
-    /**统计用：按日 × 模型聚合，费用要按各模型单价分开算 */
+    /** Per day x model aggregate with health counters; each model is priced with its own rates */
     fun usageDayModel(): List<RawDayModel> {
         val out = ArrayList<RawDayModel>()
         sr().rawQuery(
             "SELECT strftime('%Y-%m-%d',at/1000,'unixepoch','localtime') d,IFNULL(model,'') m," +
-                "IFNULL(SUM(prompt),0),IFNULL(SUM(MIN(cached,prompt)),0),IFNULL(SUM(completion),0) " +
-                "FROM usage WHERE prompt+completion>0 AND at>0 GROUP BY d,m",
+                "IFNULL(SUM(prompt),0),IFNULL(SUM(MIN(cached,prompt)),0),IFNULL(SUM(completion),0)," +
+                "COUNT(*),IFNULL(SUM(CASE WHEN ok=0 THEN 1 ELSE 0 END),0)," +
+                "IFNULL(SUM(CASE WHEN retry>0 THEN 1 ELSE 0 END),0)," +
+                "IFNULL(SUM(CASE WHEN ok=1 AND ms>0 THEN ms ELSE 0 END),0)," +
+                "IFNULL(SUM(CASE WHEN ok=1 AND ms>0 THEN first_ms ELSE 0 END),0) " +
+                "FROM usage WHERE at>0 AND (prompt+completion>0 OR ok=0) GROUP BY d,m",
             null
         ).use { c ->
             while (c.moveToNext()) {
                 out.add(
                     RawDayModel(
                         c.getString(0) ?: "", c.getString(1) ?: "",
-                        c.getLong(2), c.getLong(3), c.getLong(4)
+                        c.getLong(2), c.getLong(3), c.getLong(4),
+                        c.getInt(5), c.getInt(6), c.getInt(7), c.getLong(8), c.getLong(9)
                     )
                 )
             }
         }
         return out
     } //按日 × 模型聚合
+
+    // Group usage by one dimension while keeping the model so each model can be priced
+    private fun usageBy(dim: String): List<RawGroup> {
+        val out = ArrayList<RawGroup>()
+        sr().rawQuery(
+            "SELECT IFNULL($dim,'') k,IFNULL(model,'') m,COUNT(*),IFNULL(SUM(prompt),0)," +
+                "IFNULL(SUM(MIN(cached,prompt)),0),IFNULL(SUM(completion),0)," +
+                "IFNULL(SUM(CASE WHEN ok=0 THEN 1 ELSE 0 END),0)," +
+                "IFNULL(SUM(CASE WHEN retry>0 THEN 1 ELSE 0 END),0)," +
+                "IFNULL(SUM(CASE WHEN ok=1 AND ms>0 THEN ms ELSE 0 END),0)," +
+                "IFNULL(SUM(CASE WHEN ok=1 AND ms>0 THEN first_ms ELSE 0 END),0) " +
+                "FROM usage WHERE (prompt+completion>0 OR ok=0) GROUP BY k,m",
+            null
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(
+                    RawGroup(
+                        c.getString(0) ?: "", c.getString(1) ?: "", c.getInt(2),
+                        c.getLong(3), c.getLong(4), c.getLong(5),
+                        c.getInt(6), c.getInt(7), c.getLong(8), c.getLong(9)
+                    )
+                )
+            }
+        }
+        return out
+    } //按维度聚合
+
+    /** Provider x model rows; pricing happens in Stat */
+    fun usageByProvider(): List<RawGroup> = usageBy("provider")
+
+    /** Feature tag x model rows (chat / sub / title / sum / media) */
+    fun usageBySrc(): List<RawGroup> = usageBy("src")
+
+    /** Session x model rows for the per-conversation usage list */
+    fun usageBySession(): List<RawGroup> = usageBy("session_id")
+
+    /** Usage per hour of day across all history */
+    fun usageHours(): List<RawHour> {
+        val out = ArrayList<RawHour>()
+        runCatching {
+            sr().rawQuery(
+                "SELECT CAST(strftime('%H',at/1000,'unixepoch','localtime') AS INTEGER) h," +
+                    "COUNT(*),IFNULL(SUM(prompt+completion),0) " +
+                    "FROM usage WHERE prompt+completion>0 AND at>0 GROUP BY h ORDER BY h",
+                null
+            ).use { c ->
+                while (c.moveToNext()) out.add(RawHour(c.getInt(0), c.getInt(1), c.getLong(2)))
+            }
+        }
+        return out
+    } //按小时聚合
+
+    /** Top error codes of failed attempts (code, count) */
+    fun usageErrors(): List<Pair<Int, Int>> {
+        val out = ArrayList<Pair<Int, Int>>()
+        runCatching {
+            sr().rawQuery(
+                "SELECT code,COUNT(*) c FROM usage WHERE ok=0 GROUP BY code ORDER BY c DESC LIMIT 8",
+                null
+            ).use { c -> while (c.moveToNext()) out.add(c.getInt(0) to c.getInt(1)) }
+        }
+        return out
+    } //错误码分布
 
     /**统计用：按模型聚合，只取前 20 个，避免长尾模型把列表拉长 */
     fun usageModels(): List<Pair<String, Long>> {

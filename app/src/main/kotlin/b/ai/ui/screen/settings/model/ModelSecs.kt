@@ -390,6 +390,42 @@ internal fun LazyListScope.modelCfgSec(onOpenMemory: () -> Unit) {
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            // Per model rate limit: off hides RPM / TPM and disables throttling
+            CapSwitch(
+                stringResource(R.string.se_rate_on_title),
+                if (Cfg.profRateOn) stringResource(R.string.se_rate_on_desc_on)
+                else stringResource(R.string.se_rate_on_desc_off),
+                Cfg.profRateOn
+            ) { Cfg.profRateOn = it; Profiles.capture() }
+            if (Cfg.profRateOn) {
+                Spacer(Modifier.height(6.dp))
+                Field(
+                    label = stringResource(R.string.se_rate_rpm_label),
+                    value = if (Cfg.profRpm > 0) Cfg.profRpm.toString() else "",
+                    onValueChange = { v ->
+                        Cfg.profRpm = v.filter { it.isDigit() }.take(7).toIntOrNull() ?: 0
+                        Profiles.capture()
+                    },
+                    placeholder = stringResource(R.string.se_rate_rpm_ph),
+                    secret = false,
+                    singleLine = true
+                )
+                Spacer(Modifier.height(6.dp))
+                Field(
+                    label = stringResource(R.string.se_rate_tpm_label),
+                    value = if (Cfg.profTpm > 0) Cfg.profTpm.toString() else "",
+                    onValueChange = { v ->
+                        Cfg.profTpm = v.filter { it.isDigit() }.take(9).toIntOrNull() ?: 0
+                        Profiles.capture()
+                    },
+                    placeholder = stringResource(R.string.se_rate_tpm_ph),
+                    secret = false,
+                    singleLine = true
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.se_rate_tip), fontSize = 10.sp, color = TextSecondary)
+            }
         }
     }
     } //模型配置子页

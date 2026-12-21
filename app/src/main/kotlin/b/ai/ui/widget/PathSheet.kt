@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,19 +74,56 @@ import b.ai.ui.theme.TextSecondary
 import b.ai.App
 import b.ai.R
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** 内置预览能接的类型：html/svg 交给 WebView，其余纯文本在卡片内滚动 */
-private fun previewKindOf(path: String): String? {
+/** 内置预览能接的类型：html/svg 交给 WebView，图片与音视频交给全屏查看器，其余纯文本在卡片内滚动 */
+internal fun previewKindOf(path: String): String? {
     val ext = path.substringAfterLast('.', "").lowercase()
     return when (ext) {
         "svg" -> "svg"
         "html", "htm", "xhtml" -> "html"
+        "png", "jpg", "jpeg", "gif", "webp", "bmp" -> "image"
+        "mp4", "m4v", "mov", "webm", "mkv", "3gp", "ts" -> "video"
+        "wav", "mp3", "m4a", "aac", "ogg", "opus", "flac", "amr" -> "audio"
         "txt", "md", "markdown", "json", "xml", "yaml", "yml", "log", "csv", "ini", "conf",
         "properties", "toml", "kt", "kts", "java", "py", "js", "ts", "tsx", "css", "sh",
         "rs", "c", "h", "cpp", "gradle" -> "text"
         else -> null
     }
 } //可预览类型
+
+/** 纯文本预览最多读这么多字符：再长的文件直接整段塞进 Text 会卡死列表 */
+internal const val TEXT_PREVIEW_CAP = 200_000
+
+/**
+ * Read at most [cap] chars of [file] as utf-8 and report whether the file had more.
+ * Reads through a bounded buffer so a 100 MB log never enters memory in one piece.
+ */
+internal fun readTextHead(file: File, cap: Int): Pair<String, Boolean> {
+    val sb = StringBuilder(minOf(file.length(), cap.toLong()).coerceAtLeast(0L).toInt())
+    var cut = false
+    file.bufferedReader(Charsets.UTF_8).use { r ->
+        val buf = CharArray(8192)
+        while (true) {
+            val n = r.read(buf)
+            if (n < 0) break
+            val room = cap - sb.length
+            if (room <= 0) {
+                cut = true
+                break
+            }
+            if (n > room) {
+                sb.append(buf, 0, room)
+                cut = true
+                break
+            }
+            sb.append(buf, 0, n)
+        }
+    }
+    return sb.toString() to cut
+} //有界读文本
 
 /** MIME：先按扩展名查系统表，apk 单独处理，兜底成二进制流 */
 private fun mimeOfPath(path: String): String {
@@ -137,10 +175,26 @@ fun PathSheet(path: String, onClose: () -> Unit) {
     val kind = remember(path) { previewKindOf(path) }
     //文本预览态：null = 还在动作列表；非 null = 正在卡片内看正文
     var body by remember(path) { mutableStateOf<String?>(null) }
-    //html / svg 交给现成的全屏 WebView 预览
+    //文本被截断过：只看了文件开头，卡片底部给一句提示
+    var bodyCut by remember(path) { mutableStateOf(false) }
+    //svg 源码 / html 读盘失败时的兜底文档，都交给全屏 WebView
     var doc by remember(path) { mutableStateOf<String?>(null) }
+    //html 预览地址：走合成源由拦截器从磁盘流式读取，整篇文件不进内存
+    var page by remember(path) { mutableStateOf<String?>(null) }
+    //图片 / 音视频预览：非 null = 全屏查看器盖在卡片之上
+    var img by remember(path) { mutableStateOf<String?>(null) }
+    var media by remember(path) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     Dialog(
-        onDismissRequest = onClose,
+        onDismissRequest = {
+            // Back closes the topmost layer first: viewer, then preview page, then the sheet
+            when {
+                img != null -> img = null
+                media != null -> media = null
+                page != null -> page = null
+                else -> onClose()
+            }
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         //Dialog 的根必须自己铺满：ScrimCard 内部是 fillMaxSize 的居中盒
@@ -184,6 +238,14 @@ fun PathSheet(path: String, onClose: () -> Unit) {
                             lineHeight = 18.sp,
                             color = TextPrimary
                         )
+                        if (bodyCut) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                App.self.getString(R.string.ps_text_truncated, TEXT_PREVIEW_CAP),
+                                fontSize = 10.5.sp,
+                                color = TextSecondary
+                            )
+                        }
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth()) {
@@ -263,26 +325,41 @@ fun PathSheet(path: String, onClose: () -> Unit) {
                     title = App.self.getString(R.string.ps_inline_preview),
                     sub = when (kind) {
                         "html" -> App.self.getString(R.string.ps_preview_page)
-                        "svg" -> App.self.getString(R.string.ps_preview_image)
+                        "svg", "image" -> App.self.getString(R.string.ps_preview_image)
+                        "video" -> App.self.getString(R.string.ps_preview_video)
+                        "audio" -> App.self.getString(R.string.ps_preview_audio)
                         "text" -> App.self.getString(R.string.ps_preview_text)
                         else -> App.self.getString(R.string.ps_preview_unsupported)
                     },
                     enabled = exists && kind != null
                 ) {
-                    if (kind == "text") {
-                        val t = runCatching { File(path).readText() }.getOrNull()
-                        if (t == null) {
-                            Toast.makeText(ctx, App.self.getString(R.string.ps_read_fail), Toast.LENGTH_SHORT).show()
-                        } else {
-                            body = t
+                    val fail = { Toast.makeText(ctx, App.self.getString(R.string.ps_read_fail), Toast.LENGTH_SHORT).show() }
+                    when (kind) {
+                        "text" -> scope.launch {
+                            // Bounded read off the main thread: huge logs must not freeze the sheet
+                            val r = withContext(Dispatchers.IO) {
+                                runCatching { readTextHead(File(path), TEXT_PREVIEW_CAP) }.getOrNull()
+                            }
+                            if (r == null) fail() else {
+                                body = r.first
+                                bodyCut = r.second
+                            }
                         }
-                    } else {
-                        val t = runCatching { File(path).readText() }.getOrNull()
-                        if (t == null) {
-                            Toast.makeText(ctx, App.self.getString(R.string.ps_read_fail), Toast.LENGTH_SHORT).show()
-                        } else {
-                            doc = t
+                        "svg" -> scope.launch {
+                            val t = withContext(Dispatchers.IO) { runCatching { File(path).readText() }.getOrNull() }
+                            if (t == null) fail() else doc = t
                         }
+                        "html" -> {
+                            // Stream from disk through the synthetic origin: the document is never
+                            // loaded into a String, so 10 MB+ pages stay fast and fit in memory
+                            val u = previewFileUrl(path)
+                            if (u != null) page = u else scope.launch {
+                                val t = withContext(Dispatchers.IO) { runCatching { File(path).readText() }.getOrNull() }
+                                if (t == null) fail() else doc = t
+                            }
+                        }
+                        "image" -> img = path
+                        "video", "audio" -> media = path
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -300,11 +377,25 @@ fun PathSheet(path: String, onClose: () -> Unit) {
                     enabled = true
                 ) { copyText(ctx, path, App.self.getString(R.string.ps_path_copied)) }
             }
+            // Media viewers cover the whole sheet inside this dialog window: the video surface and
+            // the zoomable image sit above the card, so the sheet stays underneath for going back.
+            img?.let { p -> ImgViewerDialog(p) { img = null } }
+            media?.let { p -> MediaViewerDialog(p) { media = null } }
         }
     }
-    //全屏预览挂在外层：自带的 Dialog 会盖在路径卡片之上，关掉就回到卡片
+    //html streamed from the preview directory: the WebView loads the file url and every request
+    //(the document itself, css, js, images) is answered from disk by previewResponse
+    page?.let { u ->
+        val base = remember(path, u) { previewBaseUrl(path) }
+        UrlFullscreen(u, interceptBase = base, onClose = { page = null })
+    }
+    // SVG source and the html read-failure fallback still go through the inline document WebView
     val d = doc
-    if (d != null) PreviewFullscreen(d, kind ?: "html") { doc = null }
+    if (d != null) {
+        // Preview the whole directory the file lives in, so relative css/js/images resolve
+        val base = remember(path, d) { previewBaseUrl(path) }
+        PreviewFullscreen(d, kind ?: "html", onClose = { doc = null }, baseUrl = base)
+    }
 } //路径面板
 
 /** 面板里的一行动作：左侧圆形图标槽 + 标题 / 说明，禁用态整体降到次要色 */

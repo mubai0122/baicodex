@@ -130,12 +130,15 @@ object Tools {
     const val TIME = "time"
     const val FX = "fx_rate"
     const val WORLD_TIME = "world_time"
+    const val QQ_BOT = "qq_bot"
+    const val MODEL3D = "model3d"
     const val CRON = "cron"
     const val DIFF = "diff"
     const val BACKUP = "backup"
     const val PROJ = "create_android_project"
     const val CLIP = "clipboard"
     const val DEVICE = "device"
+    const val MEDIA_CONTROL = "media_control"
     const val OPEN = "open_link"
     const val NOTI = "notification"
     const val HTTP = "http_fetch"
@@ -149,6 +152,7 @@ object Tools {
     const val FLOW_RUN = "flow_run"
     const val FLOW_AUTO = "flow_auto"
     const val CHAT_SEARCH = "chat_search"
+    const val CHAT_CONTEXT = "chat_context"
     const val FLOW_SAVE = "flow_save"
     const val FLOW_LIST = "flow_list"
     const val A2A = "a2a"
@@ -176,14 +180,14 @@ object Tools {
             l.addAll(listOf(READ, WRITE, EDIT, MAKE_DIR, DELETE, SHELL, TERM_VIEW, TERM_SEND, RAIL, MEMORY, MEMORY_READ, MEMORY_DEL, ASK, SCREEN))
             l.addAll(
                 listOf(
-                    LIST, INFO, MOVE, ZIP, GREP, CLIP, DEVICE, OPEN, NOTI, HTTP, PING, CURL, PAGE, APKTOOL,
+                    LIST, INFO, MOVE, ZIP, GREP, CLIP, DEVICE, MEDIA_CONTROL, OPEN, NOTI, HTTP, PING, CURL, PAGE, APKTOOL,
                     BROWSE, SUB, JS,
-                    FLOW_RUN, FLOW_SAVE, FLOW_LIST, FLOW_AUTO, CHAT_SEARCH, A2A, LAN,
+                    FLOW_RUN, FLOW_SAVE, FLOW_LIST, FLOW_AUTO, CHAT_SEARCH, CHAT_CONTEXT, A2A, LAN,
                     MI_DEVICES, MI_SCAN, MI_READ, MI_WRITE, MI_ACTION,
                     MUSIC_PLATS, MUSIC_LOGIN, MUSIC_CACHE,
                     REF_SCAN, REF_REFS, REF_DEPS, REF_PLAN,
                     GIT, TODO, TIME, CRON, DIFF, BACKUP, PROJ, CHOREO,
-                    FX, WORLD_TIME,
+                    FX, WORLD_TIME, QQ_BOT, MODEL3D,
                     HELP
                 )
             )
@@ -208,7 +212,7 @@ object Tools {
 
     internal val PLAN_OFF = setOf(
         WRITE, EDIT, MAKE_DIR, DELETE, MEMORY, MEMORY_DEL, LINUX, SCREEN, MOVE, ZIP, CLIP, OPEN, NOTI, JS,
-        DEVICE,
+        DEVICE, MEDIA_CONTROL,
         TERM_SEND,
         FLOW_RUN, FLOW_SAVE, FLOW_AUTO, A2A, LAN,
         SSH_CONNECT, SSH_WRITE, SSH_SUDO, SSH_EXEC, SSH_PUT,
@@ -218,6 +222,10 @@ object Tools {
         PROJ,
         CHOREO,
         MOD,
+        // QQ 机器人发消息是对外动作，计划模式下不能静默执行
+        QQ_BOT,
+        // model3d writes model files, so plan mode must not run it silently.
+        MODEL3D,
         // render_media writes an artifact to disk, so plan mode must not run it silently.
         RENDER_MEDIA
     )
@@ -271,6 +279,7 @@ object Tools {
         GREP -> "搜文件内容"
         CLIP -> "剪贴板"
         DEVICE -> "设备控制"
+        MEDIA_CONTROL -> "媒体控制"
         OPEN -> "打开/分享"
         NOTI -> "通知"
         HTTP -> "发 HTTP 请求"
@@ -284,6 +293,7 @@ object Tools {
         FLOW_SAVE -> "保存工作流"
         FLOW_AUTO -> "自动建工作流"
         CHAT_SEARCH -> "查聊天记录"
+        CHAT_CONTEXT -> "看消息上下文"
         FLOW_LIST -> "列工作流"
         A2A -> "A2A 对话"
         SSH_CONNECT -> "SSH 连服务器"
@@ -304,6 +314,8 @@ object Tools {
         TIME -> "时间换算"
         FX -> "汇率换算"
         WORLD_TIME -> "时间获取"
+        QQ_BOT -> "QQ 机器人"
+        MODEL3D -> "3D 建模"
         CRON -> "定时任务"
         DIFF -> "文本对比"
         BACKUP -> "备份快照"
@@ -334,6 +346,8 @@ object Tools {
         if (name == GIT || name == CRON || name == TODO) return true
         if (name == BACKUP) return true
         if (name == PROJ) return true
+        // 对外发消息不可撤回，必须每次都确认
+        if (name == QQ_BOT) return true
         if (Js.has(name)) return true
         if (!name.startsWith(MCP)) return false
         val t = Mcp.findTool(name) ?: return true
@@ -353,9 +367,12 @@ object Tools {
         dataSchema(arr)
         flowSchema(arr)
         lookupSchema(arr)
+        qqSchema(arr)
+        model3dSchema(arr)
         ioTSchema(arr)
         if (b.ai.device.sys.mod.Mod.available()) modSchema(arr)
         mediaSchema(arr)
+        mediaCtlSchema(arr)
         helpSchema(arr)
 
         SkillPacks.funcs.forEach { f ->
@@ -509,6 +526,7 @@ object Tools {
         ).toOutcome().governed()
         CLIP -> clip(args).governed()
         DEVICE -> device(args).governed()
+        MEDIA_CONTROL -> mediaControl(args).governed()
         OPEN -> openLink(args).governed()
         NOTI -> noti(args).governed()
         HTTP -> httpFetch(args).governed()
@@ -523,6 +541,7 @@ object Tools {
         FLOW_SAVE -> flowSave(args)
         FLOW_AUTO -> flowAuto(args)
         CHAT_SEARCH -> chatSearch(args)
+        CHAT_CONTEXT -> chatContext(args)
         FLOW_LIST -> flowList()
         A2A -> a2a(args).governed()
         LAN -> lanTool(args).governed()
@@ -541,6 +560,8 @@ object Tools {
         GIT, TODO, TIME, CRON, DIFF -> extra(name, args).governed()
         FX -> fxRate(args).governed()
         WORLD_TIME -> worldTime(args).governed()
+        QQ_BOT -> qqRate(args).governed()
+        MODEL3D -> model3d(args).governed()
         BACKUP -> backup(args).governed()
         PROJ -> proj(args).governed()
         CHOREO -> {

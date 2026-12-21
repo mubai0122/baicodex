@@ -272,6 +272,19 @@ internal fun device(a: JSONObject): ToolOutcome {
     return ToolOutcome(r.ok, r.text, route)
 } //设备控制
 
+/** Media controller: playback keys plus volume, implementation lives in device/sys/hw/media */
+internal fun mediaControl(a: JSONObject): ToolOutcome {
+    val act = a.optString("action").trim()
+    if (act.isEmpty()) return ToolOutcome(false, "缺少 action（play / pause / stop / next / previous / volume / volume_up / volume_down / state）", Route.SANDBOX)
+    val r = b.ai.device.sys.hw.media.Media.run(act, a)
+    val route = if (b.ai.device.sys.hw.media.Media.appLevel(act)) Route.SANDBOX else when (Cfg.workMode) {
+        WorkMode.ROOT -> Route.ROOT
+        WorkMode.SHIZUKU -> Route.SHIZUKU
+        WorkMode.NORMAL -> Route.SANDBOX
+    }
+    return ToolOutcome(r.ok, r.text, route)
+} //媒体控制
+
 /** 打开链接 / 分享：url 走浏览器，share 走系统分享面板 */
 internal fun openLink(a: JSONObject): ToolOutcome {
     val act = a.optString("action", "url").lowercase()

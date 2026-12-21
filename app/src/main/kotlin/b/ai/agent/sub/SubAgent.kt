@@ -24,6 +24,8 @@ import b.ai.core.data.profile.Profiles
 import b.ai.core.perm.Perms
 import b.ai.core.plugin.skill.Providers
 import b.ai.net.api.llm.LlmClient
+import b.ai.net.api.llm.RateLimit
+import b.ai.net.api.llm.RateSpec
 import b.ai.net.api.llm.text
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -273,18 +275,30 @@ object SubAgents {
      * 没钉或钉的配置已被删掉就回落到主通道本轮冻结的后端。
      */
     private suspend fun endpointFor(preset: AgentPreset?): Endpoint {
-        ModelRef.resolve(preset?.modelRef.orEmpty())?.let { t ->
-            return Endpoint(t.providerId, t.baseUrl, t.apiKey, t.model, t.protocol, true)
+        val ref = preset?.modelRef.orEmpty()
+        ModelRef.resolve(ref)?.let { t ->
+            val pid = ModelRef.profileId(ref)
+            val p = Profiles.byId(pid)
+            val rate = if (p != null) RateSpec(on = p.rateOn, rpm = p.rpm, tpm = p.tpm)
+            else RateSpec.NONE
+            return Endpoint(t.providerId, t.baseUrl, t.apiKey, t.model, t.protocol, true, pid, rate)
         }
         val b = Agent.subBackend()
         val key = b?.key ?: (Cfg.keyList(Cfg.profileId).filter { it.isNotBlank() }.firstOrNull() ?: Cfg.apiKey)
+        val pid = b?.profileId.orEmpty()
+        val p = pid.takeIf { it.isNotEmpty() }?.let { Profiles.byId(it) }
+        // Follow the profile when the session backend knows one, else the global mirrors
+        val rate = if (p != null) RateSpec(on = p.rateOn, rpm = p.rpm, tpm = p.tpm)
+        else RateSpec(on = Cfg.profRateOn, rpm = Cfg.profRpm, tpm = Cfg.profTpm)
         return Endpoint(
             b?.providerId ?: Cfg.providerId,
             b?.baseUrl ?: Cfg.baseUrl,
             key,
             b?.model ?: Cfg.model,
             b?.protocol ?: Cfg.modelProtocol,
-            false
+            false,
+            pid.ifEmpty { Cfg.profileId },
+            rate
         )
     }
 
@@ -295,7 +309,9 @@ object SubAgents {
         val key: String,
         val model: String,
         val protocol: String,
-        val pinned: Boolean
+        val pinned: Boolean,
+        val profileId: String = "",
+        val rate: RateSpec = RateSpec.NONE
     )
 
     // 子智能体默认关思考：并行跑要的是快，不是想得深。
@@ -309,16 +325,42 @@ object SubAgents {
             Providers.byId(ep.providerId).auth,
             protocol = ep.protocol
         )
-        return withContext(Dispatchers.IO) {
-            client.chat(
-                ep.model, msgs,
-                tempFor(preset),
-                think,
-                effortFor(preset),
-                Agent.subBackend()?.extraParams ?: Cfg.extraParams,
-                defs
-            )
+        // Same per-model window as the main loop: one bucket per profile AND model, so two
+        // models launched in parallel never share a quota while the same model does queue
+        val runCtx = currentCoroutineContext()
+        val permit = RateLimit.await(
+            RateLimit.keyOf(ep.profileId, ep.model), ep.rate, RateLimit.estimate(msgs)
+        ) { !runCtx.isActive }
+        val t0 = System.currentTimeMillis()
+        val resp = try {
+            withContext(Dispatchers.IO) {
+                client.chat(
+                    ep.model, msgs,
+                    tempFor(preset),
+                    think,
+                    effortFor(preset),
+                    Agent.subBackend()?.extraParams ?: Cfg.extraParams,
+                    defs
+                )
+            }
+        } catch (t: Throwable) {
+            // Failed request releases its reservation instead of consuming TPM budget
+            RateLimit.settle(permit, 0)
+            // Sub-agent failures are booked too so the error rate covers every request path
+            if (t !is kotlinx.coroutines.CancellationException) {
+                b.ai.core.data.usage.UsageLog.fail(
+                    Providers.byId(ep.providerId).name, ep.model, "", "sub", t0
+                )
+            }
+            throw t
         }
+        // Replace the reserved estimate with the tokens the vendor actually reported
+        RateLimit.settle(permit, RateLimit.tokensOf(resp))
+        // Attribute sub-agent spend to its own feature tag in the usage ledger
+        b.ai.core.data.usage.UsageLog.fromResp(
+            resp, Providers.byId(ep.providerId).name, ep.model, "", "sub", t0
+        )
+        return resp
     } //一次请求
 
     /** 钉住的模型只在它自己声明支持推理时才下发思考参数 */

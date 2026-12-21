@@ -16,6 +16,11 @@ package b.ai.ui.widget
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
@@ -96,8 +101,10 @@ import b.ai.ui.theme.TextSecondary
  *    x offset and centers parents on their children span vertically.
  *  - Collapsing is a single-source-of-truth `Set<Int>`; no `animateContentSize`
  *    is stacked on top, so height never double-measures.
- *  - Inline instances scale down to the available width and clip at
- *    [Cfg.mmMaxH]; the full screen dialog keeps the natural size and scrolls.
+ *  - Inline instances fit the whole map into the available width and [Cfg.mmMaxH] so nothing
+ *    is ever clipped; a zoomed in inline map can be dragged with one finger, while a map at
+ *    fit scale lets the chat list keep the drag so scrolling is never swallowed.
+ *    The full screen dialog opens fitted, then pinch / drag / double tap to reset.
  */
 
 /** Hard caps: a runaway model output must not freeze the UI thread. */
@@ -332,7 +339,11 @@ private fun DrawScope.drawMindMap(
     val outlineW = 0.8.dp.toPx()
     withTransform({
         translate(origin.x, origin.y)
-        scale(scale, scale)
+        // DrawTransform.scale pivots around the canvas center by default, which drags the whole
+        // map toward the bottom right and pushes its far edge out of the clip rect. Pinning the
+        // pivot to the origin keeps every drawn point at origin + scale * point, the same
+        // convention the fit offset and the hit test are computed with
+        scale(scale, scale, pivot = Offset.Zero)
     }) {
         val stroke = Stroke(width = lineW, cap = StrokeCap.Round)
         layout.edges.forEach { (pi, ci) ->
@@ -393,6 +404,35 @@ private fun mmHit(layout: MmLayout, x: Float, y: Float): Int? =
     layout.boxes.firstOrNull { x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h }?.node?.id
 
 /**
+ * Scale that fits the whole map into the inline box: width and height are both honored and
+ * the map is never scaled up. The old 0.2 floor is what used to clip large maps, so there is
+ * intentionally no floor here; only a degenerate zero size falls back to 1.
+ */
+internal fun mmFitScale(mapW: Float, mapH: Float, availW: Float, maxH: Float): Float {
+    if (mapW <= 0f || mapH <= 0f || availW <= 0f || maxH <= 0f) return 1f
+    return minOf(1f, availW / mapW, maxH / mapH)
+}//mmFitScale
+
+/**
+ * Keeps a pan offset sane: content smaller than the view is centered on that axis, larger
+ * content is clamped so its edge never leaves a gap.
+ */
+internal fun mmClampOff(off: Offset, viewW: Float, viewH: Float, contentW: Float, contentH: Float): Offset {
+    if (viewW <= 0f || viewH <= 0f) return off
+    val x = if (contentW <= viewW) (viewW - contentW) / 2f else off.x.coerceIn(viewW - contentW, 0f)
+    val y = if (contentH <= viewH) (viewH - contentH) / 2f else off.y.coerceIn(viewH - contentH, 0f)
+    return Offset(x, y)
+}//mmClampOff
+
+/**
+ * Left edge that centers a map of [mapW] drawn at [scale] inside [availW].
+ * The draw transform is origin anchored, so the drawn span is exactly
+ * [offX, offX + mapW * scale], which the fit scale keeps inside the box.
+ */
+internal fun mmFitOffX(availW: Float, mapW: Float, scale: Float): Float =
+    (availW - mapW * scale) / 2f
+
+/**
  * Public entry: render a ```mindmap fenced block body.
  * Falls back to a plain monospace dump when the body has no parsable node,
  * so information is never silently swallowed.
@@ -432,14 +472,19 @@ internal fun MindMapView(src: String, color: Color) {
     // has a sane estimate and does not flash at full natural size.
     val screenW = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     var availW by remember { mutableStateOf((screenW - with(density) { 32.dp.toPx() }).coerceAtLeast(1f)) }
-    // Fit both axes, and never scale up: a map that already fits keeps its natural size while
-    // an oversized one shrinks until the border is visible. Fitting only the width is what
-    // used to push the bottom rows behind the clip edge.
-    val fitW = if (layout.width > 0f) availW / layout.width else 1f
-    val fitH = if (layout.height > 0f) maxH / layout.height else 1f
-    val scale = minOf(1f, fitW, fitH).coerceAtLeast(0.2f)
-    val naturalH = layout.height * scale
-    val shownH = naturalH.coerceAtMost(maxH)
+    // Fit both axes and never scale up: the whole map stays visible inline, so no row is ever
+    // pushed behind the clip edge and the old 0.2 floor no longer cuts large maps off.
+    val scale = mmFitScale(layout.width, layout.height, availW, maxH)
+    val shownH = (layout.height * scale).coerceAtMost(maxH)
+    // Inline zoom and pan; starts at the fitted scale so opening the map always shows all of it.
+    // Keyed on the scale too: resizing the box or moving the height slider must snap the view
+    // back to the new fit instead of keeping the previous, now too large, zoom
+    var zoom by remember(layout, scale) { mutableStateOf(scale) }
+    var off by remember(layout, scale) {
+        mutableStateOf(Offset(mmFitOffX(availW, layout.width, scale), 0f))
+    }
+    // Fitted view, reused by double tap and by the initial state
+    val centered: () -> Offset = { Offset(mmFitOffX(availW, layout.width, scale), 0f) }
     var full by remember { mutableStateOf(false) }
 
     val toggle: (Int) -> Unit = { id ->
@@ -460,14 +505,54 @@ internal fun MindMapView(src: String, color: Color) {
                     .clipToBounds()
                     .snapshotLayer(layer)
                     .onSizeChanged { availW = it.width.toFloat().coerceAtLeast(1f) }
+                    .pointerInput(layout, scale, availW) {
+                        detectTapGestures(
+                            // Double tap returns to the fitted view, same as the full screen dialog
+                            onDoubleTap = {
+                                zoom = scale
+                                off = centered()
+                            },
+                            onTap = { pos ->
+                                val id = mmHit(layout, (pos.x - off.x) / zoom, (pos.y - off.y) / zoom)
+                                if (id != null) toggle(id)
+                            }
+                        )//detectTapGestures
+                    }
                     .pointerInput(layout, scale) {
-                        detectTapGestures { pos ->
-                            val id = mmHit(layout, pos.x / scale, pos.y / scale)
-                            if (id != null) toggle(id)
-                        }//detectTapGestures
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            var active = true
+                            while (active) {
+                                val ev = awaitPointerEvent()
+                                active = ev.changes.any { it.pressed }
+                                val pinch = ev.changes.count { it.pressed } >= 2
+                                // At fit scale a single finger belongs to the chat list, so only a
+                                // zoomed in map eats drags; two fingers always pinch to zoom
+                                if (!pinch && zoom <= scale * 1.02f) continue
+                                val gz = ev.calculateZoom()
+                                val gp = ev.calculatePan()
+                                if (pinch) {
+                                    val c = ev.calculateCentroid(useCurrent = true)
+                                    val nz = (zoom * gz).coerceIn(scale, 4f)
+                                    // Pin the content point under the fingers, then apply the pan
+                                    off = c + gp - (c - off) * (nz / zoom)
+                                    zoom = nz
+                                } else if (gp != Offset.Zero) {
+                                    off += gp
+                                }
+                                off = mmClampOff(
+                                    off,
+                                    size.width.toFloat(),
+                                    size.height.toFloat(),
+                                    layout.width * zoom,
+                                    layout.height * zoom
+                                )
+                                ev.changes.forEach { it.consume() }
+                            }//while active
+                        }//awaitEachGesture
                     }
             ) {
-                drawMindMap(layout, scale, radius, link)
+                drawMindMap(layout, zoom, radius, link, off)
             }//Canvas
             // Full screen entry: always visible so the map can be inspected without zooming the chat.
             Box(
@@ -490,7 +575,7 @@ internal fun MindMapView(src: String, color: Color) {
         )
     }//Column
     if (full) {
-        MmFullscreen(layout, radius, link, scale, onToggle = toggle) { full = false }
+        MmFullscreen(layout, radius, link, onToggle = toggle) { full = false }
     }//if full
 }//MindMapView
 
@@ -503,7 +588,6 @@ private fun MmFullscreen(
     layout: MmLayout,
     radius: Float,
     link: Int,
-    inlineScale: Float,
     onToggle: (Int) -> Unit,
     onClose: () -> Unit
 ) {
@@ -513,15 +597,13 @@ private fun MmFullscreen(
     val sh = with(density) { cfg.screenHeightDp.dp.toPx() }
     val contentW = layout.width.coerceAtLeast(1f)
     val contentH = layout.height.coerceAtLeast(1f)
-    // Open fitted to the screen: nothing is cut off before the first pinch.
-    // Inline views that had to shrink start a bit larger so the dialog still reads
-    // as a deliberate enlargement
-    val fit = (
-        minOf(
-            (sw - with(density) { 24.dp.toPx() }) / contentW,
-            (sh - with(density) { 96.dp.toPx() }) / contentH
-        ) * if (inlineScale < 0.85f) 1.25f else 1f
-        ).coerceIn(0.1f, 1f)
+    // Open fitted to the screen so nothing is cut off before the first pinch. No enlargement
+    // boost here: anything above the fitted scale would clip the far edge on open, which is
+    // exactly what the user should never see before touching the map
+    val fit = minOf(
+        (sw - with(density) { 24.dp.toPx() }) / contentW,
+        (sh - with(density) { 96.dp.toPx() }) / contentH
+    ).coerceIn(0.1f, 1f)
     val home = remember(layout, sw, sh, fit) {
         Offset((sw - contentW * fit) / 2f, (sh - contentH * fit) / 2f)
     }

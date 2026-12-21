@@ -180,11 +180,12 @@ private fun PickLine(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
+            // Long vendor/model ids wrap to two lines so the model part is not clipped away
             Text(
                 label,
                 fontSize = 12.5.sp,
                 color = if (selected) AccentBlue else TextPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (desc != null) {

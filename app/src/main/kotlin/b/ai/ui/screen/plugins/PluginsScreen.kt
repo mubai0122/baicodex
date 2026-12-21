@@ -126,6 +126,8 @@ fun PluginsScreen(onBack: () -> Unit, backProgress: Float = 0f) {
     var pTotal by remember { mutableIntStateOf(0) }
     var pLabel by remember { mutableStateOf("") }
     var pFail by remember { mutableStateOf(false) }      //失败把进度条转红
+    //真实下载百分比：由 DshInstall.onPct 回调写入，-1 表示还没有真实进度
+    var pPct by remember { mutableIntStateOf(-1) }
 
     //广场状态
     var query by remember { mutableStateOf(DshMarket.DEFAULT_QUERY) }
@@ -148,6 +150,7 @@ fun PluginsScreen(onBack: () -> Unit, backProgress: Float = 0f) {
         pTotal = 0
         pLabel = ""
         pFail = false
+        pPct = -1
     } //复位进度
 
     /** 真正执行安装（已确认过） */
@@ -162,7 +165,8 @@ fun PluginsScreen(onBack: () -> Unit, backProgress: Float = 0f) {
                 DshInstall.add(
                     spec,
                     onLog = { line -> log = (log + line + "\n").takeLast(4000) },
-                    onStep = { s, t, label -> pStep = s; pTotal = t; pLabel = label }
+                    onStep = { s, t, label -> pStep = s; pTotal = t; pLabel = label },
+                    onPct = { p -> pPct = p }
                 )
             }
             log = (log + "—— ${r.message}\n").takeLast(4000)
@@ -193,7 +197,8 @@ fun PluginsScreen(onBack: () -> Unit, backProgress: Float = 0f) {
                     title,
                     pkg,
                     onLog = { line -> log = (log + line + "\n").takeLast(4000) },
-                    onStep = { s, t, label -> pStep = s; pTotal = t; pLabel = label }
+                    onStep = { s, t, label -> pStep = s; pTotal = t; pLabel = label },
+                    onPct = { p -> pPct = p }
                 )
             }
             val msg = r.fold({ App.self.getString(R.string.b6_created_ok, it) }, { App.self.getString(R.string.b6_create_failed, it.message.orEmpty()) })
@@ -282,7 +287,8 @@ fun PluginsScreen(onBack: () -> Unit, backProgress: Float = 0f) {
                         step = pStep,
                         total = pTotal,
                         failed = pFail,
-                        running = busy
+                        running = busy,
+                        pct = pPct
                     )
                     Spacer(Modifier.height(10.dp))
                 }
@@ -480,10 +486,12 @@ fun PluginsScreen(onBack: () -> Unit, backProgress: Float = 0f) {
     }
 } //插件页
 
-/** 安装/创建进度卡：确定式进度（阶段步数由 DshInstall.onStep 提供），失败转红 */
+/** 安装/创建进度卡：阶段步数由 DshInstall.onStep 提供，装依赖阶段叠加 pnpm 的真实下载百分比；失败转红 */
 @Composable
-private fun InstallProgress(label: String, step: Int, total: Int, failed: Boolean, running: Boolean) {
+private fun InstallProgress(label: String, step: Int, total: Int, failed: Boolean, running: Boolean, pct: Int = -1) {
     val frac = if (total <= 0) 0f else (step.toFloat() / total).coerceIn(0f, 1f)
+    //有真实下载百分比时用它驱动进度条，否则退回阶段步数
+    val bar = if (pct in 0..100) pct / 100f else frac
     CardBox {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -498,11 +506,15 @@ private fun InstallProgress(label: String, step: Int, total: Int, failed: Boolea
                 color = if (failed) DangerRed else TextPrimary
             )
             Spacer(Modifier.weight(1f))
-            Text("$step/$total", fontSize = 10.sp, color = TextSecondary)
+            Text(
+                if (pct in 0..100) "$pct%" else "$step/$total",
+                fontSize = 10.sp,
+                color = TextSecondary
+            )
         }
         Spacer(Modifier.height(8.dp))
         LinearProgressIndicator(
-            progress = { frac },
+            progress = { bar },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)

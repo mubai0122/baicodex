@@ -280,7 +280,13 @@ object ToolUi {
  *   caller closes this card and navigates.
  */
 @Composable
-internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit, onFeedback: () -> Unit = {}) {
+internal fun ToolDetailDialog(
+    m: ChatMsg,
+    onClose: () -> Unit,
+    onFeedback: () -> Unit = {},
+    /** Jump to a printed message: the caller switches session and scrolls to that id */
+    onJump: (ChatJump) -> Unit = {}
+) {
     val ctx = LocalContext.current
     val state = remember(m.id, m.isError, m.truncated, m.content) { ToolReport.stateOf(m) }
     // Only a failure or a cut body gets the report row: a clean run has nothing to report
@@ -293,6 +299,10 @@ internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit, onFeedback: () ->
     val outLines = remember(split) {
         val ls = split.first.split("\n")
         if (ls.isNotEmpty() && ls.last().isEmpty()) ls.dropLast(1) else ls
+    }
+    // History tools print message ids: turn them into jump chips, one per printed id
+    val jumps = remember(m.id, m.toolName, split.first) {
+        if (isChatHistoryTool(m.toolName)) chatJumpTargets(split.first) else emptyList()
     }
     var copied by remember(m.id) { mutableStateOf(false) }
     ScrimCard(onDismiss = onClose) {
@@ -341,6 +351,27 @@ internal fun ToolDetailDialog(m: ChatMsg, onClose: () -> Unit, onFeedback: () ->
             fontSize = 11.sp,
             color = TextSecondary
         )
+        // Jump chips: tapping one leaves this card and lands on that message in its session
+        if (jumps.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                jumps.take(24).forEach { j ->
+                    Box(
+                        Modifier
+                            .liquidBg(RoundedCornerShape(8.dp), tint = AccentBlue)
+                            .tap { onJump(j) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.cs_jump_to, j.id),
+                            fontSize = 11.sp,
+                            color = OnAccent,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
         Spacer(Modifier.height(4.dp))
         Box(
             Modifier

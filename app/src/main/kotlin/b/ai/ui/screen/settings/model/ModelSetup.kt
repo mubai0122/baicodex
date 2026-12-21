@@ -31,6 +31,8 @@ import b.ai.ui.widget.BrandIcon
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.IcClose
 import b.ai.ui.widget.IcTrash
+import b.ai.ui.widget.ModelLabel
+import androidx.compose.ui.text.style.TextOverflow
 import b.ai.ui.widget.PrimaryButton
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.widget.Field
@@ -1132,11 +1134,11 @@ internal fun ModelPickMulti(
                             .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            m,
+                        // Vendor prefix on its own line, model name wraps instead of clipping at the slash
+                        ModelLabel(
+                            model = m,
                             fontSize = 14.sp,
                             color = if (on) AccentBlue else TextPrimary,
-                            maxLines = 1,
                             modifier = Modifier.weight(1f)
                         )
                         if (offline) {
@@ -1359,9 +1361,16 @@ internal fun SheetRow(
             Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp, color = if (selected) AccentBlue else TextPrimary, maxLines = 1)
+            // Model rows can be long (vendor/model:tag): wrap to two lines instead of clipping at the slash
+            Text(
+                title,
+                fontSize = 15.sp,
+                color = if (selected) AccentBlue else TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
             if (!sub.isNullOrBlank()) {
-                Text(sub, fontSize = 10.sp, color = TextSecondary, maxLines = 1)
+                Text(sub, fontSize = 10.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (selected) Text("✓", fontSize = 13.sp, color = AccentBlue)

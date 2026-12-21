@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
@@ -304,7 +305,13 @@ private object DotTile {
 } //点阵缓存
 
 /** 页面背景的绘制体：页面根容器用 pageBg() 挂它；采样层也要直接画它，不能只垫一块纯色 */
-fun DrawScope.drawPageBg(density: Density, offsetY: Float = 0f, fullHeight: Float = size.height) {
+// tileMode is exposed so the scroll capture path can anchor a seamless mirrored gradient to the scroll phase
+fun DrawScope.drawPageBg(
+    density: Density,
+    offsetY: Float = 0f,
+    fullHeight: Float = size.height,
+    tileMode: TileMode = TileMode.Clamp
+) {
     val style = Cfg.bgStyle
     drawRect(BgGray)
     when (style) {
@@ -315,7 +322,8 @@ fun DrawScope.drawPageBg(density: Density, offsetY: Float = 0f, fullHeight: Floa
                 Brush.linearGradient(
                     listOf(a, BgGray, b),
                     start = Offset(0f, offsetY),
-                    end = Offset(size.width, offsetY + fullHeight)
+                    end = Offset(size.width, offsetY + fullHeight),
+                    tileMode = tileMode
                 )
             )
         }
@@ -341,7 +349,8 @@ fun DrawScope.drawPageBg(density: Density, offsetY: Float = 0f, fullHeight: Floa
                     tg[1].copy(alpha = if (DarkColors) 0.10f else 0.22f)
                 ),
                 start = Offset(0f, offsetY),
-                end = Offset(size.width, offsetY + fullHeight)
+                end = Offset(size.width, offsetY + fullHeight),
+                tileMode = tileMode
             )
         )
     }

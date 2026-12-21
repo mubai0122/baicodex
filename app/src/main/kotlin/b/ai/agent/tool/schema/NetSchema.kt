@@ -202,22 +202,27 @@ internal fun netSchema(arr: JSONArray) {
     arr.put(
         fn(
             Tools.APKTOOL,
-            "看 APK 安装包（纯本地解析，不用装 apktool）：action=info 概览（包名/版本/SDK/签名指纹/权限/组件）；" +
-                "sign 签名证书详情；permissions 权限清单；components 组件清单；" +
-                "dex 搜 dex 里的字符串（keyword 可给正则）；files 包内文件；" +
-                "so 扫 lib/**/*.so 里的可打印字符串（找加密密钥、上报地址、native 特征串）；" +
-                "jadx 用内置 Ubuntu 的 jadx 反编译成 java 源码（要点开看实现、追逻辑时用它，产物落 out 目录）。",
+            "看 APK / so 逆向（纯本地解析，info/sign/dex/files/so 不用装任何东西）：" +
+                "action=info 概览（包名/版本/SDK/签名指纹/权限/组件）；sign 签名证书详情；permissions 权限清单；" +
+                "components 组件清单；dex 搜 dex 字符串（keyword 可给正则）；files 包内文件；" +
+                "so 扫 lib/**/*.so 的可打印字符串（加密密钥、上报地址、native 特征串）；" +
+                "jadx 用内置 Ubuntu 的 jadx 反编译成 java 源码（追逻辑、看实现，产物落 out 目录）；" +
+                "apktool 拆包（AndroidManifest/资源/smali，产物落 out 目录）；" +
+                "elf 看 .so 的 ELF 头/依赖库/导入导出符号（path 可直接给 .so，keyword 过滤符号）；" +
+                "disasm 反汇编 .so（path 给 .so；symbol 给函数名看实现，留空列函数表；r2 优先，objdump 兜底）。" +
+                "jadx / apktool / elf / disasm 需要先在 设置 → 扩展 → 工具集 → 逆向工具 里下载对应依赖（约 30~112 MB）。",
             JSONObject().put("type", "object").put(
                 "properties",
                 JSONObject()
                     .put(
                         "action",
-                        str("info（默认）/ sign / permissions / components / dex / files / so / jadx")
+                        str("info（默认）/ sign / permissions / components / dex / files / so / jadx / apktool / elf / disasm")
                     )
-                    .put("path", str("apk 文件的绝对路径"))
-                    .put("keyword", str("仅 dex / so：字符串过滤，支持正则或普通关键字，留空=按上限列前几条"))
+                    .put("path", str("apk 或 .so 文件的绝对路径（elf / disasm 可直接给 .so）"))
+                    .put("keyword", str("dex / so：字符串过滤；elf：符号过滤，支持正则或普通关键字，留空=按上限列前几条"))
                     .put("limit", JSONObject().put("type", "integer").put("description", "最多多少条/项，默认 60"))
-                    .put("out", str("仅 jadx：反编译产物输出目录；留空则建在 apk 同级的「包名-jadx」目录"))
+                    .put("out", str("仅 jadx / apktool：产物输出目录；留空则建在 apk 同级的「包名-jadx」或「包名-apktool」目录"))
+                    .put("symbol", str("仅 disasm：要反汇编的函数名（如 Java_com_x_y_native）；留空则列函数表"))
             ).put("required", JSONArray().put("path"))
         )
     )

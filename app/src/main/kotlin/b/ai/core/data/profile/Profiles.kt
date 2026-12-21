@@ -56,7 +56,13 @@ data class ModelProfile(
      * responses = OpenAI Responses API（/responses）。
      * 按每条配置独立保存——同一家厂商可能只有部分模型要求新协议。
      */
-    val protocol: String = "chat"
+    val protocol: String = "chat",
+    /** Model rate limit switch: off hides RPM / TPM and disables throttling */
+    val rateOn: Boolean = false,
+    /** Requests per minute cap, 0 = unlimited */
+    val rpm: Int = 0,
+    /** Tokens per minute cap, 0 = unlimited */
+    val tpm: Int = 0
 ) {
     val autoLabel: String get() = Profiles.autoLabel(providerId, model)
     val label: String get() = if (custom && name.isNotBlank()) name else autoLabel
@@ -231,7 +237,10 @@ object Profiles {
                 //老文件没这个字段：名字正好等于自动名就算自动名，跟着模型走
                 custom = o.optBoolean("custom", name.isNotBlank() && name != autoLabel(prov, modelName)),
                 //老档没这个字段：一律当 Chat Completions，行为与升级前完全一致
-                protocol = o.optString("protocol", "chat").takeIf { it.isNotBlank() } ?: "chat"
+                protocol = o.optString("protocol", "chat").takeIf { it.isNotBlank() } ?: "chat",
+                rateOn = o.optBoolean("rateOn", false),
+                rpm = o.optInt("rpm", 0).coerceAtLeast(0),
+                tpm = o.optInt("tpm", 0).coerceAtLeast(0)
             )
         }
     } //从 JSON 还原（Key 从私有 SP 取）
@@ -269,6 +278,9 @@ object Profiles {
                     .put("thinkLevelsJson", p.thinkLevelsJson)
                     .put("custom", p.custom)
                     .put("protocol", p.protocol)
+                    .put("rateOn", p.rateOn)
+                    .put("rpm", p.rpm)
+                    .put("tpm", p.tpm)
             )
         }
         val json = arr.toString(2)
@@ -353,6 +365,10 @@ object Profiles {
         Cfg.profileCustom = p.custom
         //协议也按配置走：切到哪条就用哪条的协议，别让上一条的 Responses 影响这条
         Cfg.modelProtocol = b.ai.net.api.llm.LlmClient.protocolOf(p.protocol)
+        //速率限制跟着配置走：切到哪条就用哪条的限制
+        Cfg.profRateOn = p.rateOn
+        Cfg.profRpm = p.rpm
+        Cfg.profTpm = p.tpm
     } //把配置灌进全局
 
     /** 自动名：厂商 · 模型，配置没起名时用它 */
@@ -410,7 +426,10 @@ object Profiles {
             ctxTotal = Cfg.profCtxTotal,
             thinkLevels = Cfg.profThinkLevels.trim(),
             thinkLevelsJson = Cfg.profThinkLevelsJson,
-            protocol = Cfg.modelProtocol
+            protocol = Cfg.modelProtocol,
+            rateOn = Cfg.profRateOn,
+            rpm = Cfg.profRpm.coerceAtLeast(0),
+            tpm = Cfg.profTpm.coerceAtLeast(0)
         )
         upsert(p)
     } //当前值写回
@@ -453,7 +472,10 @@ object Profiles {
             maxTokens = cur?.maxTokens ?: Cfg.maxTokens,
             ctxTotal = cur?.ctxTotal ?: 0,
             custom = false,
-            protocol = cur?.protocol ?: Cfg.modelProtocol
+            protocol = cur?.protocol ?: Cfg.modelProtocol,
+            rateOn = cur?.rateOn ?: false,
+            rpm = cur?.rpm ?: 0,
+            tpm = cur?.tpm ?: 0
         )
         upsert(p.copy(name = ""))
         //新条目沿用当前 Key（同样只进私有 SP）

@@ -73,6 +73,7 @@ import b.ai.ui.widget.MdText
 import b.ai.ui.widget.ScrollDownButton
 import b.ai.ui.widget.Tag
 import b.ai.ui.widget.ToolIcon
+import top.yukonga.miuix.kmp.blur.Backdrop
 import b.ai.ui.dialog.BottomSheetCard
 import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.glass.LocalPageBackdrop
@@ -363,10 +364,18 @@ internal fun SendButton(hasContent: Boolean, onSend: () -> Unit, minimal: Boolea
     }
 } //发送键 / 终止键 / 排队键
 
-/** 发送队列：一条一行，行序就是发送顺序；每条左铅笔（取回编辑）右发送（提到最前）最右取消（撤掉） */
+/** Hit target of one queue row action: 20dp glyphs were too small to catch a fingertip */
+internal val QueueHitDp = 28
+
+/**
+ * 发送队列：一条一行，行序就是发送顺序；每条左铅笔（取回编辑）右发送（提到最前）最右取消（撤掉）。
+ * The queue sits directly above the input, so it takes the exact same surface the input container
+ * uses ([inputSurface]) instead of a lighter veil of its own.
+ */
 @Composable
 internal fun QueueBar(
     items: List<Agent.QueuedMsg>,
+    glassBackdrop: Backdrop?,
     onEdit: (Long) -> Unit,
     onSendNow: (Long) -> Unit,
     onDrop: (Long) -> Unit
@@ -375,7 +384,7 @@ internal fun QueueBar(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 2.dp)
-            .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
+            .then(inputSurface(glassBackdrop))
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -397,10 +406,10 @@ internal fun QueueBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 //铅笔：取回输入框改完自己发
-                Box(Modifier.size(18.dp).tap { onEdit(q.id) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(QueueHitDp.dp).tap { onEdit(q.id) }, contentAlignment = Alignment.Center) {
                     IcPencil(AccentBlue, side = 12.dp, stroke = 1.4.dp)
                 }
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(2.dp))
                 Text("${i + 1}", fontSize = 10.sp, color = TextSecondary, modifier = Modifier.width(11.dp))
                 Text(
                     q.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty(),
@@ -410,13 +419,13 @@ internal fun QueueBar(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(4.dp))
-                //发送：空闲即刻发，正忙提到队首
-                Box(Modifier.size(20.dp).tap { onSendNow(q.id) }, contentAlignment = Alignment.Center) {
+                Spacer(Modifier.width(2.dp))
+                //发送：空闲即刻发，正忙提到队首；命中区与其它两键一致，避免点不中
+                Box(Modifier.size(QueueHitDp.dp).tap { onSendNow(q.id) }, contentAlignment = Alignment.Center) {
                     IcSend(AccentBlue, side = 12.dp)
                 }
                 Spacer(Modifier.width(2.dp))
-                Box(Modifier.size(18.dp).tap { onDrop(q.id) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(QueueHitDp.dp).tap { onDrop(q.id) }, contentAlignment = Alignment.Center) {
                     IcClose(TextSecondary, side = 11.dp, stroke = 1.6.dp)
                 }
             }

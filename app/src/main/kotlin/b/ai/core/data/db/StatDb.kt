@@ -18,8 +18,16 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-/** 用量账本单独一个库：统计页怎么查都不占主库的锁，主库只留会话与消息 */
-class StatDb(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai_stat.db", null, 1) {
+/**
+ * Usage ledger kept in its own database so the statistics screen never competes with the
+ * conversation database for locks.
+ *
+ * Schema versions:
+ *  - v1: at / provider / model / session_id / prompt / cached / completion
+ *  - v2: adds latency and health columns (ms / first_ms / ok / code / retry / src) so the
+ *        dashboard can show latency, error rate, retries and the feature that spent the tokens
+ */
+class StatDb(c: Context, name: String = "bai_stat.db") : SQLiteOpenHelper(c.applicationContext, name, null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS usage(" +
@@ -27,15 +35,43 @@ class StatDb(c: Context) : SQLiteOpenHelper(c.applicationContext, "bai_stat.db",
                 "provider TEXT NOT NULL DEFAULT '',model TEXT NOT NULL DEFAULT ''," +
                 "session_id TEXT NOT NULL DEFAULT ''," +
                 "prompt INTEGER NOT NULL DEFAULT 0,cached INTEGER NOT NULL DEFAULT 0," +
-                "completion INTEGER NOT NULL DEFAULT 0)"
+                "completion INTEGER NOT NULL DEFAULT 0," +
+                "ms INTEGER NOT NULL DEFAULT 0,first_ms INTEGER NOT NULL DEFAULT 0," +
+                "ok INTEGER NOT NULL DEFAULT 1,code INTEGER NOT NULL DEFAULT 0," +
+                "retry INTEGER NOT NULL DEFAULT 0,src TEXT NOT NULL DEFAULT '')"
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_usage_at ON usage(at)")
         db.execSQL("CREATE TABLE IF NOT EXISTS flag(k TEXT PRIMARY KEY,v TEXT)")
     } //建账本
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        //v1 就是当前形态；以后要给 usage 加列，在这里按 oldVersion 补
+        // v2 adds the latency and health columns; old rows keep the defaults (ok=1, others 0)
+        if (oldVersion < 2) {
+            addCol(db, "ms", "INTEGER NOT NULL DEFAULT 0")
+            addCol(db, "first_ms", "INTEGER NOT NULL DEFAULT 0")
+            addCol(db, "ok", "INTEGER NOT NULL DEFAULT 1")
+            addCol(db, "code", "INTEGER NOT NULL DEFAULT 0")
+            addCol(db, "retry", "INTEGER NOT NULL DEFAULT 0")
+            addCol(db, "src", "TEXT NOT NULL DEFAULT ''")
+        }
     } //版本迁移
+
+    // Add one column unless a previous interrupted upgrade already created it
+    private fun addCol(db: SQLiteDatabase, name: String, decl: String) {
+        val has = runCatching {
+            db.rawQuery("PRAGMA table_info(usage)", null).use { c ->
+                var found = false
+                while (c.moveToNext()) {
+                    if (c.getString(1) == name) {
+                        found = true
+                        break
+                    }
+                }
+                found
+            }
+        }.getOrDefault(false)
+        if (!has) runCatching { db.execSQL("ALTER TABLE usage ADD COLUMN $name $decl") }
+    } //加列
 
     /** 老账搬家：主库里那张 usage 表整表搬到统计库，条数对上才删老表，搬不动就两边都留着 */
     fun adopt(main: SQLiteDatabase): Int {
