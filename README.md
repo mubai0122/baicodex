@@ -2,6 +2,22 @@
 
 # Baicodex
 
+<div align="center">
+
+![Platform](https://img.shields.io/badge/Platform-Android%207.1%20--%2018-brightgreen?style=for-the-badge&logo=android)
+![Language](https://img.shields.io/github/languages/top/mubai0122/baicodex?style=for-the-badge&logo=kotlin&logoColor=white)
+
+![Release](https://img.shields.io/github/v/release/mubai0122/baicodex?style=for-the-badge&color=blue)
+![Stars](https://img.shields.io/github/stars/mubai0122/baicodex?style=for-the-badge&logo=github)
+
+![Downloads](https://img.shields.io/github/downloads/mubai0122/baicodex/total?style=for-the-badge&logo=android)
+![Last Commit](https://img.shields.io/github/last-commit/mubai0122/baicodex?style=for-the-badge&color=brightgreen)
+
+![License](https://img.shields.io/github/license/mubai0122/baicodex?style=for-the-badge&color=green)
+![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge)
+
+</div>
+
 **简体中文** · [English](README.en.md) · [Русский](README.ru.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
 **一个 Android Agent 智能体。** 它不只是聊天：你说「帮我做个软件并构建」「这个报错帮我定位」「写个脚本跑一下」，它会自己看屏幕、拆步骤、调工具、写代码、建模、编译构建，做完再把结果交回来。
@@ -276,4 +292,12 @@ JAVA 17以上、Android SDK 37以上
 
 </details>
 
+## 历史星标
 
+<a href="https://www.star-history.com/?repos=mubai0122%2Fbaicodex&type=date&legend=bottom-right">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=mubai0122/baicodex&type=date&theme=dark&legend=bottom-right" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=mubai0122/baicodex&type=date&legend=bottom-right" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=mubai0122/baicodex&type=date&legend=bottom-right" />
+ </picture>
+</a>
