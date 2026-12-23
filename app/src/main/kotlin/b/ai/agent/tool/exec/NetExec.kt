@@ -45,6 +45,7 @@ import b.ai.net.search.SearchHit
 import b.ai.net.search.SearchProvider
 import b.ai.net.search.Searxng
 import b.ai.net.search.Serper
+import b.ai.net.search.Keenable
 import b.ai.net.search.Tavily
 import java.net.HttpURLConnection
 import java.net.URL
@@ -138,6 +139,14 @@ private fun runProvider(
     "ddg" -> HtmlEngines.ddg(query, n)
     "jina" -> HtmlEngines.jina(Cfg.searchCfg("jina", "key"), query)
     "exa" -> HtmlEngines.exa(Cfg.searchCfg("exa", "key"), query, n)
+    "keenable" -> Keenable.search(
+        key = Cfg.searchCfg("keenable", "key"),
+        query = query,
+        maxResults = n,
+        includeDomains = includeDomains,
+        excludeDomains = excludeDomains,
+        timeRange = timeRange
+    )
     //新增平台在这里加分支，同时在 net/search/Search.kt 的 providers 里登记
     else -> "搜索失败：平台 ${p.id} 还没接入"
 } //single provider run
@@ -348,148 +357,3 @@ internal fun downloadTo(args: JSONObject): ToolOutcome {
         if (code !in 200..299) return@runCatching "下载失败：HTTP $code $url"
         c.inputStream.use { ins -> f.outputStream().use { outs -> ins.copyTo(outs) } }
         "已下载：$url\n保存到：${f.absolutePath}\n体积：${f.length()} 字节"
-    }.getOrElse { "下载失败：${it.message}" }
-    return ToolOutcome(!msg.startsWith("下载失败"), msg, routeNow())
-} //下载文件到本机
-
-/** 12306 查询：只读网络请求，走应用身份，不需要 root / Shizuku */
-internal fun rail(a: JSONObject): ToolOutcome {
-    val text = runCatching {
-        Rail.run(
-            action = a.optString("action", "tickets"),
-            from = a.optString("from"),
-            to = a.optString("to"),
-            date = a.optString("date"),
-            middle = a.optString("middle").takeIf { it.isNotBlank() },
-            trainType = a.optString("type").takeIf { it.isNotBlank() },
-            sort = a.optString("sort").takeIf { it.isNotBlank() },
-            limit = a.optInt("limit", 10),
-            trainNo = a.optString("train_no").takeIf { it.isNotBlank() }
-        )
-    }.getOrElse { return ToolOutcome(false, "查询失败：${it.message}", Route.SANDBOX) }
-    val ok = !FAIL_HEADS.any { text.startsWith(it) }
-    return ToolOutcome(ok, text, Route.SANDBOX)
-} //火车票查询
-
-private val FAIL_HEADS = listOf(
-    "查询失败", "找不到", "日期格式不对", "中转要指定", "没查到经停站", "第一段", "第二段"
-)
-
-/** net_ping：native TCP 建连计时，普通权限可跑 */
-internal fun netPing(a: JSONObject): ToolOutcome {
-    val host = a.optString("host").trim()
-    if (host.isEmpty()) return ToolOutcome(false, "缺少 host", Route.SANDBOX)
-    val port = a.optInt("port", 443).coerceIn(1, 65535)
-    val count = a.optInt("count", 3).coerceIn(1, 10)
-    val ms = a.optInt("timeout", 3000).coerceIn(500, 30_000)
-    val r = Net.ping(host, port, count, ms)
-    return ToolOutcome(!r.startsWith("失败"), r, Route.SANDBOX)
-} //测延迟
-
-/** net_curl：任意方法 + 自定义头，回状态码、原始响应头与正文 */
-internal fun netCurl(a: JSONObject): ToolOutcome {
-    val url = a.optString("url").trim()
-    if (url.isEmpty()) return ToolOutcome(false, "缺少 url", Route.SANDBOX)
-    val method = a.optString("method", "GET").trim().uppercase().ifEmpty { "GET" }
-    val ms = a.optInt("timeout", 15_000).coerceIn(1_000, 120_000)
-    val max = a.optInt("max", 20_000).coerceIn(200, 1_000_000)
-    //save_to：要存二进制（apk / zip / 图片）就走原生流拷贝，不能先转文本
-    val save = a.optString("save_to").trim()
-    if (save.isNotEmpty() && method == "GET") return saveUrl(url, a.optString("headers"), save)
-    val r = Net.curl(method, url, a.optString("headers"), a.optString("body"), ms, max)
-    val code = r.removePrefix("HTTP ").substringBefore('\n').trim().toIntOrNull()
-    return ToolOutcome(code != null && code < 400, r, Route.SANDBOX)
-} //发 curl
-
-/** 把 URL 的内容原样存到本机文件（二进制安全，跟 30x 跳转）；返回路径与大小 */
-internal fun saveUrl(url: String, headers: String, out: String): ToolOutcome = runCatching {
-    val conn = URL(url).openConnection() as HttpURLConnection
-    conn.instanceFollowRedirects = true
-    conn.connectTimeout = 20_000
-    conn.readTimeout = 120_000
-    headers.lines().forEach { line ->
-        val i = line.indexOf(':')
-        if (i > 0) conn.setRequestProperty(line.substring(0, i).trim(), line.substring(i + 1).trim())
-    }
-    val f = java.io.File(Workspace.resolve(out))
-    f.parentFile?.mkdirs()
-    val code = conn.responseCode
-    val stream = if (code in 200..399) conn.inputStream else conn.errorStream
-    if (code !in 200..299) {
-        conn.disconnect()
-        return ToolOutcome(false, "HTTP $code，没有保存", Route.SANDBOX)
-    }
-    val n = stream?.use { ins -> java.io.FileOutputStream(f).use { outs -> ins.copyTo(outs) } } ?: 0L
-    conn.disconnect()
-    ToolOutcome(true, "已保存 $code → ${f.absolutePath}（$n 字节）", Route.SANDBOX)
-}.getOrElse {
-    ToolOutcome(false, "下载失败：" + (it.message ?: it.javaClass.simpleName), Route.SANDBOX)
-} //保存到本机
-
-/** net_page：native 抓 HTML 后转纯文本 */
-internal fun netPage(a: JSONObject): ToolOutcome {
-    val url = a.optString("url").trim()
-    if (url.isEmpty()) return ToolOutcome(false, "缺少 url", Route.SANDBOX)
-    val ms = a.optInt("timeout", 15_000).coerceIn(1_000, 120_000)
-    val max = a.optInt("max", 20_000).coerceIn(200, 200_000)
-    val r = Net.page(url, ms, max)
-    return ToolOutcome(!r.startsWith("失败"), r, Route.SANDBOX)
-} //抓正文
-
-/** 直发 HTTP：不依赖 curl，headers 每行一个「名: 值」，返回状态码与正文前 8000 字 */
-internal fun httpFetch(a: JSONObject): ToolOutcome {
-    val url = a.optString("url").trim()
-    if (url.isEmpty()) return ToolOutcome(false, "缺少 url", Route.SANDBOX)
-    val method = a.optString("method", "GET").trim().uppercase().ifEmpty { "GET" }
-    val body = a.optString("body")
-    val heads = ArrayList<Pair<String, String>>()
-    a.optString("headers").lines().forEach { line ->
-        val i = line.indexOf(':')
-        if (i > 0) heads.add(line.substring(0, i).trim() to line.substring(i + 1).trim())
-    }
-    //save_to：GET 直接流式落盘，保证二进制不被当文本糟蹋
-    val save = a.optString("save_to").trim()
-    if (save.isNotEmpty() && method == "GET") {
-        return saveUrl(url, a.optString("headers"), save)
-    }
-    return runCatching {
-        val conn = URL(url).openConnection() as java.net.HttpURLConnection
-        conn.requestMethod = method
-        conn.connectTimeout = 20_000
-        conn.readTimeout = 45_000
-        conn.instanceFollowRedirects = true
-        heads.forEach { (k, v) -> conn.setRequestProperty(k, v) }
-        if (body.isNotEmpty() && method != "GET" && method != "HEAD") {
-            conn.doOutput = true
-            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-        }
-        val code = conn.responseCode
-        val stream = if (code in 200..399) conn.inputStream else conn.errorStream
-        val text = runCatching { stream?.bufferedReader()?.use { it.readText() }.orEmpty() }.getOrDefault("")
-        val ctype = conn.contentType.orEmpty()
-        conn.disconnect()
-        val head = "HTTP $code" + if (ctype.isNotEmpty()) "（$ctype）" else ""
-        val cut = if (text.length > 8000) text.take(8000) + "\n…已截断（共 ${text.length} 字符）" else text
-        ToolOutcome(code in 200..299, "$head\n$cut", Route.SANDBOX)
-    }.getOrElse {
-        ToolOutcome(false, "请求失败：" + (it.message ?: it.javaClass.simpleName), Route.SANDBOX)
-    }
-} //直发 HTTP
-
-internal fun apk(a: JSONObject): ToolOutcome {
-    val r = Apk.run(
-        a.optString("action", "info"), a.optString("path"),
-        a.optString("keyword"), a.optInt("limit", 60),
-        a.optString("out"),   //jadx / apktool 产物目录，留空则用 apk 同级「包名-jadx」
-        a.optString("symbol") //disasm 要反汇编的函数名，留空列函数表
-    )
-    return ToolOutcome(r.ok, r.text, Route.SANDBOX)
-} //看安装包
-
-internal fun browse(a: JSONObject): ToolOutcome {
-    val t = b.ai.device.web.Browser.run(
-        a.optString("action", "open"), a.optString("url"), a.optString("text"),
-        a.optString("target"), a.optString("script"), a.optInt("limit", 4000)
-    )
-    return ToolOutcome(!t.startsWith("失败"), t, Route.SANDBOX)
-} //浏览网页
