@@ -101,6 +101,12 @@ object Search {
             fields = emptyList()
         ),
         SearchProvider(
+            id = "keenable",
+            label = "Keenable",
+            hint = "Keenable Web Search API（https://docs.keenable.ai/api-reference/search）：返回带 Markdown 摘要的搜索结果，需填写 API Key。",
+            fields = listOf(KeyField("key", "API Key", "kn_..."))
+        ),
+        SearchProvider(
             id = "exa",
             label = "Exa",
             hint = "Exa API：语义检索，返回段落级正文，适合找论文与技术资料；控制台申请 Key 后填入。",
