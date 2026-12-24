@@ -6,15 +6,11 @@
 
 ![Platform](https://img.shields.io/badge/Platform-Android%207.1%20--%2018-brightgreen?style=for-the-badge&logo=android)
 ![Language](https://img.shields.io/github/languages/top/mubai0122/baicodex?style=for-the-badge&logo=kotlin&logoColor=white)
-
 ![Release](https://img.shields.io/github/v/release/mubai0122/baicodex?style=for-the-badge&color=blue)
 ![Stars](https://img.shields.io/github/stars/mubai0122/baicodex?style=for-the-badge&logo=github)
-
 ![Downloads](https://img.shields.io/github/downloads/mubai0122/baicodex/total?style=for-the-badge&logo=android)
 ![Last Commit](https://img.shields.io/github/last-commit/mubai0122/baicodex?style=for-the-badge&color=brightgreen)
-
 ![License](https://img.shields.io/github/license/mubai0122/baicodex?style=for-the-badge&color=green)
-![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge)
 
 </div>
 
@@ -33,74 +29,103 @@
 ## 亮点
 
 1. **Android Agent，无需电脑即可跑**
-    普通 App 身份装完就能用，挂 Shizuku 免 Root 拿系统级能力，上 Root 彻底解锁。三档不是互斥开关，同一张工具表下三条通道，工具内部自动选路。
+    - 普通身份装完就能用
+    - Shizuku 拿系统级能力
+    - Root 彻底解锁
+    - 三档不是互斥开关，同一张工具表下三条通道，工具内部自动选路。
    <sub>普通身份的零宽文件通道（读写任意 App 的 data），并非所有机型都支持，装机后在 App 内实测为准。</sub>
 
 2. **内置Linux沙箱，能跑东西**
-    proot + 自解包 Ubuntu 24.04 rootfs，装在应用私有目录，不动宿主机，跑坏了重置就是干净的。apt 装依赖、gcc/node 直接编译，C/C++/Rust/Go都能跑；Windows exe 也能跑。理论上可以跑Android Studio。免root也能用。
+    - proot + 自解包 Ubuntu 24.04 rootfs
+    - 装在应用私有目录，不动宿主机，跑坏了重置就是干净的。
+    - 支持 apt 装依赖、gcc/node 直接编译，C/C++/Rust/Go都能跑；
+    - Windows exe 也能跑。理论上可以跑Android Studio
+    - 免root也能用。
 
 3. **多智能体，可切换**
-    多角色卡可换人设、场景、开场白、绑定模型，换角色等于换一个人格和一套说话方式；支持多Prompt切换。
+    - 多角色卡可换人设、场景、开场白、绑定模型
+    - 换角色等于换一个人格和一套说话方式
+    - 支持多Prompt和角色智能体切换。
 
 4. **绝对的安全**
-    凭据加密落盘，设备密钥由Android Keystore包裹，明文不出硬件；模型读不到密钥原文，出口统一脱敏，开启高强度加密够的`sk-`/`ghp_`/PEM/Bearer在写日志、回灌模型、导出诊断包前全部抹掉。
+    - 凭据加密落盘，设备密钥由Android Keystore包裹，明文不出硬件；
+    - 模型读不到密钥原文，出口统一脱敏，开启高强度加密够的`sk-`/`ghp_`/PEM/Bearer
+    - 在写日志、回灌模型、导出诊断包前全部抹掉隐私信息。
 
 5. **屏幕操作，无需 Root**
-    无障碍服务直连：dump节点树、点击、长按、滑动、输入、按键、开应用、列应用，不需要 Shizuku和Root也能跑。
+    - 无障碍服务直连：
+    - dump节点树、点击、长按、滑动、输入、按键、开应用、列应用
+    - 不需要 Shizuku和Root也能跑。
 
 6. **MCP 可玩性高**
-    标准MCP桥，termux-mcp等任何标准 MCP 服务直接连；反过来，别人也能把 baicodex 当 MCP 用。
+    - 标准MCP桥，termux-mcp等任何标准 MCP 服务直接连；
+    - 反过来，别人也能把 baicodex 当 MCP 用。
 
 7. **SSH / GitHub / Skill，扩展性拉满**
-    SSH 全套工具；GitHub 技能包全套工具；私有协议 skill（可玩性高）/ 通用协议 skill 均支持解析。
+    - SSH 全套工具；GitHub 技能包全套工具；私有协议 skill（可玩性高）/ 通用协议 skill 均支持解析。
 
 8. **上下文压缩，不降智不丢记忆**
-    强制保留结论与文件路径等关键信息。
-    自研压缩prompt与排序算法，确保多轮压缩不丢关键信息。
+    - 强制保留结论与文件路径等关键信息。
+    - 自研压缩prompt与排序算法，确保多轮压缩不丢关键信息。
     
 9. **长期记忆**
-    模型判断长期记住的偏好与结论存进记忆
+    - 模型判断长期记住的偏好与结论存进记忆
 
 10. **米家、网易云音乐、局域网协作都是原生实现**
-    米家互联操作小米智能家居，支持控制局域网、云端；网易云音乐登录后可与米家互联；同一 Wi-Fi 下的多台设备用配对码握手后可支持组建团队、互传文件。
+    - 米家互联
+    - 操作小米智能家居，支持控制局域网、云端；
+    - 网易云音乐登录后可与米家互联；
+    - 同一 Wi-Fi 下的多台设备用配对码握手后可支持组建团队、互传文件。
     
 11. **本地推理**
-    支持原生`llama.cpp`本地推理模型，无需联网即可使用AI
-    支持GPU加速（部分设备）
-    支持自定义gguf文件导入
-    最高支持八核并发 推理速度增强
+    - 原生`llama.cpp`本地推理模型，无需联网即可使用AI
+    - GPU加速（部分设备）
+    - 自定义gguf文件导入
+    - 八核并发 推理速度增强
 
 12. **设备接管**
-    接入设备所有底层API，大模型可以调用所有底层接口，例如：
-    - 手电筒
-    - WiFi
-    - 闹钟/日程等
+    - 接入设备所有底层API，大模型可以调用所有系统底层接口
+    - 手电筒、WiFi、闹钟/日程、蓝牙、NFC、亮度、音量等
+    - 媒体控制器：音乐播放、控制启动音乐播放器并播放音乐
 
 13. **网页端导入会话**
-    支持从 DeepSeek 网页端导入会话，账号管理，并自动标记。
-    支持从 Grok 网页端分享的链接导入会话，并自动标记。
-    支持从 ChatGPT 网页端分享的链接导入会话，并自动标记。
-    支持从 Gemini 网页端分享的链接导入会话，并自动标记。
+    - 从 DeepSeek 网页端导入会话，账号管理，并自动标记。
+    - 从 Grok 网页端分享的链接导入会话，并自动标记。
+    - 从 ChatGPT 网页端分享的链接导入会话，并自动标记。
+    - 从 Gemini 网页端分享的链接导入会话，并自动标记。
     
 14. **不只是写代码**
-    还支持专业的图表分析，例如柱状图、折线图等。
-    还支持故事渲染模式，写小说的角色渲染与旁白渲染。
-    还支持更专业的多引擎科学公式渲染。
+    - 专业的图表分析与渲染，例如柱状图、折线图等。
+    - 故事渲染模式，写小说的角色渲染与旁白渲染。
+    - 多引擎科学公式渲染。
     
 15. **不只是文字**
-    拥有完整的多模态支持
-    - 生成图片、视频
-    - 生成语音、语音转文字模型
-    - 生成音乐音轨
-    - 决策模型支持
+    - 拥有完整的多模态支持，可填入多个多模态模型配置
+    - 支持生成图片、视频
+    - 支持生成语音、语音转文字模型
+    - 支持生成音乐音轨
+    - 支持决策模型做决策
     
-16. **多模态创作**
-    无需多模态生成模型即可创作图片、视频以及音乐音轨，对模型推理要求极低
+16. **纯文本模型也可以：**
+    - 创作图片
+    - 创作视频
+    - 创作音乐音轨
+*此功能还处于实验性开发*
     
-17. **工具集**
-    QQBot官方API支持
-    建模工具：Blender 与 BlenderPython，OpenSCAD / CadQuery 原生支持，`实测0.13s`生成一个圆锥体建模并导出 .glb
-        
+17. **3D 建模**    
+    - 原生建模工具：Blender 与 BlenderPython，OpenSCAD / CadQuery，实测`0.13s`生成一个圆锥体建模并导出`.glb`，性能消耗CPU仅`15%`（16G运行内存）。
+    - 支持原生预览`.glb`文件
+    - 支持集成到 Unity
+
+18. **工具集**
+    - QQBot 操作包
+    - Android 逆向包
+    
+19. **关于“你”**
+    - 大模型可以记住你的所有并整理
+    - 在更多的消息中找到你的记忆
+    - 可以手动习题测试 指定你的性格特点
+    
 **更多开发功能**
     我们还在进步，功能越来越多。
 
@@ -292,7 +317,7 @@ JAVA 17以上、Android SDK 37以上
 
 </details>
 
-## 历史星标
+## Star History
 
 <a href="https://www.star-history.com/?repos=mubai0122%2Fbaicodex&type=date&legend=bottom-right">
  <picture>
