@@ -12,21 +12,14 @@
  * (at your option) any later version.
  */
 
-/**
- * HyperOS / MIUI clock.
- *
- * China builds ship com.android.deskclock as the clock app, global builds keep the
- * same package. Older MIUI releases install com.miui.deskclock instead, and a few
- * carrier builds keep both, where the stale one is disabled.
- */
 package b.ai.device.sys.hw.alarm.mi
 
 import b.ai.device.sys.hw.alarm.BaseAlarm
 
-/** HyperOS clock package names. */
 class MiAlarm : BaseAlarm() {
-    override fun fallbackPackages(): List<String> = listOf(
-        "com.android.deskclock",
-        "com.miui.deskclock"
-    ) //vendor clocks
-} //mi alarm
+    override fun fallbackPackages(): List<String> =
+        listOf(
+            "com.android.deskclock",
+            "com.miui.deskclock",
+        )
+}

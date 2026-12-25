@@ -17,14 +17,8 @@ package b.ai.agent.tool
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Append the currency conversion and world time tool definitions to [arr].
- *
- * Split out of Tools.definitions() so every domain keeps its own readable file. The
- * constant names are qualified as Tools.X because the tools object owns them.
- */
 internal fun lookupSchema(arr: JSONArray) {
-    // 汇率换算：日期可空，两个货币代码必填，公开接口不给 key 也能查
+
     arr.put(
         fn(
             Tools.FX,
@@ -37,12 +31,12 @@ internal fun lookupSchema(arr: JSONArray) {
                     .put("to", str("目标货币代码，三个字母，如 CNY、USD、JPY"))
                     .put("date", str("取价日期 yyyy-MM-dd；不填=最新一个交易日"))
                     .put("amount", num("要换算的金额，默认 1")),
-                "from", "to"
-            )
-        )
+                "from",
+                "to",
+            ),
+        ),
     )
 
-    // 世界时间：地区代码就是 IANA 时区 id，并进接口路径
     arr.put(
         fn(
             Tools.WORLD_TIME,
@@ -56,8 +50,8 @@ internal fun lookupSchema(arr: JSONArray) {
                     .put("zone", str("now 必填：地区代码（IANA 时区 id），如 Asia/Shanghai、Europe/London、UTC"))
                     .put("keyword", str("仅 list：按关键字过滤地区代码，如 shanghai、America"))
                     .put("limit", num("仅 list：最多列多少条，默认 60，最多 200")),
-                "action"
-            )
-        )
+                "action",
+            ),
+        ),
     )
 }

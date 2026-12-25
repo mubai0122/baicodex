@@ -1464,6 +1464,8 @@
     <string name="pet_bal_wait">Attends, je regarde le portefeuille…</string>
     <string name="pet_bal_fail">Solde illisible ; vérifiez la clé ou le réseau</string>
     <string name="pet_bal_say">Solde %1$s</string>
+    <string name="pet_quota_say">Quota %1$s</string>
+    <string name="pet_quota_fail">Impossible de lire le quota de l\'abonnement ; vérifiez la clé ou le réseau</string>
     <string name="pet_pg_t">Réglages de la mascotte</string>
     <string name="pet_pg_search">Chercher un réglage</string>
     <string name="pet_pg_search_sub">Essayez « flottement », « taille » ou « nage »</string>
@@ -1499,6 +1501,8 @@
     <string name="pet_bubble_w">Largeur max de la bulle %1$d dp</string>
     <string name="pet_bubble_r">Arrondi de la bulle %1$d dp</string>
     <string name="pet_bubble_dark">Bulle sombre</string>
+    <string name="pet_bubble_stroke">Contour de bulle</string>
+    <string name="pet_bubble_tail">Queue de bulle</string>
     <string name="pet_float">Flottement vertical</string>
     <string name="pet_float_amp">Amplitude %1$d dp</string>
     <string name="pet_float_ms">Période %1$d ms</string>
@@ -1526,6 +1530,17 @@
     <string name="ctx_tip_used">%1$s sur %2$s jetons utilisés</string>
     <string name="ctx_tip_total">Cette conversation : %1$s jetons</string>
     <string name="ctx_tip_fresh">Non compressé : %1$s jetons (%2$d msg)</string>
+    <string name="ctx_line_used">Utilisé %1$s jetons</string>
+    <string name="ctx_line_budget">Budget %1$s jetons</string>
+    <string name="ctx_line_sub">Entrée %1$s · Sortie %2$s</string>
+    <string name="ctx_line_cache">cache %1$d%%</string>
+    <string name="ctx_slice_tip">%1$s %2$s jetons (%3$d%%)</string>
+    <string name="ctx_leg_cache">Entrée cache</string>
+    <string name="ctx_leg_input">Entrée fraîche</string>
+    <string name="ctx_leg_write">Écriture cache</string>
+    <string name="ctx_leg_out">Sortie</string>
+    <string name="ctx_view_ring">Anneau</string>
+    <string name="ctx_view_gauge">Jauge</string>
     <!-- Bloc solde de la carte de contexte -->
     <string name="ctx_bal">Solde</string>
     <string name="ctx_bal_loading">Interrogation…</string>
@@ -1761,7 +1776,7 @@
     <string name="tx_4fcdbfe5" formatted="false">Non validé</string>
     <string name="tx_520a162c" formatted="false">Nouveau profil de réflexion</string>
     <string name="tx_520e366b" formatted="false">Toujours activer la réflexion</string>
-    <string name="tx_52273aab" formatted="false">$it j</string>
+    <string name="tx_52273aab" formatted="false">%1$s j</string>
     <string name="tx_529f8817" formatted="false">100 % est totalement opaque ; en baissant, le contenu derrière transparaît, mais le texte devient moins lisible</string>
     <string name="tx_5489c494" formatted="false">Ce bloc est ajouté après la persona et l\'invite personnalisée à chaque tour ; il n\'écrase pas la fiche persona.</string>
     <string name="tx_5660bcd2" formatted="false">Notifications</string>
@@ -1796,7 +1811,7 @@
     <string name="tx_73d7e891" formatted="false">Coins des fenêtres, couleurs du curseur</string>
     <string name="tx_74f960c9" formatted="false">Aucune mémoire</string>
     <string name="tx_75af6edf" formatted="false">Distance entre le texte et le bord de la bulle ; augmentez-la pour aérer les textes longs, mettez zéro pour coller au bord</string>
-    <string name="tx_7725233f" formatted="false">Aucun réglage correspondant : $key</string>
+    <string name="tx_7725233f" formatted="false">Aucun réglage correspondant : %1$s</string>
     <string name="tx_79a86fd2" formatted="false">Désactivé par défaut : le texte et les fichiers sont conservés, les images non</string>
     <string name="tx_79f09f89" formatted="false">Fournisseur</string>
     <string name="tx_7b5ff17c" formatted="false">Indentation globale</string>
@@ -1855,7 +1870,7 @@
     <string name="tx_ae27e4da" formatted="false">Préférence de sortie</string>
     <string name="tx_ae6b6416" formatted="false">Affichage Markdown</string>
     <string name="tx_af29b0db" formatted="false">Appuyez sur la ligne ci-dessus pour accéder aux réglages de notifications ; sur OPPO / OnePlus, autorisez aussi l\'exécution en arrière-plan dans « Batterie », sinon les notifications sont supprimées écran verrouillé</string>
-    <string name="tx_b0c9ab6f" formatted="false">$it s</string>
+    <string name="tx_b0c9ab6f" formatted="false">%1$s s</string>
     <string name="tx_b15d9127" formatted="false">Désactivé</string>
     <string name="tx_b324c1b6" formatted="false">Désactivé ; les tâches s\'exécutent mais sans aucune indication</string>
     <string name="tx_b472edb3" formatted="false">La saisie est conservée lors du changement de conversation ; un fichier drafts/&lt;conversation&gt;.prkcovs par conversation</string>
@@ -1932,10 +1947,10 @@
     <string name="tx_04470007" formatted="false">Image personnalisée actuellement utilisée</string>
     <string name="tx_047dd4ac" formatted="false">Aucun GGUF importé. Allez dans « Modèles locaux » pour en importer ou en télécharger un</string>
     <string name="tx_04af1007" formatted="false">Saisissez l\'adresse ci-dessus dans le client A2A d\'un autre appareil pour joindre celui-ci.</string>
-    <string name="tx_051c3313" formatted="false">Qualité audio réglée sur $q</string>
+    <string name="tx_051c3313" formatted="false">Qualité audio réglée sur %1$s</string>
     <string name="tx_07fa5f00" formatted="false">Non injecté : renseignez miot.client.id dans local.properties puis réinstallez</string>
     <string name="tx_08b55fea" formatted="false">Gérer</string>
-    <string name="tx_08df313c" formatted="false">Valeur actuelle : $v</string>
+    <string name="tx_08df313c" formatted="false">Valeur actuelle : %1$s</string>
     <string name="tx_08e0d546" formatted="false">Choisir « Modèle local » dans « Profil de modèle » active l\'inférence locale ; tout autre fournisseur passe par le cloud. Pas d\'interrupteur séparé ici</string>
     <string name="tx_095e938e" formatted="false">Arrêter</string>
     <string name="tx_0976ccb2" formatted="false">Génération max par tour</string>
@@ -2028,7 +2043,7 @@
     <string name="tx_4793ea43" formatted="false">Charger</string>
     <string name="tx_479c40df" formatted="false">Le code de l\'URL de rappel</string>
     <string name="tx_48c0b024" formatted="false">+ Ajouter une étape</string>
-    <string name="tx_4911d772" formatted="false">$name déplacé vers le haut</string>
+    <string name="tx_4911d772" formatted="false">%1$s déplacé vers le haut</string>
     <string name="tx_49d52c8d" formatted="false">Le nom et le code d\'appairage sont ce que voit l\'autre appareil ; un nouveau code invalide immédiatement l\'ancien</string>
     <string name="tx_4a067930" formatted="false">Nouvel extrait</string>
     <string name="tx_4a8edc80" formatted="false">Son code d\'appairage</string>
@@ -2076,7 +2091,7 @@
     <string name="tx_63e85df1" formatted="false">Non connecté</string>
     <string name="tx_63edd678" formatted="false">Ajouter manuellement</string>
     <string name="tx_64a0f3cc" formatted="false">Relancer l\'activation</string>
-    <string name="tx_64e125eb" formatted="false">Région passée à $r ; reconnectez-vous pour utiliser l\'API de la nouvelle région</string>
+    <string name="tx_64e125eb" formatted="false">Région passée à %1$s ; reconnectez-vous pour utiliser l\'API de la nouvelle région</string>
     <string name="tx_65524e55" formatted="false">Écrivez [e:nom] dans une réponse de l\'IA pour afficher un émoji ; les émojis intégrés peuvent être remplacés par votre propre image</string>
     <string name="tx_65bfc2f8" formatted="false">Saisissez une commande, Entrée pour exécuter</string>
     <string name="tx_68905cf3" formatted="false">En ligne</string>
@@ -2088,7 +2103,7 @@
     <string name="tx_6c38353d" formatted="false">Couleurs du terminal</string>
     <string name="tx_6c90deb5" formatted="false">En écoute sur </string>
     <string name="tx_6d489c3b" formatted="false">Planification (vide = aucune)</string>
-    <string name="tx_6d83b132" formatted="false">En cours : $busy</string>
+    <string name="tx_6d83b132" formatted="false">En cours : %1$s</string>
     <string name="tx_6d83b7fe" formatted="false">Collaboration désactivée</string>
     <string name="tx_6d8aba37" formatted="false">Auto (meilleur débit)</string>
     <string name="tx_6f1c8d30" formatted="false">Auto-test des capacités</string>
@@ -2149,7 +2164,7 @@
     <string name="tx_9aaf0ba9" formatted="false">Échec de l\'échange : consultez le journal bai.mi.auth (la région / l\'URL de rappel doit correspondre à l\'enregistrement sur la plateforme)</string>
     <string name="tx_9bc4c05a" formatted="false">Recherche</string>
     <string name="tx_9c4020f2" formatted="false">Réinitialiser le token (les appareils appairés devront se réappairer)</string>
-    <string name="tx_9c505d1e" formatted="false">Cookie $name enregistré dans le coffre chiffré</string>
+    <string name="tx_9c505d1e" formatted="false">Cookie %1$s enregistré dans le coffre chiffré</string>
     <string name="tx_9d5bf2a1" formatted="false">Installé</string>
     <string name="tx_9db7a84f" formatted="false">Activé</string>
     <string name="tx_9e1fd27b" formatted="false">Point d\'accès du téléphone</string>
@@ -2198,7 +2213,7 @@
     <string name="tx_bec4568c" formatted="false">Couches GPU</string>
     <string name="tx_bef6b130" formatted="false">Exécution…</string>
     <string name="tx_bf4a564e" formatted="false">Activer le contrôle de l\'écran</string>
-    <string name="tx_bf6a1ea5" formatted="false">Trop de fichiers ; un paquet contient au maximum $ENTRY_MAX</string>
+    <string name="tx_bf6a1ea5" formatted="false">Trop de fichiers ; un paquet contient au maximum %1$s</string>
     <string name="tx_bf77571e" formatted="false">Découverte d\'appareils</string>
     <string name="tx_bf8b66f3" formatted="false">Port de tâches</string>
     <string name="tx_bfe68d58" formatted="false">Lien</string>
@@ -2262,11 +2277,11 @@
     <string name="tx_e33ff6aa" formatted="false">Appairer</string>
     <string name="tx_e4554821" formatted="false">Cette étape a échoué car le service d\'accessibilité est désactivé : l\'IA n\'obtient pas les coordonnées des contrôles et ne peut pas toucher l\'écran.</string>
     <string name="tx_e4b51d5c" formatted="false">État d\'exécution</string>
-    <string name="tx_e5210db4" formatted="false">Concurrence réglée sur $n</string>
+    <string name="tx_e5210db4" formatted="false">Concurrence réglée sur %1$s</string>
     <string name="tx_e5f71fc3" formatted="false">Rechercher</string>
     <string name="tx_e655a410" formatted="false">Installer</string>
     <string name="tx_e80c310e" formatted="false">Cache</string>
-    <string name="tx_ea0844f0" formatted="false">Port réglé sur $p ; effectif après avoir réactivé l\'interrupteur</string>
+    <string name="tx_ea0844f0" formatted="false">Port réglé sur %1$s ; effectif après avoir réactivé l\'interrupteur</string>
     <string name="tx_ea4a363d" formatted="false">Désactivé</string>
     <string name="tx_eb76c062" formatted="false">Code SMS</string>
     <string name="tx_ebfb5648" formatted="false">Dossier trop volumineux ; limite de 64 Mo</string>
@@ -2494,6 +2509,8 @@
     <string name="se_369" formatted="false">Convertir en nom de lieu</string>
     <string name="se_370" formatted="false">Transforme les coordonnées en ville et quartier, mis en cache chiffré sur l\'appareil</string>
     <string name="se_371" formatted="false">Désactivé : coordonnées seules, aucune requête réseau</string>
+    <string name="se_372" formatted="false">Utiliser l’IP pour la localisation</string>
+    <string name="se_373" formatted="false">Résout la province et la ville depuis l’IP publique, sans coordonnées ; désactive les deux options ci-dessous</string>
     <string name="plg_off_title" formatted="false">Boutique de plugins en maintenance…</string>
     <string name="plg_off_body" formatted="false">L\'inscription, la connexion et l\'envoi sont désactivés, la boutique est donc indisponible. Les plugins installés continuent de fonctionner</string>
     <string name="plg_off_back" formatted="false">Retour</string>
@@ -2841,6 +2858,15 @@
     <string name="perm_all_ask" formatted="false">Demander</string>
     <string name="perm_all_deny" formatted="false">Interdire</string>
     <string name="perm_all_over" >Remplac\'e par l\'interrupteur global : %1$s</string>
+    <string name="perm_quick_title">Mode de permission</string>
+    <string name="perm_quick_follow">Suivre les réglages</string>
+    <string name="perm_quick_follow_d">Par défaut : respecter les permissions par outil des réglages</string>
+    <string name="perm_quick_ask">Toujours demander</string>
+    <string name="perm_quick_ask_d">Demander à chaque appel d\'outil</string>
+    <string name="perm_quick_open">Tout autoriser</string>
+    <string name="perm_quick_open_d">Aucune demande, sauf pour les outils extrêmement dangereux</string>
+    <string name="perm_quick_deny">Tout refuser</string>
+    <string name="perm_quick_deny_d">Aucun outil ne peut s\'exécuter</string>
     <!-- 模型能力：创造性 / 重复控制参数开关 -->
     <string name="tx_5c1e0a71" formatted="false">Activé : les requêtes incluent temperature / top_p / top_k</string>
     <string name="tx_5c1e0a72" formatted="false">Désactivé : ces trois paramètres ne sont jamais envoyés (les fournisseurs non compatibles renvoient 400)</string>
@@ -3223,6 +3249,48 @@
     <string name="dw_grp_year">Dernière année</string>
     <string name="dw_grp_old">Plus anciennes</string>
     <string name="se_new_style_t">Utiliser le nouveau style</string>
+    <string name="se_new_render_t">Utiliser le nouveau style de rendu</string>
+    <string name="se_new_render_d">Activé, les blocs de code, les citations, les tableaux et les puces de suivi du chat passent au verre fin flouté du champ de saisie au lieu de blancs tranchés. Activé par défaut</string>
+    <string name="se_new_charge_t">Utiliser le nouveau curseur d\'effort de réflexion</string>
+    <string name="se_new_charge_d">Activé, le curseur d\'effort de réflexion passe au style Codex : piste en dégradé continu du bleu au violet, particules d\'étoiles dans les niveaux élevés et éclat au niveau maximal ; le niveau est appliqué au relâchement. Activé par défaut</string>
+    <string name="se_charge_cfg_t">Réglage du curseur</string>
+    <string name="se_charge_cfg_sub">Ressenti, graduations, palette et effets d\'étoiles</string>
+    <string name="se_charge_preview_t">Aperçu en direct</string>
+    <string name="se_charge_tap_t">Changer au toucher</string>
+    <string name="se_charge_tap_smooth">Fluide</string>
+    <string name="se_charge_tap_smooth_d">Apres un toucher sur la piste, le remplissage et le bouton glissent doucement jusqu au niveau cible</string>
+    <string name="se_charge_tap_instant">Instantane</string>
+    <string name="se_charge_tap_instant_d">Apres un toucher sur la piste, passage immediat au niveau cible sans animation</string>
+    <string name="se_charge_motion_t">Ressenti</string>
+    <string name="se_charge_motion_fast_t">Paliers, rapide</string>
+    <string name="se_charge_motion_fast_d">Le bouton saute d\'un palier entier</string>
+    <string name="se_charge_motion_smooth_t">Paliers, doux</string>
+    <string name="se_charge_motion_smooth_d">Au-delà du milieu, le bouton glisse vers le nouveau palier</string>
+    <string name="se_charge_motion_quick_t">Continu, simple</string>
+    <string name="se_charge_motion_quick_d">Suit le doigt, retour sans rebond</string>
+    <string name="se_charge_motion_full_t">Continu, complet</string>
+    <string name="se_charge_motion_full_d">Conserve l\'élan, rebond au relâchement</string>
+    <string name="se_charge_ticks_t">Graduations</string>
+    <string name="se_charge_ticks_highlight">Blanc lumineux</string>
+    <string name="se_charge_ticks_dim">Comme les non atteints</string>
+    <string name="se_charge_ticks_hidden">Masquées</string>
+    <string name="se_charge_shape_t">Forme des particules</string>
+    <string name="se_charge_shape_dot">Point</string>
+    <string name="se_charge_shape_diamond">Losange</string>
+    <string name="se_charge_shape_spark">Étoile à quatre branches</string>
+    <string name="se_charge_palette_t">Palette</string>
+    <string name="se_charge_palette_default">Bleu-violet par défaut</string>
+    <string name="se_charge_palette_aurora">Aurore</string>
+    <string name="se_charge_palette_sunset">Crépuscule</string>
+    <string name="se_charge_fx_t">Effets de particules</string>
+    <string name="se_charge_fx_meteor_t">Météores occasionnels</string>
+    <string name="se_charge_fx_meteor_d">Un météore à queue courte traverse la piste allumée</string>
+    <string name="se_charge_fx_depth_t">Étoiles lointaines</string>
+    <string name="se_charge_fx_depth_d">Une seconde couche plus petite derrière le champ principal</string>
+    <string name="se_charge_fx_twinkle_t">Scintillement</string>
+    <string name="se_charge_fx_twinkle_d">Les étoiles varient en décalé</string>
+    <string name="se_charge_fx_burst_t">Éclat au niveau max</string>
+    <string name="se_charge_fx_burst_d">Une grappe d\'étincelles jaillit près du bouton au niveau maximal</string>
     <string name="se_new_ui_d">L\'interface des réglages a été entièrement repensée ; activée, elle offre un rendu plus confortable</string>
     <string name="se_new_drawer_d">Le tiroir latéral a été entièrement repensé ; activé, il offre un rendu plus confortable</string>
     <string name="se_orch_chain_d">Une liste ordonnée : 1 \u2192 2 \u2192 3 exécutés l\&#8217;un après l\&#8217;autre</string>
@@ -3402,7 +3470,7 @@
     <!-- Minimal appearance -->
     <string name="se_min_t">Apparence minimale</string>
     <string name="se_min_bar">Barre de titre minimale</string>
-    <string name="se_min_bar_d">Inspirée du design épuré des grands acteurs étrangers : l\'expérience devient plus aérée, mais les gestes demandent un temps d\'adaptation. La barre supérieure devient transparente et perd le sous-titre et la pastille de rôle, l\'anneau de budget passe à gauche des trois barres de la zone de saisie, et l\'entrée de l\'espace de travail rejoint le tiroir latéral</string>
+    <string name="se_min_bar_d">Inspirée du design épuré des grands acteurs : expérience plus aérée une fois activé, gestes à prendre en main. La barre supérieure devient transparente, le rôle et le modèle se regroupent en une ligne sous le titre (le modèle garde seulement son icône et son premier segment), l’anneau de budget rejoint cette ligne au lieu de la zone de saisie, et l’entrée de l’espace de travail rejoint le tiroir latéral</string>
     <string name="se_min_input">Zone de saisie épurée</string>
     <string name="se_min_input_d">Supprime les boutons « Réflexion » et « Max », regroupe les cinq modes d\'exécution dans le panneau du modèle, transforme la voix en bouton rond à côté du bouton d\'envoi et rend la zone de saisie en capsule transparente</string>
     <string name="se_min_note">Chaque interrupteur est indépendant et peut être activé séparément ; les changements prennent effet immédiatement, sans redémarrage</string>
@@ -3551,6 +3619,12 @@
     <string name="mdl_dl_busy">Un téléchargement est en cours ; attendez ou annulez-le</string>
     <string name="mdl_importing">Importation…</string>
     <string name="mdl_unloaded">Modèle déchargé, mémoire libérée</string>
+    <string name="mdl_unload_row">Décharger</string>
+    <string name="top_menu_new_chat">Nouvelle conversation</string>
+    <string name="top_menu_workspace">Espace de travail</string>
+    <string name="top_menu_permission">Permission</string>
+    <string name="top_menu_terminal">Terminal</string>
+    <string name="top_menu_more">Plus d\'actions</string>
     <string name="mdl_mirror_wait">En attente du test de vitesse…</string>
     <string name="mdl_done">Terminé</string>
     <string name="mdl_stt_off">Désactivé (pas de saisie vocale)</string>
@@ -3589,6 +3663,8 @@
     <string name="mdl_dl_pct">Téléchargement %1$d%%</string>
     <string name="mdl_dl_start">Télécharger le modèle</string>
     <string name="mdl_rules_on">%1$d sur %2$d activées</string>
+    <string name="mdl_auto_think">Auto : %1$s -> %2$s</string>
+    <string name="mdl_auto_none">%1$s : champ par defaut du protocole</string>
     <string name="mdl_no_value">aucune valeur</string>
     <string name="mdl_kind_enum">Énumération</string>
     <string name="mdl_local_gguf"> · GGUF local</string>
@@ -4181,4 +4257,181 @@ Arguments bruts : %2$s</string>
     <string name="st_src_sum">Résumé</string>
     <string name="st_src_media">Média</string>
     <string name="st_src_other">Autre</string>
+    <string name="pet_cost_t">Comptabilisation par tour</string>
+    <string name="pet_cost_d">Apres chaque reponse, une bulle indique le cout du tour et le total du jour</string>
+    <string name="pet_budget_t">Budget du jour %1$d CNY</string>
+    <string name="pet_budget_d">0 desactive le rappel ; une fois depasse, la bulle ajoute un avertissement</string>
+    <string name="pet_alert_t">Alerte de solde %1$d CNY</string>
+    <string name="pet_alert_d">0 desactive l alerte ; un solde inferieur ajoute un avertissement</string>
+    <string name="pet_snap_t">Aimantation aux bords</string>
+    <string name="pet_snap_d">Au relachement, le pet se colle au bord le plus proche ; a gauche il se miroite</string>
+    <string name="pet_turn_line">Ce tour %1$s · Aujourd hui %2$s</string>
+    <string name="pet_alert_low">Solde faible : %1$s</string>
+    <string name="pet_alert_budget">Budget du jour depasse : %1$s / %2$s</string>
+    <string name="pet_bal_spend">Solde en baisse %1$s</string>
+    <string name="pet_menu_say">Dire quelque chose</string>
+    <string name="pet_menu_bal">Vérifier le solde</string>
+    <string name="pet_menu_today">Consommation du jour</string>
+    <string name="pet_menu_app">Ouvrir l\'app</string>
+    <string name="pet_menu_hide">Masquer le compagnon</string>
+    <string name="pet_today_line">Aujourd\'hui %1$s · %2$s</string>
+    <string name="pet_today_tok">Aujourd\'hui %1$s</string>
+    <string name="pet_role_t">Image du role</string>
+    <string name="pet_role_use">Utiliser</string>
+    <string name="pet_role_using">Utilise</string>
+    <string name="pet_role_get">Telecharger</string>
+    <string name="pet_role_dl">Telechargement</string>
+    <string name="pet_role_more">Chargement de la boutique...</string>
+    <string name="pet_role_1">Fille baleine 1</string>
+    <string name="pet_role_2">Fille baleine 2</string>
+    <string name="pet_role_default">Par défaut</string>
+    <string name="pet_now_using">Utilisé : %1$s</string>
+    <string name="pet_anim_t">Animations</string>
+    <string name="pet_anim_random">Animation aléatoire</string>
+    <string name="pet_anim_random_sub">Choisit une autre animation téléchargée après chaque boucle</string>
+    <string name="pet_anim_using">En lecture</string>
+    <string name="pet_rua">GIF rua</string>
+    <string name="pet_rua_sub">Affiche parfois le GIF rua au toucher</string>
+    <string name="pet_sound_set">Son appui</string>
+    <string name="pet_sound_duck">Canard</string>
+    <string name="pet_sound_fx1">Effet 1</string>
+    <string name="pet_ask_sound">Son de question</string>
+    <string name="pet_ask_sound_sub">Joue un son quand un assistant pose une question</string>
+    <string name="pet_approve_sound">Son approbation</string>
+    <string name="pet_approve_sound_sub">Joue un son quand un plan doit etre confirme</string>
+    <string name="pet_tap_adv">Toucher pour avancer</string>
+    <string name="pet_tap_adv_sub">Active = un toucher passe a la bulle suivante, sinon prolonge la bulle actuelle</string>
+    <string name="top_menu_pin">Épingler</string>
+    <string name="top_menu_unpin">Détacher</string>
+    <string name="top_menu_lock">Verrouiller</string>
+    <string name="top_menu_unlock">Déverrouiller</string>
+    <string name="top_menu_share">Partager</string>
+    <string name="top_menu_find">Rechercher</string>
+    <string name="top_menu_home">Ajouter à l\'écran d\'accueil</string>
+    <string name="top_menu_archive">Archiver</string>
+    <string name="top_menu_unarchive">Désarchiver</string>
+    <string name="top_menu_delete">Supprimer</string>
+    <string name="menu_del_title">Supprimer la conversation</string>
+    <string name="menu_del_body">Tous les messages de cette conversation disparaissent, sans retour possible</string>
+    <string name="menu_del_ok">Supprimer</string>
+    <string name="menu_del_cancel">Annuler</string>
+    <string name="find_title">Rechercher dans le chat</string>
+    <string name="find_hint">Rechercher dans cette conversation</string>
+    <string name="find_empty">Aucun résultat</string>
+    <string name="find_count">%1$d résultats</string>
+    <string name="home_pinned">Ajouté à l\'écran d\'accueil</string>
+    <string name="home_pin_fail">Ce lanceur refuse les raccourcis épinglés</string>
+    <string name="dw_grp_archive">Archives</string>
+    <string name="dw_pull_archive">Continuez à tirer pour voir les archives</string>
+    <string name="find_role_user">Vous</string>
+    <string name="find_role_summary">Résumé</string>
+    <string name="find_role_assistant">Assistant</string>
+    <string name="lock_set_title">Définir un mot de passe</string>
+    <string name="lock_set_hint">Aucune récupération possible</string>
+    <string name="lock_verify_title">Saisir le mot de passe</string>
+    <string name="lock_verify_hint">Cette discussion est verrouillée</string>
+    <string name="lock_wrong">Mot de passe incorrect</string>
+    <string name="lock_policy_title">Reverrouiller après</string>
+    <string name="lock_policy_exit">En quittant l app</string>
+    <string name="lock_policy_hours">Après %1$d h</string>
+    <string name="lock_ok">OK</string>
+    <string name="lock_cancel">Annuler</string>
+    <string name="lock_set_done">Verrouillé</string>
+    <string name="lock_removed">Verrou retiré</string>
+    <string name="priv_mode_normal">Discussion normale</string>
+    <string name="priv_mode_temp">Enregistre temporairement</string>
+    <string name="priv_mode_vault">Enregistre chiffre</string>
+    <string name="priv_mode_mem">Jamais enregistre</string>
+    <string name="priv_chat_on">Discussion privee active : elle reste hors de la bibliotheque</string>
+    <string name="priv_chat_off">Discussion privee fermee</string>
+    <string name="priv_mem_note">Jamais enregistre : cette discussion vit en memoire et disparait a la fermeture</string>
+    <string name="priv_temp_note">Enregistre temporairement : ecrit dans la base, efface au prochain lancement</string>
+    <string name="priv_vault_note">Enregistre chiffre : ecrit dans la base, rouvert avec un mot de passe</string>
+    <string name="priv_access_title">Mot de passe pour une discussion chiffree</string>
+    <string name="priv_access_once">A chaque ouverture</string>
+    <string name="priv_access_run">Une fois par session, reverrouille a la sortie</string>
+    <string name="priv_save_title">Enregistrer les discussions privees</string>
+    <string name="priv_save_desc">Oui : ecrites dans la base et effacees au prochain lancement. Non : memoire seulement</string>
+    <string name="priv_lock_head">Chiffre</string>
+    <string name="priv_sec_title">Discussions privees</string>
+    <string name="priv_sec_sub">mode prive enregistrement chiffrement memoire</string>
+    <string name="priv_pick_title">Mode de conversation privée</string>
+    <string name="priv_pick_temp">Enregistrement temporaire</string>
+    <string name="priv_pick_temp_d">Valable seulement pendant cette session, inaccessible après la fermeture de l\'application</string>
+    <string name="priv_pick_vault">Enregistrement chiffré</string>
+    <string name="priv_pick_vault_d">Enregistrée derrière un mot de passe ; la conversation porte un cadenas et le demande à l\'ouverture</string>
+    <string name="priv_pick_mem">Ne jamais enregistrer</string>
+    <string name="priv_pick_mem_d">En mémoire uniquement, rien n\'est écrit en local, l\'option la plus sûre</string>
+    <string name="priv_vault_pw_hint">Un mot de passe oublié rend cette conversation inaccessible, aucune récupération possible</string>
+    <string name="priv_vault_pw_ph">Définir un mot de passe</string>
+    <string name="priv_vault_pick">Quand demander le mot de passe</string>
+    <string name="priv_read_wait">Confirmation possible dans %1$d s</string>
+    <string name="glb_tools">Outils du modele</string>
+    <string name="glb_grid">Grille</string>
+    <string name="glb_axes">Reperes</string>
+    <string name="glb_plane">Plan de sol</string>
+    <string name="glb_wire">Filaire</string>
+    <string name="glb_dim">Vue 2D</string>
+    <string name="glb_clip">Coupe</string>
+    <string name="glb_clip_pos">Position de coupe</string>
+    <string name="glb_explode_on">Eclater les pieces</string>
+    <string name="glb_explode">Amplitude d eclatement</string>
+    <string name="glb_reset">Reinitialiser</string>
+    <string name="glb_exit">Quitter</string>
+    <string name="glb_sec_display">Affichage</string>
+    <string name="glb_sec_geom">Geometrie</string>
+    <string name="glb_sec_anim">Animation</string>
+    <string name="glb_play">Lecture</string>
+    <string name="glb_exit_confirm_t">Quitter l apercu ?</string>
+    <string name="glb_exit_confirm_d">La vue, les options d affichage et la progression de l animation seront reinitialisees.</string>
+    <string name="ps_preview_model">Voir le modele 3D dans cette application</string>
+    <string name="glb_conf_title">Configuration de l\'apercu</string>
+    <string name="glb_conf_sub">Fond, camera, tiroir et options par defaut</string>
+    <string name="glb_conf_sec_look">Rendu</string>
+    <string name="glb_conf_bg">Couleur de fond</string>
+    <string name="glb_conf_bg_d">Le canevas et le calque restent opaques dans cette teinte</string>
+    <string name="glb_conf_aa">Anticrenelage</string>
+    <string name="glb_conf_aa_d">Desactive pour gagner en fluidite, les bords deviennent crantés</string>
+    <string name="glb_conf_dpr">Ratio de pixels</string>
+    <string name="glb_conf_dpr_d">Plafond du ratio de pixels, plus net coute plus cher</string>
+    <string name="glb_conf_fov">Champ de vision</string>
+    <string name="glb_conf_fov_d">Angle vertical de la camera perspective</string>
+    <string name="glb_conf_dist">Distance initiale</string>
+    <string name="glb_conf_dist_d">Pourcentage de la distance de cadrage standard</string>
+    <string name="glb_conf_sec_drawer">Tiroir</string>
+    <string name="glb_conf_drawer_w">Largeur du tiroir</string>
+    <string name="glb_conf_drawer_h">Hauteur du tiroir</string>
+    <string name="glb_conf_drawer_d">Part de la hauteur d ecran, garder une marge evite la barre du haut et celle des gestes</string>
+    <string name="glb_conf_poll">Interrogation de la progression</string>
+    <string name="glb_conf_poll_d">Intervalle de lecture de la position, plus court est plus fluide</string>
+    <string name="glb_conf_exit_confirm">Confirmer a la sortie</string>
+    <string name="glb_conf_exit_confirm_d">Demander une confirmation avant de fermer</string>
+    <string name="glb_conf_sec_tools">Options par defaut</string>
+    <string name="glb_conf_sec_tools_d">Etat de depart du tiroir a chaque ouverture</string>
+    <string name="glb_conf_auto_play">Lecture automatique</string>
+    <string name="glb_conf_loop">Lecture en boucle</string>
+    <string name="glb_conf_saved">Reglages enregistres</string>
+    <string name="glb_conf_reset">Retablir les valeurs par defaut</string>
+    <string name="glb_conf_reset_d">Remet tous les reglages a leur valeur usine</string>
+    <string name="pin_delete">Supprimer</string>
+    <string name="pin_bio">Verifier par empreinte ou visage</string>
+    <string name="bio_title">Verifier votre identite</string>
+    <string name="bio_cancel">Utiliser le mot de passe</string>
+    <string name="arch_pw_switch">Mot de passe pour les archives</string>
+    <string name="arch_pw_switch_d">Une fois active, deplier le groupe archive et ouvrir une discussion archivee demandent un code a six chiffres</string>
+    <string name="arch_pw_forget">Un mot de passe oublie ne peut pas etre recupere et les discussions archivees ne pourront plus etre ouvertes</string>
+    <string name="arch_pw_none">Non defini</string>
+    <string name="arch_pw_modify">Modifier le mot de passe des archives</string>
+    <string name="arch_pw_new_title">Definir le mot de passe des archives</string>
+    <string name="arch_pw_new_hint">Saisir six chiffres</string>
+    <string name="pin_again">Saisir a nouveau pour confirmer</string>
+    <string name="pin_mismatch">Les deux saisies ne correspondent pas</string>
+    <string name="arch_pw_old_title">Modifier le mot de passe des archives</string>
+    <string name="arch_pw_old_hint">Verifiez d abord l ancien mot de passe des archives ou utilisez empreinte ou visage</string>
+    <string name="arch_pw_verify_title">Mot de passe des archives</string>
+    <string name="arch_pw_verify_hint">Le groupe archive est protege par mot de passe</string>
+    <string name="arch_pw_wrong">Mot de passe incorrect</string>
+    <string name="arch_pw_done">Mot de passe des archives enregistre</string>
+    <string name="arch_pw_off">Mot de passe des archives desactive</string>
+    <string name="arch_pw_set_first">Definissez d abord un mot de passe de six chiffres</string>
 </resources>

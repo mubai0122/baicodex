@@ -12,17 +12,7 @@
  * (at your option) any later version.
  */
 
-
 package b.ai.ui.screen.settings.about
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -36,7 +26,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
@@ -62,11 +51,20 @@ import androidx.compose.ui.unit.sp
 import b.ai.App
 import b.ai.R
 import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.tap
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
@@ -78,7 +76,6 @@ internal const val QR_IV_HEX = "2f0b0c03e40ac2429b99e6774a3dcbdf"
 
 internal fun hexToBytes(hex: String): ByteArray =
     ByteArray(hex.length / 2) { i -> hex.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
-//十六进制解码
 
 fun rewardBitmap(): Bitmap? = runCatching {
     val enc = App.self.assets.open("reward_qr.bin").use { it.readBytes() }
@@ -88,8 +85,8 @@ fun rewardBitmap(): Bitmap? = runCatching {
     c.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(iv))
     val png = c.doFinal(enc)
     BitmapFactory.decodeByteArray(png, 0, png.size)
-}.getOrNull()
-//解出赞赏码位图
+}
+    .getOrNull()
 
 fun LazyListScope.rewardEntry(onOpen: () -> Unit) {
     item {
@@ -97,26 +94,31 @@ fun LazyListScope.rewardEntry(onOpen: () -> Unit) {
         SeCard {
             Row(
                 Modifier.fillMaxWidth().tap { onOpen() },
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Filled.Favorite, null, tint = AccentBlue, modifier = Modifier.size(18.dp)) }
+                    Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Filled.Favorite,
+                        null,
+                        tint = AccentBlue,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.rw_entry_t),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = TextPrimary
+                        color = TextPrimary,
                     )
                     Text(
                         stringResource(R.string.rw_entry_d),
                         fontSize = 11.sp,
-                        color = TextSecondary
+                        color = TextSecondary,
                     )
                 }
                 Text("›", fontSize = 18.sp, color = TextSecondary)
@@ -131,16 +133,21 @@ fun RewardDialog(onClose: () -> Unit) {
     ScrimCard(onDismiss = onClose) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Favorite, null, tint = AccentBlue, modifier = Modifier.size(16.dp))
+                Icon(
+                    Icons.Filled.Favorite,
+                    null,
+                    tint = AccentBlue,
+                    modifier = Modifier.size(16.dp),
+                )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     stringResource(R.string.rw_entry_t),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary
+                    color = TextPrimary,
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -149,7 +156,7 @@ fun RewardDialog(onClose: () -> Unit) {
                 fontSize = 12.sp,
                 color = TextSecondary,
                 textAlign = TextAlign.Start,
-                lineHeight = 19.sp
+                lineHeight = 19.sp,
             )
             Spacer(Modifier.height(14.dp))
             if (bmp != null) {
@@ -157,10 +164,10 @@ fun RewardDialog(onClose: () -> Unit) {
                     bitmap = bmp.asImageBitmap(),
                     contentDescription = stringResource(R.string.rw_qr_cd),
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 260.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .heightIn(max = 260.dp)
+                            .clip(RoundedCornerShape(12.dp)),
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.rw_qr_scan), fontSize = 10.sp, color = TextSecondary)
@@ -169,7 +176,9 @@ fun RewardDialog(onClose: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.Center) {
-                GhostButton(stringResource(R.string.rw_close), modifier = Modifier.height(38.dp)) { onClose() }
+                GhostButton(stringResource(R.string.rw_close), modifier = Modifier.height(38.dp)) {
+                    onClose()
+                }
             }
         }
     }

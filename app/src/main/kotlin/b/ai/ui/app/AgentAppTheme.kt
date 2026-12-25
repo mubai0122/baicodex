@@ -31,7 +31,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontFamily
 import b.ai.core.cfg.app.Cfg
+import b.ai.ui.theme.AccentPresetBlue
+import b.ai.ui.theme.AccentPresetGreen
+import b.ai.ui.theme.AccentPresetOrange
+import b.ai.ui.theme.AccentPresetPink
+import b.ai.ui.theme.AccentPresetPurple
+import b.ai.ui.theme.AccentPresetRed
+import b.ai.ui.theme.AccentPresetTeal
+import b.ai.ui.theme.AccentPresetYellow
 import b.ai.ui.theme.FontStore
+import b.ai.ui.theme.ScrimBlack
 import b.ai.ui.theme.withFont
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -43,15 +52,6 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.platformDynamicColors
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
-import b.ai.ui.theme.ScrimBlack
-import b.ai.ui.theme.AccentPresetYellow
-import b.ai.ui.theme.AccentPresetTeal
-import b.ai.ui.theme.AccentPresetRed
-import b.ai.ui.theme.AccentPresetPurple
-import b.ai.ui.theme.AccentPresetPink
-import b.ai.ui.theme.AccentPresetOrange
-import b.ai.ui.theme.AccentPresetGreen
-import b.ai.ui.theme.AccentPresetBlue
 
 @Composable
 fun AgentAppTheme(
@@ -61,46 +61,52 @@ fun AgentAppTheme(
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
-    val isDark = when (appearance.themeMode) {
-        AppearanceThemeMode.SYSTEM -> systemDark
-        AppearanceThemeMode.LIGHT -> false
-        AppearanceThemeMode.DARK -> true
-    }
-    val colorSchemeMode = when {
-        !appearance.monetEnabled && appearance.themeMode == AppearanceThemeMode.LIGHT -> ColorSchemeMode.Light
-        !appearance.monetEnabled && appearance.themeMode == AppearanceThemeMode.DARK -> ColorSchemeMode.Dark
-        !appearance.monetEnabled -> ColorSchemeMode.System
-        appearance.themeMode == AppearanceThemeMode.LIGHT -> ColorSchemeMode.MonetLight
-        appearance.themeMode == AppearanceThemeMode.DARK -> ColorSchemeMode.MonetDark
-        else -> ColorSchemeMode.MonetSystem
-    }
-    val systemSeedColor = if (
-        appearance.monetEnabled &&
-        appearance.accentColor == AppearanceAccentColor.SYSTEM &&
-        appearance.paletteStyle != AppearancePaletteStyle.TONAL_SPOT
-    ) {
-        platformDynamicColors(isDark).primary
-    } else {
-        null
-    }
-    val keyColor = when {
-        !appearance.monetEnabled -> null
-        appearance.accentColor == AppearanceAccentColor.SYSTEM -> systemSeedColor
-        else -> appearance.accentColor.seedColor()
-    }
-    val controller = remember(appearance, colorSchemeMode, keyColor, isDark) {
-        ThemeController(
-            colorSchemeMode = colorSchemeMode,
-            keyColor = keyColor,
-            colorSpec = ThemeColorSpec.Spec2025,
-            paletteStyle = appearance.paletteStyle.toMiuixPaletteStyle(),
-            isDark = isDark,
-        )
-    }
+    val isDark =
+        when (appearance.themeMode) {
+            AppearanceThemeMode.SYSTEM -> systemDark
+            AppearanceThemeMode.LIGHT -> false
+            AppearanceThemeMode.DARK -> true
+        }
+    val colorSchemeMode =
+        when {
+            !appearance.monetEnabled && appearance.themeMode == AppearanceThemeMode.LIGHT ->
+                ColorSchemeMode.Light
+            !appearance.monetEnabled && appearance.themeMode == AppearanceThemeMode.DARK ->
+                ColorSchemeMode.Dark
+            !appearance.monetEnabled -> ColorSchemeMode.System
+            appearance.themeMode == AppearanceThemeMode.LIGHT -> ColorSchemeMode.MonetLight
+            appearance.themeMode == AppearanceThemeMode.DARK -> ColorSchemeMode.MonetDark
+            else -> ColorSchemeMode.MonetSystem
+        }
+    val systemSeedColor =
+        if (
+            appearance.monetEnabled &&
+                appearance.accentColor == AppearanceAccentColor.SYSTEM &&
+                appearance.paletteStyle != AppearancePaletteStyle.TONAL_SPOT
+        ) {
+            platformDynamicColors(isDark).primary
+        } else {
+            null
+        }
+    val keyColor =
+        when {
+            !appearance.monetEnabled -> null
+            appearance.accentColor == AppearanceAccentColor.SYSTEM -> systemSeedColor
+            else -> appearance.accentColor.seedColor()
+        }
+    val controller =
+        remember(appearance, colorSchemeMode, keyColor, isDark) {
+            ThemeController(
+                colorSchemeMode = colorSchemeMode,
+                keyColor = keyColor,
+                colorSpec = ThemeColorSpec.Spec2025,
+                paletteStyle = appearance.paletteStyle.toMiuixPaletteStyle(),
+                isDark = isDark,
+            )
+        }
 
     LaunchedEffect(isDark) { onResolvedDarkModeChange(isDark) }
 
-    //miuix 字体族跟全局字体设置对齐：没选自定义字体就是系统默认，选了就整套换成选的字体
     val uiFam = FontStore.family(Cfg.uiFontFile) ?: FontFamily.Default
     val mxStyles = MiuixTheme.textStyles
     val mxStyled = remember(mxStyles, uiFam) { mxStyles.withFont(uiFam) }
@@ -108,16 +114,17 @@ fun AgentAppTheme(
     MiuixTheme(controller = controller, textStyles = mxStyled) {
         val baseColors = MiuixTheme.colorScheme
         val pureBlack = appearance.monetEnabled && appearance.pureBlackEnabled && isDark
-        val themedColors = remember(baseColors, pureBlack) {
-            if (pureBlack) {
-                baseColors.copy(
-                    background = ScrimBlack,
-                    surface = ScrimBlack,
-                )
-            } else {
-                baseColors
+        val themedColors =
+            remember(baseColors, pureBlack) {
+                if (pureBlack) {
+                    baseColors.copy(
+                        background = ScrimBlack,
+                        surface = ScrimBlack,
+                    )
+                } else {
+                    baseColors
+                }
             }
-        }
 
         MiuixTheme(colors = themedColors) {
             CompositionLocalProvider(
@@ -127,9 +134,12 @@ fun AgentAppTheme(
                 if (provideGlassHost) {
                     val surfaceColor = themedColors.surface
                     val delegateBackdrop = rememberGlassBackdrop(surfaceColor)
-                    val sceneBackdrop = remember(delegateBackdrop, surfaceColor) {
-                        delegateBackdrop?.let { DemandSceneBackdrop(it, fallbackColor = surfaceColor) }
-                    }
+                    val sceneBackdrop =
+                        remember(delegateBackdrop, surfaceColor) {
+                            delegateBackdrop?.let {
+                                DemandSceneBackdrop(it, fallbackColor = surfaceColor)
+                            }
+                        }
                     val topLayer = remember { TopLayerState() }
                     var hasActiveMiuixPopup by remember { mutableStateOf(false) }
                     var hasActiveTopLayerOverlay by remember { mutableStateOf(false) }
@@ -153,9 +163,10 @@ fun AgentAppTheme(
                         contentWindowInsets = WindowInsets(0),
                         popupHost = {
                             Box(
-                                modifier = Modifier.onSizeChanged { size ->
-                                    hasActiveMiuixPopup = size.width > 0 && size.height > 0
-                                },
+                                modifier =
+                                    Modifier.onSizeChanged { size ->
+                                        hasActiveMiuixPopup = size.width > 0 && size.height > 0
+                                    },
                             ) {
                                 MiuixPopupHost()
                             }
@@ -167,11 +178,11 @@ fun AgentAppTheme(
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .captureGlassBackdrop(
-                                            if (captureActive) delegateBackdrop else null,
-                                        ),
+                                    modifier =
+                                        Modifier.fillMaxSize()
+                                            .captureGlassBackdrop(
+                                                if (captureActive) delegateBackdrop else null,
+                                            ),
                                 ) {
                                     content()
                                 }
@@ -190,26 +201,29 @@ fun AgentAppTheme(
     }
 }
 
-private fun AppearancePaletteStyle.toMiuixPaletteStyle(): ThemePaletteStyle = when (this) {
-    AppearancePaletteStyle.TONAL_SPOT -> ThemePaletteStyle.TonalSpot
-    AppearancePaletteStyle.NEUTRAL -> ThemePaletteStyle.Neutral
-    AppearancePaletteStyle.VIBRANT -> ThemePaletteStyle.Vibrant
-    AppearancePaletteStyle.EXPRESSIVE -> ThemePaletteStyle.Expressive
-    AppearancePaletteStyle.RAINBOW -> ThemePaletteStyle.Rainbow
-    AppearancePaletteStyle.FRUIT_SALAD -> ThemePaletteStyle.FruitSalad
-    AppearancePaletteStyle.MONOCHROME -> ThemePaletteStyle.Monochrome
-    AppearancePaletteStyle.FIDELITY -> ThemePaletteStyle.Fidelity
-    AppearancePaletteStyle.CONTENT -> ThemePaletteStyle.Content
-    AppearancePaletteStyle.CMF -> ThemePaletteStyle.Cmf
-}
+private fun AppearancePaletteStyle.toMiuixPaletteStyle(): ThemePaletteStyle =
+    when (this) {
+        AppearancePaletteStyle.TONAL_SPOT -> ThemePaletteStyle.TonalSpot
+        AppearancePaletteStyle.NEUTRAL -> ThemePaletteStyle.Neutral
+        AppearancePaletteStyle.VIBRANT -> ThemePaletteStyle.Vibrant
+        AppearancePaletteStyle.EXPRESSIVE -> ThemePaletteStyle.Expressive
+        AppearancePaletteStyle.RAINBOW -> ThemePaletteStyle.Rainbow
+        AppearancePaletteStyle.FRUIT_SALAD -> ThemePaletteStyle.FruitSalad
+        AppearancePaletteStyle.MONOCHROME -> ThemePaletteStyle.Monochrome
+        AppearancePaletteStyle.FIDELITY -> ThemePaletteStyle.Fidelity
+        AppearancePaletteStyle.CONTENT -> ThemePaletteStyle.Content
+        AppearancePaletteStyle.CMF -> ThemePaletteStyle.Cmf
+    }
 
-private fun AppearanceAccentColor.seedColor(): Color = when (this) {
-    AppearanceAccentColor.SYSTEM, AppearanceAccentColor.BLUE -> AccentPresetBlue
-    AppearanceAccentColor.PURPLE -> AccentPresetPurple
-    AppearanceAccentColor.PINK -> AccentPresetPink
-    AppearanceAccentColor.RED -> AccentPresetRed
-    AppearanceAccentColor.ORANGE -> AccentPresetOrange
-    AppearanceAccentColor.YELLOW -> AccentPresetYellow
-    AppearanceAccentColor.GREEN -> AccentPresetGreen
-    AppearanceAccentColor.TEAL -> AccentPresetTeal
-}
+private fun AppearanceAccentColor.seedColor(): Color =
+    when (this) {
+        AppearanceAccentColor.SYSTEM,
+        AppearanceAccentColor.BLUE -> AccentPresetBlue
+        AppearanceAccentColor.PURPLE -> AccentPresetPurple
+        AppearanceAccentColor.PINK -> AccentPresetPink
+        AppearanceAccentColor.RED -> AccentPresetRed
+        AppearanceAccentColor.ORANGE -> AccentPresetOrange
+        AppearanceAccentColor.YELLOW -> AccentPresetYellow
+        AppearanceAccentColor.GREEN -> AccentPresetGreen
+        AppearanceAccentColor.TEAL -> AccentPresetTeal
+    }

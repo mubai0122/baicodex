@@ -12,21 +12,10 @@
  * (at your option) any later version.
  */
 
-/**
- * Brightness on One UI.
- *
- * One UI keeps the AOSP scale but runs a separate "adaptive brightness" service
- * that owns the key while enabled, and its outdoor visibility booster can push
- * the panel brighter than the stored value suggests. Reading back therefore has
- * to compare against the stored key, not the panel output, which the base class
- * already does. Only the advice differs.
- */
 package b.ai.device.sys.hw.bright.samsung
 
 import b.ai.device.sys.hw.bright.BaseBright
 
-/** One UI brightness override. */
 class SamsungBright : BaseBright() {
-    override fun hint(): String =
-        "One UI 的「自适应亮度」会覆盖手动值：先在快捷面板关掉自适应亮度；仍需「修改系统设置」权限或 root / Shizuku"
-} //samsung brightness
+    override fun hint(): String = "One UI 的「自适应亮度」会覆盖手动值：先在快捷面板关掉自适应亮度；仍需「修改系统设置」权限或 root / Shizuku"
+}

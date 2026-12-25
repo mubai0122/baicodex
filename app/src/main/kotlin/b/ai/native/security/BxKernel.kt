@@ -19,7 +19,7 @@ import b.ai.core.data.io.Layout
 import java.io.File
 
 object BxKernel {
-        object Code {
+    object Code {
         const val OK = 0
         const val IO = 1
         const val NOT_FOUND = 2
@@ -31,23 +31,23 @@ object BxKernel {
         const val ROOT = 8
         const val FAULT = 9
         const val INVALID = 10
-                const val UNAVAILABLE = 11
+        const val UNAVAILABLE = 11
     }
 
-        private val loaded: Boolean by lazy { runCatching { System.loadLibrary("baicodex") }.isSuccess }
+    private val loaded: Boolean by lazy { runCatching { System.loadLibrary("baicodex") }.isSuccess }
 
-        val available: Boolean by lazy {
+    val available: Boolean by lazy {
         if (!loaded) false else runCatching { nativeAvailable() }.getOrDefault(false)
     }
 
-        @Volatile
-    private var handle: Long = 0L
+    @Volatile private var handle: Long = 0L
 
-        val isOpen: Boolean get() = handle != 0L
+    val isOpen: Boolean
+        get() = handle != 0L
 
-        fun root(): File = Layout.dir(App.self, Layout.KERNEL)
+    fun root(): File = Layout.dir(App.self, Layout.KERNEL)
 
-        @Synchronized
+    @Synchronized
     fun open(): Int {
         if (!available) return Code.UNAVAILABLE
         if (handle != 0L) return Code.OK
@@ -57,7 +57,7 @@ object BxKernel {
         return Code.OK
     }
 
-        fun get(bucket: String, name: String): String? {
+    fun get(bucket: String, name: String): String? {
         val h = openOrThrow()
         val v = nativeGet(h, bucket, name)
         if (v == null) {
@@ -68,83 +68,106 @@ object BxKernel {
         return v
     }
 
-        fun put(bucket: String, name: String, value: String) {
+    fun put(bucket: String, name: String, value: String) {
         val h = openOrThrow()
         val code = nativePut(h, bucket, name, value)
         if (code != Code.OK) throw KernelException(code, lastError())
     }
 
-        fun remove(bucket: String, name: String) {
+    fun remove(bucket: String, name: String) {
         val h = openOrThrow()
         val code = nativeDel(h, bucket, name)
         if (code != Code.OK) throw KernelException(code, lastError())
     }
 
-        fun snapshot(bucket: String): String {
+    fun snapshot(bucket: String): String {
         val h = openOrThrow()
         return nativeSnapshot(h, bucket) ?: throw KernelException(lastCode(), lastError())
     }
 
-        fun buckets(): String {
+    fun buckets(): String {
         val h = openOrThrow()
         return nativeBuckets(h) ?: throw KernelException(lastCode(), lastError())
     }
 
-        fun prefsGet(page: String, key: String): String? {
+    fun prefsGet(page: String, key: String): String? {
         val h = openOrThrow()
         return nativePrefsGet(h, page, key)
     }
 
-        fun prefsSet(page: String, key: String, json: String) {
+    fun prefsSet(page: String, key: String, json: String) {
         val h = openOrThrow()
         val code = nativePrefsSet(h, page, key, json)
         if (code != Code.OK) throw KernelException(code, lastError())
     }
 
-        fun prefsPage(page: String): String {
+    fun prefsPage(page: String): String {
         val h = openOrThrow()
         return nativePrefsPage(h, page) ?: throw KernelException(lastCode(), lastError())
     }
 
-        fun selfcheck(): String = if (!available) "" else runCatching {
-        nativeSelfcheck(root().absolutePath).orEmpty()
-    }.getOrDefault("")
+    fun selfcheck(): String =
+        if (!available) ""
+        else
+            runCatching {
+                    nativeSelfcheck(root().absolutePath).orEmpty()
+                }
+                .getOrDefault("")
 
-        fun version(): String = if (!loaded) "" else runCatching { nativeVersion().orEmpty() }.getOrDefault("")
+    fun version(): String =
+        if (!loaded) "" else runCatching { nativeVersion().orEmpty() }.getOrDefault("")
 
-        fun lastError(): String = if (!loaded) "libbaicodex 没加载起来" else runCatching { nativeLastError().orEmpty() }.getOrDefault("")
+    fun lastError(): String =
+        if (!loaded) "libbaicodex 没加载起来"
+        else runCatching { nativeLastError().orEmpty() }.getOrDefault("")
 
-        fun lastCode(): Int = if (!loaded) Code.UNAVAILABLE else runCatching { nativeLastCode() }.getOrDefault(Code.UNAVAILABLE)
+    fun lastCode(): Int =
+        if (!loaded) Code.UNAVAILABLE
+        else runCatching { nativeLastCode() }.getOrDefault(Code.UNAVAILABLE)
 
-        @Synchronized
+    @Synchronized
     fun close() {
         val h = handle
         handle = 0L
         if (h != 0L) runCatching { nativeClose(h) }
     }
 
-        private fun openOrThrow(): Long {
+    private fun openOrThrow(): Long {
         if (handle != 0L) return handle
         val code = open()
         if (code != Code.OK) throw KernelException(code, lastError())
         return handle
     }
 
-        class KernelException(val code: Int, message: String) : Exception(message)
+    class KernelException(val code: Int, message: String) : Exception(message)
 
     private external fun nativeAvailable(): Boolean
+
     private external fun nativeOpenDefault(root: String): Long
+
     private external fun nativeClose(h: Long)
+
     private external fun nativeGet(h: Long, bucket: String, name: String): String?
+
     private external fun nativePut(h: Long, bucket: String, name: String, value: String): Int
+
     private external fun nativeDel(h: Long, bucket: String, name: String): Int
+
     private external fun nativeSnapshot(h: Long, bucket: String): String?
+
     private external fun nativeBuckets(h: Long): String?
+
     private external fun nativePrefsGet(h: Long, page: String, key: String): String?
+
     private external fun nativePrefsSet(h: Long, page: String, key: String, json: String): Int
+
     private external fun nativePrefsPage(h: Long, page: String): String?
+
     private external fun nativeSelfcheck(root: String): String?
+
     private external fun nativeVersion(): String?
+
     private external fun nativeLastError(): String?
+
     private external fun nativeLastCode(): Int
 }

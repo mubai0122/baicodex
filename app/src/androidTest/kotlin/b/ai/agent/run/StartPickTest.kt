@@ -10,7 +10,9 @@ package b.ai.agent.run
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -59,5 +61,24 @@ class StartPickTest {
     fun otherModesIgnoreRememberedId() {
         assertNull(StartPick.remembered(StartPick.LATEST, "s-1") { true })
         assertNull(StartPick.remembered(StartPick.NEW, "s-1") { true })
+    }
+
+    // An ordinary chat is the only kind the launcher may land on
+    @Test
+    fun onlyPlainChatsAreStartable() {
+        assertTrue(StartPick.startable(archived = false, priv = ""))
+    }
+
+    // Archived chats wait for the archive password, so the launcher never picks them
+    @Test
+    fun archivedChatsAreNotStartable() {
+        assertFalse(StartPick.startable(archived = true, priv = ""))
+    }
+
+    // Private chats are gated by their own entry, the launcher must skip them as well
+    @Test
+    fun privateChatsAreNotStartable() {
+        assertFalse(StartPick.startable(archived = false, priv = "vault"))
+        assertFalse(StartPick.startable(archived = true, priv = "vault"))
     }
 }

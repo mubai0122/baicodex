@@ -13,6 +13,7 @@
  */
 
 package b.ai.native.text
+
 import b.ai.net.api.llm.text
 
 object TextEdit {
@@ -20,18 +21,22 @@ object TextEdit {
 
     private external fun nativeFind(src: String, old: String): String
 
-        data class Hit(val start: Int, val count: Int, val indent: String, val oldIndent: String)
+    data class Hit(val start: Int, val count: Int, val indent: String, val oldIndent: String)
 
     sealed class Loc {
         data class One(val hit: Hit) : Loc()
+
         data class Bad(val msg: String) : Loc()
     }
 
     fun locate(src: String, old: String): Loc {
         if (!ok) return Loc.Bad("本地引擎没加载起来")
-        val raw = runCatching { nativeFind(src, old) }.getOrElse {
-            return Loc.Bad("定位失败：" + (it.message ?: it.javaClass.simpleName))
+        val raw = runCatching {
+            nativeFind(src, old)
         }
+            .getOrElse {
+                return Loc.Bad("定位失败：" + (it.message ?: it.javaClass.simpleName))
+            }
         if (!raw.startsWith("OK\u0001")) return Loc.Bad(raw.substringAfter('\t', "定位失败"))
         val f = raw.split('\u0001')
         if (f.size < 5) return Loc.Bad("定位结果异常")
@@ -41,7 +46,7 @@ object TextEdit {
         return Loc.One(Hit(start, count, f[3], f[4]))
     }
 
-        fun splice(src: String, hit: Hit, neu: String): String {
+    fun splice(src: String, hit: Hit, neu: String): String {
         val cr = if (src.contains("\r\n")) "\r" else ""
         val lines = src.split("\n")
         val a = hit.start.coerceIn(0, lines.size)
@@ -59,11 +64,12 @@ object TextEdit {
         block.forEachIndexed { i, line ->
             val body = line.trim()
             val lead = line.substring(0, line.length - line.trimStart().length)
-            val pre = if (lead.length >= hit.oldIndent.length) {
-                hit.indent + lead.substring(hit.oldIndent.length)
-            } else {
-                hit.indent
-            }
+            val pre =
+                if (lead.length >= hit.oldIndent.length) {
+                    hit.indent + lead.substring(hit.oldIndent.length)
+                } else {
+                    hit.indent
+                }
             val more = i < block.size - 1 || tail.isNotEmpty()
             out.add(if (body.isEmpty()) "" else pre + body)
             if (cr.isNotEmpty() && more) out[out.size - 1] = out[out.size - 1] + cr
@@ -72,15 +78,16 @@ object TextEdit {
         return out.joinToString("\n")
     }
 
-        fun insert(src: String, anchor: Int, text: String): String {
+    fun insert(src: String, anchor: Int, text: String): String {
         val cr = if (src.contains("\r\n")) "\r" else ""
         val lines = src.split("\n").toMutableList()
         val a = anchor.coerceIn(0, lines.size)
-        val refRaw = when {
-            a > 0 -> lines[a - 1]
-            lines.isNotEmpty() -> lines[0]
-            else -> ""
-        }
+        val refRaw =
+            when {
+                a > 0 -> lines[a - 1]
+                lines.isNotEmpty() -> lines[0]
+                else -> ""
+            }
         val ref = refRaw.substring(0, refRaw.length - refRaw.trimStart().length)
         val raw = text.split("\n")
         var s = 0
@@ -94,7 +101,8 @@ object TextEdit {
         for (line in block) {
             val body = line.trim()
             val lead = line.substring(0, line.length - line.trimStart().length)
-            val pre = if (lead.length >= oldIndent.length) ref + lead.substring(oldIndent.length) else ref
+            val pre =
+                if (lead.length >= oldIndent.length) ref + lead.substring(oldIndent.length) else ref
             out.add(if (body.isEmpty()) "" else pre + body)
             if (cr.isNotEmpty()) out[out.size - 1] = out[out.size - 1] + cr
         }
@@ -102,14 +110,14 @@ object TextEdit {
         return lines.joinToString("\n")
     }
 
-        fun cut(src: String, start: Int, n: Int): String {
+    fun cut(src: String, start: Int, n: Int): String {
         val lines = src.split("\n")
         val a = start.coerceIn(0, lines.size)
         val b = (a + n).coerceIn(a, lines.size)
         return (lines.subList(0, a) + lines.subList(b, lines.size)).joinToString("\n")
     }
 
-        fun lineCount(src: String): Int {
+    fun lineCount(src: String): Int {
         if (src.isEmpty()) return 0
         val lines = src.split("\n")
         return if (lines.last().isEmpty()) lines.size - 1 else lines.size

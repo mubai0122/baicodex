@@ -12,97 +12,146 @@
  * (at your option) any later version.
  */
 
-/**
- * Per model reasoning capabilities read from the provider catalog.
- *
- * OpenRouter publishes, for every model in `GET /api/v1/models`, whether reasoning can be
- * disabled and which effort tiers the model accepts (`reasoning.mandatory`,
- * `reasoning.supported_efforts`, `reasoning.default_effort`). Sending a tier the model does
- * not list, or a disable value on a mandatory model, is a hard 400. The client reads that
- * catalog lazily and remembers the result in memory so both the slider table and the wire
- * payload only ever use tiers the model actually takes.
- */
-
 package b.ai.net.api.llm
 
+import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
 
 internal object ThinkCaps {
 
-    /** One model's reasoning capability as published by the provider catalog. */
     class Caps(
         val efforts: List<String>,
         val mandatory: Boolean,
         val defaultEffort: String,
         val defaultEnabled: Boolean,
-        val hasReasoning: Boolean
+        val hasReasoning: Boolean,
     ) {
-        /** True when the model takes any reasoning control at all. */
-        val usable: Boolean get() = hasReasoning || efforts.isNotEmpty()
+
+        val usable: Boolean
+            get() = hasReasoning || efforts.isNotEmpty()
     }
 
-    // Escalation order used to pick a tier the model actually accepts
     private val RANK = listOf("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
-    // Catalog entries keyed by normalized base url plus lowercased model id
     private val cache = ConcurrentHashMap<String, Caps>()
 
-    // Last catalog fetch per base url, so a missing model cannot hammer the endpoint
+    // Venue proof: an effort tier this endpoint already accepted for the model, learned at runtime
+    private val proven = ConcurrentHashMap<String, MutableSet<String>>()
+
     private val fetchedAt = ConcurrentHashMap<String, Long>()
+
+    // Bases whose catalog carried no reasoning metadata at all, so they are not refetched
+    private val barren = java.util.Collections.synchronizedSet(HashSet<String>())
 
     private const val REFRESH_MS = 5 * 60 * 1000L
 
     private val REASONING_PARAMS = setOf("reasoning", "include_reasoning", "reasoning_effort")
 
-    private fun normBase(base: String): String = base.trim().trimEnd('/').lowercase()
+    // Endpoint and path suffixes are stripped so the same venue always maps to one cache key
+    private fun normBase(base: String): String =
+        base.trim()
+            .trimEnd('/')
+            .lowercase()
+            .removeSuffix("/chat/completions")
+            .removeSuffix("/responses")
+            .trimEnd('/')
 
     private fun key(base: String, model: String): String =
         normBase(base) + "|" + model.trim().lowercase()
 
-    /** True for endpoints hosted by openrouter.ai. */
     fun isOpenRouter(base: String): Boolean = normBase(base).contains("openrouter.ai")
 
-    /** Remember the capabilities parsed from one catalog response. */
     fun learn(base: String, map: Map<String, Caps>) {
         val b = normBase(base)
         map.forEach { (model, caps) -> cache[key(b, model)] = caps }
         fetchedAt[b] = System.currentTimeMillis()
+        // A catalog without a single effort ladder tells us nothing, so stop probing that venue
+        if (map.values.none { it.efforts.isNotEmpty() }) barren.add(b) else barren.remove(b)
     }
 
-    /** Capabilities for [model] on [base], or null when the catalog has not been read yet. */
     fun get(base: String, model: String): Caps? = cache[key(base, model)]
 
-    /**
-     * Claim one catalog refresh for [base]. Returns false when a refresh already happened
-     * within [REFRESH_MS], so per-request lookups never pay a network call more than once
-     * every few minutes.
-     */
+    // Remember a tier the endpoint really accepted, so a relay without any catalog metadata still
+    // ends up with a ladder taken from live evidence instead of a guessed one
+    fun noteAccepted(base: String, model: String, effort: String) {
+        val e = effort.trim().lowercase()
+        if (e.isEmpty() || e == "none") return
+        proven.computeIfAbsent(key(base, model)) { ConcurrentHashMap.newKeySet() }.add(e)
+    }
+
+    fun provenEfforts(base: String, model: String): List<String> =
+        proven[key(base, model)].orEmpty().distinct().sortedBy { rankOf(it) }
+
+    // A catalog that publishes no ladder at all is not worth probing again
+    fun isBarren(base: String): Boolean = barren.contains(normBase(base))
+
+    // Tiers the endpoint itself published for the model, the strongest evidence available
+    fun published(base: String, model: String): List<String> =
+        cache[key(base, model)]?.efforts.orEmpty()
+
+    // Caps rebuilt from the tiers this venue already accepted live, null when it accepted none
+    fun proofCaps(base: String, model: String): Caps? {
+        val live = provenEfforts(base, model)
+        if (live.isEmpty()) return null
+        val hit = cache[key(base, model)]
+        return Caps(
+            efforts = live,
+            mandatory = hit?.mandatory ?: false,
+            defaultEffort = hit?.defaultEffort.orEmpty(),
+            defaultEnabled = hit?.defaultEnabled ?: false,
+            hasReasoning = true,
+        )
+    }
+
+    // Caps the wire layer may clamp against: the published ladder when there is one, else the ladder
+    // rebuilt from the tiers this venue already accepted live
+    fun resolved(base: String, model: String): Caps? {
+        val hit = cache[key(base, model)]
+        if (hit != null && hit.efforts.isNotEmpty()) return hit
+        return proofCaps(base, model) ?: hit
+    }
+
+    // Combined ladder for a model: the tiers a venue publishes win outright, otherwise the family
+    // ladder is extended by the tiers this venue already accepted live, both in escalation order
+    fun ladder(base: String, model: String, family: List<String> = emptyList()): List<String> {
+        val pub = published(base, model)
+        if (pub.isNotEmpty()) return pub
+        val live = provenEfforts(base, model)
+        if (live.isEmpty()) return family
+        return (family + live)
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sortedBy { rankOf(it) }
+    }
+
     fun claimFetch(base: String, now: Long = System.currentTimeMillis()): Boolean {
         val b = normBase(base)
+        if (barren.contains(b)) return false
         val last = fetchedAt[b] ?: 0L
         if (now - last < REFRESH_MS) return false
         fetchedAt[b] = now
         return true
     }
 
-    /** Drop all cached capabilities, used by tests. */
     fun reset() {
         cache.clear()
         fetchedAt.clear()
+        barren.clear()
+        proven.clear()
     }
 
-    /** Parse the `/models` JSON body into model id to capability entries. */
     fun parse(raw: String): Map<String, Caps> {
         val out = HashMap<String, Caps>()
         val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return out
         val arr = obj.optJSONArray("data") ?: obj.optJSONArray("models") ?: return out
         for (i in 0 until arr.length()) {
             val item = arr.optJSONObject(i) ?: continue
-            val id = item.optString("id").ifBlank {
-                item.optString("slug").ifBlank { item.optString("name") }
-            }
+            val id =
+                item.optString("id").ifBlank {
+                    item.optString("slug").ifBlank { item.optString("name") }
+                }
             if (id.isBlank()) continue
             out[id.lowercase()] = capsOf(item)
         }
@@ -122,25 +171,19 @@ internal object ThinkCaps {
             val e = effortsRaw.optString(i).trim().lowercase()
             if (e.isNotEmpty()) efforts += e
         }
-        // Ascending order keeps the slider consistent with the rest of the effort tables
+
         val ordered = efforts.distinct().sortedBy { rankOf(it) }
         return Caps(
             efforts = ordered,
             mandatory = r?.optBoolean("mandatory", false) ?: false,
             defaultEffort = r?.optString("default_effort", "").orEmpty().trim().lowercase(),
             defaultEnabled = r?.optBoolean("default_enabled", false) ?: false,
-            hasReasoning = hasReasoning || r != null || ordered.isNotEmpty()
+            hasReasoning = hasReasoning || r != null || ordered.isNotEmpty(),
         )
     }
 
     private fun rankOf(e: String): Int = RANK.indexOf(e).let { if (it < 0) 99 else it }
 
-    /**
-     * Clamp [want] to a tier [caps] accepts.
-     *
-     * An unsupported tier is a 400 on this vendor, so an unknown value moves to the first
-     * tier at or above the wanted rank and falls back to the highest tier the model lists.
-     */
     fun clamp(caps: Caps?, want: String): String {
         val w = want.trim().lowercase()
         val list = caps?.efforts.orEmpty()
@@ -151,14 +194,12 @@ internal object ThinkCaps {
         return up ?: list.last()
     }
 
-    /** The lowest tier the model accepts, used when a mandatory model cannot be switched off. */
     fun lowest(caps: Caps?, fallback: String): String {
         val list = caps?.efforts.orEmpty()
         if (list.isEmpty()) return fallback
         return list.minByOrNull { rankOf(it) } ?: fallback
     }
 
-    /** Capabilities as a slider table for [Effort], in escalation order. */
     fun levels(caps: Caps?): List<ThinkRules.Level> =
         caps?.efforts.orEmpty().map { ThinkRules.Level(label = it, value = it) }
 }

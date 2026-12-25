@@ -17,13 +17,6 @@ package b.ai.agent.tool
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Definition of the tool that explains other tools.
- *
- * The description tells the model when to reach for it, because the failure it prevents is
- * specific: inventing an argument name that does not exist. It deliberately does not restate
- * any other tool here, that text lives in the schemas themselves and is read at call time.
- */
 internal fun helpSchema(arr: JSONArray) {
     arr.put(
         fn(
@@ -36,14 +29,19 @@ internal fun helpSchema(arr: JSONArray) {
                 "· 高危工具（刷模块、删除、执行命令）动手前先查，确认自己没漏必填项\n\n" +
                 "name 留空则列出当前模式下所有可用工具的名字和一句话说明，用于发现自己有哪些能力。" +
                 "返回的说明与请求里下发的工具定义是同一份，所以查到什么就是调用时认什么。",
-            // name is deliberately optional: an empty name lists the whole surface
-            JSONObject().put("type", "object").put(
-                "properties",
-                JSONObject()
-                    .put("name", str("要查的工具名，例如 flash_module。留空则列出全部可用工具"))
-                    .put("detail", JSONObject().put("type", "boolean")
-                        .put("description", "是否输出完整参数表，默认 true。只要一句话说明时传 false"))
-            )
-        )
+            JSONObject()
+                .put("type", "object")
+                .put(
+                    "properties",
+                    JSONObject()
+                        .put("name", str("要查的工具名，例如 flash_module。留空则列出全部可用工具"))
+                        .put(
+                            "detail",
+                            JSONObject()
+                                .put("type", "boolean")
+                                .put("description", "是否输出完整参数表，默认 true。只要一句话说明时传 false"),
+                        ),
+                ),
+        ),
     )
-} //工具用法查询 schema
+}

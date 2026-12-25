@@ -50,10 +50,6 @@ internal fun rememberGlassBackdrop(
 internal fun Modifier.captureGlassBackdrop(backdrop: LayerBackdrop?): Modifier =
     if (backdrop == null) this else layerBackdrop(backdrop)
 
-/**
- * 按需录制根场景的 Backdrop 代理：仅当弹窗、底部抽屉或气泡菜单实际采样时才将根容器
- * 挂载到 `layerBackdrop`，避免常态列表滚动与页面转场每帧额外重绘整屏离屏纹理。
- */
 @Stable
 internal class DemandSceneBackdrop(
     private val delegate: LayerBackdrop,
@@ -61,11 +57,9 @@ internal class DemandSceneBackdrop(
 ) : Backdrop {
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    @Volatile
-    private var lastSampledNanos: Long = 0L
+    @Volatile private var lastSampledNanos: Long = 0L
 
-    @Volatile
-    private var delegateAttached: Boolean = false
+    @Volatile private var delegateAttached: Boolean = false
 
     var isActive by mutableStateOf(false)
         private set
@@ -96,7 +90,7 @@ internal class DemandSceneBackdrop(
         downscaleFactor: Float,
     ) {
         lastSampledNanos = System.nanoTime()
-        //低版本没有 RenderEffect：不交给 delegate（它会把内容录进一个画不出来的离屏层），直接平涂
+
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
             if (fallbackColor.alpha > 0f) drawRect(fallbackColor)
             return
@@ -126,10 +120,6 @@ internal class DemandSceneBackdrop(
 internal fun currentGlassOverlayBackdrop(): Backdrop? =
     LocalGlassSceneBackdrop.current ?: LocalGlassPageBackdrop.current
 
-/**
- * 玻璃弹窗 / 底部抽屉内输入框与嵌套容器的通透底色：直接复用 `GlassTextFieldDefaults`
- * 的背景色，自动对齐浅/深色与动态取色下的对比度。
- */
 @Composable
 internal fun glassOverlayFieldBackgroundColor(): Color =
     GlassTextFieldDefaults.textFieldColors().backgroundColor

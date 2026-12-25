@@ -2,6 +2,22 @@
 
 # Baicodex
 
+<div align="center">
+
+![Platform](https://img.shields.io/badge/Platform-Android%207.1%20--%2018-brightgreen?style=for-the-badge&logo=android)
+![Language](https://img.shields.io/github/languages/top/mubai0122/baicodex?style=for-the-badge&logo=kotlin&logoColor=white)
+
+![Release](https://img.shields.io/github/v/release/mubai0122/baicodex?style=for-the-badge&color=blue)
+![Stars](https://img.shields.io/github/stars/mubai0122/baicodex?style=for-the-badge&logo=github)
+
+![Downloads](https://img.shields.io/github/downloads/mubai0122/baicodex/total?style=for-the-badge&logo=android)
+![Last Commit](https://img.shields.io/github/last-commit/mubai0122/baicodex?style=for-the-badge&color=brightgreen)
+
+![License](https://img.shields.io/github/license/mubai0122/baicodex?style=for-the-badge&color=green)
+![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge)
+
+</div>
+
 [简体中文](README.md) · [English](README.en.md) · **Русский** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
 **Агент для Android.** Он умеет больше, чем просто общаться: скажите ему «собери мне приложение и скомпилируй», «помоги найти эту ошибку» или «напиши скрипт и запусти его» — и он посмотрит на экран, разложит задачу по шагам, вызовет инструменты, напишет код и соберёт, а потом отдаст результат вам.

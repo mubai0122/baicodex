@@ -12,7 +12,6 @@
  * (at your option) any later version.
  */
 
-
 package b.ai.ui.screen.settings.core
 
 import android.graphics.Rect
@@ -28,31 +27,45 @@ internal object SeLocate {
     private const val MAX_STEPS = 24
     private const val TOLERANCE = 6f
 
-        suspend fun scroll(view: View, state: LazyListState, key: String, top: Float, height: Float): Boolean {
+    suspend fun scroll(
+        view: View,
+        state: LazyListState,
+        key: String,
+        top: Float,
+        height: Float,
+    ): Boolean {
         if (key.isBlank() || height <= 0f) return false
         repeat(MAX_STEPS) {
             val r = find(view, key, true) ?: find(view, key, false)
             if (r == null) {
                 state.scrollBy(height * 0.7f)
-                withFrameNanos { }
+                withFrameNanos {}
                 return@repeat
             }
             val delta = r.top - top
             if (kotlin.math.abs(delta) <= TOLERANCE) return true
             state.scrollBy(delta)
-            withFrameNanos { }
+            withFrameNanos {}
         }
         return false
-    } //scroll to hit
+    }
 
-        private fun find(view: View, key: String, exact: Boolean): Rect? {
+    private fun find(view: View, key: String, exact: Boolean): Rect? {
         val provider = view.accessibilityNodeProvider ?: return null
-        val root = runCatching { provider.createAccessibilityNodeInfo(View.NO_ID) }.getOrNull() ?: return null
+        val root =
+            runCatching { provider.createAccessibilityNodeInfo(View.NO_ID) }.getOrNull()
+                ?: return null
         val out = Rect()
         return if (walk(root, key, 0, exact, out)) out else null
-    } //find bounds
+    }
 
-        private fun walk(n: AccessibilityNodeInfo, key: String, depth: Int, exact: Boolean, out: Rect): Boolean {
+    private fun walk(
+        n: AccessibilityNodeInfo,
+        key: String,
+        depth: Int,
+        exact: Boolean,
+        out: Rect,
+    ): Boolean {
         if (depth > MAX_DEPTH) return false
         if (hit(n, key, exact)) {
             n.getBoundsInScreen(out)
@@ -64,18 +77,18 @@ internal object SeLocate {
             if (walk(c, key, depth + 1, exact, out)) return true
         }
         return false
-    } //walk tree
+    }
 
-        private fun hit(n: AccessibilityNodeInfo, key: String, exact: Boolean): Boolean {
+    private fun hit(n: AccessibilityNodeInfo, key: String, exact: Boolean): Boolean {
         val lines = n.getText()
         if (lines != null && same(lines, key, exact)) return true
         val desc = n.contentDescription
         return desc != null && same(desc, key, exact)
-    } //node hit
+    }
 
-        private fun same(raw: CharSequence, key: String, exact: Boolean): Boolean {
+    private fun same(raw: CharSequence, key: String, exact: Boolean): Boolean {
         val s = raw.toString().trim()
         if (s.isEmpty()) return false
         return if (exact) s == key else s.contains(key, true)
-    } //text compare
-} //search locate
+    }
+}

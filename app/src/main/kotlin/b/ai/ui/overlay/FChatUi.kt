@@ -13,17 +13,6 @@
  */
 
 package b.ai.ui.overlay
-import androidx.compose.ui.res.stringResource
-import b.ai.R
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.screen.settings.kit.GlassSlider
-import b.ai.ui.widget.IcClose
-import b.ai.ui.widget.IcSend
-import b.ai.ui.widget.IcStop4
-import b.ai.ui.widget.MdText
-import b.ai.ui.widget.tap
-import b.ai.MainActivity
-import b.ai.net.api.llm.text
 
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -36,7 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,51 +43,56 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.MainActivity
+import b.ai.R
 import b.ai.agent.run.Agent
 import b.ai.core.cfg.app.Cfg
 import b.ai.device.app.FChat
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.settings.kit.GlassSlider
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.OkGreen
+import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
-import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.theme.OnAccent
+import b.ai.ui.widget.IcClose
+import b.ai.ui.widget.IcSend
+import b.ai.ui.widget.IcStop4
+import b.ai.ui.widget.MdText
+import b.ai.ui.widget.tap
 
-/**
- * 悬浮聊天窗的内容：标题栏（拖它移动整窗）+ 消息（Markdown）+ 输入区 + 预览调节。
- * 只读 Agent 的公共状态，跟主界面共用同一个会话，不存在第二套聊天逻辑。
- */
 @Composable
 fun FChatUi(onClose: () -> Unit) {
     val list = rememberLazyListState()
-    //只留能看的：纯工具调用产生的空助手消息不占屏幕
-    val shown = remember(Agent.messages) {
-        Agent.messages.filter { it.role == "user" || (it.role == "assistant" && it.content.isNotBlank()) }
-    }
+
+    val shown =
+        remember(Agent.messages) {
+            Agent.messages.filter {
+                it.role == "user" || (it.role == "assistant" && it.content.isNotBlank())
+            }
+        }
     var draft by remember { mutableStateOf("") }
     val ctx = LocalContext.current
     var tune by remember { mutableStateOf(false) }
-    //宽度 / 高度 / 透明度一变就重排窗口，滑杆就是实时的
+
     LaunchedEffect(Cfg.fcW, Cfg.fcH, Cfg.fcAlpha) { FChat.apply() }
     LaunchedEffect(shown.size) { if (shown.isNotEmpty()) list.animateScrollToItem(shown.lastIndex) }
     val fs = Cfg.fcFont.coerceIn(10, 22).sp
 
     Column(Modifier.fillMaxSize().liquidBg(RoundedCornerShape(18.dp))) {
-        //标题栏：按住这里拖整窗，别把拖动挂到列表上，否则滚动会被抢
         Row(
-            Modifier
-                .fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .pointerInput(Unit) {
                     detectDragGestures(
                         onDrag = { change, d ->
@@ -107,43 +100,53 @@ fun FChatUi(onClose: () -> Unit) {
                             FChat.moveBy(d.x, d.y)
                         },
                         onDragEnd = { FChat.savePos() },
-                        onDragCancel = { FChat.savePos() }
+                        onDragCancel = { FChat.savePos() },
                     )
                 }
                 .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(7.dp).liquidBg(CircleShape, tint = if (Agent.busy) AccentBlue else OkGreen))
+            Box(
+                Modifier.size(7.dp)
+                    .liquidBg(CircleShape, tint = if (Agent.busy) AccentBlue else OkGreen),
+            )
             Spacer(Modifier.width(6.dp))
-            Text("Baicodex", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Text(
+                "Baicodex",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+            )
             Spacer(Modifier.weight(1f))
             Text(
-                if (tune) stringResource(R.string.tx_def9e98b) else stringResource(R.string.tx_2b4607eb),
+                if (tune) stringResource(R.string.tx_def9e98b)
+                else stringResource(R.string.tx_2b4607eb),
                 fontSize = 11.sp,
                 color = AccentBlue,
-                modifier = Modifier.tap { tune = !tune }.padding(horizontal = 6.dp, vertical = 2.dp)
+                modifier =
+                    Modifier.tap { tune = !tune }.padding(horizontal = 6.dp, vertical = 2.dp),
             )
             Box(Modifier.size(22.dp).tap { onClose() }, contentAlignment = Alignment.Center) {
                 IcClose(TextSecondary, side = 11.dp)
             }
         }
         if (tune) Tune()
-        //工具确认与 ask_user 都挂在主 Activity 的弹窗层，悬浮窗里画不出来，只能给个回 App 的入口
+
         if (Agent.pending != null || Agent.ask != null || Agent.askPanel != null) {
             Row(
-                Modifier
-                    .fillMaxWidth()
+                Modifier.fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 4.dp)
                     .background(DangerRedSoft, RoundedCornerShape(9.dp))
                     .tap {
                         runCatching {
                             ctx.startActivity(
-                                Intent(ctx, b.ai.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                Intent(ctx, b.ai.MainActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
                         }
                     }
                     .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.tx_5144e2e5), fontSize = 10.sp, color = DangerRed)
             }
@@ -158,7 +161,7 @@ fun FChatUi(onClose: () -> Unit) {
                 Modifier.weight(1f).fillMaxWidth(),
                 state = list,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 items(shown) { m ->
                     if (m.role == "user") {
@@ -167,9 +170,9 @@ fun FChatUi(onClose: () -> Unit) {
                                 m.content,
                                 fontSize = fs,
                                 color = OnAccent,
-                                modifier = Modifier
-                                    .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                modifier =
+                                    Modifier.liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
                             )
                         }
                     } else {
@@ -181,30 +184,36 @@ fun FChatUi(onClose: () -> Unit) {
 
         Row(
             Modifier.fillMaxWidth().padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier
-                    .weight(1f)
+                Modifier.weight(1f)
                     .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
-                if (draft.isEmpty()) Text(stringResource(R.string.tx_293460b2), fontSize = 12.sp, color = TextSecondary)
+                if (draft.isEmpty())
+                    Text(
+                        stringResource(R.string.tx_293460b2),
+                        fontSize = 12.sp,
+                        color = TextSecondary,
+                    )
                 BasicTextField(
                     value = draft,
                     onValueChange = { draft = it },
                     textStyle = TextStyle(fontSize = 12.sp, color = TextPrimary),
                     maxLines = 4,
                     cursorBrush = SolidColor(AccentBlue),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             Spacer(Modifier.width(8.dp))
             val canSend = draft.isNotBlank()
             Box(
-                Modifier
-                    .size(34.dp)
-                    .background(if (Agent.busy) DangerRed else if (canSend) AccentBlue else SurfaceMuted, CircleShape)
+                Modifier.size(34.dp)
+                    .background(
+                        if (Agent.busy) DangerRed else if (canSend) AccentBlue else SurfaceMuted,
+                        CircleShape,
+                    )
                     .tap {
                         if (Agent.busy) {
                             Agent.stop()
@@ -214,35 +223,45 @@ fun FChatUi(onClose: () -> Unit) {
                             Agent.send(t)
                         }
                     },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 if (Agent.busy) IcStop4(OnAccent, side = 12.dp)
                 else IcSend(if (canSend) OnAccent else TextSecondary, side = 14.dp)
             }
         }
     }
-} //悬浮聊天窗
+}
 
-/** 预览调节：宽度 / 高度 / 透明度 / 字号四根滑杆，拖动即时改窗口 */
 @Composable
 private fun Tune() {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
         TuneRow(stringResource(R.string.b4_width), Cfg.fcW, 220f..480f) { Cfg.fcW = it.toInt() }
         TuneRow(stringResource(R.string.b4_height), Cfg.fcH, 260f..900f) { Cfg.fcH = it.toInt() }
-        TuneRow(stringResource(R.string.b4_alpha), Cfg.fcAlpha, 40f..100f) { Cfg.fcAlpha = it.toInt() }
-        TuneRow(stringResource(R.string.b4_font_size), Cfg.fcFont, 10f..22f) { Cfg.fcFont = it.toInt() }
+        TuneRow(stringResource(R.string.b4_alpha), Cfg.fcAlpha, 40f..100f) {
+            Cfg.fcAlpha = it.toInt()
+        }
+        TuneRow(stringResource(R.string.b4_font_size), Cfg.fcFont, 10f..22f) {
+            Cfg.fcFont = it.toInt()
+        }
     }
-} //预览调节面板
+}
 
 @Composable
-private fun TuneRow(label: String, v: Int, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
-    //走统一滑杆的紧凑模式：窄条容器里也能继承主题色 / 轨道浓度，不再用 material3 Slider
+private fun TuneRow(
+    label: String,
+    v: Int,
+    range: ClosedFloatingPointRange<Float>,
+    onChange: (Float) -> Unit,
+) {
+
     GlassSlider(
         label,
         "$v",
         v.toFloat().coerceIn(range),
         range,
         step = 1f,
-        compact = true
-    ) { onChange(it) }
-} //一行滑杆
+        compact = true,
+    ) {
+        onChange(it)
+    }
+}

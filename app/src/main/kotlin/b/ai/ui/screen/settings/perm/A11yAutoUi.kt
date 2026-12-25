@@ -13,26 +13,10 @@
  */
 
 package b.ai.ui.screen.settings.perm
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.PrimaryButton
-import b.ai.net.api.llm.text
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,31 +48,38 @@ import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.perm.Perms
-import b.ai.device.sys.a11y.A11y
 import b.ai.device.sys.a11y.AutoA11y
+import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.OkGreen
+import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.PrimaryButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import b.ai.ui.theme.OnAccent
 
-/** 一键激活弹窗的开关：挂在根弹窗层，任意页面都能唤起 */
 object A11yAuto {
     val open = mutableStateOf(false)
 }
 
-/**
- * 高权限一键激活无障碍：
- * 确认（含「以后每次进入自动激活」）→ 进度条两步 → 成功页给出关闭入口的提示。
- */
 @Composable
 fun A11yAutoDialog(onClose: () -> Unit) {
     val ctx = LocalContext.current
-    //0 = 确认，1 = 进行中，2 = 成功，3 = 失败
+
     var phase by remember { mutableIntStateOf(0) }
     var step by remember { mutableIntStateOf(0) }
     var prog by remember { mutableFloatStateOf(0f) }
@@ -104,16 +94,26 @@ fun A11yAutoDialog(onClose: () -> Unit) {
         if (phase != 1) return@LaunchedEffect
         prog = 0.1f
         step = 0
-        val ok = withContext(Dispatchers.IO) {
-            AutoA11y.run(ctx) { s, msg ->
-                when (s) {
-                    0 -> { step = 0; prog = 0.35f }
-                    1 -> { step = 1; prog = 0.8f }
-                    2 -> { step = 1; prog = 1f }
-                    else -> err = msg
+        val ok =
+            withContext(Dispatchers.IO) {
+                AutoA11y.run(ctx) { s, msg ->
+                    when (s) {
+                        0 -> {
+                            step = 0
+                            prog = 0.35f
+                        }
+                        1 -> {
+                            step = 1
+                            prog = 0.8f
+                        }
+                        2 -> {
+                            step = 1
+                            prog = 1f
+                        }
+                        else -> err = msg
+                    }
                 }
             }
-        }
         Cfg.autoA11y = autoRun
         phase = if (ok) 2 else 3
     }
@@ -125,7 +125,7 @@ fun A11yAutoDialog(onClose: () -> Unit) {
                     stringResource(R.string.se_350),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary
+                    color = TextPrimary,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -135,26 +135,33 @@ fun A11yAutoDialog(onClose: () -> Unit) {
                             "shizuku" -> "Shizuku"
                             "root" -> "Root"
                             else -> stringResource(R.string.se_349)
-                        }
+                        },
                     ),
                     fontSize = 12.sp,
-                    color = TextSecondary
+                    color = TextSecondary,
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { autoRun = !autoRun },
-                    verticalAlignment = Alignment.CenterVertically
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                        autoRun = !autoRun
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         Modifier.size(18.dp)
                             .clip(RoundedCornerShape(5.dp))
-                            .liquidBg(RoundedCornerShape(5.dp), tint = if (autoRun) AccentBlue else AccentBlueSoft),
-                        contentAlignment = Alignment.Center
+                            .liquidBg(
+                                RoundedCornerShape(5.dp),
+                                tint = if (autoRun) AccentBlue else AccentBlueSoft,
+                            ),
+                        contentAlignment = Alignment.Center,
                     ) {
                         if (autoRun) {
                             Icon(
-                                Icons.Filled.Check, null,
-                                tint = OnAccent, modifier = Modifier.size(14.dp)
+                                Icons.Filled.Check,
+                                null,
+                                tint = OnAccent,
+                                modifier = Modifier.size(14.dp),
                             )
                         }
                     }
@@ -173,20 +180,20 @@ fun A11yAutoDialog(onClose: () -> Unit) {
                     stringResource(R.string.se_354),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary
+                    color = TextPrimary,
                 )
                 Spacer(Modifier.height(10.dp))
                 LinearProgressIndicator(
                     progress = { prog },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
                     color = AccentBlue,
-                    trackColor = AccentBlueSoft
+                    trackColor = AccentBlueSoft,
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
                     stringResource(if (step == 0) R.string.se_355 else R.string.se_356),
                     fontSize = 12.sp,
-                    color = if (step == 0) TextSecondary else OkGreen
+                    color = if (step == 0) TextSecondary else OkGreen,
                 )
             }
             2 -> {
@@ -194,7 +201,7 @@ fun A11yAutoDialog(onClose: () -> Unit) {
                     stringResource(R.string.se_357),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = OkGreen
+                    color = OkGreen,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.se_358), fontSize = 12.sp, color = TextPrimary)
@@ -202,7 +209,7 @@ fun A11yAutoDialog(onClose: () -> Unit) {
                 Text(
                     stringResource(if (Cfg.autoA11y) R.string.se_359 else R.string.se_360),
                     fontSize = 11.sp,
-                    color = TextSecondary
+                    color = TextSecondary,
                 )
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -214,10 +221,14 @@ fun A11yAutoDialog(onClose: () -> Unit) {
                     stringResource(R.string.se_362),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = DangerRed
+                    color = DangerRed,
                 )
                 Spacer(Modifier.height(6.dp))
-                Text(err.ifBlank { stringResource(R.string.se_363) }, fontSize = 12.sp, color = TextSecondary)
+                Text(
+                    err.ifBlank { stringResource(R.string.se_363) },
+                    fontSize = 12.sp,
+                    color = TextSecondary,
+                )
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     GhostButton(stringResource(R.string.se_364)) { onClose() }
@@ -230,12 +241,16 @@ fun A11yAutoDialog(onClose: () -> Unit) {
             }
         }
     }
-} //高权限一键激活无障碍
+}
 
-/** 卡片里那句提示：有高权限时替代四步教程，按钮在卡片底部统一摆 */
 @Composable
 internal fun A11yAutoHint() {
-    Text(stringResource(R.string.se_346), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+    Text(
+        stringResource(R.string.se_346),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = TextPrimary,
+    )
     Spacer(Modifier.height(4.dp))
     Text(stringResource(R.string.se_347), fontSize = 12.sp, color = TextSecondary)
-} //高权限提示块
+}

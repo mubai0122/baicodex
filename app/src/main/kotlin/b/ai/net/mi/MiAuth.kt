@@ -17,11 +17,11 @@ package b.ai.net.mi
 import android.util.Log
 import b.ai.core.cfg.secret.Secret
 import b.ai.native.security.MiCrypto
-import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
+import org.json.JSONObject
 
 object MiAuth {
     private const val TAG = "bai.mi.auth"
@@ -35,9 +35,9 @@ object MiAuth {
     private const val K_REFRESH = "miot_refresh"
     private const val K_EXPIRES = "miot_expires"
 
-        data class Token(val access: String, val refresh: String, val expiresTs: Long)
+    data class Token(val access: String, val refresh: String, val expiresTs: Long)
 
-        fun deviceId(): String {
+    fun deviceId(): String {
         var u = Secret.get(K_UUID)
         if (u.isEmpty()) {
             u = UUID.randomUUID().toString()
@@ -51,17 +51,19 @@ object MiAuth {
         return MiCrypto.sha1Hex(d.toByteArray(Charsets.UTF_8))
     }
 
-        fun authUrl(redirect: String = MiConf.redirect(), skipConfirm: Boolean = true): String {
+    fun authUrl(redirect: String = MiConf.redirect(), skipConfirm: Boolean = true): String {
         val cid = MiConf.clientId()
         if (cid.isEmpty()) return ""
-        val q = listOf(
-            "redirect_uri" to redirect,
-            "client_id" to cid,
-            "response_type" to "code",
-            "device_id" to deviceId(),
-            "state" to state(),
-            "skip_confirm" to skipConfirm.toString()
-        ).joinToString("&") { (k, v) -> "$k=" + URLEncoder.encode(v, "UTF-8") }
+        val q =
+            listOf(
+                    "redirect_uri" to redirect,
+                    "client_id" to cid,
+                    "response_type" to "code",
+                    "device_id" to deviceId(),
+                    "state" to state(),
+                    "skip_confirm" to skipConfirm.toString(),
+                )
+                .joinToString("&") { (k, v) -> "$k=" + URLEncoder.encode(v, "UTF-8") }
         return "$AUTH_URL?$q"
     }
 
@@ -69,16 +71,22 @@ object MiAuth {
         if (region.isEmpty() || region == "cn") API_HOST else "$region.$API_HOST"
 
     private fun call(data: JSONObject, region: String): Token? {
-        val conn = runCatching {
-            (URL("https://${host(region)}$TOKEN_PATH?data=" +
-                URLEncoder.encode(data.toString(), "UTF-8")).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 15000
-                readTimeout = 15000
-                setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-                setRequestProperty("User-Agent", "BaiAgent/${deviceId()}")
+        val conn =
+            runCatching {
+                (URL(
+                            "https://${host(region)}$TOKEN_PATH?data=" +
+                                URLEncoder.encode(data.toString(), "UTF-8"),
+                        )
+                        .openConnection() as HttpURLConnection)
+                    .apply {
+                        requestMethod = "GET"
+                        connectTimeout = 15000
+                        readTimeout = 15000
+                        setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                        setRequestProperty("User-Agent", "BaiAgent/${deviceId()}")
+                    }
             }
-        }.getOrNull() ?: return null
+                .getOrNull() ?: return null
         try {
             if (conn.responseCode != 200) {
                 Log.w(TAG, "换 token 失败，HTTP ${conn.responseCode}")
@@ -104,17 +112,22 @@ object MiAuth {
         }
     }
 
-    fun login(code: String, redirect: String = MiConf.redirect(), region: String = MiConf.region()): Token? {
+    fun login(
+        code: String,
+        redirect: String = MiConf.redirect(),
+        region: String = MiConf.region(),
+    ): Token? {
         val cid = MiConf.clientId()
         if (cid.isEmpty()) {
             Log.w(TAG, "没注入 client_id，换 token 无从谈起")
             return null
         }
-        val data = JSONObject()
-            .put("client_id", cid)
-            .put("redirect_uri", redirect)
-            .put("code", code)
-            .put("device_id", deviceId())
+        val data =
+            JSONObject()
+                .put("client_id", cid)
+                .put("redirect_uri", redirect)
+                .put("code", code)
+                .put("device_id", deviceId())
         val t = call(data, region) ?: return null
         save(t)
         return t
@@ -125,16 +138,17 @@ object MiAuth {
         if (cid.isEmpty()) return null
         val rt = Secret.get(K_REFRESH)
         if (rt.isEmpty()) return null
-        val data = JSONObject()
-            .put("client_id", cid)
-            .put("redirect_uri", MiConf.redirect())
-            .put("refresh_token", rt)
+        val data =
+            JSONObject()
+                .put("client_id", cid)
+                .put("redirect_uri", MiConf.redirect())
+                .put("refresh_token", rt)
         val t = call(data, region) ?: return null
         save(t)
         return t
     }
 
-        fun access(region: String = MiConf.region()): String? {
+    fun access(region: String = MiConf.region()): String? {
         val a = Secret.get(K_ACCESS)
         if (a.isEmpty()) return null
         val exp = Secret.get(K_EXPIRES).toLongOrNull() ?: 0L
@@ -154,7 +168,7 @@ object MiAuth {
         Secret.put(K_EXPIRES, "")
     }
 
-        fun logged(): Boolean = Secret.get(K_ACCESS).isNotEmpty() || Secret.get(K_REFRESH).isNotEmpty()
+    fun logged(): Boolean = Secret.get(K_ACCESS).isNotEmpty() || Secret.get(K_REFRESH).isNotEmpty()
 
-        const val SOURCE = "miot_conf.json"
+    const val SOURCE = "miot_conf.json"
 }

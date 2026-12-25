@@ -17,28 +17,11 @@ package b.ai.core.data.io
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Imports a shared ChatGPT conversation from its public link.
- *
- * ChatGPT serves the shared chat as JSON from `backend-api/share/{id}` and has shipped two
- * shapes over time: a flat `linear_conversation` array and the older node tree under `mapping`
- * with a `current_node` pointer. The tree cannot be walked in key order, the branches are
- * interleaved, so it is walked backwards from the current node and reversed.
- */
 object ChatGptImport {
-    /** Endpoint that publishes a shared conversation as JSON */
     private const val API = "https://chatgpt.com/backend-api/share/"
 
-    /** Path words that are never the share id */
     private val FILLER = setOf("share", "e", "c", "chat")
 
-    /**
-     * Pull the share id out of a link.
-     *
-     * Accepted shapes: `chatgpt.com/share/<id>` and `chat.openai.com/share/<id>`, with or without
-     * the scheme, a trailing slash, a query or a fragment. A bare id is passed through so a user
-     * who copied only the id can still import.
-     */
     fun shareId(link: String): String {
         val raw = link.trim()
         if (raw.isEmpty()) return ""
@@ -57,25 +40,16 @@ object ChatGptImport {
             return seg
         }
         return ""
-    } //share id
-    /** A share id is a uuid or a short token, never punctuation or a route word */
+    }
+
     private fun isIdLike(s: String): Boolean =
         s.length in 6..64 && s.all { it.isLetterOrDigit() || it == '-' || it == '_' }
 
-    /** GET the share payload for one id */
     fun fetch(id: String, timeoutMs: Int = 20000): Pair<String, String?> {
         if (id.isBlank()) return "" to "链接里没有分享 ID"
         return ShareNet.get(API + id, timeoutMs = timeoutMs)
-    } //fetch payload
+    }
 
-
-    /**
-     * Map a share payload into messages.
-     *
-     * Both shapes are handled: the flat `linear_conversation` list first, then the node tree.
-     * System turns, hidden turns and tool plumbing are dropped: they are not part of what the
-     * user saw on the share page. `thoughts` content is carried as reasoning.
-     */
     fun parse(json: String): Pair<String, List<ShareLine>> {
         val root = runCatching { JSONObject(json) }.getOrNull() ?: return "" to emptyList()
         val title = root.optString("title").trim()
@@ -97,9 +71,8 @@ object ChatGptImport {
             out.add(ShareLine(user = role == "user", text = body, think = think.trim()))
         }
         return title to out
-    } //parse payload
+    }
 
-    /** Flatten `linear_conversation[]` into message nodes */
     private fun linearNodes(root: JSONObject): List<JSONObject>? {
         val arr = root.optJSONArray("linear_conversation") ?: return null
         val out = ArrayList<JSONObject>(arr.length())
@@ -108,24 +81,20 @@ object ChatGptImport {
             out.add(o)
         }
         return out
-    } //flat shape
+    }
 
-    /**
-     * Walk the node tree backwards from `current_node` and return the chain in reading order.
-     *
-     * The mapping is keyed by node id and children branch, so iterating the keys gives a
-     * shuffled transcript. Following `parent` from the active leaf is the only order that
-     * matches what the share page shows.
-     */
     private fun treeNodes(root: JSONObject): List<JSONObject> {
         val map = root.optJSONObject("mapping") ?: return emptyList()
         var id = root.optString("current_node")
         if (id.isBlank() || map.optJSONObject(id) == null) {
-            // Fall back to the first leaf so a payload without current_node still parses
-            id = map.keys().asSequence().firstOrNull { key ->
-                val n = map.optJSONObject(key) ?: return@firstOrNull false
-                n.optJSONArray("children")?.length() == 0
-            }.orEmpty()
+            id =
+                map.keys()
+                    .asSequence()
+                    .firstOrNull { key ->
+                        val n = map.optJSONObject(key) ?: return@firstOrNull false
+                        n.optJSONArray("children")?.length() == 0
+                    }
+                    .orEmpty()
             if (id.isBlank()) return emptyList()
         }
         val chain = ArrayList<JSONObject>()
@@ -139,24 +108,24 @@ object ChatGptImport {
         }
         chain.reverse()
         return chain
-    } //node tree
+    }
 
-    /** Concatenate the text parts of a content block, ignoring non text parts */
     private fun partsText(content: JSONObject?): String {
         if (content == null) return ""
         val parts: JSONArray = content.optJSONArray("parts") ?: return content.optString("text")
         val sb = StringBuilder()
         for (i in 0 until parts.length()) {
             val p = parts.opt(i)
-            val s = when (p) {
-                is String -> p
-                is JSONObject -> p.optString("text")
-                else -> ""
-            }
+            val s =
+                when (p) {
+                    is String -> p
+                    is JSONObject -> p.optString("text")
+                    else -> ""
+                }
             if (s.isBlank()) continue
             if (sb.isNotEmpty()) sb.append("\n\n")
             sb.append(s)
         }
         return sb.toString()
-    } //parts text
-} //chatgpt share import
+    }
+}

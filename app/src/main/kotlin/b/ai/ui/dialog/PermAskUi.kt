@@ -13,9 +13,6 @@
  */
 
 package b.ai.ui.dialog
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.PrimaryButton
-import b.ai.net.api.llm.text
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -33,17 +30,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
-import b.ai.core.task.hook.Noti
 import b.ai.core.data.usage.Usage
+import b.ai.core.task.hook.Noti
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.PrimaryButton
 
-/** 注入类权限的提示开关：值是 noti / usage，挂载点在设置页根弹窗层 */
 object PermAsk {
     val kind = mutableStateOf<String?>(null)
 }
 
-/** 开关一打开就弹这个：讲清要什么权限、为什么，然后直接把用户送到系统页 */
 @Composable
 fun PermAskDialog(kind: String, onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -53,13 +50,13 @@ fun PermAskDialog(kind: String, onClose: () -> Unit) {
             stringResource(if (noti) R.string.se_332 else R.string.se_334),
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextPrimary
+            color = TextPrimary,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             stringResource(if (noti) R.string.se_333 else R.string.se_335),
             fontSize = 12.sp,
-            color = TextSecondary
+            color = TextSecondary,
         )
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -71,4 +68,4 @@ fun PermAskDialog(kind: String, onClose: () -> Unit) {
             }
         }
     }
-} //注入权限提示
+}

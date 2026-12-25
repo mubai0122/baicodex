@@ -14,29 +14,25 @@
 
 package b.ai.agent.memory
 
-import b.ai.core.misc.state.MainState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import b.ai.agent.run.PromptStore
-import b.ai.core.cfg.app.Cfg
+import b.ai.core.misc.state.MainState
 import b.ai.core.model.chat.FnModel
 import b.ai.core.plugin.skill.Providers
 import b.ai.net.api.llm.LlmClient
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * 记忆整理：把「零散、重复、越写越长」的长期记忆合并成一份更干净的清单。
- * 只出建议不直接落库——用户看过再点应用，避免模型把一条重要偏好改没了。
- */
 object MemOrganizer {
     var busy by MainState(false)
         private set
+
     var error by MainState("")
         private set
-    /** 整理后的候选清单：非空就说明有一份待确认的结果 */
+
     var suggestions by MainState<List<String>>(emptyList())
         private set
 
@@ -45,7 +41,6 @@ object MemOrganizer {
         error = ""
     }
 
-    /** 跑一次整理：空表直接返回；模型不可用时给明确原因 */
     suspend fun run() {
         if (busy) return
         val rows = Memory.rows
@@ -63,24 +58,29 @@ object MemOrganizer {
         busy = true
         try {
             val list = rows.joinToString("\n") { "- ${it.text}" }
-            val pay = JSONArray()
-                .put(
-                    JSONObject().put("role", "system").put(
-                        "content",
-                        PromptStore.memOrganizer
+            val pay =
+                JSONArray()
+                    .put(
+                        JSONObject()
+                            .put("role", "system")
+                            .put(
+                                "content",
+                                PromptStore.memOrganizer,
+                            ),
                     )
-                )
-                .put(JSONObject().put("role", "user").put("content", list))
-            val txt = withContext(Dispatchers.IO) {
-                LlmClient(m[0], m[1], Providers.byId(m[2]).auth, protocol = m[4])
-                    .chat(m[3], pay, temperature = 0.2, tools = JSONArray())
-                    .optString("content")
-            }
+                    .put(JSONObject().put("role", "user").put("content", list))
+            val txt =
+                withContext(Dispatchers.IO) {
+                    LlmClient(m[0], m[1], Providers.byId(m[2]).auth, protocol = m[4])
+                        .chat(m[3], pay, temperature = 0.2, tools = JSONArray())
+                        .optString("content")
+                }
             val arr = runCatching {
                 val s = txt.indexOf('[')
                 val e = txt.lastIndexOf(']')
                 if (s >= 0 && e > s) JSONArray(txt.substring(s, e + 1)) else JSONArray()
-            }.getOrNull()
+            }
+                .getOrNull()
             val out = ArrayList<String>()
             if (arr != null) {
                 for (i in 0 until arr.length()) {
@@ -98,9 +98,8 @@ object MemOrganizer {
         } finally {
             busy = false
         }
-    } //跑整理
+    }
 
-    /** 应用建议：先全清再逐条写入，任一失败保留现场并回报条数 */
     fun apply(): String {
         val list = suggestions
         if (list.isEmpty()) return "没有待应用的整理结果"
@@ -109,5 +108,5 @@ object MemOrganizer {
         list.forEach { if (Memory.add(it, "organize")) n++ }
         clear()
         return "已用 $n 条整理结果替换原有记忆"
-    } //应用建议
+    }
 }

@@ -12,14 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * Settings page that runs every tool once with the registry in ToolTestKit.
- *
- * Permission self checks come first and are shown before the run buttons, because a missing
- * permission explains most of the red rows. The pass state lives in Compose remember only: it
- * is meant for "did this session work", not as a stored report.
- */
-
 package b.ai.ui.screen.settings.kit
 
 import androidx.compose.foundation.layout.Column
@@ -77,10 +69,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Lazy entry of the tool test page, the body keeps all its state in remember */
 fun LazyListScope.toolTestSec() {
     item { ToolTestBody() }
-} //工具测试页
+}
 
 @Composable
 internal fun ToolTestBody() {
@@ -96,7 +87,6 @@ internal fun ToolTestBody() {
     var shizOk by remember { mutableStateOf(false) }
     var shizDesc by remember { mutableStateOf("") }
 
-    // Root probe and Shizuku probe both block, keep them on IO and re-read on every tick
     LaunchedEffect(tick) {
         a11y = Perms.a11yOn(ctx)
         files = Perms.allFiles()
@@ -106,11 +96,9 @@ internal fun ToolTestBody() {
         shizDesc = s.desc
     }
 
-    // The Shizuku permission grant happens in another app, so re-probe every time this page
-    // becomes visible again, otherwise the row keeps showing the stale "not granted" state
     LifecycleResumeEffect(Unit) {
         tick++
-        onPauseOrDispose { }
+        onPauseOrDispose {}
     }
 
     val runList: (List<ToolTestCase>) -> Unit = { list ->
@@ -132,16 +120,17 @@ internal fun ToolTestBody() {
     val pass = results.values.count { it.state == ToolTestState.PASS }
     val fail = results.values.count { it.state == ToolTestState.FAIL }
     val skip = results.values.count { it.state == ToolTestState.SKIP }
-    val done = results.values.count { it.state != ToolTestState.RUNNING && it.state != ToolTestState.IDLE }
+    val done =
+        results.values.count { it.state != ToolTestState.RUNNING && it.state != ToolTestState.IDLE }
 
     Column(Modifier.fillMaxWidth()) {
         SectionTitle(stringResource(R.string.se_tt_title), stringResource(R.string.se_tt_sub))
-        // Progress sits right under the title so it stays visible while the long list scrolls
+
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.se_tt_sum, pass, fail, skip),
             fontSize = 12.sp,
-            color = TextSecondary
+            color = TextSecondary,
         )
         if (busy) {
             Spacer(Modifier.height(4.dp))
@@ -150,44 +139,64 @@ internal fun ToolTestBody() {
                 fontSize = 12.sp,
                 color = AccentBlue,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
         if (busy || done > 0) {
             Spacer(Modifier.height(6.dp))
             LinearProgressIndicator(
-                progress = { if (ToolTestKit.cases.isEmpty()) 0f else done.toFloat() / ToolTestKit.cases.size },
+                progress = {
+                    if (ToolTestKit.cases.isEmpty()) 0f else done.toFloat() / ToolTestKit.cases.size
+                },
                 modifier = Modifier.fillMaxWidth(),
-                color = AccentBlue
+                color = AccentBlue,
             )
         }
         Spacer(Modifier.height(12.dp))
         SeCard {
-            Text(stringResource(R.string.se_tt_perm_t), fontSize = 13.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
+            Text(
+                stringResource(R.string.se_tt_perm_t),
+                fontSize = 13.sp,
+                color = TextPrimary,
+                fontWeight = FontWeight.Medium,
+            )
             Spacer(Modifier.height(8.dp))
             SelfCheckRow(
                 stringResource(R.string.se_tt_perm_a11y),
                 stringResource(R.string.se_tt_perm_a11y_d),
-                a11y
-            ) { Perms.openA11y(ctx); tick++ }
+                a11y,
+            ) {
+                Perms.openA11y(ctx)
+                tick++
+            }
             Spacer(Modifier.height(8.dp))
             SelfCheckRow(
                 stringResource(R.string.se_tt_perm_files),
                 stringResource(R.string.se_tt_perm_files_d),
-                files
-            ) { Perms.openAllFiles(ctx); tick++ }
+                files,
+            ) {
+                Perms.openAllFiles(ctx)
+                tick++
+            }
             Spacer(Modifier.height(8.dp))
             SelfCheckRow(
                 stringResource(R.string.se_tt_perm_root),
                 stringResource(R.string.se_tt_perm_root_d),
-                rootOk
-            ) { Perms.openAppSettings(ctx); tick++ }
+                rootOk,
+            ) {
+                Perms.openAppSettings(ctx)
+                tick++
+            }
             Spacer(Modifier.height(8.dp))
             SelfCheckRow(
                 stringResource(R.string.se_tt_perm_shiz),
-                if (shizOk) stringResource(R.string.se_tt_perm_shiz_d) else shizDesc.ifBlank { stringResource(R.string.se_tt_perm_shiz_d) },
-                shizOk
-            ) { Shiz.openManager(ctx); tick++ }
+                if (shizOk) stringResource(R.string.se_tt_perm_shiz_d)
+                else shizDesc.ifBlank { stringResource(R.string.se_tt_perm_shiz_d) },
+                shizOk,
+            ) {
+                Shiz.openManager(ctx)
+                tick++
+            }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -195,8 +204,10 @@ internal fun ToolTestBody() {
             PrimaryButton(
                 stringResource(R.string.se_tt_run_all),
                 enabled = !busy,
-                modifier = Modifier.weight(1f)
-            ) { runList(ToolTestKit.cases) }
+                modifier = Modifier.weight(1f),
+            ) {
+                runList(ToolTestKit.cases)
+            }
             Spacer(Modifier.width(10.dp))
             GhostButton(stringResource(R.string.se_tt_reset)) { results.clear() }
         }
@@ -205,23 +216,21 @@ internal fun ToolTestBody() {
             val list = ToolTestKit.casesOf(g)
             if (list.isEmpty()) return@forEach
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     stringResource(g.titleRes),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 Text(
                     stringResource(R.string.se_tt_run_group),
                     fontSize = 12.sp,
                     color = if (busy) TextSecondary else AccentBlue,
-                    modifier = Modifier.tap(enabled = !busy) { runList(list) }.padding(6.dp)
+                    modifier = Modifier.tap(enabled = !busy) { runList(list) }.padding(6.dp),
                 )
             }
             SeCard(insideMargin = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
@@ -233,44 +242,53 @@ internal fun ToolTestBody() {
         }
         Spacer(Modifier.height(24.dp))
     }
-} //工具测试页正文
+}
 
 @Composable
 private fun ToolTestRow(c: ToolTestCase, r: ToolTestResult?, busy: Boolean, onRun: () -> Unit) {
     val st = r?.state ?: ToolTestState.IDLE
-    val color = when (st) {
-        ToolTestState.PASS -> OkGreen
-        ToolTestState.FAIL -> DangerRed
-        ToolTestState.RUNNING -> AccentBlue
-        ToolTestState.IDLE, ToolTestState.SKIP -> TextSecondary
-    }
-    val badge = when (st) {
-        ToolTestState.PASS -> stringResource(R.string.se_tt_pass)
-        ToolTestState.FAIL -> stringResource(R.string.se_tt_fail)
-        ToolTestState.RUNNING -> stringResource(R.string.se_tt_running)
-        ToolTestState.SKIP -> stringResource(R.string.se_tt_skip)
-        ToolTestState.IDLE -> stringResource(R.string.se_tt_idle)
-    }
+    val color =
+        when (st) {
+            ToolTestState.PASS -> OkGreen
+            ToolTestState.FAIL -> DangerRed
+            ToolTestState.RUNNING -> AccentBlue
+            ToolTestState.IDLE,
+            ToolTestState.SKIP -> TextSecondary
+        }
+    val badge =
+        when (st) {
+            ToolTestState.PASS -> stringResource(R.string.se_tt_pass)
+            ToolTestState.FAIL -> stringResource(R.string.se_tt_fail)
+            ToolTestState.RUNNING -> stringResource(R.string.se_tt_running)
+            ToolTestState.SKIP -> stringResource(R.string.se_tt_skip)
+            ToolTestState.IDLE -> stringResource(R.string.se_tt_idle)
+        }
     Row(
         Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             badge,
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
             color = color,
-            modifier = Modifier.width(52.dp)
+            modifier = Modifier.width(52.dp),
         )
         Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
-            Text(Tools.label(c.tool), fontSize = 13.sp, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                Tools.label(c.tool),
+                fontSize = 13.sp,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (!r?.text.isNullOrBlank()) {
                 Text(
                     r.text,
                     fontSize = 10.sp,
                     color = if (st == ToolTestState.FAIL) DangerRed else TextSecondary,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -278,7 +296,7 @@ private fun ToolTestRow(c: ToolTestCase, r: ToolTestResult?, busy: Boolean, onRu
             stringResource(R.string.se_tt_run_one),
             fontSize = 12.sp,
             color = if (busy) TextSecondary else AccentBlue,
-            modifier = Modifier.tap(enabled = !busy) { onRun() }.padding(6.dp)
+            modifier = Modifier.tap(enabled = !busy) { onRun() }.padding(6.dp),
         )
     }
-} //单个工具测试行
+}

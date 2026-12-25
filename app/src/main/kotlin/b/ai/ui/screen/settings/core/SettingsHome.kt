@@ -13,15 +13,6 @@
  */
 
 package b.ai.ui.screen.settings.core
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,12 +24,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -49,24 +38,38 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.App
 import b.ai.R
 import b.ai.ui.glass.GlassPerf
 import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
-import b.ai.ui.theme.TextPrimary
-import b.ai.ui.theme.TextSecondary
 import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SeDivider
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import b.ai.App
 
-fun LazyListScope.seCatHome(catLabel: Int, sub: String, pages: List<SePage>, onOpen: (SePage) -> Unit) {
+fun LazyListScope.seCatHome(
+    catLabel: Int,
+    sub: String,
+    pages: List<SePage>,
+    onOpen: (SePage) -> Unit,
+) {
     item {
         SectionTitle(stringResource(catLabel), sub.ifBlank { null })
-        SeLinkCard(pages) { p -> GlassPerf.switched(); onOpen(p) }
+        SeLinkCard(pages) { p ->
+            GlassPerf.switched()
+            onOpen(p)
+        }
     }
 }
 
@@ -85,26 +88,25 @@ fun SeRow(p: SePage, onClick: () -> Unit) {
     ArrowPreference(
         title = stringResource(p.titleRes),
         summary = if (p.subRes != 0) stringResource(p.subRes) else null,
-        onClick = onClick
+        onClick = onClick,
     )
 }
 
 @Composable
 fun LocatePill(label: String, onClose: () -> Unit) {
     Row(
-        Modifier
-            .fillMaxWidth()
+        Modifier.fillMaxWidth()
             .padding(vertical = 4.dp)
             .liquidBg(RoundedCornerShape(50), tint = AccentBlueSoft, gate = 0.dp)
             .tap { onClose() }
             .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             Icons.Filled.Search,
             contentDescription = null,
             tint = AccentBlue,
-            modifier = Modifier.size(13.dp)
+            modifier = Modifier.size(13.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(
@@ -112,13 +114,13 @@ fun LocatePill(label: String, onClose: () -> Unit) {
             fontSize = 11.sp,
             color = AccentBlue,
             maxLines = 1,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
         Icon(
             Icons.Filled.Close,
             contentDescription = stringResource(R.string.se_061),
             tint = AccentBlue,
-            modifier = Modifier.size(13.dp)
+            modifier = Modifier.size(13.dp),
         )
     }
 }
@@ -126,17 +128,14 @@ fun LocatePill(label: String, onClose: () -> Unit) {
 @Composable
 fun SeBackBar(title: String, onBack: () -> Unit) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 2.dp)
-            .tap { onBack() },
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp).tap { onBack() },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             Icons.Filled.KeyboardArrowLeft,
             contentDescription = stringResource(R.string.se_059),
             tint = AccentBlue,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(18.dp),
         )
         Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AccentBlue)
     }

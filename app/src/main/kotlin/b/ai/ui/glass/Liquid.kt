@@ -13,6 +13,7 @@
  */
 
 package b.ai.ui.glass
+
 import android.os.Build
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -23,20 +24,15 @@ import com.kyant.backdrop.BackdropEffectScope
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.runtimeShaderEffect
 
-/**页面层采样源：玻璃控件从这里取 backdrop；没有就退化成不透明卡片 */
 val LocalPageBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
-/**
- * 液态玻璃的折射：圆角矩形 SDF 把边缘附近的采样坐标往外推，做出透镜/水滴的弯曲感
- * shader 与 Kyant0/AndroidLiquidGlass 同源（Apache 2.0），chromaticAberration > 0 时叠色散
- */
 fun BackdropEffectScope.lens(
     refractionHeight: Float,
     refractionAmount: Float,
     depthEffect: Boolean = false,
-    chromaticAberration: Float = 0f
+    chromaticAberration: Float = 0f,
 ) {
-    //RuntimeShader 是 API 33 才有的，低版本直接不叠这层（底色与模糊照常）
+
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     if (refractionHeight <= 0f || refractionAmount <= 0f) return
     if (padding < refractionAmount) padding = refractionAmount
@@ -45,7 +41,7 @@ fun BackdropEffectScope.lens(
     runtimeShaderEffect(
         key = if (dispersion) "LiquidGlassLensDispersion" else "LiquidGlassLens",
         shaderString = if (dispersion) REFRACTION_DISPERSION else REFRACTION,
-        uniformShaderName = "content"
+        uniformShaderName = "content",
     ) {
         setFloatUniform("size", size.width, size.height)
         setFloatUniform("offset", -padding, -padding)
@@ -55,14 +51,12 @@ fun BackdropEffectScope.lens(
         setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
         if (dispersion) setFloatUniform("chromaticAberration", chromaticAberration)
     }
-} //边缘折射
+}
 
-/** 提饱和：模糊之后画面会发灰，抬到 1.5 倍才像玻璃 */
 fun BackdropEffectScope.vibrancy() {
     colorControls(brightness = 0f, contrast = 1f, saturation = 1.5f)
-} //提饱和
+}
 
-/** 按当前形状抠出四个角的半径，不是圆角矩形就不做折射 */
 private fun BackdropEffectScope.cornerRadii(): FloatArray? {
     val s = shape as? CornerBasedShape ?: return null
     val sizePx = size
@@ -70,17 +64,19 @@ private fun BackdropEffectScope.cornerRadii(): FloatArray? {
     val isLtr = layoutDirection == LayoutDirection.Ltr
     val topLeft = if (isLtr) s.topStart.toPx(sizePx, this) else s.topEnd.toPx(sizePx, this)
     val topRight = if (isLtr) s.topEnd.toPx(sizePx, this) else s.topStart.toPx(sizePx, this)
-    val bottomRight = if (isLtr) s.bottomEnd.toPx(sizePx, this) else s.bottomStart.toPx(sizePx, this)
+    val bottomRight =
+        if (isLtr) s.bottomEnd.toPx(sizePx, this) else s.bottomStart.toPx(sizePx, this)
     val bottomLeft = if (isLtr) s.bottomStart.toPx(sizePx, this) else s.bottomEnd.toPx(sizePx, this)
     return floatArrayOf(
         topLeft.fastCoerceAtMost(maxRadius),
         topRight.fastCoerceAtMost(maxRadius),
         bottomRight.fastCoerceAtMost(maxRadius),
-        bottomLeft.fastCoerceAtMost(maxRadius)
+        bottomLeft.fastCoerceAtMost(maxRadius),
     )
-} //四角半径
+}
 
-private const val SDF = """
+private const val SDF =
+    """
 float radiusAt(float2 coord, float4 radii) {
     if (coord.x >= 0.0) {
         if (coord.y <= 0.0) return radii.y;
@@ -109,7 +105,8 @@ float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {
 }
 """
 
-private const val REFRACTION = """
+private const val REFRACTION =
+    """
 uniform shader content;
 uniform float2 size;
 uniform float2 offset;
@@ -139,7 +136,8 @@ half4 main(float2 coord) {
 }
 """
 
-private const val REFRACTION_DISPERSION = """
+private const val REFRACTION_DISPERSION =
+    """
 uniform shader content;
 uniform float2 size;
 uniform float2 offset;

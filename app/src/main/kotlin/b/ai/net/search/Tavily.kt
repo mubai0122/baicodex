@@ -13,19 +13,19 @@
  */
 
 package b.ai.net.search
-import b.ai.net.api.llm.text
 
-import org.json.JSONObject
+import b.ai.net.api.llm.text
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONObject
 
 object Tavily {
     private const val ENDPOINT = "https://api.tavily.com/search"
 
-        private const val EXTRACT = "https://api.tavily.com/extract"
+    private const val EXTRACT = "https://api.tavily.com/extract"
 
-        private const val CRAWL = "https://api.tavily.com/crawl"
+    private const val CRAWL = "https://api.tavily.com/crawl"
 
     fun search(
         key: String,
@@ -36,61 +36,91 @@ object Tavily {
         days: Int? = null,
         includeDomains: List<String> = emptyList(),
         excludeDomains: List<String> = emptyList(),
-        timeRange: String = ""
+        timeRange: String = "",
     ): String {
         if (key.isBlank()) return "未配置 Tavily API Key：请到 设置 → 功能专区 里填写后再试。"
         if (query.isBlank()) return "搜索词为空。"
-        val body = JSONObject()
-            .put("api_key", key)
-            .put("query", query)
-            .put("search_depth", if (depth == "advanced") "advanced" else "basic")
-            .put("topic", if (topic == "news") "news" else "general")
-            // Tavily caps max_results at 20, not 10
-            .put("max_results", maxResults.coerceIn(1, 20))
-            .put("include_answer", true)
+        val body =
+            JSONObject()
+                .put("api_key", key)
+                .put("query", query)
+                .put("search_depth", if (depth == "advanced") "advanced" else "basic")
+                .put("topic", if (topic == "news") "news" else "general")
+                .put("max_results", maxResults.coerceIn(1, 20))
+                .put("include_answer", true)
         if (topic == "news" && days != null) body.put("days", days.coerceIn(1, 30))
-        // Domain filters are plain arrays under the un suffixed keys, per the Tavily schema
-        if (includeDomains.isNotEmpty()) body.put("include_domains", org.json.JSONArray(includeDomains))
-        if (excludeDomains.isNotEmpty()) body.put("exclude_domains", org.json.JSONArray(excludeDomains))
-        // time_range only accepts the four documented buckets, anything else is dropped
+
+        if (includeDomains.isNotEmpty())
+            body.put("include_domains", org.json.JSONArray(includeDomains))
+        if (excludeDomains.isNotEmpty())
+            body.put("exclude_domains", org.json.JSONArray(excludeDomains))
+
         val range = SearchArgs.timeRange(timeRange)
         if (range.isNotEmpty()) body.put("time_range", range)
-        val raw = runCatching { post(ENDPOINT, key, body.toString()) }.getOrElse { return "搜索失败：${it.message}" }
+        val raw = runCatching {
+            post(ENDPOINT, key, body.toString())
+        }
+            .getOrElse {
+                return "搜索失败：${it.message}"
+            }
         return render(raw, query)
     }
 
-        fun extract(
-        key: String, urls: List<String>, depth: String = "basic", maxChars: Int = 4000
+    fun extract(
+        key: String,
+        urls: List<String>,
+        depth: String = "basic",
+        maxChars: Int = 4000,
     ): String {
         if (key.isBlank()) return "未配置 Tavily API Key：请到 设置 → 功能专区 里填写后再试。"
         if (urls.isEmpty()) return "提取失败：没有给 urls。"
-        val body = JSONObject()
-            .put("api_key", key)
-            .put("urls", org.json.JSONArray(urls.take(20)))
-            .put("extract_depth", if (depth == "advanced") "advanced" else "basic")
-        val raw = runCatching { post(EXTRACT, key, body.toString()) }.getOrElse { return "提取失败：${it.message}" }
+        val body =
+            JSONObject()
+                .put("api_key", key)
+                .put("urls", org.json.JSONArray(urls.take(20)))
+                .put("extract_depth", if (depth == "advanced") "advanced" else "basic")
+        val raw = runCatching {
+            post(EXTRACT, key, body.toString())
+        }
+            .getOrElse {
+                return "提取失败：${it.message}"
+            }
         return renderPages(raw, maxChars, "提取")
     }
 
-        fun crawl(
-        key: String, url: String, maxDepth: Int = 1, limit: Int = 10,
-        depth: String = "basic", maxChars: Int = 3000
+    fun crawl(
+        key: String,
+        url: String,
+        maxDepth: Int = 1,
+        limit: Int = 10,
+        depth: String = "basic",
+        maxChars: Int = 3000,
     ): String {
         if (key.isBlank()) return "未配置 Tavily API Key：请到 设置 → 功能专区 里填写后再试。"
         if (url.isBlank()) return "爬取失败：没有给 url。"
-        val body = JSONObject()
-            .put("api_key", key)
-            .put("url", url)
-            .put("max_depth", maxDepth.coerceIn(1, 5))
-            .put("limit", limit.coerceIn(1, 50))
-            .put("extract_depth", if (depth == "advanced") "advanced" else "basic")
-        val raw = runCatching { post(CRAWL, key, body.toString()) }.getOrElse { return "爬取失败：${it.message}" }
+        val body =
+            JSONObject()
+                .put("api_key", key)
+                .put("url", url)
+                .put("max_depth", maxDepth.coerceIn(1, 5))
+                .put("limit", limit.coerceIn(1, 50))
+                .put("extract_depth", if (depth == "advanced") "advanced" else "basic")
+        val raw = runCatching {
+            post(CRAWL, key, body.toString())
+        }
+            .getOrElse {
+                return "爬取失败：${it.message}"
+            }
         return renderPages(raw, maxChars, "爬取")
     }
 
-        private fun renderPages(raw: String, maxChars: Int, tag: String): String {
-        val o = runCatching { JSONObject(raw) }
-            .getOrElse { return "$tag 失败：响应不是 JSON：${raw.take(300)}" }
+    private fun renderPages(raw: String, maxChars: Int, tag: String): String {
+        val o = runCatching {
+            JSONObject(raw)
+        }
+            .getOrElse {
+                return "$tag 失败：响应不是 JSON：${raw.take(300)}"
+            }
         val cap = maxChars.coerceIn(200, 20_000)
         val sb = StringBuilder()
         val arr = o.optJSONArray("results")
@@ -107,8 +137,10 @@ object Tavily {
             sb.append("\n失败 ").append(bad.length()).append(" 条：")
             for (i in 0 until bad.length()) {
                 val b = bad.optJSONObject(i) ?: continue
-                sb.append(b.optString("url")).append("（")
-                    .append(b.optString("error").ifBlank { "未知原因" }).append("） ")
+                sb.append(b.optString("url"))
+                    .append("（")
+                    .append(b.optString("error").ifBlank { "未知原因" })
+                    .append("） ")
             }
             sb.append('\n')
         }
@@ -127,8 +159,10 @@ object Tavily {
         return try {
             c.outputStream.use { it.write(body.toByteArray()) }
             val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)
-                ?.bufferedReader()?.use { it.readText() } ?: ""
+            val text =
+                (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use {
+                    it.readText()
+                } ?: ""
             if (code !in 200..299) throw IOException("HTTP $code: ${text.take(300)}")
             text
         } finally {
@@ -137,7 +171,12 @@ object Tavily {
     }
 
     private fun render(raw: String, query: String): String {
-        val o = runCatching { JSONObject(raw) }.getOrElse { return "响应不是 JSON：${raw.take(300)}" }
+        val o = runCatching {
+            JSONObject(raw)
+        }
+            .getOrElse {
+                return "响应不是 JSON：${raw.take(300)}"
+            }
         val sb = StringBuilder()
         val answer = o.optString("answer", "")
         if (answer.isNotBlank()) sb.append("摘要回答：").append(answer).append("\n\n")

@@ -13,20 +13,6 @@
  */
 
 package b.ai.ui.screen.settings.ui
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.widget.tap
-import b.ai.net.api.llm.text
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -57,6 +42,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.agent.memory.Memory
+import b.ai.net.api.llm.text
+import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.glass.glassScrollState
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.DangerRed
@@ -64,17 +62,17 @@ import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.tap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 永久记忆面板：一条一行，右侧删除；不删就一直随系统提示发给 AI */
 @Composable
 fun MemorySheet(onClose: () -> Unit) {
     val rows = Memory.rows
     val scope = rememberCoroutineScope()
     var confirmClear by remember { mutableStateOf(false) }
-    //每次打开重读一遍库，别拿上次的快照糊弄
+
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Memory.reload() } }
     ScrimCard(onDismiss = onClose) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -82,7 +80,7 @@ fun MemorySheet(onClose: () -> Unit) {
                 stringResource(R.string.mem_title),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextPrimary
+                color = TextPrimary,
             )
             Spacer(Modifier.width(6.dp))
             Text("${rows.size}", fontSize = 11.sp, color = TextSecondary)
@@ -91,10 +89,10 @@ fun MemorySheet(onClose: () -> Unit) {
                 stringResource(R.string.ss_close),
                 fontSize = 12.sp,
                 color = AccentBlue,
-                modifier = Modifier
-                    .liquidBg(RoundedCornerShape(9.dp), tint = AccentBlueSoft)
-                    .tap { onClose() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                modifier =
+                    Modifier.liquidBg(RoundedCornerShape(9.dp), tint = AccentBlueSoft)
+                        .tap { onClose() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -105,61 +103,64 @@ fun MemorySheet(onClose: () -> Unit) {
                 stringResource(R.string.mem_empty),
                 fontSize = 11.sp,
                 color = TextSecondary,
-                modifier = Modifier.padding(vertical = 10.dp)
+                modifier = Modifier.padding(vertical = 10.dp),
             )
         } else {
             Column(
-                Modifier
-                    .fillMaxWidth()
+                Modifier.fillMaxWidth()
                     .weight(1f, fill = false)
                     .heightIn(max = 430.dp)
                     .verticalScroll(glassScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 rows.forEach { r ->
                     Row(
-                        Modifier
-                            .fillMaxWidth()
+                        Modifier.fillMaxWidth()
                             .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
                             .padding(10.dp),
-                        verticalAlignment = Alignment.Top
+                        verticalAlignment = Alignment.Top,
                     ) {
                         Text(
                             r.text,
                             fontSize = 11.sp,
                             color = TextPrimary,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(R.string.mem_del),
                             fontSize = 10.sp,
                             color = AccentBlue,
-                            modifier = Modifier
-                                .liquidBg(RoundedCornerShape(8.dp), tint = AccentBlueSoft)
-                                .tap { scope.launch { withContext(Dispatchers.IO) { Memory.delete(r.id) } } }
-                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                            modifier =
+                                Modifier.liquidBg(RoundedCornerShape(8.dp), tint = AccentBlueSoft)
+                                    .tap {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { Memory.delete(r.id) }
+                                        }
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
                         )
                     }
                 }
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                if (confirmClear) stringResource(R.string.mem_clear_ok) else stringResource(R.string.mem_clear),
+                if (confirmClear) stringResource(R.string.mem_clear_ok)
+                else stringResource(R.string.mem_clear),
                 fontSize = 10.sp,
                 color = DangerRed,
-                modifier = Modifier
-                    .background(DangerRedSoft, RoundedCornerShape(8.dp))
-                    .tap {
-                        if (confirmClear) {
-                            confirmClear = false
-                            scope.launch { withContext(Dispatchers.IO) { Memory.clear() } }
-                        } else {
-                            confirmClear = true
+                modifier =
+                    Modifier.background(DangerRedSoft, RoundedCornerShape(8.dp))
+                        .tap {
+                            if (confirmClear) {
+                                confirmClear = false
+                                scope.launch { withContext(Dispatchers.IO) { Memory.clear() } }
+                            } else {
+                                confirmClear = true
+                            }
                         }
-                    }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
     }
-} //永久记忆面板
+}

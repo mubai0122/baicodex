@@ -12,12 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * Append the media_control definition to [arr].
- *
- * Separate from MediaSchema.kt on purpose: that file owns render_media, this one owns the
- * playback / volume controller. The action list matches [b.ai.device.sys.hw.media.Media.actions].
- */
 package b.ai.agent.tool
 
 import org.json.JSONArray
@@ -34,15 +28,43 @@ internal fun mediaCtlSchema(arr: JSONArray) {
                 "音量可带 stream：music（默认）/ ring / alarm / notification / call / system。\n" +
                 "播放控制需要工作方式为 Shizuku 或 Root；音量与 state 走应用内 AudioManager，不需要额外权限。\n" +
                 "失败时会返回带「路径 / 原因 / 建议」的日志，先读日志再决定下一步，不要原样重试。",
-            JSONObject().put("type", "object").put(
-                "properties",
-                JSONObject()
-                    .put("action", str("要执行的动作：play / pause / toggle / stop / next / previous / volume / volume_up / volume_down / state"))
-                    .put("percent", JSONObject().put("type", "integer").put("description", "volume：0..100 的百分比"))
-                    .put("level", JSONObject().put("type", "integer").put("description", "volume：档位，0 到该音频流的最大档位；与 percent 同时给时以它为准"))
-                    .put("step", JSONObject().put("type", "integer").put("description", "volume_up / volume_down：一次加减几档，默认 1"))
-                    .put("stream", str("音量作用于哪个音频流：music（默认）/ ring / alarm / notification / call / system"))
-            ).put("required", JSONArray().put("action"))
-        )
+            JSONObject()
+                .put("type", "object")
+                .put(
+                    "properties",
+                    JSONObject()
+                        .put(
+                            "action",
+                            str(
+                                "要执行的动作：play / pause / toggle / stop / next / previous / volume / volume_up / volume_down / state",
+                            ),
+                        )
+                        .put(
+                            "percent",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "volume：0..100 的百分比"),
+                        )
+                        .put(
+                            "level",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "volume：档位，0 到该音频流的最大档位；与 percent 同时给时以它为准"),
+                        )
+                        .put(
+                            "step",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "volume_up / volume_down：一次加减几档，默认 1"),
+                        )
+                        .put(
+                            "stream",
+                            str(
+                                "音量作用于哪个音频流：music（默认）/ ring / alarm / notification / call / system",
+                            ),
+                        ),
+                )
+                .put("required", JSONArray().put("action")),
+        ),
     )
-} //media control schema
+}

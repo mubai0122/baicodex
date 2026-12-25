@@ -61,10 +61,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Second level page: enable state of the reverse engineering kit plus the entry to its config
- * page. Keyed on the navigation stack so coming back from the config page re-reads the config.
- */
 fun LazyListScope.revHubSec() {
     item {
         val topId = SeNav.top?.id
@@ -76,33 +72,34 @@ fun LazyListScope.revHubSec() {
             Text(
                 stringResource(if (cfg.enabled) R.string.rev_state_on else R.string.rev_state_off),
                 fontSize = 14.sp,
-                color = if (cfg.enabled) OkGreen else TextSecondary
+                color = if (cfg.enabled) OkGreen else TextSecondary,
             )
             Text(
                 stringResource(R.string.rev_installed_count, installed.size, RevEnv.DEPS.size),
                 fontSize = 11.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
         }
         Spacer(Modifier.height(8.dp))
-        SeLinkCard(seChildren("ext_rev")) { GlassPerf.switched(); SeNav.push(it) }
+        SeLinkCard(seChildren("ext_rev")) {
+            GlassPerf.switched()
+            SeNav.push(it)
+        }
     }
-} //逆向工具二级页
+}
 
-/** Third level page: the configuration body is the whole page. */
 fun LazyListScope.revConfSec() {
     item { RevConfBody() }
-} //逆向工具配置页
+}
 
-/** Configuration body: switch first, then mirror, then the three downloadable dependencies. */
 @Composable
 internal fun RevConfBody() {
     var tick by remember { mutableIntStateOf(0) }
     var msg by remember { mutableStateOf("") }
     var msgOk by remember { mutableStateOf(false) }
-    //Dependency id currently being installed or removed, empty when idle
+
     var busy by remember { mutableStateOf("") }
-    //True when the running job is an uninstall, false when it is an install
+
     var busyRemove by remember { mutableStateOf(false) }
     var present by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var probed by remember { mutableStateOf(false) }
@@ -112,17 +109,16 @@ internal fun RevConfBody() {
     var enabled by remember(tick) { mutableStateOf(c.enabled) }
     var mirror by remember(tick) { mutableStateOf(c.mirror) }
 
-    //Presence probe lives on the IO thread; every dependency check touches the rootfs
     LaunchedEffect(tick) {
-        val (p, env) = withContext(Dispatchers.IO) {
-            RevEnv.DEPS.associate { it.id to it.present() } to Linux.installed()
-        }
+        val (p, env) =
+            withContext(Dispatchers.IO) {
+                RevEnv.DEPS.associate { it.id to it.present() } to Linux.installed()
+            }
         present = p
         probed = true
         envOk = env
     }
 
-    /** Persist the current form and show the outcome; returns true on success. */
     fun save(next: RevConf.Cfg): Boolean {
         val err = RevConf.save(next)
         msg = if (err.isEmpty()) App.self.getString(R.string.qqb_save_ok) else err
@@ -131,7 +127,6 @@ internal fun RevConfBody() {
         return err.isEmpty()
     }
 
-    /** Run install or uninstall for one dependency on the IO thread and report the full result. */
     fun job(id: String, remove: Boolean) {
         if (busy.isNotEmpty()) return
         if (!envOk) {
@@ -143,12 +138,14 @@ internal fun RevConfBody() {
         busyRemove = remove
         msg = ""
         scope.launch {
-            val r = withContext(Dispatchers.IO) {
-                if (remove) RevEnv.uninstall(id) else RevEnv.install(id)
-            }
-            val after = withContext(Dispatchers.IO) {
-                RevEnv.DEPS.associate { it.id to it.present() }
-            }
+            val r =
+                withContext(Dispatchers.IO) {
+                    if (remove) RevEnv.uninstall(id) else RevEnv.install(id)
+                }
+            val after =
+                withContext(Dispatchers.IO) {
+                    RevEnv.DEPS.associate { it.id to it.present() }
+                }
             present = after
             busy = ""
             val done = if (remove) after[id] != true else after[id] == true
@@ -169,30 +166,37 @@ internal fun RevConfBody() {
     Column(Modifier.fillMaxWidth()) {
         SectionTitle(stringResource(R.string.se_hub_rev), stringResource(R.string.se_pg_rev_sub))
         SeCard {
-            CapSwitch(stringResource(R.string.rev_on), stringResource(R.string.rev_on_sub), enabled) { on ->
+            CapSwitch(
+                stringResource(R.string.rev_on),
+                stringResource(R.string.rev_on_sub),
+                enabled,
+            ) { on ->
                 enabled = on
                 save(RevConf.Cfg(on, mirror))
             }
         }
-        //Everything below belongs to the kit, so it collapses while the kit is switched off
+
         FollowBlock(enabled) {
             Spacer(Modifier.height(8.dp))
             SeCard {
                 SelectField(
                     label = stringResource(R.string.rev_mirror),
-                    value = if (mirror == RevConf.MIRROR_OFFICIAL) stringResource(R.string.rev_mirror_official)
-                    else stringResource(R.string.rev_mirror_tuna),
+                    value =
+                        if (mirror == RevConf.MIRROR_OFFICIAL)
+                            stringResource(R.string.rev_mirror_official)
+                        else stringResource(R.string.rev_mirror_tuna),
                     options = listOf(RevConf.MIRROR_TUNA, RevConf.MIRROR_OFFICIAL),
                     desc = stringResource(R.string.rev_mirror_sub),
                     optionLabel = {
-                        if (it == RevConf.MIRROR_OFFICIAL) stringResource(R.string.rev_mirror_official)
+                        if (it == RevConf.MIRROR_OFFICIAL)
+                            stringResource(R.string.rev_mirror_official)
                         else stringResource(R.string.rev_mirror_tuna)
                     },
                     isSelected = { it == mirror },
                     onSelect = { m ->
                         mirror = m
                         save(RevConf.Cfg(enabled, m))
-                    }
+                    },
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -210,7 +214,7 @@ internal fun RevConfBody() {
                                     if (ok) stringResource(R.string.m3d_state_installed)
                                     else stringResource(R.string.m3d_state_missing),
                                     fontSize = 11.sp,
-                                    color = if (ok) OkGreen else TextSecondary
+                                    color = if (ok) OkGreen else TextSecondary,
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(d.sizeText, fontSize = 10.sp, color = TextSecondary)
@@ -218,12 +222,14 @@ internal fun RevConfBody() {
                             Text(d.hint, fontSize = 11.sp, color = TextSecondary)
                         }
                         Spacer(Modifier.width(8.dp))
-                        val label = when {
-                            busy == d.id && busyRemove -> stringResource(R.string.m3d_uninstalling)
-                            busy == d.id -> stringResource(R.string.m3d_installing)
-                            ok -> stringResource(R.string.m3d_uninstall)
-                            else -> stringResource(R.string.m3d_install)
-                        }
+                        val label =
+                            when {
+                                busy == d.id && busyRemove ->
+                                    stringResource(R.string.m3d_uninstalling)
+                                busy == d.id -> stringResource(R.string.m3d_installing)
+                                ok -> stringResource(R.string.m3d_uninstall)
+                                else -> stringResource(R.string.m3d_install)
+                            }
                         GhostButton(label, modifier = Modifier.height(34.dp)) {
                             job(d.id, remove = ok)
                         }
@@ -232,18 +238,20 @@ internal fun RevConfBody() {
                 if (busy.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                        modifier =
+                            Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
                         color = AccentBlue,
-                        trackColor = AccentBlueSoft
+                        trackColor = AccentBlueSoft,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         stringResource(
-                            if (busyRemove) R.string.m3d_uninstalling_now else R.string.m3d_installing_now,
-                            busy
+                            if (busyRemove) R.string.m3d_uninstalling_now
+                            else R.string.m3d_installing_now,
+                            busy,
                         ),
                         fontSize = 11.sp,
-                        color = TextSecondary
+                        color = TextSecondary,
                     )
                 }
                 if (msg.isNotEmpty()) {
@@ -252,11 +260,15 @@ internal fun RevConfBody() {
                 }
                 if (probed && !envOk) {
                     Spacer(Modifier.height(10.dp))
-                    Text(stringResource(R.string.rev_need_linux), fontSize = 11.sp, color = DangerRed)
+                    Text(
+                        stringResource(R.string.rev_need_linux),
+                        fontSize = 11.sp,
+                        color = DangerRed,
+                    )
                 }
             }
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.rev_tip), fontSize = 11.sp, color = TextSecondary)
         }
     }
-} //逆向工具配置页正文
+}

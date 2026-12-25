@@ -13,19 +13,7 @@
  */
 
 package b.ai.ui.screen.settings.agent
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
 
-import b.ai.R
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -46,9 +34,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -64,14 +52,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import b.ai.App
+import b.ai.R
 import b.ai.core.data.log.Logs
 import b.ai.core.dsh.DshCore
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.DangerRed
@@ -84,13 +85,12 @@ import b.ai.ui.widget.tap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import b.ai.App
 
 @Composable
 fun DshPage(
     fullScreen: Boolean = false,
     autoStart: Boolean = false,
-    onBack: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -112,68 +112,87 @@ fun DshPage(
         w.settings.databaseEnabled = true
         w.settings.allowFileAccess = false
         w.settings.mediaPlaybackRequiresUserGesture = false
-        w.webViewClient = object : WebViewClient() {
-            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                pct = 0
-                loaded = false
-                mainErr = false
-                Logs.i(TAG_WEB, "onPageStarted $url")
-            }
-
-            override fun onPageFinished(view: WebView?, url: String?) {
-                Logs.i(TAG_WEB, "onPageFinished $url")
-                loaded = !mainErr
-                applyLayoutFix(view)
-                probeWeb(view, "t0")
-                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ probeWeb(view, "t2s") }, 2_000L)
-                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ probeWeb(view, "t5s") }, 5_000L)
-            }
-
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: WebResourceError?
-            ) {
-                val msg = "${request?.url} code=${error?.errorCode} ${error?.description}"
-                Logs.e(TAG_WEB, "onReceivedError $msg")
-                if (request?.isForMainFrame == true) {
-                    mainErr = true
+        w.webViewClient =
+            object : WebViewClient() {
+                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                    pct = 0
                     loaded = false
-                    err = ctx.getString(R.string.dh_page_load_failed, msg)
+                    mainErr = false
+                    Logs.i(TAG_WEB, "onPageStarted $url")
                 }
-            }
 
-            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                val u = request?.url?.toString().orEmpty()
-                return if (u.startsWith("http://127.0.0.1") || u.startsWith("http://localhost")) false
-                else {
-                    Logs.i(TAG_WEB, App.self.getString(R.string.b5_ext_browser, u))
-                    runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request?.url)) }
-                    true
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    Logs.i(TAG_WEB, "onPageFinished $url")
+                    loaded = !mainErr
+                    applyLayoutFix(view)
+                    probeWeb(view, "t0")
+                    android.os
+                        .Handler(android.os.Looper.getMainLooper())
+                        .postDelayed({ probeWeb(view, "t2s") }, 2_000L)
+                    android.os
+                        .Handler(android.os.Looper.getMainLooper())
+                        .postDelayed({ probeWeb(view, "t5s") }, 5_000L)
                 }
-            }
-        }
-        w.webChromeClient = object : WebChromeClient() {
-            override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                pct = newProgress
-            }
 
-            override fun onConsoleMessage(m: ConsoleMessage?): Boolean {
-                if (m == null) return false
-                val text = "[${m.messageLevel()}] ${m.message()} @${m.sourceId()}:${m.lineNumber()}"
-                if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                    Logs.e(TAG_WEB, "console $text")
-                    if (err.isBlank()) err = ctx.getString(R.string.dh_page_script_error, m.message())
-                } else {
-                    Logs.d(TAG_WEB, "console $text")
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?,
+                ) {
+                    val msg = "${request?.url} code=${error?.errorCode} ${error?.description}"
+                    Logs.e(TAG_WEB, "onReceivedError $msg")
+                    if (request?.isForMainFrame == true) {
+                        mainErr = true
+                        loaded = false
+                        err = ctx.getString(R.string.dh_page_load_failed, msg)
+                    }
                 }
-                return true
+
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                ): Boolean {
+                    val u = request?.url?.toString().orEmpty()
+                    return if (u.startsWith("http://127.0.0.1") || u.startsWith("http://localhost"))
+                        false
+                    else {
+                        Logs.i(TAG_WEB, App.self.getString(R.string.b5_ext_browser, u))
+                        runCatching {
+                            ctx.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    request?.url,
+                                ),
+                            )
+                        }
+                        true
+                    }
+                }
             }
-        }
+        w.webChromeClient =
+            object : WebChromeClient() {
+                override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                    pct = newProgress
+                }
+
+                override fun onConsoleMessage(m: ConsoleMessage?): Boolean {
+                    if (m == null) return false
+                    val text =
+                        "[${m.messageLevel()}] ${m.message()} @${m.sourceId()}:${m.lineNumber()}"
+                    if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                        Logs.e(TAG_WEB, "console $text")
+                        if (err.isBlank())
+                            err = ctx.getString(R.string.dh_page_script_error, m.message())
+                    } else {
+                        Logs.d(TAG_WEB, "console $text")
+                    }
+                    return true
+                }
+            }
         w
     }
 
-        fun boot() {
+    fun boot() {
         if (loading) return
         loading = true
         err = ""
@@ -195,14 +214,18 @@ fun DshPage(
             } else {
                 val st = DshCore.status()
                 val tail = DshCore.logs().takeLast(800)
-                err = ctx.getString(R.string.dh_state_start_failed, st["error"] ?: ctx.getString(R.string.dh_unknown_reason))
+                err =
+                    ctx.getString(
+                        R.string.dh_state_start_failed,
+                        st["error"] ?: ctx.getString(R.string.dh_unknown_reason),
+                    )
                 state = tail
                 Logs.e(TAG_WEB, "启动失败 ${st["error"]}\n$tail")
             }
         }
     }
 
-        fun shutdown() {
+    fun shutdown() {
         if (loading) return
         scope.launch {
             DshCore.stop()
@@ -217,58 +240,93 @@ fun DshPage(
         LaunchedEffect(Unit) {
             val url = runCatching { DshCore.webUrl() }.getOrDefault("http://127.0.0.1:3080")
             webView.loadUrl(url)
-            if (state == App.self.getString(R.string.b4_not_started)) state = App.self.getString(R.string.b5_entry_url, url)
+            if (state == App.self.getString(R.string.b4_not_started))
+                state = App.self.getString(R.string.b5_entry_url, url)
         }
     }
 
-    val logText by produceState(ctx.getString(R.string.dh_reading), logOpen, logTick) {
-        value = if (!logOpen) "" else withContext(Dispatchers.IO) {
-            runCatching {
-                val day = Logs.days().lastOrNull() ?: return@runCatching ctx.getString(R.string.dh_log_empty, Logs.root().absolutePath)
-                "文件 ${day}.log\n\n" + Logs.read(day).takeLast(12_000)
-            }.getOrElse { ctx.getString(R.string.dh_log_read_failed, it.message) }
+    val logText by
+        produceState(ctx.getString(R.string.dh_reading), logOpen, logTick) {
+            value =
+                if (!logOpen) ""
+                else
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            val day =
+                                Logs.days().lastOrNull()
+                                    ?: return@runCatching ctx.getString(
+                                        R.string.dh_log_empty,
+                                        Logs.root().absolutePath,
+                                    )
+                            "文件 ${day}.log\n\n" + Logs.read(day).takeLast(12_000)
+                        }
+                            .getOrElse { ctx.getString(R.string.dh_log_read_failed, it.message) }
+                    }
         }
-    }
 
-    val root = if (fullScreen) Modifier.fillMaxSize().background(BgGray).windowInsetsPadding(WindowInsets.safeDrawing)
-    else Modifier.fillMaxSize().background(BgGray)
+    val root =
+        if (fullScreen)
+            Modifier.fillMaxSize().background(BgGray).windowInsetsPadding(WindowInsets.safeDrawing)
+        else Modifier.fillMaxSize().background(BgGray)
 
-    val stateText = when {
-        state.startsWith(App.self.getString(R.string.b4_entry)) -> stringResource(R.string.dh_state_entry, state.removePrefix(App.self.getString(R.string.b4_entry)))
-        state == App.self.getString(R.string.b4_not_started) -> stringResource(R.string.dh_not_started)
-        state.startsWith(App.self.getString(R.string.b4_starting)) -> stringResource(R.string.dh_state_starting)
-        state.startsWith(App.self.getString(R.string.b6_running_dot)) -> stringResource(R.string.dh_state_running, state.removePrefix(App.self.getString(R.string.b6_running_dot)))
-        state == App.self.getString(R.string.b4_stopped) -> stringResource(R.string.dh_state_stopped)
-        state.startsWith(App.self.getString(R.string.b4_start_failed)) -> stringResource(R.string.dh_state_start_failed, state.removePrefix(App.self.getString(R.string.b4_start_failed)))
-        else -> state
-    }
+    val stateText =
+        when {
+            state.startsWith(App.self.getString(R.string.b4_entry)) ->
+                stringResource(
+                    R.string.dh_state_entry,
+                    state.removePrefix(App.self.getString(R.string.b4_entry)),
+                )
+            state == App.self.getString(R.string.b4_not_started) ->
+                stringResource(R.string.dh_not_started)
+            state.startsWith(App.self.getString(R.string.b4_starting)) ->
+                stringResource(R.string.dh_state_starting)
+            state.startsWith(App.self.getString(R.string.b6_running_dot)) ->
+                stringResource(
+                    R.string.dh_state_running,
+                    state.removePrefix(App.self.getString(R.string.b6_running_dot)),
+                )
+            state == App.self.getString(R.string.b4_stopped) ->
+                stringResource(R.string.dh_state_stopped)
+            state.startsWith(App.self.getString(R.string.b4_start_failed)) ->
+                stringResource(
+                    R.string.dh_state_start_failed,
+                    state.removePrefix(App.self.getString(R.string.b4_start_failed)),
+                )
+            else -> state
+        }
 
     Column(modifier = root.padding(if (fullScreen) 0.dp else 8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
                 Text(
                     stringResource(R.string.dh_back_arrow),
                     fontSize = 13.sp,
                     color = AccentBlue,
-                    modifier = Modifier.tap { onBack() }.padding(end = 10.dp)
+                    modifier = Modifier.tap { onBack() }.padding(end = 10.dp),
                 )
             }
             Text(
-                if (running) stringResource(R.string.dh_running) else stringResource(R.string.dh_not_running),
+                if (running) stringResource(R.string.dh_running)
+                else stringResource(R.string.dh_not_running),
                 fontSize = 13.sp,
                 color = if (running) OkGreen else TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             GhostButton(stringResource(R.string.dh_log), modifier = Modifier.height(30.dp)) {
                 logOpen = !logOpen
                 logTick++
             }
-            GhostButton(if (loading) stringResource(R.string.dh_starting) else if (running) stringResource(R.string.dh_stop) else stringResource(R.string.dh_start), modifier = Modifier.height(30.dp)) {
+            GhostButton(
+                if (loading) stringResource(R.string.dh_starting)
+                else if (running) stringResource(R.string.dh_stop)
+                else stringResource(R.string.dh_start),
+                modifier = Modifier.height(30.dp),
+            ) {
                 if (loading) return@GhostButton
                 if (running) shutdown() else boot()
             }
@@ -282,7 +340,7 @@ fun DshPage(
                 fontFamily = FontFamily.Monospace,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
             )
         }
         if (stateText.isNotBlank()) {
@@ -293,22 +351,24 @@ fun DshPage(
                 fontFamily = FontFamily.Monospace,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
             )
         }
 
         if (logOpen) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     stringResource(R.string.dh_log_repo, pct),
                     fontSize = 11.sp,
                     color = TextSecondary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
-                GhostButton(stringResource(R.string.dh_reload), modifier = Modifier.height(28.dp)) { webView.reload() }
+                GhostButton(stringResource(R.string.dh_reload), modifier = Modifier.height(28.dp)) {
+                    webView.reload()
+                }
                 GhostButton(stringResource(R.string.dh_fit), modifier = Modifier.height(28.dp)) {
                     toggleLayoutFix(webView)
                     logTick++
@@ -318,19 +378,21 @@ fun DshPage(
                     probeWeb(webView, "manual")
                     logTick++
                 }
-                GhostButton(stringResource(R.string.dh_copy), modifier = Modifier.height(28.dp)) { copy(ctx, logText) }
+                GhostButton(stringResource(R.string.dh_copy), modifier = Modifier.height(28.dp)) {
+                    copy(ctx, logText)
+                }
             }
             Text(
                 logText,
                 fontSize = 9.sp,
                 color = TextPrimary,
                 fontFamily = FontFamily.Monospace,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(0.45f)
-                    .background(SurfaceMuted)
-                    .verticalScroll(rememberScrollState())
-                    .padding(8.dp)
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .weight(0.45f)
+                        .background(SurfaceMuted)
+                        .verticalScroll(rememberScrollState())
+                        .padding(8.dp),
             )
         }
 
@@ -338,24 +400,25 @@ fun DshPage(
             Box(webModifier(fullScreen)) {
                 AndroidView(
                     factory = { webView },
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 ) { _ ->
                 }
                 if (!loaded) {
                     Box(Modifier.fillMaxSize().background(BgGray)) {
                         Column(
                             modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
                                 when {
                                     loading -> stringResource(R.string.dh_loading)
-                                    err.isNotBlank() || mainErr -> stringResource(R.string.dh_start_failed_title)
+                                    err.isNotBlank() || mainErr ->
+                                        stringResource(R.string.dh_start_failed_title)
                                     running -> stringResource(R.string.dh_loading)
                                     else -> stringResource(R.string.dh_not_started_title)
                                 },
                                 fontSize = 14.sp,
-                                color = TextPrimary
+                                color = TextPrimary,
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
@@ -364,18 +427,22 @@ fun DshPage(
                                 color = if (err.isNotBlank()) DangerRed else TextSecondary,
                                 fontFamily = FontFamily.Monospace,
                                 maxLines = 4,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Spacer(Modifier.height(14.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 GhostButton(
-                                    if (running) stringResource(R.string.dh_reload) else stringResource(R.string.dh_start),
-                                    modifier = Modifier.height(32.dp)
+                                    if (running) stringResource(R.string.dh_reload)
+                                    else stringResource(R.string.dh_start),
+                                    modifier = Modifier.height(32.dp),
                                 ) {
                                     if (running) webView.reload() else boot()
                                 }
                                 Spacer(Modifier.width(10.dp))
-                                GhostButton(stringResource(R.string.dh_log), modifier = Modifier.height(32.dp)) {
+                                GhostButton(
+                                    stringResource(R.string.dh_log),
+                                    modifier = Modifier.height(32.dp),
+                                ) {
                                     logOpen = true
                                     logTick++
                                 }
@@ -405,7 +472,8 @@ internal fun copy(ctx: Context, text: String) {
 }
 
 internal fun applyLayoutFix(view: WebView?) {
-    val js = """
+    val js =
+        """
         (function(){try{
           if(window.__baicodeFixNow){window.__baicodeFixNow();return 'refresh';}
           var set=function(e,k,v){if(e&&e.style)e.style.setProperty(k,v,'important');};
@@ -423,12 +491,14 @@ internal fun applyLayoutFix(view: WebView?) {
           if(window.visualViewport) window.visualViewport.addEventListener('resize',now,{passive:true});
           return 'installed ih='+window.innerHeight;
         }catch(e){return 'fixerr:'+e}})()
-    """.trimIndent()
+        """
+            .trimIndent()
     view?.evaluateJavascript(js) { r -> Logs.i(TAG_WEB, "layoutFix $r") }
 }
 
 internal fun toggleLayoutFix(view: WebView?) {
-    val js = """
+    val js =
+        """
         (function(){try{
           window.__baicodeFixOff=!window.__baicodeFixOff;
           if(!window.__baicodeFixOff){
@@ -441,12 +511,14 @@ internal fun toggleLayoutFix(view: WebView?) {
           });
           return 'off';
         }catch(e){return 'togerr:'+e}})()
-    """.trimIndent()
+        """
+            .trimIndent()
     view?.evaluateJavascript(js) { r -> Logs.i(TAG_WEB, "layoutToggle $r") }
 }
 
 internal fun probeWeb(view: WebView?, tag: String) {
-    val js = """
+    val js =
+        """
         (function(){try{
           var out=[];
           var d=document.documentElement,b=document.body,r=document.getElementById('root');
@@ -495,21 +567,20 @@ internal fun probeWeb(view: WebView?, tag: String) {
           }
           return out.join(' || ');
         }catch(e){return 'evalerr:'+e}})()
-    """.trimIndent()
+        """
+            .trimIndent()
     view?.evaluateJavascript(js) { r -> Logs.i(TAG_WEB, "probe[$tag] $r") }
 }
 
 @Composable
 fun DshScreen(onBack: () -> Unit, backProgress: Float = 0f) {
     Box(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                translationX = size.width * 0.22f * backProgress
-                scaleX = 1f - 0.05f * backProgress
-                scaleY = 1f - 0.05f * backProgress
-                alpha = (1f - 0.55f * backProgress).coerceIn(0f, 1f)
-            }
+        Modifier.fillMaxSize().graphicsLayer {
+            translationX = size.width * 0.22f * backProgress
+            scaleX = 1f - 0.05f * backProgress
+            scaleY = 1f - 0.05f * backProgress
+            alpha = (1f - 0.55f * backProgress).coerceIn(0f, 1f)
+        },
     ) {
         DshPage(fullScreen = true, autoStart = true, onBack = onBack)
     }

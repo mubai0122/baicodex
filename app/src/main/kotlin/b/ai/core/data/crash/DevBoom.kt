@@ -12,58 +12,46 @@
  * (at your option) any later version.
  */
 
-/**
- * Deliberate crash for the developer panel.
- *
- * The crash card can only be verified end to end by really dying: the snapshot is written
- * by the uncaught exception handler, and the card appears on the next launch. A synthetic
- * preview proves the layout, not the pipeline. This helper throws on a freshly started
- * thread, which is the cheapest way to reach the default handler from a click callback
- * without any coroutine machinery swallowing the exception.
- *
- * The throw is delayed on purpose so the result area can print "will crash" first and the
- * user sees the button did something before the window disappears.
- */
-
 package b.ai.core.data.crash
 
 import android.util.Log
 
 object DevBoom {
-    /** Tag used for the two log lines around the crash. */
+
     private const val TAG = "DevBoom"
 
-    /** Delay in milliseconds before the process goes down. */
     const val DELAY_MS = 800L
 
-    /**
-     * The throwable used by the deliberate crash.
-     * Built separately from the trigger so tests can inspect it without killing the process.
-     */
     internal fun crash(): Throwable {
-        val e = IllegalStateException(
-            "Developer triggered crash from the dev panel",
-            RuntimeException("Nested cause so the report shows a flattened chain", ArithmeticException("sample divide by zero"))
-        )
-        // Replace the synthetic frames with readable ones: the report is inspected by hand.
-        e.stackTrace = arrayOf(
-            StackTraceElement("b.ai.core.data.crash.DevBoom", "crash", "DevBoom.kt", 42),
-            StackTraceElement("b.ai.ui.screen.settings.agent.DevToolsPage", "onClick", "DevPanel.kt", 1)
-        )
-        return e
-    } // Build the demo throwable
+        val e =
+            IllegalStateException(
+                "Developer triggered crash from the dev panel",
+                RuntimeException(
+                    "Nested cause so the report shows a flattened chain",
+                    ArithmeticException("sample divide by zero"),
+                ),
+            )
 
-    /**
-     * Kill the process after [DELAY_MS].
-     * Runs on its own thread: the default uncaught handler writes the snapshot and then
-     * hands over to the platform one, so the app really does die and the card shows up on
-     * the next start. Never returns.
-     */
+        e.stackTrace =
+            arrayOf(
+                StackTraceElement("b.ai.core.data.crash.DevBoom", "crash", "DevBoom.kt", 42),
+                StackTraceElement(
+                    "b.ai.ui.screen.settings.agent.DevToolsPage",
+                    "onClick",
+                    "DevPanel.kt",
+                    1,
+                ),
+            )
+        return e
+    }
+
     fun trigger() {
         Log.w(TAG, "deliberate crash scheduled in " + DELAY_MS + "ms")
         Thread {
             runCatching { Thread.sleep(DELAY_MS) }
             throw crash()
-        }.apply { name = "dev-boom" }.start()
-    } // Trigger the crash
+        }
+            .apply { name = "dev-boom" }
+            .start()
+    }
 }

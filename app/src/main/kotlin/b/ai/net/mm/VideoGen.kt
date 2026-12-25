@@ -12,20 +12,20 @@
  * (at your option) any later version.
  */
 
-
 package b.ai.net.mm
 
 import b.ai.core.cfg.app.Cfg
 import org.json.JSONObject
 
 object VideoGen {
-        fun generate(prompt: String, size: String = "", seconds: Int = 0): MmResult {
+    fun generate(prompt: String, size: String = "", seconds: Int = 0): MmResult {
         val c = Mm.conn(MmKind.VIDEO) ?: return MmResult.fail(Mm.notReady(MmKind.VIDEO))
         if (prompt.isBlank()) return MmResult.fail("生视频需要 prompt：描述你想要的镜头。")
         val aspect = Cfg.mmCfg("video", "aspect").ifBlank { "16:9" }
         val res = Cfg.mmCfg("video", "res").ifBlank { "720p" }
-        val dur = if (seconds > 0) seconds else
-            (Cfg.mmCfg("video", "seconds").toIntOrNull() ?: 5).coerceIn(1, 30)
+        val dur =
+            if (seconds > 0) seconds
+            else (Cfg.mmCfg("video", "seconds").toIntOrNull() ?: 5).coerceIn(1, 30)
         val px = Mm.videoPx(res, aspect)
         val sz = size.ifBlank { "${px.first}x${px.second}" }
         return runCatching {
@@ -36,18 +36,21 @@ object VideoGen {
                 MmProto.GEMINI -> MmResult.fail("Gemini 暂不支持视频生成，请换 DashScope 或火山方舟。")
                 MmProto.MINIMAX -> MmResult.fail("MiniMax 视频接口暂未接入，请换 DashScope 或火山方舟。")
             }
-        }.getOrElse { MmResult.fail("生视频失败：${it.message}") }
+        }
+            .getOrElse { MmResult.fail("生视频失败：${it.message}") }
     }
 
-        private fun dashscope(
+    private fun dashscope(
         c: MmConn,
         prompt: String,
         size: String,
         seconds: Int,
         res: String,
-        aspect: String
+        aspect: String,
     ): MmResult {
-        val base = if (c.baseUrl.contains("dashscope")) c.baseUrl else "https://dashscope.aliyuncs.com/api/v1"
+        val base =
+            if (c.baseUrl.contains("dashscope")) c.baseUrl
+            else "https://dashscope.aliyuncs.com/api/v1"
         val params = JSONObject()
         val newStyle = c.model.startsWith("wan3") || c.model.startsWith("wan2.7")
         if (newStyle) {
@@ -57,53 +60,71 @@ object VideoGen {
             params.put("size", size.replace("x", "*"))
         }
         if (seconds > 0) params.put("duration", seconds)
-        val body = JSONObject()
-            .put("model", c.model)
-            .put("input", JSONObject().put("prompt", prompt))
-            .put("parameters", params)
+        val body =
+            JSONObject()
+                .put("model", c.model)
+                .put("input", JSONObject().put("prompt", prompt))
+                .put("parameters", params)
         val createUrl = Mm.join(base, "/services/aigc/video-generation/video-synthesis")
-        val raw = Mm.postJson(
-            createUrl, c.apiKey, body.toString(),
-            timeoutMs = 180_000,
-            extraHeaders = mapOf("X-DashScope-Async" to "enable")
-        )
+        val raw =
+            Mm.postJson(
+                createUrl,
+                c.apiKey,
+                body.toString(),
+                timeoutMs = 180_000,
+                extraHeaders = mapOf("X-DashScope-Async" to "enable"),
+            )
         val taskId = JSONObject(raw).optJSONObject("output")?.optString("task_id").orEmpty()
         if (taskId.isBlank()) return MmResult.fail("提交失败：${raw.take(300)}")
         val pollUrl = Mm.join(base, "/tasks/$taskId")
-        val (done, last) = Mm.poll(pollUrl, c.apiKey, 600) { txt ->
-            JSONObject(txt).optJSONObject("output")?.optString("task_status") in listOf("SUCCEEDED", "FAILED", "CANCELED")
-        }
+        val (done, last) =
+            Mm.poll(pollUrl, c.apiKey, 600) { txt ->
+                JSONObject(txt).optJSONObject("output")?.optString("task_status") in
+                    listOf("SUCCEEDED", "FAILED", "CANCELED")
+            }
         if (!done) return MmResult.fail(last)
-        val out = JSONObject(last).optJSONObject("output") ?: return MmResult.fail("任务无 output：${last.take(300)}")
+        val out =
+            JSONObject(last).optJSONObject("output")
+                ?: return MmResult.fail("任务无 output：${last.take(300)}")
         if (out.optString("task_status") != "SUCCEEDED") {
             return MmResult.fail("任务 ${out.optString("task_status")}：${last.take(300)}")
         }
-        val url = out.optString("video_url").ifBlank {
-            out.optJSONArray("results")?.optJSONObject(0)?.optString("url").orEmpty()
-        }
+        val url =
+            out.optString("video_url").ifBlank {
+                out.optJSONArray("results")?.optJSONObject(0)?.optString("url").orEmpty()
+            }
         if (url.isBlank()) return MmResult.fail("任务成功但没有视频地址：${last.take(300)}")
         val f = Mm.save(MmKind.VIDEO, Mm.fetch(url), "mp4")
         return MmResult.ok(f, "已生成视频：\n${f.absolutePath}")
     }
 
-        private fun volc(c: MmConn, prompt: String, res: String, aspect: String, seconds: Int): MmResult {
-        val base = if (c.baseUrl.contains("ark")) c.baseUrl else "https://ark.cn-beijing.volces.com/api/v3"
+    private fun volc(
+        c: MmConn,
+        prompt: String,
+        res: String,
+        aspect: String,
+        seconds: Int,
+    ): MmResult {
+        val base =
+            if (c.baseUrl.contains("ark")) c.baseUrl else "https://ark.cn-beijing.volces.com/api/v3"
         val tail = buildString {
             append(" --rs").append(res.lowercase())
             append(" --rt").append(aspect)
             if (seconds > 0) append(" --dur").append(seconds)
         }
-        val content = org.json.JSONArray()
-            .put(JSONObject().put("type", "text").put("text", prompt + tail))
+        val content =
+            org.json.JSONArray().put(JSONObject().put("type", "text").put("text", prompt + tail))
         val body = JSONObject().put("model", c.model).put("content", content)
         val createUrl = Mm.join(base, "/contents/generations/tasks")
         val raw = Mm.postJson(createUrl, c.apiKey, body.toString(), timeoutMs = 180_000)
         val taskId = JSONObject(raw).optString("id").orEmpty()
         if (taskId.isBlank()) return MmResult.fail("提交失败：${raw.take(300)}")
         val pollUrl = Mm.join(base, "/contents/generations/tasks/$taskId")
-        val (done, last) = Mm.poll(pollUrl, c.apiKey, 600) { txt ->
-            JSONObject(txt).optString("status").lowercase() in listOf("succeeded", "failed", "cancelled")
-        }
+        val (done, last) =
+            Mm.poll(pollUrl, c.apiKey, 600) { txt ->
+                JSONObject(txt).optString("status").lowercase() in
+                    listOf("succeeded", "failed", "cancelled")
+            }
         if (!done) return MmResult.fail(last)
         val o = JSONObject(last)
         if (o.optString("status").lowercase() != "succeeded") {
@@ -115,13 +136,21 @@ object VideoGen {
         return MmResult.ok(f, "已生成视频：\n${f.absolutePath}")
     }
 
-        private fun openai(c: MmConn, prompt: String, size: String, seconds: Int): MmResult {
+    private fun openai(c: MmConn, prompt: String, size: String, seconds: Int): MmResult {
         val body = JSONObject().put("model", c.model).put("prompt", prompt)
         if (size.isNotBlank()) body.put("size", size)
         if (seconds > 0) body.put("seconds", seconds)
         val raw = runCatching {
-            Mm.postJson(Mm.join(c.baseUrl, "/videos"), c.apiKey, body.toString(), timeoutMs = 180_000)
-        }.getOrElse { return MmResult.fail("当前厂商不支持 /videos 接口：${it.message}") }
+            Mm.postJson(
+                Mm.join(c.baseUrl, "/videos"),
+                c.apiKey,
+                body.toString(),
+                timeoutMs = 180_000,
+            )
+        }
+            .getOrElse {
+                return MmResult.fail("当前厂商不支持 /videos 接口：${it.message}")
+            }
         val o = JSONObject(raw)
         val url = o.optString("url").ifBlank { o.optString("video_url") }
         if (url.isNotBlank()) {
@@ -131,15 +160,19 @@ object VideoGen {
         val taskId = o.optString("id").ifBlank { o.optString("task_id") }
         if (taskId.isBlank()) return MmResult.fail("接口没有返回视频或任务 id：${raw.take(300)}")
         val pollUrl = Mm.join(c.baseUrl, "/videos/$taskId")
-        val (done, last) = Mm.poll(pollUrl, c.apiKey, 600) { txt ->
-            JSONObject(txt).optString("status").lowercase() in
-                listOf("completed", "succeeded", "failed", "cancelled")
-        }
+        val (done, last) =
+            Mm.poll(pollUrl, c.apiKey, 600) { txt ->
+                JSONObject(txt).optString("status").lowercase() in
+                    listOf("completed", "succeeded", "failed", "cancelled")
+            }
         if (!done) return MmResult.fail(last)
         val lo = JSONObject(last)
-        val u2 = lo.optString("url").ifBlank {
-            lo.optString("video_url").ifBlank { lo.optJSONObject("output")?.optString("url").orEmpty() }
-        }
+        val u2 =
+            lo.optString("url").ifBlank {
+                lo.optString("video_url").ifBlank {
+                    lo.optJSONObject("output")?.optString("url").orEmpty()
+                }
+            }
         if (u2.isBlank()) return MmResult.fail("任务结束但没有视频地址：${last.take(300)}")
         val f = Mm.save(MmKind.VIDEO, Mm.fetch(u2), "mp4")
         return MmResult.ok(f, "已生成视频：\n${f.absolutePath}")

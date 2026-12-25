@@ -26,25 +26,11 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
-/*
- * model3d executor: three actions on one tool.
- *
- *   engines -> probe every engine in the rootfs and report what is usable
- *   install -> install one optional engine on demand (apt / pip inside proot)
- *   run     -> drive the chosen engine and write a model file
- *
- * The engine is always the caller's choice. Nothing is pre-bound: a request for
- * an engine that is not installed fails with an install hint instead of
- * silently falling back to another engine.
- */
-
-/** Engine argument normalisation; unknown values return null. */
 internal fun modelEngine(raw: String): String? {
     val s = raw.trim().lowercase(Locale.ROOT)
     return if (s in Model3dEnv.IDS) s else null
 }
 
-/** Normalise one output format plus its extension. */
 internal fun modelFormat(raw: String, engine: String): String? {
     val s = raw.trim().lowercase(Locale.ROOT)
     val allowed = Model3dEnv.engine(engine)?.formats ?: return null
@@ -65,7 +51,6 @@ internal fun model3d(args: JSONObject): ToolOutcome {
     }
 }
 
-/** Report every engine with its install state; never throws. */
 private fun modelEngines(): ToolOutcome {
     val cfg = Model3dConf.load()
     val sb = StringBuilder("建模引擎状态：\n")
@@ -82,14 +67,22 @@ private fun modelEngines(): ToolOutcome {
     return ToolOutcome(true, sb.toString(), Route.SANDBOX)
 }
 
-/** Install one optional engine inside the proot rootfs. */
 private fun modelInstall(args: JSONObject): ToolOutcome {
     val raw = args.optString("engine").trim()
     if (raw.isEmpty()) {
-        return ToolOutcome(false, "install 需要 engine：${Model3dEnv.OPTIONAL.joinToString(" / ")}", Route.SANDBOX)
+        return ToolOutcome(
+            false,
+            "install 需要 engine：${Model3dEnv.OPTIONAL.joinToString(" / ")}",
+            Route.SANDBOX,
+        )
     }
-    val id = modelEngine(raw)
-        ?: return ToolOutcome(false, "不认识的引擎：$raw（可选 ${Model3dEnv.IDS.joinToString(" / ")}）", Route.SANDBOX)
+    val id =
+        modelEngine(raw)
+            ?: return ToolOutcome(
+                false,
+                "不认识的引擎：$raw（可选 ${Model3dEnv.IDS.joinToString(" / ")}）",
+                Route.SANDBOX,
+            )
     val e = Model3dEnv.engine(id)!!
     if (id == Model3dEnv.MESH) {
         return ToolOutcome(true, "内建网格引擎不需要安装，直接用 action=run + engine=mesh。", Route.SANDBOX)
@@ -108,29 +101,40 @@ private fun modelInstall(args: JSONObject): ToolOutcome {
     if (!e.present()) {
         return ToolOutcome(false, "${e.name} 安装命令返回了 0，但探针还是没找到它：\n$tail", Route.SANDBOX)
     }
-    return ToolOutcome(true, "${e.name} 安装完成：\n$tail\n可用格式：${e.formats.joinToString(" / ")}", Route.SANDBOX)
+    return ToolOutcome(
+        true,
+        "${e.name} 安装完成：\n$tail\n可用格式：${e.formats.joinToString(" / ")}",
+        Route.SANDBOX,
+    )
 }
 
-/** Drive the chosen engine and write the output file. */
 private fun modelRun(args: JSONObject): ToolOutcome {
     val raw = args.optString("engine").trim()
-    val id = if (raw.isEmpty()) Model3dEnv.pickDefault(Model3dConf.load().defaultEngine)
-    else modelEngine(raw) ?: return ToolOutcome(
-        false, "不认识的引擎：$raw（可选 ${Model3dEnv.IDS.joinToString(" / ")}）", Route.SANDBOX
-    )
+    val id =
+        if (raw.isEmpty()) Model3dEnv.pickDefault(Model3dConf.load().defaultEngine)
+        else
+            modelEngine(raw)
+                ?: return ToolOutcome(
+                    false,
+                    "不认识的引擎：$raw（可选 ${Model3dEnv.IDS.joinToString(" / ")}）",
+                    Route.SANDBOX,
+                )
     val e = Model3dEnv.engine(id)!!
     if (!e.present()) {
         return ToolOutcome(
             false,
             "$id 引擎还没装：先 action=install + engine=$id（${e.sizeText}），或改用已装好的引擎。",
-            Route.SANDBOX
+            Route.SANDBOX,
         )
     }
     val fmtWanted = args.optString("format").trim()
-    val fmt = modelFormat(fmtWanted, id)
-        ?: return ToolOutcome(
-            false, "格式不支持：$fmtWanted（$id 可用 ${e.formats.joinToString(" / ")}）", Route.SANDBOX
-        )
+    val fmt =
+        modelFormat(fmtWanted, id)
+            ?: return ToolOutcome(
+                false,
+                "格式不支持：$fmtWanted（$id 可用 ${e.formats.joinToString(" / ")}）",
+                Route.SANDBOX,
+            )
     val out = modelOutPath(args.optString("out").trim(), fmt)
     return when (id) {
         Model3dEnv.MESH -> runMesh(args, fmt, out)
@@ -141,51 +145,55 @@ private fun modelRun(args: JSONObject): ToolOutcome {
     }
 }
 
-/** Built-in mesh kernel: ops go straight through the Rust session. */
 private fun runMesh(args: JSONObject, fmt: String, out: String): ToolOutcome {
     if (!ModelKernel.available) {
         return ToolOutcome(false, "建模内核没编进这个 ABI（只支持 arm64-v8a），换个 64 位设备或装通用包。", Route.SANDBOX)
     }
-    val ops = modelOps(args)
-        ?: return ToolOutcome(false, "mesh 需要 ops（建模指令数组）或 script（JSON 指令数组）", Route.SANDBOX)
+    val ops =
+        modelOps(args)
+            ?: return ToolOutcome(false, "mesh 需要 ops（建模指令数组）或 script（JSON 指令数组）", Route.SANDBOX)
     val session = ModelKernel.open()
     if (!session.opened) return ToolOutcome(false, "建模会话开不起来（内存不够？）", Route.SANDBOX)
     return session.use {
         val reply = session.run(ops)
         if (!reply.optBoolean("ok", false)) {
             return@use ToolOutcome(
-                false, "建模指令失败：${reply.optString("err").ifBlank { "内核拒绝了这个 op 列表" }}", Route.SANDBOX
+                false,
+                "建模指令失败：${reply.optString("err").ifBlank { "内核拒绝了这个 op 列表" }}",
+                Route.SANDBOX,
             )
         }
-        val bytes = session.export(fmt)
-            ?: return@use ToolOutcome(false, "导出 $fmt 失败：网格是空的，先来一条 box 之类的指令", Route.SANDBOX)
+        val bytes =
+            session.export(fmt)
+                ?: return@use ToolOutcome(false, "导出 $fmt 失败：网格是空的，先来一条 box 之类的指令", Route.SANDBOX)
         val target = File(out)
         target.parentFile?.mkdirs()
-        runCatching { target.writeBytes(bytes) }.getOrElse {
-            return@use ToolOutcome(false, "写文件失败：${it.message}", Route.SANDBOX)
-        }
+        runCatching { target.writeBytes(bytes) }
+            .getOrElse {
+                return@use ToolOutcome(false, "写文件失败：${it.message}", Route.SANDBOX)
+            }
         val tris = reply.optInt("tris", 0)
         ToolOutcome(
             true,
             "已用内建网格引擎生成 $fmt：$tris 个三角形，${humanSize(bytes.size.toLong())}\n${target.absolutePath}",
-            Route.SANDBOX
+            Route.SANDBOX,
         )
     }
 }
 
-/** Blender 4.0 headless: a Python script wrapped so out_path is in scope. */
 private fun runBlender(args: JSONObject, out: String): ToolOutcome {
     val src = args.optString("script")
-    if (src.isBlank()) return ToolOutcome(false, "blender 需要 script（Python 脚本，用 bpy）", Route.SANDBOX)
+    if (src.isBlank())
+        return ToolOutcome(false, "blender 需要 script（Python 脚本，用 bpy）", Route.SANDBOX)
     val run = writeRunner(src)
     if (!run.ok) return ToolOutcome(false, "脚本写不进去：${run.out.take(300)}", Route.SANDBOX)
-    val cmd = "BAI_OUT='${out.replace("'", "'\\''")}' BAI_SRC='${run.outFile}' " +
-        "blender -b --python '${run.wrapperFile}' 2>&1 | tail -40"
+    val cmd =
+        "BAI_OUT='${out.replace("'", "'\\''")}' BAI_SRC='${run.outFile}' " +
+            "blender -b --python '${run.wrapperFile}' 2>&1 | tail -40"
     val r = Linux.run(cmd, 1_200_000L)
     return finishEngine("Blender", out, r.ok, r.out)
 }
 
-/** OpenSCAD: the script is .scad source, -o decides the exported format. */
 private fun runOpenscad(args: JSONObject, fmt: String, out: String): ToolOutcome {
     val src = args.optString("script")
     if (src.isBlank()) return ToolOutcome(false, "openscad 需要 script（.scad 源码）", Route.SANDBOX)
@@ -197,19 +205,19 @@ private fun runOpenscad(args: JSONObject, fmt: String, out: String): ToolOutcome
     return finishEngine("OpenSCAD", out, r.ok, r.out)
 }
 
-/** CadQuery: Python script run through the dedicated venv interpreter. */
 private fun runCadquery(args: JSONObject, out: String): ToolOutcome {
     val src = args.optString("script")
-    if (src.isBlank()) return ToolOutcome(false, "cadquery 需要 script（Python 脚本，用 cadquery）", Route.SANDBOX)
+    if (src.isBlank())
+        return ToolOutcome(false, "cadquery 需要 script（Python 脚本，用 cadquery）", Route.SANDBOX)
     val run = writeRunner(src)
     if (!run.ok) return ToolOutcome(false, "脚本写不进去：${run.out.take(300)}", Route.SANDBOX)
-    val cmd = "BAI_OUT='${out.replace("'", "'\\''")}' BAI_SRC='${run.outFile}' " +
-        "/root/cqenv/bin/python '${run.wrapperFile}' 2>&1 | tail -40"
+    val cmd =
+        "BAI_OUT='${out.replace("'", "'\\''")}' BAI_SRC='${run.outFile}' " +
+            "/root/cqenv/bin/python '${run.wrapperFile}' 2>&1 | tail -40"
     val r = Linux.run(cmd, 1_200_000L)
     return finishEngine("CadQuery", out, r.ok, r.out)
 }
 
-/** Common tail: check exit code, check the file landed, report its size. */
 private fun finishEngine(name: String, out: String, ok: Boolean, log: String): ToolOutcome {
     val tail = log.trim().lines().takeLast(8).joinToString("\n")
     val f = File(out)
@@ -220,18 +228,16 @@ private fun finishEngine(name: String, out: String, ok: Boolean, log: String): T
     return ToolOutcome(
         true,
         "$name 已生成 ${f.length().let { humanSize(it) }}\n${f.absolutePath}\n$tail",
-        Route.SANDBOX
+        Route.SANDBOX,
     )
 }
 
-/**
- * Write the user script plus a wrapper that exposes out_path.
- *
- * The wrapper avoids injecting a prelude in front of the script, which would
- * break a script starting with `from __future__ import ...`. Values reach the
- * script through the BAI_OUT / BAI_SRC environment variables instead.
- */
-private data class Runner(val ok: Boolean, val out: String, val wrapperFile: String, val outFile: String)
+private data class Runner(
+    val ok: Boolean,
+    val out: String,
+    val wrapperFile: String,
+    val outFile: String,
+)
 
 private fun writeRunner(src: String): Runner {
     val id = "model-" + System.currentTimeMillis()
@@ -239,29 +245,32 @@ private fun writeRunner(src: String): Runner {
     val wrap = "/root/bai-model/$id-run.py"
     val w1 = Linux.writeGuest("root/bai-model/$id.py", src)
     if (!w1.ok) return Runner(false, w1.out, wrap, user)
-    val body = """
+    val body =
+        """
         |import os
         |out_path = os.environ.get("BAI_OUT", "")
         |src_path = os.environ.get("BAI_SRC", "")
         |with open(src_path, "r", encoding="utf-8") as fh:
         |    code = fh.read()
         |exec(compile(code, "user_script.py", "exec"), {"__name__": "__main__", "__file__": src_path, "out_path": out_path})
-        |""".trimMargin()
+        |"""
+            .trimMargin()
     val w2 = Linux.writeGuest("root/bai-model/$id-run.py", body)
     return Runner(w2.ok, w2.out, wrap, user)
 }
 
-/** Accept ops as a JSON array, a JSON string, or the script field holding that array. */
 private fun modelOps(args: JSONObject): List<JSONObject>? {
     val raw: Any? = args.opt("ops")
-    val arr: JSONArray? = when (raw) {
-        is JSONArray -> raw
-        is String -> runCatching { JSONArray(raw.trim()) }.getOrNull()
-        else -> null
-    } ?: run {
-        val s = args.optString("script").trim()
-        if (s.startsWith("[")) runCatching { JSONArray(s) }.getOrNull() else null
-    }
+    val arr: JSONArray? =
+        when (raw) {
+            is JSONArray -> raw
+            is String -> runCatching { JSONArray(raw.trim()) }.getOrNull()
+            else -> null
+        }
+            ?: run {
+                val s = args.optString("script").trim()
+                if (s.startsWith("[")) runCatching { JSONArray(s) }.getOrNull() else null
+            }
     if (arr == null || arr.length() == 0) return null
     val list = ArrayList<JSONObject>(arr.length())
     for (i in 0 until arr.length()) {
@@ -271,15 +280,14 @@ private fun modelOps(args: JSONObject): List<JSONObject>? {
     return list
 }
 
-/** Workspace-relative output path, or the absolute path the caller asked for. */
 private fun modelOutPath(wanted: String, ext: String): String {
     val name = "model-" + System.currentTimeMillis() + "." + ext
     if (wanted.isNotBlank()) {
         val f = File(wanted)
-        // Only the bind-mounted trees are visible inside proot; a private path would
-        // be unreachable from the guest, so fall back to the workspace directory.
+
         if (f.isAbsolute && (wanted.startsWith("/storage/") || wanted.startsWith("/sdcard/"))) {
-            return if (f.isDirectory || wanted.endsWith("/")) File(f, name).absolutePath else f.absolutePath
+            return if (f.isDirectory || wanted.endsWith("/")) File(f, name).absolutePath
+            else f.absolutePath
         }
         val dir = File(wsRoot()).also { it.mkdirs() }
         return File(dir, f.name.ifBlank { name }).absolutePath
@@ -288,16 +296,20 @@ private fun modelOutPath(wanted: String, ext: String): String {
     return File(dir, name).absolutePath
 }
 
-/** Root of the per-session model output directory. */
 private fun wsRoot(): String {
-    val base = runCatching { Workspace.path() }.getOrDefault("").ifBlank {
-        File(Paths.ensure(), "model").absolutePath
+    val base = runCatching {
+        Workspace.path()
     }
+        .getOrDefault("")
+        .ifBlank {
+            File(Paths.ensure(), "model").absolutePath
+        }
     return File(base, "model").absolutePath
 }
 
-private fun humanSize(bytes: Long): String = when {
-    bytes >= 1_048_576 -> String.format("%.1f MB", bytes / 1_048_576.0)
-    bytes >= 1024 -> String.format("%.1f KB", bytes / 1024.0)
-    else -> "$bytes B"
-}
+private fun humanSize(bytes: Long): String =
+    when {
+        bytes >= 1_048_576 -> String.format("%.1f MB", bytes / 1_048_576.0)
+        bytes >= 1024 -> String.format("%.1f KB", bytes / 1024.0)
+        else -> "$bytes B"
+    }

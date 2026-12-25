@@ -13,27 +13,27 @@
  */
 
 package b.ai.net.doc
-import b.ai.net.api.llm.text
 
 import android.util.Log
 import b.ai.core.cfg.app.Bai
 import b.ai.core.cfg.app.Cfg
 import b.ai.native.security.Mask
 import b.ai.native.security.Vault
-import org.json.JSONObject
+import b.ai.net.api.llm.text
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONObject
 
 object MaskRules {
     private const val TAG = "bai.mask.rules"
 
-        private const val RULES = "rules"
+    private const val RULES = "rules"
 
-        private const val STAMP = "stamp"
+    private const val STAMP = "stamp"
 
-        private const val TTL = 24 * 3600_000L
+    private const val TTL = 24 * 3600_000L
 
-        fun sync(force: Boolean = false): Boolean {
+    fun sync(force: Boolean = false): Boolean {
         if (!Cfg.maskOut && !force) return false
         val now = System.currentTimeMillis()
         val last = Vault.get(STAMP, Vault.MASK).toLongOrNull() ?: 0L
@@ -48,13 +48,14 @@ object MaskRules {
         return true
     }
 
-        private fun pull(): String? {
-        val conn = (URL(Bai.api("/api/secure/mask.php")).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 8000
-            readTimeout = 8000
-            setRequestProperty("Accept", "application/json")
-        }
+    private fun pull(): String? {
+        val conn =
+            (URL(Bai.api("/api/secure/mask.php")).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8000
+                readTimeout = 8000
+                setRequestProperty("Accept", "application/json")
+            }
         return try {
             if (conn.responseCode != 200) return null
             val text = conn.inputStream.bufferedReader().use { it.readText() }

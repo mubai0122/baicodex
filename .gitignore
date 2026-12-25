@@ -107,3 +107,10 @@ installer/build.sh
 installer/README.md
 
 build.log
+
+# npm
+node_modules/
+package.json
+package-lock.json
+format-all-kt.mjs
+strip-kt-comments.mjs

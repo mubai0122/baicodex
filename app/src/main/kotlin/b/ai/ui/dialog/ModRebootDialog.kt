@@ -12,18 +12,10 @@
  * (at your option) any later version.
  */
 
-/**
- * Post flash reboot prompt.
- *
- * A freshly flashed module is only staged: the swap happens at the next boot. Users therefore
- * have to be told why a restart is needed before it happens, and the restart must stay a
- * deliberate click. The state lives in an object rather than in the chat screen so a background
- * conversation can raise the same prompt as the foreground one, and so a lost recomposition
- * does not silently drop the question.
- */
-
 package b.ai.ui.dialog
 
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,8 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.os.Handler
-import android.os.Looper
 import b.ai.R
 import b.ai.device.sys.mod.Mod
 import b.ai.ui.glass.liquidBg
@@ -52,46 +42,31 @@ import b.ai.ui.theme.TextSecondary
 import b.ai.ui.widget.tap
 
 object ModReboot {
-    /** Module brief waiting for a reboot, empty when no prompt is up */
+
     val pending = mutableStateOf("")
 
-    /** Whether the reboot button is currently being issued, so a double tap can not run it twice */
     val busy = mutableStateOf(false)
 
-    /**
-     * Raise the prompt from any thread.
-     *
-     * The flash itself runs on an IO thread, and Compose state must be written on the main one,
-     * so the write is posted instead of done inline.
-     */
     fun ask(brief: String) {
         Handler(Looper.getMainLooper()).post {
             pending.value = brief
             busy.value = false
         }
-    } //弹出重启询问
+    }
 
     fun dismiss() {
         pending.value = ""
         busy.value = false
-    } //关掉询问
+    }
 
-    /**
-     * Issue the reboot.
-     *
-     * Not a direct svc call: the device is rebooted by the same helper the tool uses, so both
-     * paths share one definition of what rebooting means. busy is cleared on failure only,
-     * because a successful reboot is expected to kill this process.
-     */
     fun go() {
         if (busy.value) return
         busy.value = true
         val ok = Mod.reboot()
         if (!ok) busy.value = false
-    } //执行重启
-} //重启询问状态
+    }
+}
 
-/** Reboot prompt shown after a successful flash */
 @Composable
 fun ModRebootDialog() {
     val brief = ModReboot.pending.value
@@ -101,19 +76,19 @@ fun ModRebootDialog() {
             stringResource(R.string.mod_reboot_t),
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextPrimary
+            color = TextPrimary,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.mod_reboot_d, brief),
             fontSize = 12.sp,
-            color = TextSecondary
+            color = TextSecondary,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.mod_reboot_warn),
             fontSize = 11.sp,
-            color = DangerRed
+            color = DangerRed,
         )
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -121,26 +96,30 @@ fun ModRebootDialog() {
                 stringResource(R.string.mod_reboot_later),
                 fontSize = 12.sp,
                 color = TextSecondary,
-                modifier = Modifier
-                    .weight(1f)
-                    .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
-                    .tap { ModReboot.dismiss() }
-                    .padding(vertical = 11.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                modifier =
+                    Modifier.weight(1f)
+                        .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                        .tap { ModReboot.dismiss() }
+                        .padding(vertical = 11.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Text(
-                if (busy) stringResource(R.string.mod_reboot_doing) else stringResource(R.string.mod_reboot_now),
+                if (busy) stringResource(R.string.mod_reboot_doing)
+                else stringResource(R.string.mod_reboot_now),
                 fontSize = 12.sp,
                 color = if (busy) TextSecondary else OnAccent,
-                modifier = Modifier
-                    .weight(1f)
-                    .liquidBg(RoundedCornerShape(10.dp), tint = if (busy) SurfaceMuted else AccentBlue)
-                    .tap { ModReboot.go() }
-                    .padding(vertical = 11.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                modifier =
+                    Modifier.weight(1f)
+                        .liquidBg(
+                            RoundedCornerShape(10.dp),
+                            tint = if (busy) SurfaceMuted else AccentBlue,
+                        )
+                        .tap { ModReboot.go() }
+                        .padding(vertical = 11.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.mod_reboot_tip), fontSize = 10.sp, color = TextSecondary)
-    } //重启询问弹窗
+    }
 }

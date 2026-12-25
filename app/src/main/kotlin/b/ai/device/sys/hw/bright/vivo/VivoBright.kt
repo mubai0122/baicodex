@@ -12,21 +12,11 @@
  * (at your option) any later version.
  */
 
-/**
- * Brightness on OriginOS / FuntouchOS.
- *
- * vivo keeps the AOSP 0..255 scale. The difference is that OriginOS runs a
- * "eye protection" service which caps the maximum brightness while enabled and
- * silently clamps any write above that cap, so a write can succeed yet land on a
- * lower value than requested. The verification in the base class reports the
- * mismatch; this override adds the specific cause to the advice.
- */
 package b.ai.device.sys.hw.bright.vivo
 
 import b.ai.device.sys.hw.bright.BaseBright
 
-/** OriginOS brightness override. */
 class VivoBright : BaseBright() {
     override fun hint(): String =
         "OriginOS 的护眼模式会压低亮度上限：关掉护眼 / 深色护眼后重试；仍需「修改系统设置」权限或 root / Shizuku"
-} //vivo brightness
+}

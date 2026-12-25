@@ -15,23 +15,24 @@
 /**
  * Parsers for the `chart`, `timeline` and `flow` fenced blocks.
  *
- * All three dialects are line based and deliberately forgiving, because the source is
- * whatever a model wrote and a single unexpected line must not blank the whole diagram:
+ * All three dialects are line based and deliberately forgiving, because the source is whatever a
+ * model wrote and a single unexpected line must not blank the whole diagram:
  *
- *  - `chart`: `title:` / `type: line|bar` / `labels: a, b, c` / `name: 1, 2, 3` rows.
- *    Any other `name: values` row becomes a data series, which is the shape models
- *    produce most often.
- *  - `timeline`: `when: what` rows, a row without a colon keeps the text as the event body.
- *  - `flow`: `A --> B`, `A --label--> B` or `A -> B` edges. A leading `flowchart TD`
- *    style header (as copied from mermaid) is ignored.
+ * - `chart`: `title:` / `type: line|bar` / `labels: a, b, c` / `name: 1, 2, 3` rows. Any other
+ *   `name: values` row becomes a data series, which is the shape models produce most often.
+ * - `timeline`: `when: what` rows, a row without a colon keeps the text as the event body.
+ * - `flow`: `A --> B`, `A --label--> B` or `A -> B` edges. A leading `flowchart TD` style header
+ *   (as copied from mermaid) is ignored.
  *
  * The parsers are pure so the dialects can be unit tested without a Compose harness.
  */
-
 package b.ai.ui.widget
 
 /** Chart family a fenced block may declare. */
-internal enum class ChartKind { Line, Bar }
+internal enum class ChartKind {
+    Line,
+    Bar,
+}
 
 /** One named data series; values align with [ChartSpec.labels] by index. */
 internal data class ChartSerie(val name: String, val values: List<Double>)
@@ -41,10 +42,11 @@ internal data class ChartSpec(
     val title: String,
     val kind: ChartKind,
     val labels: List<String>,
-    val series: List<ChartSerie>
+    val series: List<ChartSerie>,
 ) {
     /** Widest series length, which is the column count of the plot. */
-    val count: Int get() = series.maxOfOrNull { it.values.size } ?: 0
+    val count: Int
+        get() = series.maxOfOrNull { it.values.size } ?: 0
 }
 
 /** One row of a `timeline` fence; [at] is the left column, [what] the event body. */
@@ -63,7 +65,7 @@ internal data class FlowEdge(val from: Int, val to: Int, val label: String)
 internal data class FlowSpec(
     val title: String,
     val nodes: List<FlowNode>,
-    val edges: List<FlowEdge>
+    val edges: List<FlowEdge>,
 )
 
 /** Convenience view of one edge with the node objects already resolved. */
@@ -94,7 +96,8 @@ internal object ChartParse {
         raw.trim().replace(",", "").removeSuffix("%").trim().toDoubleOrNull()
 
     /** Split a value list; empty entries are dropped so trailing commas stay harmless. */
-    private fun csv(raw: String): List<String> = raw.split(CSV).map { it.trim() }.filter { it.isNotEmpty() }
+    private fun csv(raw: String): List<String> =
+        raw.split(CSV).map { it.trim() }.filter { it.isNotEmpty() }
 
     /** First colon of either width, or -1. */
     private fun colon(line: String): Int = line.indexOfFirst { it == ':' || it == '：' }
@@ -117,22 +120,31 @@ internal object ChartParse {
             val key = line.substring(0, i).trim()
             val body = line.substring(i + 1).trim()
             when (key.lowercase()) {
-                "type", "类型", "kind" -> {
-                    kind = if (body.lowercase().startsWith("line")) ChartKind.Line else ChartKind.Bar
-                }//type
-                "x", "labels", "label", "轴", "横轴", "分类" -> labels = csv(body)
-                "title", "标题" -> title = body
+                "type",
+                "类型",
+                "kind" -> {
+                    kind =
+                        if (body.lowercase().startsWith("line")) ChartKind.Line else ChartKind.Bar
+                } // type
+                "x",
+                "labels",
+                "label",
+                "轴",
+                "横轴",
+                "分类" -> labels = csv(body)
+                "title",
+                "标题" -> title = body
                 else -> {
                     if (series.size >= MAX_SERIES) return@forEach
                     val values = csv(body).mapNotNull { num(it) }
                     if (values.isEmpty()) return@forEach
                     series.add(ChartSerie(key, values.take(MAX_COLUMNS)))
-                }//data series
+                } // data series
             }
-        }//forEach line
+        } // forEach line
         if (series.isEmpty()) return null
         return ChartSpec(title, kind, labels, series)
-    }//chart parse
+    } // chart parse
 
     /** Parse a `timeline` fence, or null when nothing usable was declared. */
     fun timeline(src: String): TimelineSpec? {
@@ -150,12 +162,13 @@ internal object ChartParse {
             // A bullet prefix such as "- 2020: launch" is accepted as well
             val body = line.removePrefix("- ").removePrefix("* ").trim()
             val j = colon(body)
-            if (j > 0) events.add(TlEvent(body.substring(0, j).trim(), body.substring(j + 1).trim()))
+            if (j > 0)
+                events.add(TlEvent(body.substring(0, j).trim(), body.substring(j + 1).trim()))
             else if (i < 0 && body.isNotEmpty()) events.add(TlEvent("", body))
-        }//forEach line
+        } // forEach line
         if (events.isEmpty()) return null
         return TimelineSpec(title, events)
-    }//timeline parse
+    } // timeline parse
 
     /** Parse a `flow` fence, or null when no edge was declared. */
     fun flow(src: String): FlowSpec? {
@@ -173,8 +186,8 @@ internal object ChartParse {
                 val id = nodes.size
                 nodes.add(FlowNode(id, key))
                 id
-            }//getOrPut
-        }//nodeId
+            } // getOrPut
+        } // nodeId
         src.replace("\r\n", "\n").split("\n").forEach { raw ->
             val line = raw.trim()
             if (line.isEmpty() || line.startsWith("//")) return@forEach
@@ -188,17 +201,23 @@ internal object ChartParse {
             if (nodes.size >= MAX_NODES) return@forEach
             val lbl = flowLabel.find(line)
             if (lbl != null) {
-                edges.add(FlowEdge(nodeId(lbl.groupValues[1]), nodeId(lbl.groupValues[3]), lbl.groupValues[2].trim()))
+                edges.add(
+                    FlowEdge(
+                        nodeId(lbl.groupValues[1]),
+                        nodeId(lbl.groupValues[3]),
+                        lbl.groupValues[2].trim(),
+                    ),
+                )
                 return@forEach
             }
             val plain = flowPlain.find(line)
             if (plain != null) {
                 edges.add(FlowEdge(nodeId(plain.groupValues[1]), nodeId(plain.groupValues[2]), ""))
             }
-        }//forEach line
+        } // forEach line
         if (edges.isEmpty() || nodes.isEmpty()) return null
         return FlowSpec(title, nodes, edges)
-    }//flow parse
+    } // flow parse
 
     /** Resolve edge endpoints into node objects, dropping edges that point nowhere. */
     fun links(spec: FlowSpec): List<FlowLink> {
@@ -208,11 +227,11 @@ internal object ChartParse {
             val t = byId[e.to] ?: return@mapNotNull null
             FlowLink(f, t, e.label)
         }
-    }//links
+    } // links
 
     /**
-     * Layer index of every node: longest path from a source, so every edge points
-     * downward. Cycles are tolerated by keeping the first assignment.
+     * Layer index of every node: longest path from a source, so every edge points downward. Cycles
+     * are tolerated by keeping the first assignment.
      */
     fun layers(spec: FlowSpec): Map<Int, Int> {
         val indeg = HashMap<Int, Int>()
@@ -226,15 +245,17 @@ internal object ChartParse {
         while (queue.isNotEmpty()) {
             val id = queue.removeFirst()
             val lv = out[id] ?: 0
-            spec.edges.filter { it.from == id }.forEach { e ->
-                if (e.from == e.to) return@forEach
-                val next = maxOf(out[e.to] ?: 0, lv + 1)
-                out[e.to] = next
-                val left = (indeg[e.to] ?: 1) - 1
-                indeg[e.to] = left
-                if (left == 0) queue.add(e.to)
-            }//forEach edge
-        }//while queue
+            spec.edges
+                .filter { it.from == id }
+                .forEach { e ->
+                    if (e.from == e.to) return@forEach
+                    val next = maxOf(out[e.to] ?: 0, lv + 1)
+                    out[e.to] = next
+                    val left = (indeg[e.to] ?: 1) - 1
+                    indeg[e.to] = left
+                    if (left == 0) queue.add(e.to)
+                } // forEach edge
+        } // while queue
         // Leftover nodes belong to a cycle: park them one layer below their partners
         spec.nodes.forEach { n ->
             if (out.containsKey(n.id)) return@forEach
@@ -242,5 +263,5 @@ internal object ChartParse {
             out[n.id] = (parents.maxOfOrNull { (out[it.from] ?: 0) + 1 } ?: 0)
         }
         return out
-    }//layers
-}//chart parser
+    } // layers
+} // chart parser

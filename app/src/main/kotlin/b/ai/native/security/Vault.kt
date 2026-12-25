@@ -13,12 +13,11 @@
  */
 
 package b.ai.native.security
-import b.ai.core.data.io.Layout
-import b.ai.net.api.llm.text
 
 import b.ai.App
-import org.json.JSONObject
+import b.ai.core.data.io.Layout
 import java.io.File
+import org.json.JSONObject
 
 object Vault {
     const val DIR = b.ai.core.data.io.Layout.CFG
@@ -36,14 +35,16 @@ object Vault {
     private val locked = HashSet<String>()
     private val pending = HashSet<String>()
     private val ok: Boolean by lazy { runCatching { System.loadLibrary("baicodex") }.isSuccess }
+
     private fun path(f: String): String {
         val d = File(File(App.self.filesDir, DIR), f)
         if (!d.isFile) {
             val old = File(File(App.self.filesDir, OLD), f)
-            if (old.isFile) runCatching {
-                d.parentFile?.mkdirs()
-                if (!old.renameTo(d)) old.copyTo(d, overwrite = false)
-            }
+            if (old.isFile)
+                runCatching {
+                    d.parentFile?.mkdirs()
+                    if (!old.renameTo(d)) old.copyTo(d, overwrite = false)
+                }
         }
         return d.absolutePath
     }
@@ -61,7 +62,7 @@ object Vault {
         return file in locked
     }
 
-        fun put(key: String, value: String, file: String = API): Boolean {
+    fun put(key: String, value: String, file: String = API): Boolean {
         if (file in pending && b.ai.native.security.Guard.retry()) {
             pending.remove(file)
             loaded.remove(file)
@@ -86,7 +87,7 @@ object Vault {
         return wrote
     }
 
-        private fun archive(file: String): String {
+    private fun archive(file: String): String {
         val f = File(path(file))
         val bak = File(f.parentFile, "${f.name}.stale-${System.currentTimeMillis() / 1000}")
         runCatching {
@@ -152,7 +153,8 @@ object Vault {
         if (raw.isBlank() && File(p).isFile) {
             val notUnlocked = b.ai.native.security.Guard.on && !b.ai.native.security.Guard.ready
             if (notUnlocked) {
-                if (b.ai.native.security.Guard.retry()) raw = runCatching { nativeLoad(p) }.getOrDefault("")
+                if (b.ai.native.security.Guard.retry())
+                    raw = runCatching { nativeLoad(p) }.getOrDefault("")
                 if (raw.isBlank()) {
                     if (b.ai.native.security.Guard.unrecoverable()) {
                         locked.add(file)
@@ -196,7 +198,7 @@ object Vault {
         return okSave
     }
 
-        @Synchronized
+    @Synchronized
     fun loadAll(): Int {
         var n = 0
         buckets.forEach { f ->
@@ -206,7 +208,7 @@ object Vault {
         return n
     }
 
-        @Synchronized
+    @Synchronized
     fun flushAll(): Int {
         var n = 0
         buckets.forEach { f ->
@@ -236,6 +238,8 @@ object Vault {
     }
 
     private external fun nativeSave(path: String, text: String): Boolean
+
     private external fun nativeLoad(path: String): String
+
     private external fun nativeFingerprint(): String
 }

@@ -13,21 +13,6 @@
  */
 
 package b.ai.ui.screen.settings.about
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
-import b.ai.core.data.io.Layout
-import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.widget.tap
-import b.ai.net.api.llm.text
 
 import android.app.Activity
 import android.content.Context
@@ -35,6 +20,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,8 +31,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -56,42 +40,53 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.activity.compose.BackHandler
+import b.ai.App
+import b.ai.R
+import b.ai.core.data.io.Layout
 import b.ai.core.misc.apk.ApkInstall
 import b.ai.net.api.update.Update
 import b.ai.net.api.update.Update.pickAbi
 import b.ai.net.api.update.UpdateMirror
+import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.glass.glassScrollState
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.DangerRed
+import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.tap
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import androidx.compose.ui.res.stringResource
-import b.ai.R
-import b.ai.ui.theme.OnAccent
-import b.ai.App
 
 object UpdateUi {
-        var prompt by mutableStateOf<Update.Info?>(null)
+    var prompt by mutableStateOf<Update.Info?>(null)
 
-        var history by mutableStateOf<List<Update.His>?>(null)
+    var history by mutableStateOf<List<Update.His>?>(null)
 
-        var tip by mutableStateOf<String?>(null)
+    var tip by mutableStateOf<String?>(null)
 
-        fun close() {
+    fun close() {
         prompt = null
         history = null
         tip = null
@@ -121,17 +116,20 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
     val main = remember { Handler(Looper.getMainLooper()) }
     val busy = stage in 1..3
 
-        fun cachedCopy(): File? {
+    fun cachedCopy(): File? {
         val f = File(Layout.dir(ctx, Layout.APK), pkgName)
         if (!f.isFile || f.length() <= 0) return null
-        val want = pkgSha.ifBlank {
-            runCatching { File(f.absolutePath + ".sha").readText().trim() }.getOrDefault("")
-        }.lowercase()
+        val want =
+            pkgSha
+                .ifBlank {
+                    runCatching { File(f.absolutePath + ".sha").readText().trim() }.getOrDefault("")
+                }
+                .lowercase()
         if (want.length != 64) return null
         return if (Update.sha256(f) == want) f else null
     }
 
-        suspend fun installNow(f: File) {
+    suspend fun installNow(f: File) {
         stage = 3
         msg = ctx.getString(R.string.up_installer)
         val r = withContext(Dispatchers.IO) { ApkInstall.install(ctx, f) }
@@ -139,7 +137,7 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
         if (!r.ok) stage = 0
     }
 
-        fun startDownload() {
+    fun startDownload() {
         if (busy) return
         stage = 1
         probePct = 0
@@ -153,36 +151,64 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                 return@launch
             }
             val dest = File(Layout.dir(ctx, Layout.APK), pkgName)
-            val manifest = withContext(Dispatchers.IO) { UpdateMirror.fetchManifest(abi = picked?.abi) }
-            val nodes = manifest?.nodes ?: direct.takeIf { it.isNotBlank() }
-                ?.let { listOf(UpdateMirror.Node("direct", App.self.getString(R.string.b4_official_link), it)) }
-                .orEmpty()
+            val manifest =
+                withContext(Dispatchers.IO) { UpdateMirror.fetchManifest(abi = picked?.abi) }
+            val nodes =
+                manifest?.nodes
+                    ?: direct
+                        .takeIf { it.isNotBlank() }
+                        ?.let {
+                            listOf(
+                                UpdateMirror.Node(
+                                    "direct",
+                                    App.self.getString(R.string.b4_official_link),
+                                    it,
+                                ),
+                            )
+                        }
+                        .orEmpty()
             if (nodes.isEmpty()) {
                 stage = 0
-                msg = ctx.getString(R.string.up_no_mirror, UpdateMirror.lastError.ifBlank { App.self.getString(R.string.b4_manifest_empty) })
+                msg =
+                    ctx.getString(
+                        R.string.up_no_mirror,
+                        UpdateMirror.lastError.ifBlank {
+                            App.self.getString(R.string.b4_manifest_empty)
+                        },
+                    )
                 return@launch
             }
-            if (manifest == null) msg = ctx.getString(R.string.up_probe_fallback, UpdateMirror.lastError)
+            if (manifest == null)
+                msg = ctx.getString(R.string.up_probe_fallback, UpdateMirror.lastError)
             probeMsg = ctx.getString(R.string.up_probe_start, nodes.size)
 
-            val probes = withContext(Dispatchers.IO) {
-                UpdateMirror.probeAll(nodes) { p, done, total ->
-                    main.post {
-                        probePct = (done * 100 / total.coerceAtLeast(1)).coerceIn(0, 100)
-                        probeMsg = ctx.getString(
-                            R.string.up_probe_one,
-                            done, total, p.node.name,
-                            if (p.ok) "TTFB ${p.ttfbMs}ms / ${p.speedText()}" else b.ai.App.self.getString(R.string.tx_d1e4a7e9)
-                        )
+            val probes =
+                withContext(Dispatchers.IO) {
+                    UpdateMirror.probeAll(nodes) { p, done, total ->
+                        main.post {
+                            probePct = (done * 100 / total.coerceAtLeast(1)).coerceIn(0, 100)
+                            probeMsg =
+                                ctx.getString(
+                                    R.string.up_probe_one,
+                                    done,
+                                    total,
+                                    p.node.name,
+                                    if (p.ok) "TTFB ${p.ttfbMs}ms / ${p.speedText()}"
+                                    else b.ai.App.self.getString(R.string.tx_d1e4a7e9),
+                                )
+                        }
                     }
                 }
-            }
             probePct = 100
             val best = UpdateMirror.pick(probes)
             if (best == null && manifest != null) msg = ctx.getString(R.string.up_probe_none)
 
-            val queue = UpdateMirror.order(probes).filter { it.ok }.map { it.node }
-                .ifEmpty { nodes }.take(3)
+            val queue =
+                UpdateMirror.order(probes)
+                    .filter { it.ok }
+                    .map { it.node }
+                    .ifEmpty { nodes }
+                    .take(3)
             stage = 2
             dlDone = 0L
             dlTotal = manifest?.meta?.size?.takeIf { it > 0 } ?: picked?.size ?: 0L
@@ -191,34 +217,38 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                 msg = ctx.getString(R.string.up_node, node.name, i + 1, queue.size)
                 dlDone = 0L
                 dlSpeed = 0L
-                val r = withContext(Dispatchers.IO) {
-                    runCatching {
-                        var lastT = 0L
-                        var lastD = 0L
-                        UpdateMirror.download(node.url, dest) { done, total ->
-                            val now = System.currentTimeMillis()
-                            if (now - lastT >= 400) {
-                                val spd = if (lastT > 0) (done - lastD) * 1000 / (now - lastT) else 0L
-                                lastT = now
-                                lastD = done
-                                main.post {
-                                    dlDone = done
-                                    if (total > 0) dlTotal = total
-                                    dlSpeed = spd
+                val r =
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            var lastT = 0L
+                            var lastD = 0L
+                            UpdateMirror.download(node.url, dest) { done, total ->
+                                val now = System.currentTimeMillis()
+                                if (now - lastT >= 400) {
+                                    val spd =
+                                        if (lastT > 0) (done - lastD) * 1000 / (now - lastT) else 0L
+                                    lastT = now
+                                    lastD = done
+                                    main.post {
+                                        dlDone = done
+                                        if (total > 0) dlTotal = total
+                                        dlSpeed = spd
+                                    }
                                 }
                             }
                         }
                     }
-                }
                 val f = r.getOrNull()
                 if (f != null) {
                     pkg = f
                     break
                 }
-                msg = ctx.getString(
-                    R.string.up_node_fail, node.name,
-                    r.exceptionOrNull()?.message?.take(60) ?: ""
-                )
+                msg =
+                    ctx.getString(
+                        R.string.up_node_fail,
+                        node.name,
+                        r.exceptionOrNull()?.message?.take(60) ?: "",
+                    )
             }
             val file = pkg
             if (file == null) {
@@ -228,52 +258,60 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
             if (dlTotal > 0) dlDone = dlTotal
 
             val want = manifest?.meta?.sha256.orEmpty().ifBlank { pkgSha }
-            val sum = withContext(Dispatchers.IO) { runCatching { Update.sha256(file) }.getOrDefault("") }
+            val sum =
+                withContext(Dispatchers.IO) { runCatching { Update.sha256(file) }.getOrDefault("") }
             if (want.isNotBlank() && !sum.equals(want, ignoreCase = true)) {
                 runCatching { file.delete() }
                 msg = ctx.getString(R.string.up_bad_pkg)
                 stage = 0
                 return@launch
             }
-            if (sum.isNotBlank()) withContext(Dispatchers.IO) {
-                runCatching { File(file.absolutePath + ".sha").writeText(sum) }
-            }
+            if (sum.isNotBlank())
+                withContext(Dispatchers.IO) {
+                    runCatching { File(file.absolutePath + ".sha").writeText(sum) }
+                }
             msg = ctx.getString(R.string.up_done, file.length() / 1024 / 1024)
             installNow(file)
         }
     }
 
-    BackHandler(enabled = force) { }
+    BackHandler(enabled = force) {}
     ScrimCard(onDismiss = if (force) null else onClose) {
         Text(
             info.title.ifBlank { stringResource(R.string.up_new) },
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextPrimary
+            color = TextPrimary,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             listOf(
-                info.subtitle,
-                ctx.getString(R.string.up_ver, info.latestVersion),
-                info.updateDate,
-                picked?.abi?.let { App.self.getString(R.string.b6_pkg_suffix, it) } ?: ""
-            ).filter { it.isNotBlank() }.joinToString(" · "),
+                    info.subtitle,
+                    ctx.getString(R.string.up_ver, info.latestVersion),
+                    info.updateDate,
+                    picked?.abi?.let { App.self.getString(R.string.b6_pkg_suffix, it) } ?: "",
+                )
+                .filter { it.isNotBlank() }
+                .joinToString(" · "),
             fontSize = 11.sp,
-            color = TextSecondary
+            color = TextSecondary,
         )
         Spacer(Modifier.height(10.dp))
         Box(
-            Modifier
-                .fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .heightIn(max = 320.dp)
                 .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
                 .padding(10.dp)
-                .verticalScroll(glassScrollState())
+                .verticalScroll(glassScrollState()),
         ) {
             Column {
                 val ls = lines(info.content)
-                if (ls.isEmpty()) Text(stringResource(R.string.up_no_content), fontSize = 12.sp, color = TextSecondary)
+                if (ls.isEmpty())
+                    Text(
+                        stringResource(R.string.up_no_content),
+                        fontSize = 12.sp,
+                        color = TextSecondary,
+                    )
                 ls.forEach {
                     Text(it, fontSize = 12.sp, color = TextPrimary)
                     Spacer(Modifier.height(3.dp))
@@ -284,19 +322,20 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
         if (stage >= 1) {
             UpBar(
                 title = probeMsg.ifBlank { ctx.getString(R.string.up_probe_fetch) },
-                pct = probePct
+                pct = probePct,
             )
         }
         if (stage >= 2) {
             val pct = if (dlTotal > 0) (dlDone * 100 / dlTotal).toInt().coerceIn(0, 100) else -1
             UpBar(
-                title = ctx.getString(
-                    R.string.up_dl_title,
-                    sizeText(dlDone),
-                    if (dlTotal > 0) sizeText(dlTotal) else "?",
-                    if (dlSpeed > 0) speedText(dlSpeed) else "…"
-                ),
-                pct = pct
+                title =
+                    ctx.getString(
+                        R.string.up_dl_title,
+                        sizeText(dlDone),
+                        if (dlTotal > 0) sizeText(dlTotal) else "?",
+                        if (dlSpeed > 0) speedText(dlSpeed) else "…",
+                    ),
+                pct = pct,
             )
         }
         if (msg.isNotBlank()) {
@@ -308,24 +347,25 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                 if (force) stringResource(R.string.up_no_url_force)
                 else stringResource(R.string.up_no_url),
                 fontSize = 11.sp,
-                color = if (force) DangerRed else TextSecondary
+                color = if (force) DangerRed else TextSecondary,
             )
             Spacer(Modifier.height(8.dp))
         }
         Spacer(Modifier.height(6.dp))
         val running = stage in 1..3
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Primary action owns the whole row: the progress label ("下载中 37%") stays readable
-            // even when the dialog has two secondary buttons underneath
             when {
                 direct.isNotBlank() -> {
                     Text(
                         when (stage) {
                             1 -> ctx.getString(R.string.up_btn_probe, probePct)
-                            2 -> if (dlTotal > 0) ctx.getString(
-                                R.string.up_downloading,
-                                (dlDone * 100 / dlTotal).toInt().coerceIn(0, 100)
-                            ) else ctx.getString(R.string.up_prep)
+                            2 ->
+                                if (dlTotal > 0)
+                                    ctx.getString(
+                                        R.string.up_downloading,
+                                        (dlDone * 100 / dlTotal).toInt().coerceIn(0, 100),
+                                    )
+                                else ctx.getString(R.string.up_prep)
                             3 -> ctx.getString(R.string.up_installer)
                             else -> ctx.getString(R.string.up_dl_install)
                         },
@@ -335,41 +375,43 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
-                            .tap { startDownload() }
-                            .padding(vertical = 11.dp)
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
+                                .tap { startDownload() }
+                                .padding(vertical = 11.dp),
                     )
                 }
-                jump.isNotBlank() -> Text(
-                    ctx.getString(R.string.up_open_page),
-                    fontSize = 12.sp,
-                    color = OnAccent,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
-                        .tap { openBrowser(ctx, jump) }
-                        .padding(vertical = 11.dp)
-                )
-                force -> Text(
-                    ctx.getString(R.string.up_exit),
-                    fontSize = 12.sp,
-                    color = OnAccent,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
-                        .tap { (ctx as? Activity)?.finishAffinity() }
-                        .padding(vertical = 11.dp)
-                )
+                jump.isNotBlank() ->
+                    Text(
+                        ctx.getString(R.string.up_open_page),
+                        fontSize = 12.sp,
+                        color = OnAccent,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
+                                .tap { openBrowser(ctx, jump) }
+                                .padding(vertical = 11.dp),
+                    )
+                force ->
+                    Text(
+                        ctx.getString(R.string.up_exit),
+                        fontSize = 12.sp,
+                        color = OnAccent,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
+                                .tap { (ctx as? Activity)?.finishAffinity() }
+                                .padding(vertical = 11.dp),
+                    )
             }
             val showPage = direct.isNotBlank() && jump.isNotBlank() && !running
             if (showPage || !force) {
@@ -383,11 +425,14 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .background(AccentBlue.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
-                                .tap { openBrowser(ctx, jump) }
-                                .padding(vertical = 11.dp)
+                            modifier =
+                                Modifier.weight(1f)
+                                    .background(
+                                        AccentBlue.copy(alpha = 0.12f),
+                                        RoundedCornerShape(10.dp),
+                                    )
+                                    .tap { openBrowser(ctx, jump) }
+                                    .padding(vertical = 11.dp),
                         )
                     }
                     if (!force) {
@@ -399,11 +444,11 @@ fun UpdateDialog(info: Update.Info, onClose: () -> Unit) {
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
-                                .tap { onClose() }
-                                .padding(vertical = 11.dp)
+                            modifier =
+                                Modifier.weight(1f)
+                                    .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                                    .tap { onClose() }
+                                    .padding(vertical = 11.dp),
                         )
                     }
                 }
@@ -417,38 +462,38 @@ internal fun UpBar(title: String, pct: Int) {
     Text(title, fontSize = 11.sp, color = TextSecondary)
     Spacer(Modifier.height(4.dp))
     Box(
-        Modifier
-            .fillMaxWidth()
+        Modifier.fillMaxWidth()
             .height(6.dp)
-            .liquidBg(RoundedCornerShape(3.dp), tint = SurfaceMuted)
+            .liquidBg(RoundedCornerShape(3.dp), tint = SurfaceMuted),
     ) {
         val f = if (pct < 0) 0.12f else (pct.coerceIn(0, 100).coerceAtLeast(2)) / 100f
         Box(
-            Modifier
-                .fillMaxWidth(f)
+            Modifier.fillMaxWidth(f)
                 .height(6.dp)
-                .liquidBg(RoundedCornerShape(3.dp), tint = AccentBlue)
+                .liquidBg(RoundedCornerShape(3.dp), tint = AccentBlue),
         )
     }
     Spacer(Modifier.height(6.dp))
 }
 
-internal fun sizeText(b: Long): String = when {
-    b <= 0 -> "0 KB"
-    b < 1024 * 1024 -> "${b / 1024} KB"
-    else -> String.format("%.1f MB", b / 1024.0 / 1024.0)
-}
+internal fun sizeText(b: Long): String =
+    when {
+        b <= 0 -> "0 KB"
+        b < 1024 * 1024 -> "${b / 1024} KB"
+        else -> String.format("%.1f MB", b / 1024.0 / 1024.0)
+    }
 
-internal fun speedText(bps: Long): String = when {
-    bps <= 0 -> "0 KB/s"
-    bps < 1024 * 1024 -> "${bps / 1024} KB/s"
-    else -> String.format("%.1f MB/s", bps / 1024.0 / 1024.0)
-}
+internal fun speedText(bps: Long): String =
+    when {
+        bps <= 0 -> "0 KB/s"
+        bps < 1024 * 1024 -> "${bps / 1024} KB/s"
+        else -> String.format("%.1f MB/s", bps / 1024.0 / 1024.0)
+    }
 
 internal fun openBrowser(ctx: Context, url: String) {
     runCatching {
         ctx.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
 }
@@ -457,21 +502,33 @@ internal fun openBrowser(ctx: Context, url: String) {
 fun UpdateHistoryDialog(list: List<Update.His>, onClose: () -> Unit) {
     val ctx = LocalContext.current
     ScrimCard(onDismiss = onClose) {
-        Text(stringResource(R.string.up_hist), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+        Text(
+            stringResource(R.string.up_hist),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = TextPrimary,
+        )
         Spacer(Modifier.height(4.dp))
-        Text(ctx.getString(R.string.up_hist_sub, list.size), fontSize = 11.sp, color = TextSecondary)
+        Text(
+            ctx.getString(R.string.up_hist_sub, list.size),
+            fontSize = 11.sp,
+            color = TextSecondary,
+        )
         Spacer(Modifier.height(10.dp))
         Box(
-            Modifier
-                .fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .heightIn(max = 380.dp)
                 .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
                 .padding(10.dp)
-                .verticalScroll(glassScrollState())
+                .verticalScroll(glassScrollState()),
         ) {
             Column {
                 if (list.isEmpty()) {
-                    Text(stringResource(R.string.up_hist_empty), fontSize = 12.sp, color = TextSecondary)
+                    Text(
+                        stringResource(R.string.up_hist_empty),
+                        fontSize = 12.sp,
+                        color = TextSecondary,
+                    )
                 }
                 list.forEachIndexed { i, h ->
                     if (i > 0) Spacer(Modifier.height(12.dp))
@@ -479,13 +536,14 @@ fun UpdateHistoryDialog(list: List<Update.His>, onClose: () -> Unit) {
                         h.title.ifBlank { ctx.getString(R.string.up_ver2, h.version) },
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
+                        color = TextPrimary,
                     )
                     Text(
                         listOf(h.subtitle, ctx.getString(R.string.up_ver2, h.version), h.date)
-                            .filter { it.isNotBlank() }.joinToString(" · "),
+                            .filter { it.isNotBlank() }
+                            .joinToString(" · "),
                         fontSize = 10.sp,
-                        color = TextSecondary
+                        color = TextSecondary,
                     )
                     Spacer(Modifier.height(4.dp))
                     lines(h.content).forEach {
@@ -501,10 +559,10 @@ fun UpdateHistoryDialog(list: List<Update.His>, onClose: () -> Unit) {
                 stringResource(R.string.up_close),
                 fontSize = 13.sp,
                 color = TextPrimary,
-                modifier = Modifier
-                    .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
-                    .tap { onClose() }
-                    .padding(horizontal = 18.dp, vertical = 9.dp)
+                modifier =
+                    Modifier.liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                        .tap { onClose() }
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
             )
         }
     }
@@ -517,7 +575,7 @@ fun UpdateTipDialog(body: String, onClose: () -> Unit) {
             stringResource(R.string.se_054),
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextPrimary
+            color = TextPrimary,
         )
         Spacer(Modifier.height(8.dp))
         Text(body, fontSize = 13.sp, color = TextPrimary)
@@ -527,10 +585,10 @@ fun UpdateTipDialog(body: String, onClose: () -> Unit) {
                 stringResource(R.string.up_close),
                 fontSize = 13.sp,
                 color = TextPrimary,
-                modifier = Modifier
-                    .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
-                    .tap { onClose() }
-                    .padding(horizontal = 18.dp, vertical = 9.dp)
+                modifier =
+                    Modifier.liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                        .tap { onClose() }
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
             )
         }
     }

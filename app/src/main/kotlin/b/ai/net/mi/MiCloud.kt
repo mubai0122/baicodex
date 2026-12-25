@@ -15,16 +15,16 @@
 package b.ai.net.mi
 
 import android.util.Log
-import org.json.JSONArray
-import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
 
 object MiCloud {
     private const val TAG = "bai.mi.cloud"
     private const val API_HOST = "ha.api.io.mi.com"
 
-        class Dev(
+    class Dev(
         val did: String,
         val name: String,
         val model: String,
@@ -33,17 +33,22 @@ object MiCloud {
         val online: Boolean,
         val ip: String,
         val homeId: String,
-        val roomName: String
+        val roomName: String,
     ) {
         fun didLong(): Long = did.toLongOrNull() ?: -1L
     }
 
-        class Home(val id: String, val name: String, val share: Boolean)
+    class Home(val id: String, val name: String, val share: Boolean)
 
     private fun host(region: String): String =
         if (region.isEmpty() || region == "cn") API_HOST else "$region.$API_HOST"
 
-    private fun conn(path: String, method: String, body: String?, region: String): HttpURLConnection? {
+    private fun conn(
+        path: String,
+        method: String,
+        body: String?,
+        region: String,
+    ): HttpURLConnection? {
         val token = MiAuth.access(region)
         if (token == null) {
             Log.w(TAG, "没有可用 access_token，先登录")
@@ -66,7 +71,8 @@ object MiCloud {
                     outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
                 }
             }
-        }.getOrNull()
+        }
+            .getOrNull()
         return c
     }
 
@@ -100,45 +106,50 @@ object MiCloud {
     }
 
     fun homes(region: String = "cn"): List<Home> {
-        val body = JSONObject()
-            .put("limit", 150)
-            .put("fetch_share", true)
-            .put("fetch_share_dev", true)
-            .put("plat_form", 0)
-            .put("app_ver", 9)
-            .toString()
+        val body =
+            JSONObject()
+                .put("limit", 150)
+                .put("fetch_share", true)
+                .put("fetch_share_dev", true)
+                .put("plat_form", 0)
+                .put("app_ver", 9)
+                .toString()
         val root = exchange("/app/v2/homeroom/gethome", "POST", body, region) ?: return emptyList()
         val r = root.optJSONObject("result") ?: return emptyList()
         val out = ArrayList<Home>()
         val own = r.optJSONArray("homelist")
-        if (own != null) for (i in 0 until own.length()) {
-            val o = own.optJSONObject(i) ?: continue
-            val id = o.optString("id")
-            if (id.isEmpty()) continue
-            out.add(Home(id, o.optString("name", "未命名家庭"), false))
-        }
+        if (own != null)
+            for (i in 0 until own.length()) {
+                val o = own.optJSONObject(i) ?: continue
+                val id = o.optString("id")
+                if (id.isEmpty()) continue
+                out.add(Home(id, o.optString("name", "未命名家庭"), false))
+            }
         val share = r.optJSONArray("share_home_list")
-        if (share != null) for (i in 0 until share.length()) {
-            val o = share.optJSONObject(i) ?: continue
-            val id = o.optString("id")
-            if (id.isEmpty()) continue
-            out.add(Home(id, o.optString("name", "共享家庭"), true))
-        }
+        if (share != null)
+            for (i in 0 until share.length()) {
+                val o = share.optJSONObject(i) ?: continue
+                val id = o.optString("id")
+                if (id.isEmpty()) continue
+                out.add(Home(id, o.optString("name", "共享家庭"), true))
+            }
         return out
     }
 
-        fun devices(region: String = "cn"): List<Dev> {
+    fun devices(region: String = "cn"): List<Dev> {
         val out = ArrayList<Dev>()
         var startDid: String? = null
         var guard = 0
         while (guard++ < 20) {
-            val req = JSONObject()
-                .put("limit", 200)
-                .put("get_split_device", true)
-                .put("get_third_device", true)
-                .put("dids", JSONArray())
+            val req =
+                JSONObject()
+                    .put("limit", 200)
+                    .put("get_split_device", true)
+                    .put("get_third_device", true)
+                    .put("dids", JSONArray())
             if (startDid != null) req.put("start_did", startDid)
-            val root = exchange("/app/v2/home/device_list_page", "POST", req.toString(), region) ?: break
+            val root =
+                exchange("/app/v2/home/device_list_page", "POST", req.toString(), region) ?: break
             val r = root.optJSONObject("result") ?: break
             val list = r.optJSONArray("list") ?: break
             for (i in 0 until list.length()) {
@@ -159,8 +170,8 @@ object MiCloud {
                         online = o.optBoolean("isOnline", false),
                         ip = o.optString("local_ip"),
                         homeId = o.optString("home_id"),
-                        roomName = o.optString("room_name")
-                    )
+                        roomName = o.optString("room_name"),
+                    ),
                 )
             }
             val next = r.optString("next_start_did")
@@ -179,15 +190,22 @@ object MiCloud {
         return exchange("/app/v2/miotspec/prop/get", "POST", body, region)?.optJSONArray("result")
     }
 
-        fun setProp(did: String, siid: Int, piid: Int, value: Any, region: String = "cn"): String? {
+    fun setProp(did: String, siid: Int, piid: Int, value: Any, region: String = "cn"): String? {
         val p = JSONObject().put("did", did).put("siid", siid).put("piid", piid).put("value", value)
         val body = JSONObject().put("params", JSONArray().put(p)).toString()
-        val root = exchange("/app/v2/miotspec/prop/set", "POST", body, region)
-            ?: return "云端没受理（网络 / 登录态 / 设备离线）"
+        val root =
+            exchange("/app/v2/miotspec/prop/set", "POST", body, region)
+                ?: return "云端没受理（网络 / 登录态 / 设备离线）"
         return if (root.optInt("code", -1) == 0) null else "云端拒绝，code=${root.optInt("code")}"
     }
 
-    fun action(did: String, siid: Int, aiid: Int, args: List<Any> = emptyList(), region: String = "cn"): JSONObject? {
+    fun action(
+        did: String,
+        siid: Int,
+        aiid: Int,
+        args: List<Any> = emptyList(),
+        region: String = "cn",
+    ): JSONObject? {
         val inArr = JSONArray()
         args.forEach { inArr.put(it) }
         val p = JSONObject().put("did", did).put("siid", siid).put("aiid", aiid).put("in", inArr)

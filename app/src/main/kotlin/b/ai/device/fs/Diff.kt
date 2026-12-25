@@ -15,12 +15,12 @@
 package b.ai.device.fs
 
 object Diff {
-        const val MARK = "[[diff]]"
+    const val MARK = "[[diff]]"
     const val MARK_END = "[[/diff]]"
 
-    private const val MAX_OUT = 400  
-    private const val MAX_WORK = 800 
-    private const val CTX = 2        
+    private const val MAX_OUT = 400
+    private const val MAX_WORK = 800
+    private const val CTX = 2
 
     fun unified(oldText: String, newText: String): String {
         if (oldText == newText) return ""
@@ -30,8 +30,8 @@ object Diff {
         var pre = 0
         while (pre < a.size && pre < b.size && a[pre] == b[pre]) pre++
         var suf = 0
-        while (suf < a.size - pre && suf < b.size - pre &&
-            a[a.size - 1 - suf] == b[b.size - 1 - suf]
+        while (
+            suf < a.size - pre && suf < b.size - pre && a[a.size - 1 - suf] == b[b.size - 1 - suf]
         ) suf++
 
         val aMid = a.subList(pre, a.size - suf)
@@ -52,14 +52,14 @@ object Diff {
         return rows.joinToString("\n")
     }
 
-        private fun lcs(a: List<String>, b: List<String>): List<Pair<Char, String>> {
+    private fun lcs(a: List<String>, b: List<String>): List<Pair<Char, String>> {
         val n = a.size
         val m = b.size
         val dp = Array(n + 1) { IntArray(m + 1) }
         for (i in n - 1 downTo 0) {
             for (j in m - 1 downTo 0) {
-                dp[i][j] = if (a[i] == b[j]) dp[i + 1][j + 1] + 1
-                else maxOf(dp[i + 1][j], dp[i][j + 1])
+                dp[i][j] =
+                    if (a[i] == b[j]) dp[i + 1][j + 1] + 1 else maxOf(dp[i + 1][j], dp[i][j + 1])
             }
         }
         val ops = ArrayList<Pair<Char, String>>(n + m)
@@ -93,7 +93,7 @@ object Diff {
         return ops
     }
 
-        private fun compact(ops: List<Pair<Char, String>>): List<String> {
+    private fun compact(ops: List<Pair<Char, String>>): List<String> {
         val keep = BooleanArray(ops.size)
         for (k in ops.indices) {
             if (ops[k].first == ' ') continue

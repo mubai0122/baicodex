@@ -13,21 +13,8 @@
  */
 
 package b.ai.ui.screen.chat.sheet
-import b.ai.ui.screen.chat.at.*
-import b.ai.ui.screen.chat.dialog.*
-import b.ai.ui.screen.chat.list.*
-import b.ai.ui.screen.chat.main.*
-import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.MdText
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.tap
-import b.ai.net.api.llm.text
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -60,17 +46,24 @@ import b.ai.R
 import b.ai.agent.run.Agent
 import b.ai.agent.run.PlanReq
 import b.ai.agent.run.PlanVerdict
+import b.ai.net.api.llm.text
+import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.glass.glassScrollState
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.chat.at.*
+import b.ai.ui.screen.chat.dialog.*
+import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.main.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.BorderGray
 import b.ai.ui.theme.SurfaceMuted
-import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.MdText
+import b.ai.ui.widget.PrimaryButton
+import b.ai.ui.widget.tap
 
-/**
- * 计划确认面板：计划模式下模型给出的正文先在这里过一遍。
- * 确定执行 -> 退出计划模式并当场动手；继续确认 -> 把意见回填，模型重出一版计划，直到确认。
- */
 @Composable
 fun PlanSheet(req: PlanReq) {
     var note by remember(req) { mutableStateOf("") }
@@ -78,19 +71,23 @@ fun PlanSheet(req: PlanReq) {
     val revise: () -> Unit = {
         Agent.answerPlan(PlanVerdict.Revise(note.trim().ifBlank { blank }))
     }
-    //计划面板不接受外部关闭：返回键吞掉、点遮罩无效，只能从三个按钮里选一个
-    BackHandler(enabled = true) { }
+
+    BackHandler(enabled = true) {}
     ScrimCard(onDismiss = null) {
-        Text(stringResource(R.string.pl_title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+        Text(
+            stringResource(R.string.pl_title),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = TextPrimary,
+        )
         Spacer(Modifier.height(3.dp))
         Text(stringResource(R.string.pl_desc), fontSize = 10.5.sp, color = TextSecondary)
         Spacer(Modifier.height(9.dp))
         Box(
-            Modifier
-                .fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .heightIn(max = 300.dp)
                 .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
-                .padding(horizontal = 11.dp, vertical = 9.dp)
+                .padding(horizontal = 11.dp, vertical = 9.dp),
         ) {
             Column(Modifier.verticalScroll(glassScrollState())) {
                 MdText(req.text, size = 12.5.sp)
@@ -98,11 +95,10 @@ fun PlanSheet(req: PlanReq) {
         }
         Spacer(Modifier.height(9.dp))
         Box(
-            Modifier
-                .fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .liquidBg(RoundedCornerShape(11.dp))
                 .border(1.dp, BorderGray, RoundedCornerShape(11.dp))
-                .padding(horizontal = 10.dp, vertical = 8.dp)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
         ) {
             if (note.isEmpty()) {
                 Text(stringResource(R.string.pl_note_hint), fontSize = 12.sp, color = TextSecondary)
@@ -113,7 +109,7 @@ fun PlanSheet(req: PlanReq) {
                 textStyle = TextStyle(fontSize = 12.5.sp, color = TextPrimary),
                 cursorBrush = SolidColor(AccentBlue),
                 maxLines = 3,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -122,16 +118,20 @@ fun PlanSheet(req: PlanReq) {
                 stringResource(R.string.pl_cancel),
                 fontSize = 12.sp,
                 color = TextSecondary,
-                modifier = Modifier
-                    .tap { Agent.answerPlan(PlanVerdict.Dismiss) }
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                modifier =
+                    Modifier.tap { Agent.answerPlan(PlanVerdict.Dismiss) }
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
             )
             Spacer(Modifier.weight(1f))
-            GhostButton(stringResource(R.string.pl_revise), modifier = Modifier.height(40.dp), onClick = revise)
+            GhostButton(
+                stringResource(R.string.pl_revise),
+                modifier = Modifier.height(40.dp),
+                onClick = revise,
+            )
             Spacer(Modifier.width(8.dp))
             PrimaryButton(stringResource(R.string.pl_confirm), modifier = Modifier.height(40.dp)) {
                 Agent.answerPlan(PlanVerdict.Confirm)
             }
         }
     }
-} //计划确认面板
+}

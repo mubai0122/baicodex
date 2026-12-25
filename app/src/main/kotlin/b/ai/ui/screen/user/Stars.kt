@@ -13,13 +13,7 @@
  */
 
 package b.ai.ui.screen.user
-import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.widget.tap
-import b.ai.net.api.llm.text
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -49,23 +42,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.core.data.db.Repo
+import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.StarHit
+import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.glass.glassScrollState
+import b.ai.ui.glass.liquidBg
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.tap
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import b.ai.core.misc.time.Dates
-import java.util.Date
-import java.util.Locale
 
 private fun starTime(t: Long): String =
     if (t <= 0L) "" else Dates.of("MM-dd HH:mm", Locale.getDefault()).format(Date(t))
 
-/** 收藏夹：跨会话列出收藏过的消息，点一行跳回原会话并定位到那条消息，右侧单独取消收藏 */
 @Composable
 fun StarSheet(onClose: () -> Unit, onOpen: (String, Long) -> Unit) {
     var list by remember { mutableStateOf<List<StarHit>>(emptyList()) }
@@ -87,7 +83,7 @@ fun StarSheet(onClose: () -> Unit, onOpen: (String, Long) -> Unit) {
                 stringResource(R.string.star_title),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextPrimary
+                color = TextPrimary,
             )
             Spacer(Modifier.width(6.dp))
             Text("${list.size}", fontSize = 11.sp, color = TextSecondary)
@@ -96,10 +92,10 @@ fun StarSheet(onClose: () -> Unit, onOpen: (String, Long) -> Unit) {
                 stringResource(R.string.ss_close),
                 fontSize = 12.sp,
                 color = AccentBlue,
-                modifier = Modifier
-                    .liquidBg(RoundedCornerShape(9.dp), tint = AccentBlueSoft)
-                    .tap { onClose() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                modifier =
+                    Modifier.liquidBg(RoundedCornerShape(9.dp), tint = AccentBlueSoft)
+                        .tap { onClose() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -107,11 +103,8 @@ fun StarSheet(onClose: () -> Unit, onOpen: (String, Long) -> Unit) {
             Text(stringResource(R.string.star_empty), fontSize = 11.sp, color = TextSecondary)
         }
         Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = 430.dp)
-                .verticalScroll(glassScrollState()),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(glassScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             list.forEach { hit ->
                 StarRow(
@@ -122,22 +115,21 @@ fun StarSheet(onClose: () -> Unit, onOpen: (String, Long) -> Unit) {
                             withContext(Dispatchers.IO) { Repo.setStarred(hit.msg.id, false) }
                             reload()
                         }
-                    }
+                    },
                 )
             }
         }
     }
-} //收藏夹面板
+}
 
 @Composable
 private fun StarRow(hit: StarHit, onOpen: () -> Unit, onUnstar: () -> Unit) {
     Row(
-        Modifier
-            .fillMaxWidth()
+        Modifier.fillMaxWidth()
             .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
             .tap { onOpen() }
             .padding(10.dp),
-        verticalAlignment = Alignment.Top
+        verticalAlignment = Alignment.Top,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
@@ -146,14 +138,14 @@ private fun StarRow(hit: StarHit, onOpen: () -> Unit, onUnstar: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 color = TextPrimary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 hit.msg.content.take(160),
                 fontSize = 11.sp,
                 color = TextSecondary,
                 maxLines = 3,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             Text(starTime(hit.at), fontSize = 10.sp, color = TextSecondary)
         }
@@ -162,10 +154,10 @@ private fun StarRow(hit: StarHit, onOpen: () -> Unit, onUnstar: () -> Unit) {
             stringResource(R.string.star_unstar),
             fontSize = 10.sp,
             color = AccentBlue,
-            modifier = Modifier
-                .liquidBg(RoundedCornerShape(8.dp), tint = AccentBlueSoft)
-                .tap { onUnstar() }
-                .padding(horizontal = 8.dp, vertical = 5.dp)
+            modifier =
+                Modifier.liquidBg(RoundedCornerShape(8.dp), tint = AccentBlueSoft)
+                    .tap { onUnstar() }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
         )
     }
-} //收藏条目
+}

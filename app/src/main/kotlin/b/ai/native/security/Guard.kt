@@ -13,8 +13,6 @@
  */
 
 package b.ai.native.security
-import b.ai.core.cfg.secret.Secret
-import b.ai.core.cfg.io.Prefs
 
 import android.os.Build
 import android.os.SystemClock
@@ -23,6 +21,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import b.ai.App
+import b.ai.core.cfg.io.Prefs
+import b.ai.core.cfg.secret.Secret
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -43,31 +43,42 @@ object Guard {
     private val sp by lazy { Prefs.get(App.self, SP) }
     private val ok: Boolean by lazy { runCatching { System.loadLibrary("baicodex") }.isSuccess }
 
-        val on: Boolean get() = ok && sp.getBoolean(K_ON, false)
+    val on: Boolean
+        get() = ok && sp.getBoolean(K_ON, false)
 
-    val ready: Boolean get() = ok && runCatching { nativeReady() }.getOrDefault(false)
+    val ready: Boolean
+        get() = ok && runCatching { nativeReady() }.getOrDefault(false)
 
-        val sameDevice: Boolean get() = sp.getString(K_DEV, "") == deviceTag()
+    val sameDevice: Boolean
+        get() = sp.getString(K_DEV, "") == deviceTag()
 
-        val lastCostMs: Long get() = sp.getLong(K_COST, 0L)
+    val lastCostMs: Long
+        get() = sp.getLong(K_COST, 0L)
 
-        fun deviceTag(): String {
-        val raw = listOf(
-            Build.FINGERPRINT, Build.BOARD, Build.HARDWARE, Build.DEVICE,
-            Build.MANUFACTURER, Build.MODEL, androidId()
-        ).joinToString("|")
+    fun deviceTag(): String {
+        val raw =
+            listOf(
+                    Build.FINGERPRINT,
+                    Build.BOARD,
+                    Build.HARDWARE,
+                    Build.DEVICE,
+                    Build.MANUFACTURER,
+                    Build.MODEL,
+                    androidId(),
+                )
+                .joinToString("|")
         return sha256(raw).take(16)
     }
 
-        fun deviceName(): String = (Build.MANUFACTURER + " " + Build.MODEL).trim()
+    fun deviceName(): String = (Build.MANUFACTURER + " " + Build.MODEL).trim()
 
-        @Volatile
+    @Volatile
     var lastFault: String = ""
         private set
 
     private var triedAt = 0L
 
-        fun boot(): Boolean {
+    fun boot(): Boolean {
         if (!on) {
             lastFault = "off"
             return false
@@ -88,7 +99,7 @@ object Guard {
         return done
     }
 
-        fun retry(gapMs: Long = 3000L): Boolean {
+    fun retry(gapMs: Long = 3000L): Boolean {
         if (ready) return true
         if (!on) return false
         val now = SystemClock.elapsedRealtime()
@@ -97,17 +108,19 @@ object Guard {
         return boot()
     }
 
-        fun unrecoverable(): Boolean = on && (!sameDevice || runCatching { unwrapR() }.getOrNull() == null)
+    fun unrecoverable(): Boolean =
+        on && (!sameDevice || runCatching { unwrapR() }.getOrNull() == null)
 
-        fun reset(): Boolean = runCatching {
+    fun reset(): Boolean = runCatching {
         wipenative()
         deleteKey()
         sp.edit().clear().commit()
         lastFault = "off"
         true
-    }.getOrDefault(false)
+    }
+        .getOrDefault(false)
 
-        fun enable(onStep: (Int) -> Unit = {}): Boolean {
+    fun enable(onStep: (Int) -> Unit = {}): Boolean {
         if (on) return true
         if (!ok) return false
         val t0 = SystemClock.elapsedRealtime()
@@ -147,7 +160,7 @@ object Guard {
         return true
     }
 
-        fun disable(): Boolean {
+    fun disable(): Boolean {
         if (!ok) return false
         wipenative()
         Vault.wipeAll()
@@ -158,58 +171,77 @@ object Guard {
 
     private fun wipenative() = runCatching { nativeLock() }
 
-    private fun deviceFactor(): String = listOf(
-        Build.FINGERPRINT, Build.BOARD, Build.HARDWARE, Build.DEVICE,
-        Build.MANUFACTURER, Build.MODEL, androidId()
-    ).joinToString("|")
+    private fun deviceFactor(): String =
+        listOf(
+                Build.FINGERPRINT,
+                Build.BOARD,
+                Build.HARDWARE,
+                Build.DEVICE,
+                Build.MANUFACTURER,
+                Build.MODEL,
+                androidId(),
+            )
+            .joinToString("|")
 
     private fun androidId(): String = runCatching {
         Settings.Secure.getString(App.self.contentResolver, Settings.Secure.ANDROID_ID)
-    }.getOrDefault("")
+    }
+        .getOrDefault("")
 
     private fun sha256(s: String): String =
-        MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+        MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") {
+            "%02x".format(it)
+        }
 
     private fun b64(b: ByteArray): String = Base64.encodeToString(b, Base64.NO_WRAP)
 
-    private fun unb64(s: String): ByteArray =
-        runCatching { Base64.decode(s, Base64.NO_WRAP) }.getOrDefault(ByteArray(0))
+    private fun unb64(s: String): ByteArray = runCatching {
+        Base64.decode(s, Base64.NO_WRAP)
+    }
+        .getOrDefault(ByteArray(0))
 
     private fun hexBytes(s: String): ByteArray {
         val out = ByteArray(s.length / 2)
         for (i in out.indices) {
-            out[i] = ((Character.digit(s[i * 2], 16) shl 4) or Character.digit(s[i * 2 + 1], 16)).toByte()
+            out[i] =
+                ((Character.digit(s[i * 2], 16) shl 4) or Character.digit(s[i * 2 + 1], 16))
+                    .toByte()
         }
         return out
     }
 
-        private fun wrap(r: ByteArray): Pair<ByteArray, ByteArray>? = runCatching {
+    private fun wrap(r: ByteArray): Pair<ByteArray, ByteArray>? = runCatching {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         val gspec = GCMParameterSpec(128, iv())
         c.init(Cipher.ENCRYPT_MODE, key(), gspec)
         c.iv to c.doFinal(r)
-    }.getOrNull()
+    }
+        .getOrNull()
 
-        private fun unwrapR(): ByteArray? = runCatching {
+    private fun unwrapR(): ByteArray? = runCatching {
         val iv = unb64(sp.getString(K_IV, "") ?: "")
         val ct = unb64(sp.getString(K_CT, "") ?: "")
         if (iv.size != 12 || ct.isEmpty()) return null
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
         c.doFinal(ct)
-    }.getOrNull()
+    }
+        .getOrNull()
 
     private fun iv(): ByteArray = ByteArray(12).also { SecureRandom().nextBytes(it) }
 
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
+        (ks.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.let {
+            return it.secretKey
+        }
         val g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         if (Build.VERSION.SDK_INT >= 28) {
             val hard = runCatching {
                 g.init(spec(true))
                 g.generateKey()
-            }.getOrNull()
+            }
+                .getOrNull()
             if (hard != null) return hard
         }
         g.init(spec(false))
@@ -217,11 +249,15 @@ object Guard {
     }
 
     private fun spec(strong: Boolean): KeyGenParameterSpec {
-        val b = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .setRandomizedEncryptionRequired(false)
+        val b =
+            KeyGenParameterSpec.Builder(
+                    ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setRandomizedEncryptionRequired(false)
         if (strong && Build.VERSION.SDK_INT >= 28) b.setIsStrongBoxBacked(true)
         return b.build()
     }
@@ -232,8 +268,12 @@ object Guard {
     }
 
     private external fun nativeStart(dev: String): Boolean
+
     private external fun nativeUnlock(r64: String): Boolean
+
     private external fun nativeLock()
+
     private external fun nativeReady(): Boolean
+
     private external fun nativeRandom(): String
 }

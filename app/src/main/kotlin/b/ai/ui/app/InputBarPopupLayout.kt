@@ -31,22 +31,13 @@ import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
  * 不必为此把整棵 eta 附件选择器拉进来。
  */
 
-/** 输入栏弹层与输入容器的固定间距 */
 internal val ChatInputPopupMargin = 8.dp
 
-/** 计算出的弹层几何：向上偏移量与最大高度 */
 internal data class InputBarPopupLayout(
     val gap: Dp,
     val maxHeight: Dp,
 )
 
-/**
- * 底部输入区弹窗需悬浮在整块输入容器上方，避免回退向上展开时压住按钮与输入栏本身。
- *
- * `GlassTransformPopup` 内部按无 `ime` 的窗口底边判断是否向下展开；当软键盘抬高输入栏时，
- * 下方看似空余极大而触发向下对齐，导致菜单压回输入框并被键盘裁切。这里按相同的窗口底边
- * 提前判定实际对齐方向，并在向下对齐分支反推 `gap`，让菜单底边始终停在输入栏上方 [ChatInputPopupMargin]。
- */
 internal fun calculateInputBarPopupLayout(
     inputContainerTopPx: Float,
     anchorTopPx: Float,
@@ -59,39 +50,40 @@ internal fun calculateInputBarPopupLayout(
     density: Float,
     defaultMaxHeightDp: Dp = GlassPopupDefaults.MaxHeight,
 ): InputBarPopupLayout {
-    //可用高度＝输入容器顶部到状态栏之间扣掉安全边距，下限 96dp 防止键盘很高时压成一条
-    val maxHeightDp = if (inputContainerTopPx > statusBarTopPx) {
-        ((inputContainerTopPx - statusBarTopPx - marginPx - safeMarginPx) / density).dp
-    } else {
-        defaultMaxHeightDp
-    }.coerceIn(96.dp, defaultMaxHeightDp)
 
-    //布局还没量出来时给零值，调用方按默认贴底渲染
+    val maxHeightDp =
+        if (inputContainerTopPx > statusBarTopPx) {
+                ((inputContainerTopPx - statusBarTopPx - marginPx - safeMarginPx) / density).dp
+            } else {
+                defaultMaxHeightDp
+            }
+            .coerceIn(96.dp, defaultMaxHeightDp)
+
     if (inputContainerTopPx <= 0f || anchorBottomPx <= 0f) {
         return InputBarPopupLayout(gap = 0.dp, maxHeight = maxHeightDp)
     }
 
     val targetBottomPx = inputContainerTopPx - marginPx
     val baseGapPx = (targetBottomPx - anchorBottomPx).coerceAtMost(0f)
-    val gapPx = if (measuredHeightPx > 0f && anchorTopPx > 0f) {
-        val minTopPx = statusBarTopPx + safeMarginPx
-        val shiftedTop = anchorTopPx + baseGapPx
-        val below = windowBottomPx - safeMarginPx - shiftedTop
-        val above = targetBottomPx - minTopPx
-        //下方放得下、或下方空间比上方大 = miuix 会向下对齐，此时反推 gap 把底边顶回输入栏上沿
-        val willAlignTop = measuredHeightPx <= below || below >= above
-        if (willAlignTop) {
-            ((targetBottomPx - measuredHeightPx) - anchorTopPx).coerceAtMost(0f)
+    val gapPx =
+        if (measuredHeightPx > 0f && anchorTopPx > 0f) {
+            val minTopPx = statusBarTopPx + safeMarginPx
+            val shiftedTop = anchorTopPx + baseGapPx
+            val below = windowBottomPx - safeMarginPx - shiftedTop
+            val above = targetBottomPx - minTopPx
+
+            val willAlignTop = measuredHeightPx <= below || below >= above
+            if (willAlignTop) {
+                ((targetBottomPx - measuredHeightPx) - anchorTopPx).coerceAtMost(0f)
+            } else {
+                baseGapPx
+            }
         } else {
             baseGapPx
         }
-    } else {
-        baseGapPx
-    }
     return InputBarPopupLayout(gap = (gapPx / density).dp, maxHeight = maxHeightDp)
-} //几何计算
+}
 
-/** 在组合里读窗口 insets 与容器高度，产出 [InputBarPopupLayout] */
 @Composable
 internal fun rememberInputBarPopupLayout(
     inputContainerTopPx: Float,
@@ -103,8 +95,9 @@ internal fun rememberInputBarPopupLayout(
     val statusBarTopPx = WindowInsets.statusBars.getTop(density).toFloat()
     val navBarBottomPx = WindowInsets.navigationBars.getBottom(density).toFloat()
     val captionBarBottomPx = WindowInsets.captionBar.getBottom(density).toFloat()
-    //容器高度扣掉导航栏与任务栏，得到「真实可用的窗口底边」
-    val windowBottomPx = LocalWindowInfo.current.containerSize.height - navBarBottomPx - captionBarBottomPx
+
+    val windowBottomPx =
+        LocalWindowInfo.current.containerSize.height - navBarBottomPx - captionBarBottomPx
     return with(density) {
         calculateInputBarPopupLayout(
             inputContainerTopPx = inputContainerTopPx,
@@ -118,4 +111,4 @@ internal fun rememberInputBarPopupLayout(
             density = this.density,
         )
     }
-} //insets 版
+}

@@ -13,36 +13,37 @@
  */
 
 package b.ai.native.script
-import b.ai.net.api.llm.text
 
+import b.ai.net.api.llm.text
 import org.json.JSONObject
 
 object Dsl {
-        @Volatile
-    private var loaded = false
+    @Volatile private var loaded = false
 
     init {
         loaded = runCatching { System.loadLibrary("baicodex") }.isSuccess
     }
 
-    val ready: Boolean get() = loaded
+    val ready: Boolean
+        get() = loaded
 
-        fun lint(tpl: String, kind: String, params: Map<String, String>): String? {
+    fun lint(tpl: String, kind: String, params: Map<String, String>): String? {
         if (!loaded) return "DSL 引擎未加载"
         val r = nativeLint(tpl, kind, json(params))
         return if (r.startsWith("ERR\n")) r.removePrefix("ERR\n") else null
     }
 
-        fun render(
+    fun render(
         tpl: String,
         kind: String,
         params: Map<String, String>,
         secrets: Map<String, String>,
-        args: Map<String, String>
+        args: Map<String, String>,
     ): Pair<Boolean, String> {
         if (!loaded) return false to "DSL 引擎未加载"
         val r = nativeRender(tpl, kind, json(params), json(secrets), json(args))
-        return if (r.startsWith("OK\n")) true to r.substring(3) else false to r.removePrefix("ERR\n")
+        return if (r.startsWith("OK\n")) true to r.substring(3)
+        else false to r.removePrefix("ERR\n")
     }
 
     private fun json(m: Map<String, String>): String {
@@ -54,12 +55,17 @@ object Dsl {
     private external fun nativeLint(tpl: String, kind: String, params: String): String
 
     private external fun nativeRender(
-        tpl: String, kind: String, params: String, secrets: String, args: String
+        tpl: String,
+        kind: String,
+        params: String,
+        secrets: String,
+        args: String,
     ): String
 
-        fun govern(text: String, maxChars: Int): String {
+    fun govern(text: String, maxChars: Int): String {
         if (!loaded) return "ERR\nDSL 引擎未加载"
-        return runCatching { nativeGovern(text, maxChars) }.getOrElse { "ERR\n${it.message ?: "native 调用失败"}" }
+        return runCatching { nativeGovern(text, maxChars) }
+            .getOrElse { "ERR\n${it.message ?: "native 调用失败"}" }
     }
 
     private external fun nativeGovern(text: String, maxChars: Int): String

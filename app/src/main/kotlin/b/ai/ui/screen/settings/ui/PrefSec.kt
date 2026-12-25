@@ -27,46 +27,48 @@ import b.ai.ui.screen.settings.kit.PetEntryRow
 import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.SectionTitle
 
-// Preferences page: behaviour and touch related switches extracted from the minimal look page and the personalised page.
-// Keeping them on a dedicated second level page lets the minimal look page hold only layout options
-// and the personalised page hold only avatar and bubble options.
 internal fun LazyListScope.uiPrefSec(onOpenPet: () -> Unit) {
     item {
         SectionTitle(stringResource(R.string.se_pg_pref), stringResource(R.string.se_pg_pref_sub))
-        // Haptics: vibrate briefly whenever a settings switch is toggled
+
         SeCard {
             CapSwitch(
                 stringResource(R.string.se_haptic_switch),
                 stringResource(R.string.se_haptic_switch_d),
-                Cfg.hapticSwitch
-            ) { Cfg.hapticSwitch = it }
+                Cfg.hapticSwitch,
+            ) {
+                Cfg.hapticSwitch = it
+            }
         }
     }
     item {
         Spacer(Modifier.height(10.dp))
-        // File chip: render detected paths as an icon plus file name card inside chat text
+
         SeCard {
             CapSwitch(
                 stringResource(R.string.se_file_chip),
                 stringResource(R.string.se_file_chip_d),
-                Cfg.fileChip
-            ) { Cfg.fileChip = it }
+                Cfg.fileChip,
+            ) {
+                Cfg.fileChip = it
+            }
         }
     }
     item {
         Spacer(Modifier.height(10.dp))
-        // Desktop pet entry and Enter key behaviour share one card so the page stays compact
+
         SeCard {
-            // Desktop pet: tapping the row opens the desktop pet settings page
             PetEntryRow(onOpenPet)
             Spacer(Modifier.height(10.dp))
-            // Enter key: only meaningful with a physical keyboard; when disabled Enter inserts a new line only
+
             CapSwitch(
                 stringResource(R.string.se_enter_send),
                 if (Cfg.enterSend) stringResource(R.string.se_enter_send_on)
                 else stringResource(R.string.se_enter_send_off),
-                Cfg.enterSend
-            ) { Cfg.enterSend = it }
+                Cfg.enterSend,
+            ) {
+                Cfg.enterSend = it
+            }
         }
     }
-} // Preferences page
+}

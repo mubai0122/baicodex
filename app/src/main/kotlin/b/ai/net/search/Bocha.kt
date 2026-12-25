@@ -12,13 +12,12 @@
  * (at your option) any later version.
  */
 
-
 package b.ai.net.search
 
-import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONObject
 
 object Bocha {
     private const val ENDPOINT = "https://api.bochaai.com/v1/web-search"
@@ -27,12 +26,13 @@ object Bocha {
         if (key.isBlank()) return "未配置博查 API Key：请到 设置 → 扩展 → 搜索平台 里填写后再试。"
         if (query.isBlank()) return "搜索词为空。"
         val n = maxResults.coerceIn(1, 20)
-        val body = JSONObject()
-            .put("query", query)
-            .put("count", n)
-            .put("summary", true)
-            .toString()
-        val raw = runCatching { post(body, key) }.getOrElse { return "搜索失败：${it.message}" }
+        val body = JSONObject().put("query", query).put("count", n).put("summary", true).toString()
+        val raw = runCatching {
+            post(body, key)
+        }
+            .getOrElse {
+                return "搜索失败：${it.message}"
+            }
         return render(raw, query)
     }
 
@@ -47,8 +47,10 @@ object Bocha {
         return try {
             c.outputStream.use { it.write(body.toByteArray()) }
             val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)
-                ?.bufferedReader()?.use { it.readText() } ?: ""
+            val text =
+                (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use {
+                    it.readText()
+                } ?: ""
             if (code !in 200..299) throw IOException("HTTP $code: ${text.take(300)}")
             text
         } finally {
@@ -57,7 +59,12 @@ object Bocha {
     }
 
     private fun render(raw: String, query: String): String {
-        val o = runCatching { JSONObject(raw) }.getOrElse { return "响应不是 JSON：${raw.take(300)}" }
+        val o = runCatching {
+            JSONObject(raw)
+        }
+            .getOrElse {
+                return "响应不是 JSON：${raw.take(300)}"
+            }
         val code = o.optInt("code", 200)
         if (code != 200) return "搜索失败：${o.optString("msg").ifBlank { "错误码 $code" }}"
         val arr = o.optJSONObject("data")?.optJSONObject("webPages")?.optJSONArray("value")
@@ -67,8 +74,8 @@ object Bocha {
             val r = arr.optJSONObject(i) ?: continue
             sb.append("\n[${i + 1}] ").append(r.optString("name").ifBlank { "(无标题)" }).append("\n")
             sb.append(r.optString("url")).append("\n")
-            val snippet = r.optString("summary").ifBlank { r.optString("snippet") }
-                .replace("\n", " ").trim()
+            val snippet =
+                r.optString("summary").ifBlank { r.optString("snippet") }.replace("\n", " ").trim()
             if (snippet.isNotBlank()) sb.append(snippet.take(600)).append("\n")
         }
         return sb.toString().trim()

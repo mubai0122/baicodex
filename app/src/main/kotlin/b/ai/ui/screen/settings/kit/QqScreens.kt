@@ -57,18 +57,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 工具集二级页：按平台分组的工具入口，目前只有 QQ 机器人一个 */
 fun LazyListScope.toolsetSec() {
     item {
         SectionTitle(stringResource(R.string.se_hub_tool), stringResource(R.string.se_hub_tool_sub))
-        SeLinkCard(seChildren("ext_toolset")) { GlassPerf.switched(); SeNav.push(it) }
+        SeLinkCard(seChildren("ext_toolset")) {
+            GlassPerf.switched()
+            SeNav.push(it)
+        }
     }
-} //工具集首页
+}
 
-/** QQ 机器人二级页：状态摘要加一个进配置页的入口，点进去才是三级配置页 */
 fun LazyListScope.qqHubSec() {
     item {
-        //Navigate back re-reads the stored config, so the state and appId are never stale
         val topId = SeNav.top?.id
         val depth = SeNav.stack.size
         val c = remember(topId, depth) { QqConf.load() }
@@ -77,30 +77,33 @@ fun LazyListScope.qqHubSec() {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(if (c.enabled) R.string.qqb_state_on else R.string.qqb_state_off),
+                        stringResource(
+                            if (c.enabled) R.string.qqb_state_on else R.string.qqb_state_off,
+                        ),
                         fontSize = 14.sp,
-                        color = if (c.enabled) OkGreen else TextSecondary
+                        color = if (c.enabled) OkGreen else TextSecondary,
                     )
                     Text(
                         if (c.appId.isBlank()) stringResource(R.string.qqb_need_id)
                         else "AppID ${c.appId.take(4)}****${c.appId.takeLast(2)}",
                         fontSize = 11.sp,
-                        color = if (c.appId.isBlank()) DangerRed else TextSecondary
+                        color = if (c.appId.isBlank()) DangerRed else TextSecondary,
                     )
                 }
             }
         }
         Spacer(Modifier.height(8.dp))
-        SeLinkCard(seChildren("ext_qqbot")) { GlassPerf.switched(); SeNav.push(it) }
+        SeLinkCard(seChildren("ext_qqbot")) {
+            GlassPerf.switched()
+            SeNav.push(it)
+        }
     }
-} //QQ 机器人二级页
+}
 
-/** QQ 机器人三级配置页：整页就是配置表单，顶部不再多放一层状态卡片 */
 fun LazyListScope.qqConfSec() {
     item { QqConfBody() }
-} //QQ 机器人配置页
+}
 
-/** QQ 机器人配置页正文：状态全在这里，LazyListScope 不是组合上下文放不了 remember */
 @Composable
 internal fun QqConfBody() {
     var tick by remember { mutableStateOf(0) }
@@ -128,26 +131,46 @@ internal fun QqConfBody() {
         SectionTitle(stringResource(R.string.se_hub_qq), stringResource(R.string.se_pg_qq_sub))
         SeCard {
             val haptic = switchHaptic()
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.qqb_on), fontSize = 14.sp, color = TextPrimary)
-                    Text(stringResource(R.string.qqb_on_sub), fontSize = 11.sp, color = TextSecondary)
+                    Text(
+                        stringResource(R.string.qqb_on_sub),
+                        fontSize = 11.sp,
+                        color = TextSecondary,
+                    )
                 }
                 SeSwitch(
                     checked = enabled,
                     onCheckedChange = { on ->
                         haptic()
                         enabled = on
-                        val err = QqConf.save(QqConf.Cfg(on, appId, secret, sandbox, markdown, c2c, group, guild, timeout))
+                        val err =
+                            QqConf.save(
+                                QqConf.Cfg(
+                                    on,
+                                    appId,
+                                    secret,
+                                    sandbox,
+                                    markdown,
+                                    c2c,
+                                    group,
+                                    guild,
+                                    timeout,
+                                ),
+                            )
                         msg = if (err.isEmpty()) App.self.getString(R.string.qqb_save_ok) else err
                         msgOk = err.isEmpty()
                         tick++
                     },
-                    colors = SeSwitchDefaults.colors(checkedTrackColor = b.ai.ui.theme.AccentBlue)
+                    colors = SeSwitchDefaults.colors(checkedTrackColor = b.ai.ui.theme.AccentBlue),
                 )
             }
         }
-        //Everything below belongs to the bot, so it collapses away while the bot is switched off
+
         FollowBlock(enabled) {
             Spacer(Modifier.height(8.dp))
             SeCard {
@@ -155,20 +178,27 @@ internal fun QqConfBody() {
                     label = stringResource(R.string.qqb_appid),
                     value = appId,
                     onValueChange = { appId = it.filter { ch -> ch.isDigit() } },
-                    placeholder = stringResource(R.string.qqb_appid_ph)
+                    placeholder = stringResource(R.string.qqb_appid_ph),
                 )
                 Field(
                     label = stringResource(R.string.qqb_secret),
                     value = secret,
                     onValueChange = { secret = it.trim() },
                     placeholder = stringResource(R.string.qqb_secret_ph),
-                    secret = true
+                    secret = true,
                 )
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.qqb_secret_note), fontSize = 11.sp, color = TextSecondary)
+                Text(
+                    stringResource(R.string.qqb_secret_note),
+                    fontSize = 11.sp,
+                    color = TextSecondary,
+                )
                 Spacer(Modifier.height(10.dp))
                 Row {
-                    GhostButton(stringResource(R.string.qqb_save), modifier = Modifier.height(38.dp)) {
+                    GhostButton(
+                        stringResource(R.string.qqb_save),
+                        modifier = Modifier.height(38.dp),
+                    ) {
                         val err = save()
                         msg = if (err.isEmpty()) App.self.getString(R.string.qqb_save_ok) else err
                         msgOk = err.isEmpty()
@@ -176,11 +206,12 @@ internal fun QqConfBody() {
                     }
                     Spacer(Modifier.width(8.dp))
                     GhostButton(
-                        if (testing) stringResource(R.string.qqb_testing) else stringResource(R.string.qqb_test),
-                        modifier = Modifier.height(38.dp)
+                        if (testing) stringResource(R.string.qqb_testing)
+                        else stringResource(R.string.qqb_test),
+                        modifier = Modifier.height(38.dp),
                     ) {
                         if (testing) return@GhostButton
-                        //测试前先把表单落盘，免得拿旧凭据去换 token
+
                         val err = save()
                         if (err.isNotEmpty()) {
                             msg = err
@@ -190,10 +221,24 @@ internal fun QqConfBody() {
                         testing = true
                         scope.launch {
                             val cur = QqConf.load()
-                            val cfg = QqConf.Cfg(cur.enabled, cur.appId, cur.appSecret, sandbox, cur.markdown, cur.c2cOn, cur.groupOn, cur.guildOn, cur.timeoutMs)
+                            val cfg =
+                                QqConf.Cfg(
+                                    cur.enabled,
+                                    cur.appId,
+                                    cur.appSecret,
+                                    sandbox,
+                                    cur.markdown,
+                                    cur.c2cOn,
+                                    cur.groupOn,
+                                    cur.guildOn,
+                                    cur.timeoutMs,
+                                )
                             val r = withContext(Dispatchers.IO) { QqApi.token(cfg, force = true) }
                             testing = false
-                            msg = if (r.ok) App.self.getString(R.string.qqb_test_ok) + "（${r.text.length}）" else r.text
+                            msg =
+                                if (r.ok)
+                                    App.self.getString(R.string.qqb_test_ok) + "（${r.text.length}）"
+                                else r.text
                             msgOk = r.ok
                         }
                     }
@@ -205,22 +250,48 @@ internal fun QqConfBody() {
             }
             Spacer(Modifier.height(8.dp))
             SeCard {
-                CapSwitch(stringResource(R.string.qqb_sandbox), stringResource(R.string.qqb_sandbox_sub), sandbox) {
+                CapSwitch(
+                    stringResource(R.string.qqb_sandbox),
+                    stringResource(R.string.qqb_sandbox_sub),
+                    sandbox,
+                ) {
                     sandbox = it
                 }
                 Spacer(Modifier.height(6.dp))
-                CapSwitch(stringResource(R.string.qqb_markdown), stringResource(R.string.qqb_markdown_sub), markdown) {
+                CapSwitch(
+                    stringResource(R.string.qqb_markdown),
+                    stringResource(R.string.qqb_markdown_sub),
+                    markdown,
+                ) {
                     markdown = it
                 }
             }
             Spacer(Modifier.height(8.dp))
             SectionTitle(stringResource(R.string.qqb_ch), stringResource(R.string.qqb_ch_note))
             SeCard {
-                CapSwitch(stringResource(R.string.qqb_c2c), stringResource(R.string.qqb_c2c_sub), c2c) { c2c = it }
+                CapSwitch(
+                    stringResource(R.string.qqb_c2c),
+                    stringResource(R.string.qqb_c2c_sub),
+                    c2c,
+                ) {
+                    c2c = it
+                }
                 Spacer(Modifier.height(6.dp))
-                CapSwitch(stringResource(R.string.qqb_group), stringResource(R.string.qqb_group_sub), group) { group = it }
+                CapSwitch(
+                    stringResource(R.string.qqb_group),
+                    stringResource(R.string.qqb_group_sub),
+                    group,
+                ) {
+                    group = it
+                }
                 Spacer(Modifier.height(6.dp))
-                CapSwitch(stringResource(R.string.qqb_guild), stringResource(R.string.qqb_guild_sub), guild) { guild = it }
+                CapSwitch(
+                    stringResource(R.string.qqb_guild),
+                    stringResource(R.string.qqb_guild_sub),
+                    guild,
+                ) {
+                    guild = it
+                }
             }
             Spacer(Modifier.height(8.dp))
             SeCard {
@@ -230,11 +301,14 @@ internal fun QqConfBody() {
                     listOf(5_000, 10_000, 15_000, 30_000, 60_000),
                     optionLabel = { stringResource(R.string.qqb_to_sec, it / 1000) },
                     isSelected = { timeout == it },
-                    onSelect = { timeout = it; save() }
+                    onSelect = {
+                        timeout = it
+                        save()
+                    },
                 )
             }
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.qqb_tip), fontSize = 11.sp, color = TextSecondary)
         }
     }
-} //QQ 机器人配置页正文
+}

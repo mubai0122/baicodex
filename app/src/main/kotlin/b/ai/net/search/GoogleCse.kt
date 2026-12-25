@@ -13,13 +13,13 @@
  */
 
 package b.ai.net.search
-import b.ai.net.api.llm.text
 
-import org.json.JSONObject
+import b.ai.net.api.llm.text
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import org.json.JSONObject
 
 object GoogleCse {
     private const val ENDPOINT = "https://www.googleapis.com/customsearch/v1"
@@ -29,18 +29,27 @@ object GoogleCse {
         cx: String,
         query: String,
         maxResults: Int = 5,
-        start: Int = 1
+        start: Int = 1,
     ): String {
         if (key.isBlank()) return "未配置 Google API Key：请到 设置 → 扩展 → 搜索平台 里填写后再试。"
         if (cx.isBlank()) return "未配置 Google 搜索引擎 ID(cx)：请到 设置 → 扩展 → 搜索平台 里填写后再试。"
         if (query.isBlank()) return "搜索词为空。"
         val n = maxResults.coerceIn(1, 10)
         val s = start.coerceIn(1, 91)
-        val url = "$ENDPOINT?key=" + URLEncoder.encode(key, "UTF-8") +
-            "&cx=" + URLEncoder.encode(cx, "UTF-8") +
-            "&q=" + URLEncoder.encode(query, "UTF-8") +
-            "&num=$n&start=$s"
-        val raw = runCatching { get(url) }.getOrElse { return "搜索失败：${it.message}" }
+        val url =
+            "$ENDPOINT?key=" +
+                URLEncoder.encode(key, "UTF-8") +
+                "&cx=" +
+                URLEncoder.encode(cx, "UTF-8") +
+                "&q=" +
+                URLEncoder.encode(query, "UTF-8") +
+                "&num=$n&start=$s"
+        val raw = runCatching {
+            get(url)
+        }
+            .getOrElse {
+                return "搜索失败：${it.message}"
+            }
         return render(raw, query)
     }
 
@@ -52,8 +61,10 @@ object GoogleCse {
         c.setRequestProperty("Accept", "application/json")
         return try {
             val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)
-                ?.bufferedReader()?.use { it.readText() } ?: ""
+            val text =
+                (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use {
+                    it.readText()
+                } ?: ""
             if (code !in 200..299) throw IOException("HTTP $code: ${text.take(300)}")
             text
         } finally {
@@ -62,7 +73,12 @@ object GoogleCse {
     }
 
     private fun render(raw: String, query: String): String {
-        val o = runCatching { JSONObject(raw) }.getOrElse { return "响应不是 JSON：${raw.take(300)}" }
+        val o = runCatching {
+            JSONObject(raw)
+        }
+            .getOrElse {
+                return "响应不是 JSON：${raw.take(300)}"
+            }
         val err = o.optJSONObject("error")?.optString("message", "") ?: ""
         if (err.isNotBlank()) {
             return "搜索失败：$err（常见原因：Key 无效、cx 不对、该 API 未对账号开放）"

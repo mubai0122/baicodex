@@ -53,12 +53,12 @@ object FChat {
         ctx = c.applicationContext
     }
 
-        fun canShow(c: Context): Boolean {
+    fun canShow(c: Context): Boolean {
         val cc = ctx ?: c.applicationContext
         return runCatching { Settings.canDrawOverlays(cc) }.getOrDefault(false)
     }
 
-        fun show(c: Context? = null): Boolean {
+    fun show(c: Context? = null): Boolean {
         c?.let { attach(it) }
         val cc = ctx ?: return false
         if (!canShow(cc)) return false
@@ -70,11 +70,11 @@ object FChat {
         main.post { remove() }
     }
 
-        fun apply() {
+    fun apply() {
         main.post { layout() }
     }
 
-        fun moveBy(dx: Float, dy: Float) {
+    fun moveBy(dx: Float, dy: Float) {
         val v = view ?: return
         val p = lp ?: return
         val dm = ctx?.resources?.displayMetrics ?: return
@@ -83,7 +83,7 @@ object FChat {
         runCatching { host?.updateViewLayout(v, p) }
     }
 
-        fun savePos() {
+    fun savePos() {
         lp?.let {
             Cfg.fcX = it.x
             Cfg.fcY = it.y
@@ -109,7 +109,10 @@ object FChat {
         cv.setContent { BaiTheme { FChatUi(onClose = { hide() }) } }
         val p = build(cc)
         SecureWin.open(wm, cv, p)
-        runCatching { wm.addView(cv, p) }.onFailure { return }
+        runCatching { wm.addView(cv, p) }
+            .onFailure {
+                return
+            }
         host = wm
         view = cv
         lp = p
@@ -119,19 +122,22 @@ object FChat {
 
     private fun build(cc: Context): WindowManager.LayoutParams {
         val dm = cc.resources.displayMetrics
-        val p = WindowManager.LayoutParams(
-            dp(Cfg.fcW.coerceIn(200, 600)),
-            dp(Cfg.fcH.coerceIn(240, 900)),
-            if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT
-        )
+        val p =
+            WindowManager.LayoutParams(
+                dp(Cfg.fcW.coerceIn(200, 600)),
+                dp(Cfg.fcH.coerceIn(240, 900)),
+                if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                else WindowManager.LayoutParams.TYPE_PHONE,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT,
+            )
         p.gravity = Gravity.TOP or Gravity.START
-        p.x = if (Cfg.fcX >= 0) Cfg.fcX.coerceAtMost((dm.widthPixels - p.width).coerceAtLeast(0))
-        else (dm.widthPixels - p.width - dp(10)).coerceAtLeast(0)
-        p.y = if (Cfg.fcY >= 0) Cfg.fcY.coerceAtMost((dm.heightPixels - p.height).coerceAtLeast(0))
-        else dm.heightPixels / 5
+        p.x =
+            if (Cfg.fcX >= 0) Cfg.fcX.coerceAtMost((dm.widthPixels - p.width).coerceAtLeast(0))
+            else (dm.widthPixels - p.width - dp(10)).coerceAtLeast(0)
+        p.y =
+            if (Cfg.fcY >= 0) Cfg.fcY.coerceAtMost((dm.heightPixels - p.height).coerceAtLeast(0))
+            else dm.heightPixels / 5
         p.alpha = Cfg.fcAlpha.coerceIn(35, 100) / 100f
         p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         return p
@@ -170,6 +176,9 @@ private class FloatOwner : LifecycleOwner, SavedStateRegistryOwner {
         reg.currentState = Lifecycle.State.RESUMED
     }
 
-    override val lifecycle: Lifecycle get() = reg
-    override val savedStateRegistry: SavedStateRegistry get() = ssr.savedStateRegistry
+    override val lifecycle: Lifecycle
+        get() = reg
+
+    override val savedStateRegistry: SavedStateRegistry
+        get() = ssr.savedStateRegistry
 }

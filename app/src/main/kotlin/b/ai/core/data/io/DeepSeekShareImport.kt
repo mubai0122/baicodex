@@ -17,24 +17,9 @@ package b.ai.core.data.io
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Imports a shared DeepSeek conversation straight from the web share link.
- *
- * This is the same payload the export archive carries, minus the zip: one GET returns
- * `data.biz_data.messages` whose fragments use the exact REQUEST / RESPONSE / THINK / FILE
- * vocabulary already handled by [DeepSeekImport]. Share links therefore import with the same
- * shape and the same session suffix as the archive path.
- */
 object DeepSeekShareImport {
-    /** Endpoint that publishes a shared conversation as JSON */
     private const val API = "https://chat.deepseek.com/api/v0/share/content?share_id="
 
-    /**
-     * Pull the share id out of a link.
-     *
-     * Three shapes exist: `chat.deepseek.com/share/<id>`, `chat.deepseek.com/share?id=<id>` and
-     * `?share_id=<id>`. A bare token is accepted so the id can be pasted on its own.
-     */
     fun shareId(link: String): String {
         val raw = link.trim()
         if (raw.isEmpty()) return ""
@@ -53,7 +38,6 @@ object DeepSeekShareImport {
                 if (isIdLike(seg)) return seg
             }
         }
-        // Fall back to the query form: ?share_id=<id> or ?id=<id>
         val q = raw.substringAfter('?', "")
         if (q.isNotEmpty()) {
             q.split('&').forEach { kv ->
@@ -63,23 +47,15 @@ object DeepSeekShareImport {
             }
         }
         return ""
-    } //share id
+    }
 
-    /** A share id is a short token, never punctuation or a route word */
     private fun isIdLike(s: String): Boolean =
         s.length in 6..64 && s.all { it.isLetterOrDigit() || it == '-' || it == '_' }
 
-    /**
-     * Map a share payload into messages.
-     *
-     * Two numeric echoes guard the body: `code` at the top level and `biz_code` inside `data`.
-     * Either non zero means the link is dead and the caller should say so rather than import an
-     * empty session. Fragments other than the four known types are dropped, matching the
-     * archive importer.
-     */
     fun parse(json: String): Triple<String, List<ShareLine>, String?> {
-        val root = runCatching { JSONObject(json) }.getOrNull()
-            ?: return Triple("", emptyList(), "分享内容不是有效的 JSON")
+        val root =
+            runCatching { JSONObject(json) }.getOrNull()
+                ?: return Triple("", emptyList(), "分享内容不是有效的 JSON")
         if (root.optInt("code", 0) != 0) {
             val msg = root.optString("msg").ifBlank { "分享已失效" }
             return Triple("", emptyList(), msg)
@@ -111,7 +87,6 @@ object DeepSeekShareImport {
                         val fa = fr.optJSONArray("files") ?: continue
                         for (t in 0 until fa.length()) {
                             val fo = fa.optJSONObject(t) ?: continue
-                            // Attachments arrive as urls here; the archive path copies them
                             val url = fo.optString("url").ifBlank { fo.optString("download_url") }
                             if (url.isBlank()) continue
                             if (fo.optBoolean("is_image")) imgs.add(url) else files.add(url)
@@ -131,17 +106,16 @@ object DeepSeekShareImport {
             }
         }
         return Triple(title, out, null)
-    } //parse payload
-    /** Append a fragment with a blank line between two paragraphs */
+    }
+
     private fun join(sb: StringBuilder, s: String) {
         if (s.isBlank()) return
         if (sb.isNotEmpty()) sb.append("\n\n")
         sb.append(s.trim())
-    } //join fragment
+    }
 
-    /** GET the share payload for one id */
     fun fetch(id: String, timeoutMs: Int = 20000): Pair<String, String?> {
         if (id.isBlank()) return "" to "链接里没有分享 ID"
         return ShareNet.get(API + id, timeoutMs = timeoutMs)
-    } //fetch payload
-} //deepseek share import
+    }
+}

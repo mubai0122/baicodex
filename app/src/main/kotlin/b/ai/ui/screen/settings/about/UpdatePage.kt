@@ -79,28 +79,34 @@ private fun UpdatePageBody() {
     val scope = rememberCoroutineScope()
     val errPrefix = stringResource(R.string.upd_err, "")
 
-    suspend fun load(full: Boolean): List<UpdateGh.Rel> = withContext(Dispatchers.IO) {
-        if (github) {
-            runCatching { UpdateGh.fetch(full = full) }.getOrDefault(emptyList())
-        } else {
-            runCatching {
-                Update.history().map { h ->
-                    UpdateGh.Rel(
-                        tag = if (h.version.startsWith("v")) h.version else "v" + h.version,
-                        name = h.title.ifBlank { h.version },
-                        date = h.date,
-                        body = listOf(h.subtitle, h.content).filter { it.isNotBlank() }.joinToString("\n\n")
-                    )
-                }
-            }.getOrDefault(emptyList())
+    suspend fun load(full: Boolean): List<UpdateGh.Rel> =
+        withContext(Dispatchers.IO) {
+            if (github) {
+                runCatching { UpdateGh.fetch(full = full) }.getOrDefault(emptyList())
+            } else {
+                runCatching {
+                        Update.history().map { h ->
+                            UpdateGh.Rel(
+                                tag = if (h.version.startsWith("v")) h.version else "v" + h.version,
+                                name = h.title.ifBlank { h.version },
+                                date = h.date,
+                                body =
+                                    listOf(h.subtitle, h.content)
+                                        .filter { it.isNotBlank() }
+                                        .joinToString("\n\n"),
+                            )
+                        }
+                    }
+                    .getOrDefault(emptyList())
+            }
         }
-    }
 
     LaunchedEffect(Unit) {
         if (github && list.isNotEmpty()) return@LaunchedEffect
         busy = true
         list = load(false)
-        err = if (github) UpdateGh.lastError.let { if (it.isBlank()) "" else errPrefix + it } else ""
+        err =
+            if (github) UpdateGh.lastError.let { if (it.isBlank()) "" else errPrefix + it } else ""
         busy = false
     }
 
@@ -112,7 +118,9 @@ private fun UpdatePageBody() {
         busy = true
         scope.launch {
             list = load(full)
-            err = if (github) UpdateGh.lastError.let { if (it.isBlank()) "" else errPrefix + it } else ""
+            err =
+                if (github) UpdateGh.lastError.let { if (it.isBlank()) "" else errPrefix + it }
+                else ""
             busy = false
         }
     }
@@ -126,13 +134,13 @@ private fun UpdatePageBody() {
                 value = query,
                 onValueChange = { query = it },
                 placeholder = stringResource(R.string.upd_search_h),
-                singleLine = true
+                singleLine = true,
             )
         }
         Spacer(Modifier.width(8.dp))
         SourcePill(
             github = github,
-            modifier = Modifier.padding(top = 10.dp)
+            modifier = Modifier.padding(top = 10.dp),
         ) { on ->
             if (on != github) {
                 github = on
@@ -147,21 +155,33 @@ private fun UpdatePageBody() {
     Spacer(Modifier.height(12.dp))
     SeCard {
         Row(Modifier.fillMaxWidth()) {
-            StatCell(stringResource(R.string.upd_ov_total), ov.total.toString(), Modifier.weight(1f))
-            StatCell(stringResource(R.string.upd_ov_latest), ov.latest.ifBlank { "—" }, Modifier.weight(1f))
-            StatCell(stringResource(R.string.upd_ov_oldest), ov.oldest.ifBlank { "—" }, Modifier.weight(1f))
+            StatCell(
+                stringResource(R.string.upd_ov_total),
+                ov.total.toString(),
+                Modifier.weight(1f),
+            )
+            StatCell(
+                stringResource(R.string.upd_ov_latest),
+                ov.latest.ifBlank { "—" },
+                Modifier.weight(1f),
+            )
+            StatCell(
+                stringResource(R.string.upd_ov_oldest),
+                ov.oldest.ifBlank { "—" },
+                Modifier.weight(1f),
+            )
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth()) {
             StatCell(
                 stringResource(R.string.upd_ov_dl),
                 if (ov.downloads > 0) ov.downloads.toString() else "—",
-                Modifier.weight(1f)
+                Modifier.weight(1f),
             )
             StatCell(
                 stringResource(R.string.upd_ov_size),
                 if (ov.bytes > 0) sizeText(ov.bytes) else "—",
-                Modifier.weight(1f)
+                Modifier.weight(1f),
             )
             Spacer(Modifier.weight(1f))
         }
@@ -171,10 +191,15 @@ private fun UpdatePageBody() {
     SeCard {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GhostButton(
-                if (busy) stringResource(R.string.upd_loading) else stringResource(R.string.upd_refresh),
-                modifier = Modifier.height(38.dp)
-            ) { reload(false) }
-            GhostButton(stringResource(R.string.upd_full), modifier = Modifier.height(38.dp)) { reload(true) }
+                if (busy) stringResource(R.string.upd_loading)
+                else stringResource(R.string.upd_refresh),
+                modifier = Modifier.height(38.dp),
+            ) {
+                reload(false)
+            }
+            GhostButton(stringResource(R.string.upd_full), modifier = Modifier.height(38.dp)) {
+                reload(true)
+            }
         }
         if (err.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
@@ -183,13 +208,17 @@ private fun UpdatePageBody() {
     }
 
     Spacer(Modifier.height(14.dp))
-    SectionTitle(stringResource(R.string.upd_list_t), stringResource(R.string.upd_list_d, shown.size))
+    SectionTitle(
+        stringResource(R.string.upd_list_t),
+        stringResource(R.string.upd_list_d, shown.size),
+    )
     if (shown.isEmpty()) {
         SeCard {
             Text(
-                if (busy) stringResource(R.string.upd_loading) else stringResource(R.string.upd_empty),
+                if (busy) stringResource(R.string.upd_loading)
+                else stringResource(R.string.upd_empty),
                 fontSize = 12.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
         }
     } else {
@@ -200,12 +229,15 @@ private fun UpdatePageBody() {
         }
         if (shown.size > 3) {
             SeCard {
-                Box(Modifier.fillMaxWidth().tap { showAll = !showAll }, contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxWidth().tap { showAll = !showAll },
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
                         if (showAll) stringResource(R.string.cs_collapse)
                         else stringResource(R.string.se_tools_more, shown.size - 3),
                         fontSize = 12.sp,
-                        color = AccentBlue
+                        color = AccentBlue,
                     )
                 }
             }
@@ -222,7 +254,7 @@ private fun VersionCard(r: UpdateGh.Rel) {
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = TextPrimary,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
         if (cur) {
             Text(stringResource(R.string.upd_cur), fontSize = 10.sp, color = OkGreen)
@@ -232,12 +264,16 @@ private fun VersionCard(r: UpdateGh.Rel) {
     }
     Text(
         listOf(
-            r.tag,
-            r.date,
-            if (r.downloads > 0) r.downloads.toString() + " " + stringResource(R.string.upd_dl_unit) else ""
-        ).filter { it.isNotBlank() }.joinToString(" · "),
+                r.tag,
+                r.date,
+                if (r.downloads > 0)
+                    r.downloads.toString() + " " + stringResource(R.string.upd_dl_unit)
+                else "",
+            )
+            .filter { it.isNotBlank() }
+            .joinToString(" · "),
         fontSize = 10.sp,
-        color = TextSecondary
+        color = TextSecondary,
     )
     Spacer(Modifier.height(6.dp))
     if (r.body.isBlank()) {
@@ -251,19 +287,20 @@ private fun VersionCard(r: UpdateGh.Rel) {
             stringResource(R.string.upd_open_gh),
             fontSize = 10.sp,
             color = AccentBlue,
-            modifier = Modifier.tap { openUrl(App.self, r.url) }
+            modifier = Modifier.tap { openUrl(App.self, r.url) },
         )
     }
 }
 
 @Composable
-private fun SourcePill(github: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+private fun SourcePill(
+    github: Boolean,
+    modifier: Modifier = Modifier,
+    onChange: (Boolean) -> Unit,
+) {
     Row(
-        modifier
-            .clip(RoundedCornerShape(50))
-            .background(SurfaceMuted)
-            .padding(2.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier.clip(RoundedCornerShape(50)).background(SurfaceMuted).padding(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         SourceSegment(stringResource(R.string.upd_src_gh), selected = github) { onChange(true) }
         SourceSegment(stringResource(R.string.upd_src_off), selected = !github) { onChange(false) }
@@ -272,24 +309,30 @@ private fun SourcePill(github: Boolean, modifier: Modifier = Modifier, onChange:
 
 @Composable
 private fun SourceSegment(text: String, selected: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(
-        if (selected) AccentBlueSoft else SurfaceMuted,
-        tween(220),
-        label = "srcBg"
-    )
-    val fg by animateColorAsState(
-        if (selected) AccentBlue else TextSecondary,
-        tween(220),
-        label = "srcFg"
-    )
+    val bg by
+        animateColorAsState(
+            if (selected) AccentBlueSoft else SurfaceMuted,
+            tween(220),
+            label = "srcBg",
+        )
+    val fg by
+        animateColorAsState(
+            if (selected) AccentBlue else TextSecondary,
+            tween(220),
+            label = "srcFg",
+        )
     Box(
-        Modifier
-            .clip(RoundedCornerShape(50))
+        Modifier.clip(RoundedCornerShape(50))
             .background(bg)
             .tap { onClick() }
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        Text(text, fontSize = 11.sp, color = fg, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal)
+        Text(
+            text,
+            fontSize = 11.sp,
+            color = fg,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+        )
     }
 }
 

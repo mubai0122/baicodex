@@ -13,23 +13,25 @@
  */
 
 package b.ai.net.doc
-import b.ai.net.api.site.Usage
-import b.ai.net.api.llm.text
 
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import b.ai.core.cfg.app.Bai
 import b.ai.core.cfg.app.Cfg
-import org.json.JSONObject
+import b.ai.net.api.llm.text
+import b.ai.net.api.site.Usage
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONObject
 
 object Consent {
-    private val ENDPOINT: String get() = Bai.api("/api/get/consent.php")
+    private val ENDPOINT: String
+        get() = Bai.api("/api/get/consent.php")
+
     private const val TAG = "bai.consent"
 
-        fun reportIfNeeded() {
+    fun reportIfNeeded() {
         val v = Cfg.tosAgreed
         if (v <= 0 || Cfg.tosSent >= v) return
         Thread {
@@ -41,15 +43,18 @@ object Consent {
                     }
                 }
                 .onFailure { Log.w(TAG, "同意上报失败 ${it.message}") }
-        }.apply { isDaemon = true }.start()
+        }
+            .apply { isDaemon = true }
+            .start()
     }
 
     private fun post(v: Int): String {
-        val body = JSONObject()
-            .put("deviceCode", Usage.deviceCode())
-            .put("agreed", true)
-            .put("tosVersion", "1.$v")
-            .toString()
+        val body =
+            JSONObject()
+                .put("deviceCode", Usage.deviceCode())
+                .put("agreed", true)
+                .put("tosVersion", "1.$v")
+                .toString()
         val c = URL(ENDPOINT).openConnection() as HttpURLConnection
         c.connectTimeout = 8000
         c.readTimeout = 12000
@@ -59,8 +64,10 @@ object Consent {
         return try {
             c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val http = c.responseCode
-            val text = (if (http in 200..299) c.inputStream else c.errorStream)
-                ?.bufferedReader()?.use { it.readText() } ?: ""
+            val text =
+                (if (http in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use {
+                    it.readText()
+                } ?: ""
             if (http !in 200..299) error("HTTP $http: ${text.take(200)}")
             text
         } finally {

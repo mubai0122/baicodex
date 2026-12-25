@@ -13,8 +13,6 @@
  */
 
 package b.ai.ui.dialog
-import b.ai.ui.widget.tap
-import b.ai.net.api.llm.text
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -33,18 +31,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.ui.theme.DangerRed
-import b.ai.ui.theme.TextSecondary
-import kotlinx.coroutines.delay
 import b.ai.ui.theme.OnAccent
+import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.tap
+import kotlinx.coroutines.delay
 
-/** 停机提示：服务端 isuse=false 时唯一能看到的弹窗，点外部、返回键都关不掉，倒计时走完自动退 */
 @Composable
 fun HaltDialog(onExit: () -> Unit) {
     var left by remember { mutableStateOf(3) }
@@ -55,16 +52,21 @@ fun HaltDialog(onExit: () -> Unit) {
         }
         onExit()
     }
-    BackHandler { }
+    BackHandler {}
     ScrimCard {
         Text(
             stringResource(R.string.halt_title),
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = DangerRed
+            color = DangerRed,
         )
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.halt_body), fontSize = 12.sp, color = TextSecondary, lineHeight = 18.sp)
+        Text(
+            stringResource(R.string.halt_body),
+            fontSize = 12.sp,
+            color = TextSecondary,
+            lineHeight = 18.sp,
+        )
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.halt_left, left), fontSize = 11.sp, color = TextSecondary)
         Spacer(Modifier.height(14.dp))
@@ -73,11 +75,11 @@ fun HaltDialog(onExit: () -> Unit) {
                 stringResource(R.string.halt_exit),
                 fontSize = 13.sp,
                 color = OnAccent,
-                modifier = Modifier
-                    .background(DangerRed, RoundedCornerShape(10.dp))
-                    .tap { onExit() }
-                    .padding(horizontal = 18.dp, vertical = 9.dp)
+                modifier =
+                    Modifier.background(DangerRed, RoundedCornerShape(10.dp))
+                        .tap { onExit() }
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
             )
         }
-    } //停机提示卡片
-} //停机弹窗
+    }
+}

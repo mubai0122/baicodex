@@ -23,7 +23,9 @@ import b.ai.net.api.a2a.A2aSrv
 object Team {
     fun self(): String {
         val c = LanCfg.load()
-        val tail = if (Cfg.a2aOn) "在 " + Cfg.a2aPort + " 端口接活（" + A2aSrv.baseUrl() + "）" else "没开协作，只能派活不能接活"
+        val tail =
+            if (Cfg.a2aOn) "在 " + Cfg.a2aPort + " 端口接活（" + A2aSrv.baseUrl() + "）"
+            else "没开协作，只能派活不能接活"
         return "本机 " + c.name + "，设备号 " + LanCfg.selfId() + "，" + tail
     }
 
@@ -31,7 +33,7 @@ object Team {
         if (Cfg.a2aOn && !A2aSrv.running) runCatching { A2aSrv.start(Cfg.a2aPort) }
     }
 
-        fun node(p: LanCfg.Peer): A2aNode? {
+    fun node(p: LanCfg.Peer): A2aNode? {
         if (p.a2aPort !in 1..65535) return null
         if (p.ip.isBlank()) return null
         return A2aNode(
@@ -39,7 +41,7 @@ object Team {
             name = p.name.ifBlank { p.id },
             url = "http://" + p.ip + ":" + p.a2aPort,
             token = LanCfg.peerToken(p.id),
-            on = true
+            on = true,
         )
     }
 

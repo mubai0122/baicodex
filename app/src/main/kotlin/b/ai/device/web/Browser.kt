@@ -13,8 +13,6 @@
  */
 
 package b.ai.device.web
-import b.ai.App
-import b.ai.net.api.llm.text
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
@@ -26,12 +24,13 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import org.json.JSONObject
+import b.ai.App
+import b.ai.net.api.llm.text
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONObject
 
-/** 浏览器 Agent：单实例 WebView 常驻在窗口里（1×1 不可见），Agent 用 JS 读正文、点链接、填表单 */
 object Browser {
     private var view: WebView? = null
     private val main = Handler(Looper.getMainLooper())
@@ -39,10 +38,11 @@ object Browser {
     private var curUrl = ""
     private var curTitle = ""
 
-    /** 取当前 WebView：没有就建一个，挂到窗口上（不挂的 WebView 在某些机型上会冻住 JS） */
     @SuppressLint("SetJavaScriptEnabled")
     private fun ensure(): WebView {
-        view?.let { return it }
+        view?.let {
+            return it
+        }
         val ctx = b.ai.App.act ?: b.ai.App.self
         val w = WebView(ctx)
         val s = w.settings
@@ -54,32 +54,42 @@ object Browser {
         s.useWideViewPort = true
         s.loadWithOverviewMode = true
         s.userAgentString = s.userAgentString.orEmpty() + " BaiAgent/1.6"
-        w.webViewClient = object : WebViewClient() {
-            override fun onPageStarted(v: WebView?, u: String?, f: Bitmap?) {
-                loading.set(true)
-            }
-
-            override fun onPageFinished(v: WebView?, u: String?) {
-                loading.set(false)
-                curUrl = v?.url.orEmpty()
-                curTitle = runCatching { v?.title.orEmpty() }.getOrDefault("")
-            }
-
-            override fun shouldInterceptRequest(v: WebView?, r: WebResourceRequest?): WebResourceResponse? {
-                //图片一律不加载：Agent 只要文字，省流量也省时间
-                val t = r?.requestHeaders?.get("Accept").orEmpty()
-                if (r?.url?.path.orEmpty().matches(Regex(""".*\.(png|jpe?g|gif|webp|svg|ico)$""", RegexOption.IGNORE_CASE)) ||
-                    t.startsWith("image/")
-                ) {
-                    return WebResourceResponse("image/png", null, null)
+        w.webViewClient =
+            object : WebViewClient() {
+                override fun onPageStarted(v: WebView?, u: String?, f: Bitmap?) {
+                    loading.set(true)
                 }
-                return null
+
+                override fun onPageFinished(v: WebView?, u: String?) {
+                    loading.set(false)
+                    curUrl = v?.url.orEmpty()
+                    curTitle = runCatching { v?.title.orEmpty() }.getOrDefault("")
+                }
+
+                override fun shouldInterceptRequest(
+                    v: WebView?,
+                    r: WebResourceRequest?,
+                ): WebResourceResponse? {
+
+                    val t = r?.requestHeaders?.get("Accept").orEmpty()
+                    if (
+                        r?.url
+                            ?.path
+                            .orEmpty()
+                            .matches(
+                                Regex(
+                                    """.*\.(png|jpe?g|gif|webp|svg|ico)$""",
+                                    RegexOption.IGNORE_CASE,
+                                ),
+                            ) || t.startsWith("image/")
+                    ) {
+                        return WebResourceResponse("image/png", null, null)
+                    }
+                    return null
+                }
             }
-        }
         view = w
-        //挂进窗口但缩到 1×1 透明：既不停 JS，也不影响用户看到的内容。
-        //注意：1×1 会让离屏绘制出来的位图也是 1×1（截图成了空白），所以默认挂成屏幕大小、
-        //完全透明并放到屏幕外，截图时再按内容尺寸重新 measure/layout。
+
         runCatching {
             val act = b.ai.App.act
             val root = act?.window?.decorView as? ViewGroup
@@ -93,7 +103,7 @@ object Browser {
             }
         }
         return w
-    } //建立并挂载 WebView
+    }
 
     private fun <T> onMain(ms: Long, block: () -> T): T? {
         if (Looper.myLooper() == Looper.getMainLooper()) return runCatching(block).getOrNull()
@@ -104,7 +114,7 @@ object Browser {
             gate.countDown()
         }
         return if (gate.await(ms, TimeUnit.MILLISECONDS)) out else null
-    } //切主线程取结果
+    }
 
     private fun awaitLoad(ms: Long) {
         val end = System.currentTimeMillis() + ms
@@ -112,7 +122,7 @@ object Browser {
             if (!loading.get()) return
             Thread.sleep(120)
         }
-    } //等页面加载完
+    }
 
     private fun unquote(raw: String?): String {
         if (raw.isNullOrEmpty() || raw == "null") return ""
@@ -135,15 +145,10 @@ object Browser {
         }
         if (!gate.await(ms, TimeUnit.MILLISECONDS)) return "失败：脚本执行超时（页面可能还在加载）"
         return out
-    } //执行 JS 并取回字符串
+    }
 
     private fun q(s: String): String = JSONObject.quote(s)
 
-    /**
-     * Cheap blank check for a captured bitmap: sample a diagonal grid of pixels.
-     * A 1x1 or fully transparent / uniform capture is what users report as "blank screenshot",
-     * so we refuse to write it and say why instead of silently saving a useless file.
-     */
     private fun isBlank(bmp: Bitmap): Boolean {
         if (bmp.width <= 2 || bmp.height <= 2) return true
         val stepX = (bmp.width / 12).coerceAtLeast(1)
@@ -167,18 +172,25 @@ object Browser {
             x += stepX
         }
         if (total == 0) return true
-        // Fully transparent capture: the window never drew anything
+
         if (alphaSum / total == 0L) return true
-        // Uniform capture: the whole page sampled as a single flat colour (typically white)
+
         return rMax - rMin <= 2
-    } //blank bitmap check
+    }
 
     private fun head(): String {
         val info = onMain(3_000) { "${curTitle.ifBlank { "无标题" }}｜${curUrl}" }.orEmpty()
         return info
-    } //标题与地址
+    }
 
-    fun run(action: String, url: String, text: String, target: String, script: String, limit: Int): String {
+    fun run(
+        action: String,
+        url: String,
+        text: String,
+        target: String,
+        script: String,
+        limit: Int,
+    ): String {
         val act = action.trim().lowercase().ifEmpty { "open" }
         if (act == "open" || act == "go") {
             val u = url.trim()
@@ -190,7 +202,8 @@ object Browser {
             awaitLoad(25_000)
             val body = js(SCRIPT_TEXT, 20_000)
             if (body.isBlank()) {
-                return head() + "\n\n（没读到正文：http 明文可能被系统拦了，或页面还在渲染。" +
+                return head() +
+                    "\n\n（没读到正文：http 明文可能被系统拦了，或页面还在渲染。" +
                     "换 https 地址，或稍后再 action=text 读一次）"
             }
             val cut = if (body.length > 4000) body.substring(0, 4000) + "\n…已截断" else body
@@ -202,53 +215,77 @@ object Browser {
             return "JS 返回：\n" + js(s).take(6000)
         }
         if (act == "shot" || act == "screenshot") {
-            //截当前 WebView：离屏 draw 到位图再压 png，路径用 target（留空存 Download）。
-            //空白 1x1 的根因有两个：WebView 被挂成 1x1，或还没完成一次 measure/layout 就 draw。
-            //这里先等页面加载完，再按显示尺寸强制 measure + layout 一次，最后校验位图不是空白。
+
             if (loading.get()) awaitLoad(15_000)
-            val bmp = onMain(8_000) {
-                val w = view ?: return@onMain null
-                val dm = b.ai.App.self.resources.displayMetrics
-                var cw = if (w.width > 1) w.width else dm.widthPixels
-                var ch = if (w.height > 1) w.height else dm.heightPixels
-                // 长页面按内容高度截，上限 3 倍屏高，避免超大位图 OOM
-                val content = runCatching {
-                    (w.contentHeight * w.resources.displayMetrics.density).toInt()
-                }.getOrDefault(0)
-                if (content > ch) ch = content.coerceAtMost(dm.heightPixels * 3)
-                w.measure(
-                    android.view.View.MeasureSpec.makeMeasureSpec(cw, android.view.View.MeasureSpec.EXACTLY),
-                    android.view.View.MeasureSpec.makeMeasureSpec(ch, android.view.View.MeasureSpec.EXACTLY)
-                )
-                w.layout(0, 0, cw, ch)
-                if (cw <= 1 || ch <= 1) return@onMain null
-                val b = android.graphics.Bitmap.createBitmap(
-                    cw, ch, android.graphics.Bitmap.Config.ARGB_8888
-                )
-                w.draw(android.graphics.Canvas(b))
-                b
-            } ?: return "失败：浏览器没开，先 action=open"
+            val bmp =
+                onMain(8_000) {
+                    val w = view ?: return@onMain null
+                    val dm = b.ai.App.self.resources.displayMetrics
+                    var cw = if (w.width > 1) w.width else dm.widthPixels
+                    var ch = if (w.height > 1) w.height else dm.heightPixels
+
+                    val content = runCatching {
+                        (w.contentHeight * w.resources.displayMetrics.density).toInt()
+                    }
+                        .getOrDefault(0)
+                    if (content > ch) ch = content.coerceAtMost(dm.heightPixels * 3)
+                    w.measure(
+                        android.view.View.MeasureSpec.makeMeasureSpec(
+                            cw,
+                            android.view.View.MeasureSpec.EXACTLY,
+                        ),
+                        android.view.View.MeasureSpec.makeMeasureSpec(
+                            ch,
+                            android.view.View.MeasureSpec.EXACTLY,
+                        ),
+                    )
+                    w.layout(0, 0, cw, ch)
+                    if (cw <= 1 || ch <= 1) return@onMain null
+                    val b =
+                        android.graphics.Bitmap.createBitmap(
+                            cw,
+                            ch,
+                            android.graphics.Bitmap.Config.ARGB_8888,
+                        )
+                    w.draw(android.graphics.Canvas(b))
+                    b
+                } ?: return "失败：浏览器没开，先 action=open"
             if (isBlank(bmp)) {
                 bmp.recycle()
                 return "失败：截图是空白（页面可能还没渲染完或内容是纯白）。先 action=text 确认正文能读到，再重试截图"
             }
-            val path = target.ifBlank { "/sdcard/Download/web-" + System.currentTimeMillis() + ".png" }
+            val path = target.ifBlank {
+                "/sdcard/Download/web-" + System.currentTimeMillis() + ".png"
+            }
             val f = java.io.File(path)
             runCatching { f.parentFile?.mkdirs() }
             val wrote = runCatching {
-                java.io.FileOutputStream(f).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-            }.getOrDefault(false)
+                java.io.FileOutputStream(f).use {
+                    bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+            }
+                .getOrDefault(false)
             val size = bmp.width to bmp.height
             bmp.recycle()
             if (!wrote) return "失败：写不进 $path（检查目录权限）"
-            return head() + "\n\n截图已保存：" + path + "（" + size.first + "x" + size.second +
-                "，" + (f.length() / 1024) + " KB）"
+            return head() +
+                "\n\n截图已保存：" +
+                path +
+                "（" +
+                size.first +
+                "x" +
+                size.second +
+                "，" +
+                (f.length() / 1024) +
+                " KB）"
         }
         return when (act) {
             "text" -> {
                 val r = js(SCRIPT_TEXT, 20_000)
                 val cap = limit.coerceIn(500, 20_000)
-                head() + "\n\n" + (if (r.length > cap) r.substring(0, cap) + "\n…已截断（共 ${r.length} 字）" else r)
+                head() +
+                    "\n\n" +
+                    (if (r.length > cap) r.substring(0, cap) + "\n…已截断（共 ${r.length} 字）" else r)
             }
             "links" -> head() + "\n\n" + js(SCRIPT_LINKS).ifBlank { "页面上没有链接" }
             "find" -> {
@@ -277,18 +314,27 @@ object Browser {
                 head() + "\n\n" + js(SCRIPT_TEXT, 20_000).take(1500)
             }
             "back" -> {
-                onMain(5_000) { view?.goBack(); true }
+                onMain(5_000) {
+                    view?.goBack()
+                    true
+                }
                 awaitLoad(12_000)
                 "已后退\n" + head()
             }
             "forward" -> {
-                onMain(5_000) { view?.goForward(); true }
+                onMain(5_000) {
+                    view?.goForward()
+                    true
+                }
                 awaitLoad(12_000)
                 "已前进\n" + head()
             }
             "reload" -> {
                 loading.set(true)
-                onMain(5_000) { view?.reload(); true }
+                onMain(5_000) {
+                    view?.reload()
+                    true
+                }
                 awaitLoad(20_000)
                 "已刷新\n" + head()
             }
@@ -305,9 +351,10 @@ object Browser {
                 }
                 "浏览器已关闭，下次会自动重建"
             }
-            else -> "失败：看不懂的 action=$act（open / text / links / find / click / input / scroll / back / forward / reload / url / eval / close）"
+            else ->
+                "失败：看不懂的 action=$act（open / text / links / find / click / input / scroll / back / forward / reload / url / eval / close）"
         }
-    } //浏览器动作分发
+    }
 
     private val SCRIPT_TEXT =
         "(function(){var b=document.body;if(!b)return '';var t=b.innerText||'';" +
@@ -325,7 +372,9 @@ object Browser {
             "for(var i=0;i<all.length&&out.length<40;i++){var e=all[i];" +
             "var t=(e.innerText||e.value||e.placeholder||'').replace(/\\s+/g,' ').trim();" +
             "if(!t||t.indexOf(k)<0)continue;out.push(e.tagName.toLowerCase()+' | '+t.slice(0,90));}" +
-            "return out.join('\\n');})(" + q(k) + ")"
+            "return out.join('\\n');})(" +
+            q(k) +
+            ")"
 
     private fun SCRIPT_CLICK(k: String): String =
         "(function(k){var all=document.querySelectorAll('a,button,[role=button],input[type=submit],li,span,div');" +
@@ -333,7 +382,9 @@ object Browser {
             "if(t&&t===k){hit=e;break;}}" +
             "if(!hit){for(i=0;i<all.length;i++){e=all[i];t=(e.innerText||'').replace(/\\s+/g,' ').trim();" +
             "if(t&&t.indexOf(k)>=0&&t.length<=k.length*4){hit=e;break;}}}" +
-            "if(!hit)return 'NOTFOUND';hit.scrollIntoView({block:'center'});hit.click();return 'OK';})(" + q(k) + ")"
+            "if(!hit)return 'NOTFOUND';hit.scrollIntoView({block:'center'});hit.click();return 'OK';})(" +
+            q(k) +
+            ")"
 
     private fun SCRIPT_INPUT(hint: String, v: String): String =
         "(function(k,v){var all=document.querySelectorAll('input,textarea,[contenteditable=true]');var el=null;" +
@@ -342,5 +393,9 @@ object Browser {
             "if(k&&h.indexOf(k)<0&&i!==all.length-1)continue;el=e;break;}" +
             "if(!el)return 'NOTFOUND';el.focus();el.value=v;" +
             "el.dispatchEvent(new Event('input',{bubbles:true}));" +
-            "el.dispatchEvent(new Event('change',{bubbles:true}));return 'OK';})(" + q(hint) + "," + q(v) + ")"
+            "el.dispatchEvent(new Event('change',{bubbles:true}));return 'OK';})(" +
+            q(hint) +
+            "," +
+            q(v) +
+            ")"
 }

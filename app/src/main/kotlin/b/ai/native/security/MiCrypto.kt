@@ -13,24 +13,41 @@
  */
 
 package b.ai.native.security
+
 import android.util.Log
+
 object MiCrypto {
     private const val TAG = "bai.crypto"
     private val ok: Boolean by lazy { runCatching { System.loadLibrary("baicodex") }.isSuccess }
-    private external fun nativeAes(key: ByteArray, iv: ByteArray, data: ByteArray, encrypt: Boolean): ByteArray?
+
+    private external fun nativeAes(
+        key: ByteArray,
+        iv: ByteArray,
+        data: ByteArray,
+        encrypt: Boolean,
+    ): ByteArray?
+
     private external fun nativeMd5(data: ByteArray): ByteArray?
+
     private external fun nativeMd5Hex(data: ByteArray): String
+
     private external fun nativeSha1Hex(data: ByteArray): String
+
     private external fun nativeSelfTest(): Boolean
-        fun aes128Cbc(key: ByteArray, iv: ByteArray, data: ByteArray, encrypt: Boolean): ByteArray? =
+
+    fun aes128Cbc(key: ByteArray, iv: ByteArray, data: ByteArray, encrypt: Boolean): ByteArray? =
         if (!ok) null else runCatching { nativeAes(key, iv, data, encrypt) }.getOrNull()
+
     fun md5(data: ByteArray): ByteArray? =
         if (!ok) null else runCatching { nativeMd5(data) }.getOrNull()
+
     fun md5Hex(data: ByteArray): String =
         if (!ok) "" else runCatching { nativeMd5Hex(data) }.getOrDefault("")
+
     fun sha1Hex(data: ByteArray): String =
         if (!ok) "" else runCatching { nativeSha1Hex(data) }.getOrDefault("")
-        fun selfTest(): Boolean {
+
+    fun selfTest(): Boolean {
         if (!ok) {
             Log.w(TAG, "native 未加载，加解密不可用")
             return false

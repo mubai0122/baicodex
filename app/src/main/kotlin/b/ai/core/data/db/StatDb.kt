@@ -18,16 +18,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-/**
- * Usage ledger kept in its own database so the statistics screen never competes with the
- * conversation database for locks.
- *
- * Schema versions:
- *  - v1: at / provider / model / session_id / prompt / cached / completion
- *  - v2: adds latency and health columns (ms / first_ms / ok / code / retry / src) so the
- *        dashboard can show latency, error rate, retries and the feature that spent the tokens
- */
-class StatDb(c: Context, name: String = "bai_stat.db") : SQLiteOpenHelper(c.applicationContext, name, null, 2) {
+class StatDb(c: Context, name: String = "bai_stat.db") :
+    SQLiteOpenHelper(c.applicationContext, name, null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS usage(" +
@@ -38,14 +30,14 @@ class StatDb(c: Context, name: String = "bai_stat.db") : SQLiteOpenHelper(c.appl
                 "completion INTEGER NOT NULL DEFAULT 0," +
                 "ms INTEGER NOT NULL DEFAULT 0,first_ms INTEGER NOT NULL DEFAULT 0," +
                 "ok INTEGER NOT NULL DEFAULT 1,code INTEGER NOT NULL DEFAULT 0," +
-                "retry INTEGER NOT NULL DEFAULT 0,src TEXT NOT NULL DEFAULT '')"
+                "retry INTEGER NOT NULL DEFAULT 0,src TEXT NOT NULL DEFAULT ''," +
+                "cache_write INTEGER NOT NULL DEFAULT 0)",
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_usage_at ON usage(at)")
         db.execSQL("CREATE TABLE IF NOT EXISTS flag(k TEXT PRIMARY KEY,v TEXT)")
-    } //建账本
+    }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // v2 adds the latency and health columns; old rows keep the defaults (ok=1, others 0)
         if (oldVersion < 2) {
             addCol(db, "ms", "INTEGER NOT NULL DEFAULT 0")
             addCol(db, "first_ms", "INTEGER NOT NULL DEFAULT 0")
@@ -54,9 +46,12 @@ class StatDb(c: Context, name: String = "bai_stat.db") : SQLiteOpenHelper(c.appl
             addCol(db, "retry", "INTEGER NOT NULL DEFAULT 0")
             addCol(db, "src", "TEXT NOT NULL DEFAULT ''")
         }
-    } //版本迁移
+        // v3: prompt cache write tokens reported by providers such as Anthropic
+        if (oldVersion < 3) {
+            addCol(db, "cache_write", "INTEGER NOT NULL DEFAULT 0")
+        }
+    }
 
-    // Add one column unless a previous interrupted upgrade already created it
     private fun addCol(db: SQLiteDatabase, name: String, decl: String) {
         val has = runCatching {
             db.rawQuery("PRAGMA table_info(usage)", null).use { c ->
@@ -69,14 +64,13 @@ class StatDb(c: Context, name: String = "bai_stat.db") : SQLiteOpenHelper(c.appl
                 }
                 found
             }
-        }.getOrDefault(false)
+        }
+            .getOrDefault(false)
         if (!has) runCatching { db.execSQL("ALTER TABLE usage ADD COLUMN $name $decl") }
-    } //加列
+    }
 
-    /** 老账搬家：主库里那张 usage 表整表搬到统计库，条数对上才删老表，搬不动就两边都留着 */
     fun adopt(main: SQLiteDatabase): Int {
         val w = writableDatabase
-        //搬过就不再搬：上次失败留下的老表也不再重复插，避免账本翻倍
         if (flag(w, "adopted") != null) return 0
         if (!hasTable(main, "usage")) {
             setFlag(w, "adopted", "empty")
@@ -84,16 +78,26 @@ class StatDb(c: Context, name: String = "bai_stat.db") : SQLiteOpenHelper(c.appl
         }
         val rows = ArrayList<Array<Any>>()
         runCatching {
-            main.rawQuery("SELECT at,provider,model,session_id,prompt,cached,completion FROM usage", null).use { c ->
-                while (c.moveToNext()) {
-                    rows.add(
-                        arrayOf(
-                            c.getLong(0), c.getString(1) ?: "", c.getString(2) ?: "", c.getString(3) ?: "",
-                            c.getLong(4), c.getLong(5), c.getLong(6)
+            main
+                .rawQuery(
+                    "SELECT at,provider,model,session_id,prompt,cached,completion FROM usage",
+                    null,
+                )
+                .use { c ->
+                    while (c.moveToNext()) {
+                        rows.add(
+                            arrayOf(
+                                c.getLong(0),
+                                c.getString(1) ?: "",
+                                c.getString(2) ?: "",
+                                c.getString(3) ?: "",
+                                c.getLong(4),
+                                c.getLong(5),
+                                c.getLong(6),
+                            ),
                         )
-                    )
+                    }
                 }
-            }
         }
         val before = count(w)
         runCatching {
@@ -101,7 +105,7 @@ class StatDb(c: Context, name: String = "bai_stat.db") : SQLiteOpenHelper(c.appl
             rows.forEach {
                 w.execSQL(
                     "INSERT INTO usage(at,provider,model,session_id,prompt,cached,completion) VALUES(?,?,?,?,?,?,?)",
-                    it
+                    it,
                 )
             }
             w.setTransactionSuccessful()
@@ -115,21 +119,31 @@ class StatDb(c: Context, name: String = "bai_stat.db") : SQLiteOpenHelper(c.appl
             setFlag(w, "adopted", "mismatch:$moved/${rows.size}")
         }
         return moved.toInt()
-    } //老账搬家
+    }
 
     private fun hasTable(db: SQLiteDatabase, name: String): Boolean = runCatching {
-        db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name=?", arrayOf(name)).use { it.moveToFirst() }
-    }.getOrDefault(false) //查表在不在
+        db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name=?", arrayOf(name))
+            .use { it.moveToFirst() }
+    }
+        .getOrDefault(false)
 
     private fun count(db: SQLiteDatabase): Long = runCatching {
-        db.rawQuery("SELECT COUNT(*) FROM usage", null).use { if (it.moveToFirst()) it.getLong(0) else 0L }
-    }.getOrDefault(0L) //账本条数
+        db.rawQuery("SELECT COUNT(*) FROM usage", null).use {
+            if (it.moveToFirst()) it.getLong(0) else 0L
+        }
+    }
+        .getOrDefault(0L)
 
     private fun flag(db: SQLiteDatabase, k: String): String? = runCatching {
-        db.rawQuery("SELECT v FROM flag WHERE k=?", arrayOf(k)).use { if (it.moveToFirst()) it.getString(0) else null }
-    }.getOrNull() //读标记
+        db.rawQuery("SELECT v FROM flag WHERE k=?", arrayOf(k)).use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    }
+        .getOrNull()
 
     private fun setFlag(db: SQLiteDatabase, k: String, v: String) {
-        runCatching { db.execSQL("INSERT OR REPLACE INTO flag(k,v) VALUES(?,?)", arrayOf<Any>(k, v)) }
-    } //写标记
-} //用量账本独立库
+        runCatching {
+            db.execSQL("INSERT OR REPLACE INTO flag(k,v) VALUES(?,?)", arrayOf<Any>(k, v))
+        }
+    }
+}

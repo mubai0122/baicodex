@@ -13,7 +13,6 @@
  */
 
 package b.ai.ui.widget
-import b.ai.net.api.llm.text
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,42 +41,48 @@ import b.ai.core.model.provider.Brands
 import b.ai.core.plugin.skill.Providers
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
+import b.ai.ui.theme.OnAccent
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.math.abs
-import b.ai.ui.theme.OnAccent
 
-/** 本地推理没有官网、抓不到 favicon：按伪厂商 id 或本机 base_url 判定，画固定图标 */
 private fun localModel(id: String, baseUrl: String): Boolean {
     if (id.equals(Providers.LOCAL, true)) return true
-    val h = runCatching { java.net.URI(baseUrl.trim()).host }.getOrNull()?.lowercase() ?: return false
-    return h == "localhost" || h == "127.0.0.1" || h == "0.0.0.0" || h == "::1" ||
-        h.startsWith("192.168.") || h.startsWith("10.") || h.startsWith("172.16.")
-} //本地推理判定
+    val h =
+        runCatching { java.net.URI(baseUrl.trim()).host }.getOrNull()?.lowercase() ?: return false
+    return h == "localhost" ||
+        h == "127.0.0.1" ||
+        h == "0.0.0.0" ||
+        h == "::1" ||
+        h.startsWith("192.168.") ||
+        h.startsWith("10.") ||
+        h.startsWith("172.16.")
+}
 
-/** 厂商图标：有 favicon 就用图，抓不到就按名字首字生成一枚稳定淡色徽章；本地模型固定用立方体图标 */
 @Composable
 internal fun BrandIcon(
     id: String,
     baseUrl: String,
     name: String,
     side: Dp = 18.dp,
-    //模型 id：匹配品牌时优先用它（mimo-v2.6-flash → 小米），配错 providerId 也能认对
-    hint: String = ""
+    hint: String = "",
 ) {
     val ctx = LocalContext.current
-    //本地推理：不联网找图标，直接用固定的立方体标记
+
     if (localModel(id, baseUrl)) {
         Box(
             Modifier.size(side).clip(CircleShape).background(AccentBlueSoft),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             IcCube(AccentBlue, side = side * 0.66f)
         }
         return
     }
-    var img by remember(id, baseUrl, hint) { mutableStateOf<ImageBitmap?>(Brands.cached(id, baseUrl, hint)) }
-    //抓图标要走网络，别在主线程干；失败时保持 null 走徽章
+    var img by
+        remember(id, baseUrl, hint) {
+            mutableStateOf<ImageBitmap?>(Brands.cached(id, baseUrl, hint))
+        }
+
     LaunchedEffect(id, baseUrl, name, hint) {
         if (img == null) {
             img = withContext(Dispatchers.IO) { Brands.ensure(ctx, id, baseUrl, name, hint) }
@@ -89,24 +94,21 @@ internal fun BrandIcon(
             bitmap = bmp,
             contentDescription = null,
             modifier = Modifier.size(side).clip(CircleShape),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Fit,
         )
     } else {
-        //首字母徽章：色相按名字哈希，同一个厂商每次都是同一色
+
         val hue = (abs(name.hashCode()) % 360).toFloat()
         Box(
-            Modifier
-                .size(side)
-                .clip(CircleShape)
-                .background(Color.hsl(hue, 0.32f, 0.62f)),
-            contentAlignment = Alignment.Center
+            Modifier.size(side).clip(CircleShape).background(Color.hsl(hue, 0.32f, 0.62f)),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 name.trim().take(1).uppercase().ifBlank { "?" },
                 fontSize = (side.value * 0.62f).sp,
                 color = OnAccent,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
         }
     }
-} //厂商图标
+}

@@ -12,16 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * Shared model id display helpers.
- *
- * Model ids such as `nvidia/nemotron-3.5-super-vl:free` were rendered in one single line text
- * with maxLines = 1 and no overflow. When the row was narrow (large font scale / long id) the
- * line breaker stopped at the slash and everything after it was clipped, so every model of one
- * vendor showed up as just `nvidia/`. The vendor part is now a quiet prefix and the model name
- * wraps with an ellipsis fallback, so rows stay readable and distinguishable.
- */
-
 package b.ai.ui.widget
 
 import androidx.compose.foundation.layout.Column
@@ -35,24 +25,22 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import b.ai.ui.theme.TextSecondary
 
-/** Vendor prefix and model part of a model id, split at the first slash. */
 internal data class ModelName(val vendor: String, val name: String)
 
 internal fun modelNameOf(id: String): ModelName {
     val i = id.indexOf('/')
-    // No slash, leading slash or trailing slash: keep the whole id as the name
+
     if (i <= 0 || i == id.length - 1) return ModelName("", id)
     return ModelName(id.substring(0, i), id.substring(i + 1))
 }
 
-/** Vendor prefix on a quiet line, model name below with wrap + ellipsis fallback. */
 @Composable
 internal fun ModelLabel(
     model: String,
     fontSize: TextUnit,
     color: Color,
     modifier: Modifier = Modifier,
-    nameLines: Int = 2
+    nameLines: Int = 2,
 ) {
     val parts = remember(model) { modelNameOf(model) }
     Column(modifier) {
@@ -61,7 +49,7 @@ internal fun ModelLabel(
                 parts.vendor,
                 fontSize = (fontSize.value * 0.78f).sp,
                 color = TextSecondary,
-                maxLines = 1
+                maxLines = 1,
             )
         }
         Text(
@@ -69,7 +57,7 @@ internal fun ModelLabel(
             fontSize = fontSize,
             color = color,
             maxLines = nameLines,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
         )
     }
-} //model label
+}

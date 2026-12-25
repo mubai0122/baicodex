@@ -12,14 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * Crash report card.
- *
- * Shown once on launch when the previous run died with an uncaught exception. The
- * card is intentionally non blocking: the user can forward the snapshot, file it
- * through the in app feedback page, or just dismiss it.
- */
-
 package b.ai.ui.dialog
 
 import androidx.activity.compose.BackHandler
@@ -53,54 +45,41 @@ import b.ai.ui.theme.TextSecondary
 import b.ai.ui.widget.tap
 import java.io.File
 
-/**
- * Crash card state.
- *
- * [demo] holds a synthetic snapshot produced by the developer panel so the card can be
- * inspected without actually killing the process. The root overlay renders it exactly
- * like a real pending crash; dismissing it only clears this field.
- */
 object CrashUi {
-    /** Non null while the developer panel asks to preview the crash card */
+
     var demo by mutableStateOf<File?>(null)
 }
 
-/**
- * Crash card.
- *
- * @param showMail false when no developer mailbox is configured, the mail button is
- *   then hidden instead of wiring a mailto: into the void.
- */
 @Composable
 fun CrashDialog(
     showMail: Boolean,
     onShare: () -> Unit,
     onMail: () -> Unit,
     onFeedback: () -> Unit,
-    onIgnore: () -> Unit
+    onIgnore: () -> Unit,
 ) {
-    // Back key means "later": same as the ignore button, so the card never traps the user
+
     BackHandler { onIgnore() }
     ScrimCard(onDismiss = onIgnore) {
         Text(
             stringResource(R.string.crash_title),
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = DangerRed
+            color = DangerRed,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.crash_body),
             fontSize = 12.sp,
             color = TextSecondary,
-            lineHeight = 18.sp
+            lineHeight = 18.sp,
         )
         Spacer(Modifier.height(16.dp))
-        // Two rows: forwarding channels on top, the neutral exit below
+
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             CrashBtn(stringResource(R.string.crash_share), Modifier.weight(1f)) { onShare() }
             if (showMail) {
@@ -110,18 +89,20 @@ fun CrashDialog(
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CrashBtn(stringResource(R.string.crash_ignore), Modifier.weight(1f), muted = true) { onIgnore() }
+            CrashBtn(stringResource(R.string.crash_ignore), Modifier.weight(1f), muted = true) {
+                onIgnore()
+            }
         }
-    } // Crash card
-} // Crash dialog
+    }
+}
 
-/**
- * One action of the crash card: primary buttons inherit the accent, the exit stays muted.
- * The label is centered with real horizontal padding, otherwise a shared row leaves the
- * text glued to the left border and the buttons look unfinished.
- */
 @Composable
-private fun CrashBtn(text: String, modifier: Modifier = Modifier, muted: Boolean = false, onClick: () -> Unit) {
+private fun CrashBtn(
+    text: String,
+    modifier: Modifier = Modifier,
+    muted: Boolean = false,
+    onClick: () -> Unit,
+) {
     Text(
         text,
         fontSize = 13.sp,
@@ -129,9 +110,10 @@ private fun CrashBtn(text: String, modifier: Modifier = Modifier, muted: Boolean
         color = if (muted) TextPrimary else OnAccent,
         textAlign = TextAlign.Center,
         maxLines = 1,
-        modifier = modifier
-            .liquidBg(RoundedCornerShape(12.dp), tint = if (muted) SurfaceMuted else AccentBlue)
-            .tap { onClick() }
-            .padding(horizontal = 12.dp, vertical = 13.dp)
+        modifier =
+            modifier
+                .liquidBg(RoundedCornerShape(12.dp), tint = if (muted) SurfaceMuted else AccentBlue)
+                .tap { onClick() }
+                .padding(horizontal = 12.dp, vertical = 13.dp),
     )
-} // Action button
+}

@@ -22,42 +22,21 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.max
 
-/**
- * MP4 writer for the frames the Rust kernel produced.
- *
- * Rust owns the pixels; this file only runs the platform encoder, because H.264 and AAC
- * are hardware or vendor codecs with no pure Rust equivalent worth shipping. Frames arrive
- * through the kernel `raw` export: [frameCount][width][height] little endian, then plain
- * RGBA per frame.
- *
- * Both tracks are encoded to memory first and muxed afterwards, so the muxer never has to
- * interleave two live encoders and the track formats are known before start().
- */
 object MediaMp4 {
 
-    /** Result of a mux attempt: either the byte size written, or the reason it failed. */
     data class Result(val ok: Boolean, val message: String, val bytes: Long = 0L)
 
-    /** One encoded sample held in memory until the muxer interleaves it. */
     private class Sample(val data: ByteArray, val ptsUs: Long, val flags: Int)
 
-    /** A fully encoded track: the codec output format plus its samples. */
     private class Track(val format: MediaFormat, val samples: List<Sample>)
 
-    /**
-     * Encode [raw] into an MP4 at [out].
-     *
-     * [fps] is clamped to 1..60 because a zero frame rate would divide by zero in the
-     * presentation timestamps. [audio] is optional PCM16 mono at [audioRate]; when it is
-     * null the file carries a video track only.
-     */
     fun write(
         raw: ByteArray,
         out: File,
         fps: Int = 12,
         bitrate: Int = 4_000_000,
         audio: ShortArray? = null,
-        audioRate: Int = 44_100
+        audioRate: Int = 44_100,
     ): Result {
         val frames = readFrames(raw) ?: return Result(false, "帧数据格式不对：至少需要 12 字节头")
         if (frames.frames.isEmpty()) return Result(false, "没有可编码的帧")
@@ -66,20 +45,14 @@ object MediaMp4 {
             val video = encodeVideo(frames, f, bitrate)
             val sound = audio?.takeIf { it.isNotEmpty() }?.let { encodeAudio(it, audioRate) }
             mux(out, video, sound, f)
-        }.getOrElse { e ->
-            Result(false, e.message ?: e.javaClass.simpleName)
         }
+            .getOrElse { e ->
+                Result(false, e.message ?: e.javaClass.simpleName)
+            }
     }
 
-    /** Parsed `raw` payload: dimensions plus one RGBA buffer per frame. */
     private class Frames(val w: Int, val h: Int, val frames: List<ByteArray>)
 
-    /**
-     * Split the kernel `raw` export into frames.
-     *
-     * A truncated buffer stops the parse instead of throwing, so a partial render still
-     * produces a shorter clip rather than nothing.
-     */
     private fun readFrames(raw: ByteArray): Frames? {
         if (raw.size < 12) return null
         val head = ByteBuffer.wrap(raw, 0, 12).order(ByteOrder.LITTLE_ENDIAN)
@@ -99,17 +72,20 @@ object MediaMp4 {
         return Frames(w, h, list)
     }
 
-    /** Encode every frame as H.264, then release the codec. */
     private fun encodeVideo(frames: Frames, fps: Int, bitrate: Int): Track {
-        // Encoders reject odd dimensions for most YUV formats.
+
         val w = frames.w and 0x7FFFFFFE
         val h = frames.h and 0x7FFFFFFE
-        val fmt = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
-            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-            setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
-            setInteger(MediaFormat.KEY_FRAME_RATE, fps)
-            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
-        }
+        val fmt =
+            MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
+                setInteger(
+                    MediaFormat.KEY_COLOR_FORMAT,
+                    MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible,
+                )
+                setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+                setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+            }
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         codec.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         codec.start()
@@ -132,18 +108,29 @@ object MediaMp4 {
                             codec.queueInputBuffer(inIdx, 0, yuv.size, index * stepUs, 0)
                             index++
                         } else {
-                            codec.queueInputBuffer(inIdx, 0, 0, index * stepUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            codec.queueInputBuffer(
+                                inIdx,
+                                0,
+                                0,
+                                index * stepUs,
+                                MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+                            )
                             feeding = false
                         }
                     }
                 }
                 val outIdx = codec.dequeueOutputBuffer(info, 10_000)
                 when {
-                    outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> outFormat = codec.outputFormat
+                    outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED ->
+                        outFormat = codec.outputFormat
                     outIdx >= 0 -> {
                         val buf = codec.getOutputBuffer(outIdx)
-                        // Codec config bytes are carried in the track format, not as samples.
-                        if (buf != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+
+                        if (
+                            buf != null &&
+                                info.size > 0 &&
+                                info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0
+                        ) {
                             val data = ByteArray(info.size)
                             buf.position(info.offset)
                             buf.get(data)
@@ -155,8 +142,13 @@ object MediaMp4 {
                         }
                     }
                 }
-                // A codec that stops producing output must not spin forever.
-                if (!feeding && outIdx == MediaCodec.INFO_TRY_AGAIN_LATER && samples.isNotEmpty() && index >= frames.frames.size) {
+
+                if (
+                    !feeding &&
+                        outIdx == MediaCodec.INFO_TRY_AGAIN_LATER &&
+                        samples.isNotEmpty() &&
+                        index >= frames.frames.size
+                ) {
                     val probe = codec.dequeueOutputBuffer(info, 100_000)
                     if (probe < 0) return Track(outFormat ?: fmt, samples)
                 }
@@ -167,20 +159,23 @@ object MediaMp4 {
         }
     }
 
-    /** Encode PCM16 mono into AAC, then release the codec. */
     private fun encodeAudio(pcm: ShortArray, rate: Int): Track {
-        val fmt = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1).apply {
-            setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
-            setInteger(MediaFormat.KEY_BIT_RATE, 128_000)
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16 * 1024)
-        }
+        val fmt =
+            MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1).apply {
+                setInteger(
+                    MediaFormat.KEY_AAC_PROFILE,
+                    MediaCodecInfo.CodecProfileLevel.AACObjectLC,
+                )
+                setInteger(MediaFormat.KEY_BIT_RATE, 128_000)
+                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16 * 1024)
+            }
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
         codec.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         codec.start()
         val samples = ArrayList<Sample>()
         var outFormat: MediaFormat? = null
         val info = MediaCodec.BufferInfo()
-        // 1024 samples per AAC frame is the LC frame size.
+
         val chunk = 1024
         try {
             var offset = 0
@@ -200,17 +195,28 @@ object MediaMp4 {
                             offset += n
                         } else {
                             val pts = offset * 1_000_000L / rate
-                            codec.queueInputBuffer(inIdx, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            codec.queueInputBuffer(
+                                inIdx,
+                                0,
+                                0,
+                                pts,
+                                MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+                            )
                             feeding = false
                         }
                     }
                 }
                 val outIdx = codec.dequeueOutputBuffer(info, 10_000)
                 when {
-                    outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> outFormat = codec.outputFormat
+                    outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED ->
+                        outFormat = codec.outputFormat
                     outIdx >= 0 -> {
                         val buf = codec.getOutputBuffer(outIdx)
-                        if (buf != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                        if (
+                            buf != null &&
+                                info.size > 0 &&
+                                info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0
+                        ) {
                             val data = ByteArray(info.size)
                             buf.position(info.offset)
                             buf.get(data)
@@ -233,14 +239,8 @@ object MediaMp4 {
         }
     }
 
-    /**
-     * Write both tracks into [out].
-     *
-     * Tracks are added before start so the muxer knows every format up front, then samples
-     * are written in presentation order across tracks.
-     */
     private fun mux(out: File, video: Track, audio: Track?, fps: Int): Result {
-        // Video frames decide the duration when there is no audio.
+
         val videoDuration = video.samples.size * 1_000_000L / fps
         out.parentFile?.mkdirs()
         val muxer = MediaMuxer(out.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
@@ -260,18 +260,12 @@ object MediaMp4 {
         return Result(true, "ok", out.length())
     }
 
-    /**
-     * Merge two sample lists by presentation time.
-     *
-     * The muxer tolerates out of order writes on some devices but not all, so this walks
-     * both lists in order rather than writing one track then the other.
-     */
     private fun writeInterleaved(
         muxer: MediaMuxer,
         vIdx: Int,
         video: List<Sample>,
         aIdx: Int,
-        audio: List<Sample>
+        audio: List<Sample>,
     ) {
         var vi = 0
         var ai = 0
@@ -288,7 +282,6 @@ object MediaMp4 {
         }
     }
 
-    /** Hand one sample to the muxer. */
     private fun writeOne(muxer: MediaMuxer, track: Int, s: Sample) {
         if (track < 0) return
         val buf = ByteBuffer.allocateDirect(s.data.size)
@@ -296,18 +289,16 @@ object MediaMp4 {
         buf.put(s.data)
         buf.position(0)
         buf.limit(s.data.size)
-        // The muxer rejects sync flags on audio, so only forward it for video.
-        muxer.writeSampleData(track, buf, MediaCodec.BufferInfo().apply {
-            set(0, s.data.size, s.ptsUs, s.flags)
-        })
+
+        muxer.writeSampleData(
+            track,
+            buf,
+            MediaCodec.BufferInfo().apply {
+                set(0, s.data.size, s.ptsUs, s.flags)
+            },
+        )
     }
 
-    /**
-     * Convert one RGBA frame into I420.
-     *
-     * Uses BT.601 limited range, the layout COLOR_FormatYUV420Flexible expects for a
-     * planar encoder. Chroma is sampled from every second pixel of every second row.
-     */
     fun rgbaToI420(rgba: ByteArray, w: Int, h: Int): ByteArray {
         val ySize = w * h
         val cSize = (w / 2) * (h / 2)
@@ -340,21 +331,18 @@ object MediaMp4 {
         return out
     }
 
-    /** Convert f32 PCM from the kernel into the PCM16 the AAC encoder takes. */
     fun toPcm16(samples: FloatArray): ShortArray {
         val out = ShortArray(samples.size)
         for (i in samples.indices) {
-            // Clamp before scaling so a hot mix saturates instead of wrapping.
+
             val v = samples[i].coerceIn(-1f, 1f)
             out[i] = (v * 32767f).toInt().toShort()
         }
         return out
     }
 
-    /** Frame count a `raw` payload claims, 0 when the header is too short. */
     fun frameCountOf(raw: ByteArray): Int =
         if (raw.size < 12) 0 else ByteBuffer.wrap(raw, 0, 4).order(ByteOrder.LITTLE_ENDIAN).int
 
-    /** Largest even dimension below [v], so the encoder never sees an odd side. */
     fun evenSide(v: Int): Int = max(2, v and 0x7FFFFFFE)
 }

@@ -95,7 +95,7 @@ android {
 
     defaultConfig {
         applicationId = "b.ai"
-        minSdk = 24
+        minSdk = 25
         targetSdk = 37
         versionCode = 92
         versionName = "4.4.0"
@@ -203,6 +203,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
+    // Biometric prompt needs a FragmentActivity host, so fragment is declared explicitly
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.fragment)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)

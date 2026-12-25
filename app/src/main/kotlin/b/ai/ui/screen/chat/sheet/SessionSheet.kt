@@ -13,25 +13,13 @@
  */
 
 package b.ai.ui.screen.chat.sheet
-import b.ai.ui.screen.chat.at.*
-import b.ai.ui.screen.chat.dialog.*
-import b.ai.ui.screen.chat.list.*
-import b.ai.ui.screen.chat.main.*
-import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.widget.Field
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.Tag
-import b.ai.net.api.llm.text
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,39 +28,48 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.ui.platform.LocalContext
+import b.ai.App
+import b.ai.R
 import b.ai.agent.run.Agent
 import b.ai.core.cfg.io.AskDrafts
 import b.ai.core.cfg.io.Drafts
 import b.ai.core.cfg.io.Paths
 import b.ai.core.data.db.Repo
 import b.ai.core.data.db.SessionIo
+import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.SessionRow
+import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.glass.glassScrollState
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.chat.at.*
+import b.ai.ui.screen.chat.dialog.*
+import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.main.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BorderGray
@@ -82,32 +79,26 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.Field
+import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.PrimaryButton
+import b.ai.ui.widget.Tag
+import java.io.File
 import java.util.Date
 import java.util.Locale
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.res.stringResource
-import b.ai.R
-import b.ai.App
-import b.ai.core.misc.time.Dates
 
 internal fun ts(t: Long): String =
     if (t <= 0L) "" else Dates.of("MM-dd HH:mm", Locale.getDefault()).format(Date(t))
 
-/**
- * Per-session marks shown in the session list: a draft exists, a question is still waiting for an
- * answer, and how many messages are still queued. All three live on disk, so one IO pass fills the
- * map, and the user can see which session needs them without opening every row.
- */
 private class SessMarks(
     val drafted: Set<String>,
     val queued: Map<String, Int>,
-    val asked: Set<String> = emptySet()
+    val asked: Set<String> = emptySet(),
 )
 
-/** Reads drafts/ once and reports which sessions carry a draft, a question, or queued sends */
 private fun scanMarks(): SessMarks {
     val files = runCatching { File(Paths.base(), "drafts").listFiles() }.getOrNull()
     val drafted = HashSet<String>()
@@ -117,13 +108,12 @@ private fun scanMarks(): SessMarks {
         if (!Drafts.load(sid).empty()) drafted.add(sid)
     }
     return SessMarks(drafted, Drafts.queuedCounts(), AskDrafts.pendingSids().toSet())
-} //扫草稿与队列
+}
 
-/** 会话历史：切换 / 重命名 / 删除（删除要二次确认）/ 批量导出导入 */
 @Composable
 fun SessionSheet(onClose: () -> Unit) {
     var list by remember { mutableStateOf(Repo.sessions()) }
-    // Marks are read off the main thread; until they arrive the list simply shows no badges
+
     var marks by remember { mutableStateOf(SessMarks(emptySet(), emptyMap())) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
@@ -132,32 +122,36 @@ fun SessionSheet(onClose: () -> Unit) {
     var editing by remember { mutableStateOf<SessionRow?>(null) }
     var draft by remember { mutableStateOf("") }
     var arming by remember { mutableStateOf<String?>(null) }
-    //管理态：勾选多条后批量导出 / 批量删
+
     var managing by remember { mutableStateOf(false) }
     val picked = remember { mutableStateListOf<String>() }
     var wipeArm by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     val ctx = LocalContext.current
-    //导入走系统选文件：读到内容先落一份临时文件，SessionIo 只吃 File
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val txt = runCatching {
-            ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-        }.getOrNull()
-        if (txt == null) {
-            note = App.self.getString(R.string.ia_sess_no_file)
-        } else {
-            val tmp = java.io.File(ctx.cacheDir, "session-import.json")
-            runCatching { tmp.writeText(txt) }
-            note = SessionIo.import(tmp)
-            runCatching { tmp.delete() }
-            list = Repo.sessions()
+
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val txt = runCatching {
+                ctx.contentResolver.openInputStream(uri)?.use {
+                    it.readBytes().toString(Charsets.UTF_8)
+                }
+            }
+                .getOrNull()
+            if (txt == null) {
+                note = App.self.getString(R.string.ia_sess_no_file)
+            } else {
+                val tmp = java.io.File(ctx.cacheDir, "session-import.json")
+                runCatching { tmp.writeText(txt) }
+                note = SessionIo.import(tmp)
+                runCatching { tmp.delete() }
+                list = Repo.sessions()
+            }
         }
-    }
 
     fun reload() {
         list = Repo.sessions()
-        // Drafts and queues change while the sheet is closed, so rescan on every explicit reload too
+
         scope.launch {
             marks = withContext(Dispatchers.IO) { scanMarks() }
         }
@@ -165,43 +159,53 @@ fun SessionSheet(onClose: () -> Unit) {
 
     ScrimCard(onDismiss = onClose) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.ss_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Text(
+                stringResource(R.string.ss_title),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+            )
             Spacer(Modifier.width(6.dp))
             Text("${list.size}", fontSize = 11.sp, color = TextSecondary)
             Spacer(Modifier.weight(1f))
             Text(
-                if (managing) stringResource(R.string.tx_769d88e4) else stringResource(R.string.tx_08b55fea),
+                if (managing) stringResource(R.string.tx_769d88e4)
+                else stringResource(R.string.tx_08b55fea),
                 fontSize = 12.sp,
                 color = AccentBlue,
-                modifier = Modifier
-                    .liquidBg(RoundedCornerShape(9.dp), tint = AccentBlueSoft)
-                    .clickable {
-                        managing = !managing
-                        if (!managing) {
-                            picked.clear()
-                            wipeArm = false
+                modifier =
+                    Modifier.liquidBg(RoundedCornerShape(9.dp), tint = AccentBlueSoft)
+                        .clickable {
+                            managing = !managing
+                            if (!managing) {
+                                picked.clear()
+                                wipeArm = false
+                            }
                         }
-                    }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 stringResource(R.string.ss_close),
                 fontSize = 12.sp,
                 color = AccentBlue,
-                modifier = Modifier
-                    .liquidBg(RoundedCornerShape(9.dp), tint = AccentBlueSoft)
-                    .clickable { onClose() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                modifier =
+                    Modifier.liquidBg(RoundedCornerShape(9.dp), tint = AccentBlueSoft)
+                        .clickable { onClose() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
         Spacer(Modifier.height(8.dp))
 
         val target = editing
         if (target != null) {
-            Text(stringResource(R.string.ss_rename, target.title), fontSize = 12.sp, color = TextSecondary)
+            Text(
+                stringResource(R.string.ss_rename, target.title),
+                fontSize = 12.sp,
+                color = TextSecondary,
+            )
             Spacer(Modifier.height(6.dp))
-            //走项目统一输入框：material3 OutlinedTextField 的描边 / 底色不走我们主题
+
             Field("", draft, { draft = it })
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -215,44 +219,45 @@ fun SessionSheet(onClose: () -> Unit) {
             }
         } else {
             Column(
-                Modifier
-                    .fillMaxWidth()
+                Modifier.fillMaxWidth()
                     .weight(1f, fill = false)
                     .heightIn(max = 400.dp)
-                    .verticalScroll(glassScrollState())
+                    .verticalScroll(glassScrollState()),
             ) {
                 if (list.isEmpty()) {
                     Text(stringResource(R.string.ss_empty), fontSize = 12.sp, color = TextSecondary)
                 }
-                // Sessions that still owe the user something float to the top: pending sends first,
-                // then drafts, then the rest in the DB order. Stable partition, so nothing else moves.
-                val ordered = remember(list, marks) {
-                    val (hot, rest) = list.partition { marks.queued.containsKey(it.id) }
-                    val (cold, plain) = rest.partition { it.id in marks.drafted }
-                    hot + cold + plain
-                }
+
+                val ordered =
+                    remember(list, marks) {
+                        val (hot, rest) = list.partition { marks.queued.containsKey(it.id) }
+                        val (cold, plain) = rest.partition { it.id in marks.drafted }
+                        hot + cold + plain
+                    }
                 ordered.forEach { s ->
                     val current = s.id == Agent.sessionId
                     Column(
-                        Modifier
-                            .fillMaxWidth()
+                        Modifier.fillMaxWidth()
                             .padding(vertical = 4.dp)
-                            .liquidBg(RoundedCornerShape(16.dp)
-                            , tint = if (current) AccentBlueSoft else SurfaceWhite)
+                            .liquidBg(
+                                RoundedCornerShape(16.dp),
+                                tint = if (current) AccentBlueSoft else SurfaceWhite,
+                            )
                             .border(
                                 1.dp,
                                 if (current) AccentBlue else BorderGray,
-                                RoundedCornerShape(16.dp)
+                                RoundedCornerShape(16.dp),
                             )
                             .clickable {
                                 if (managing) {
-                                    if (picked.contains(s.id)) picked.remove(s.id) else picked.add(s.id)
+                                    if (picked.contains(s.id)) picked.remove(s.id)
+                                    else picked.add(s.id)
                                 } else {
                                     Agent.openSession(s.id)
                                     onClose()
                                 }
                             }
-                            .padding(10.dp)
+                            .padding(10.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -262,7 +267,7 @@ fun SessionSheet(onClose: () -> Unit) {
                                 color = if (current) AccentBlue else TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             if (s.pinned) {
                                 Spacer(Modifier.width(4.dp))
@@ -270,38 +275,48 @@ fun SessionSheet(onClose: () -> Unit) {
                                     Icons.Filled.PushPin,
                                     contentDescription = stringResource(R.string.dw_pinned),
                                     tint = AccentBlue,
-                                    modifier = Modifier.size(11.dp)
+                                    modifier = Modifier.size(11.dp),
                                 )
                             }
                             if (current) {
                                 Spacer(Modifier.width(6.dp))
                                 Tag(stringResource(R.string.ss_current))
                             }
-                            // Badges live on the title row: a session with things still waiting is the
-                            // one the user needs to find, so the mark must be visible without scrolling.
+
                             marks.queued[s.id]?.let { n ->
                                 Spacer(Modifier.width(6.dp))
                                 Tag(stringResource(R.string.ss_queued_tag, n))
                             }
                             if (s.id in marks.drafted) {
                                 Spacer(Modifier.width(6.dp))
-                                Tag(stringResource(R.string.ss_draft_tag), fg = TextSecondary, bg = SurfaceMuted)
+                                Tag(
+                                    stringResource(R.string.ss_draft_tag),
+                                    fg = TextSecondary,
+                                    bg = SurfaceMuted,
+                                )
                             }
-                            // A session holding an unanswered question is the one that needs the user,
-                            // so it gets its own badge next to the draft mark
+
                             if (s.id in marks.asked) {
                                 Spacer(Modifier.width(6.dp))
-                                Tag(stringResource(R.string.ss_ask_tag), fg = AccentBlue, bg = SurfaceMuted)
+                                Tag(
+                                    stringResource(R.string.ss_ask_tag),
+                                    fg = AccentBlue,
+                                    bg = SurfaceMuted,
+                                )
                             }
                             Spacer(Modifier.weight(1f))
-                            Text(stringResource(R.string.ss_count, s.count), fontSize = 10.sp, color = TextSecondary)
+                            Text(
+                                stringResource(R.string.ss_count, s.count),
+                                fontSize = 10.sp,
+                                color = TextSecondary,
+                            )
                         }
                         if (s.preview.isNotBlank()) {
                             Text(
                                 s.preview.replace("\n", " ").take(70),
                                 fontSize = 10.sp,
                                 color = TextSecondary,
-                                maxLines = 1
+                                maxLines = 1,
                             )
                         }
                         Spacer(Modifier.height(4.dp))
@@ -310,53 +325,61 @@ fun SessionSheet(onClose: () -> Unit) {
                             Spacer(Modifier.weight(1f))
                             if (managing) {
                                 Text(
-                                    if (picked.contains(s.id)) stringResource(R.string.tx_7bf54e28) else stringResource(R.string.tx_55dc6ec0),
+                                    if (picked.contains(s.id)) stringResource(R.string.tx_7bf54e28)
+                                    else stringResource(R.string.tx_55dc6ec0),
                                     fontSize = 10.sp,
-                                    color = if (picked.contains(s.id)) AccentBlue else TextSecondary
+                                    color =
+                                        if (picked.contains(s.id)) AccentBlue else TextSecondary,
                                 )
                             } else {
-                            Text(
-                                stringResource(R.string.ss_rename_btn),
-                                fontSize = 10.sp,
-                                color = TextSecondary,
-                                modifier = Modifier
-                                    .liquidBg(RoundedCornerShape(8.dp), tint = SurfaceMuted)
-                                    .clickable {
-                                        editing = s
-                                        draft = s.title
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            val armed = arming == s.id
-                            // Delete chip animates into its armed state instead of swapping text in place
-                            val armedBg by animateColorAsState(
-                                targetValue = if (armed) DangerRed else DangerRedSoft,
-                                animationSpec = tween(160),
-                                label = "delChipBg"
-                            )
-                            val armedInk by animateColorAsState(
-                                targetValue = if (armed) Color.White else DangerRed,
-                                animationSpec = tween(160),
-                                label = "delChipInk"
-                            )
-                            Text(
-                                if (armed) stringResource(R.string.ss_del_confirm) else stringResource(R.string.ss_del),
-                                fontSize = 10.sp,
-                                color = armedInk,
-                                modifier = Modifier
-                                    .liquidBg(RoundedCornerShape(9.dp), tint = armedBg)
-                                    .clickable {
-                                        if (armed) {
-                                            Agent.deleteSession(s.id)
-                                            arming = null
-                                            reload()
-                                        } else {
-                                            arming = s.id
-                                        }
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+                                Text(
+                                    stringResource(R.string.ss_rename_btn),
+                                    fontSize = 10.sp,
+                                    color = TextSecondary,
+                                    modifier =
+                                        Modifier.liquidBg(
+                                                RoundedCornerShape(8.dp),
+                                                tint = SurfaceMuted,
+                                            )
+                                            .clickable {
+                                                editing = s
+                                                draft = s.title
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                val armed = arming == s.id
+
+                                val armedBg by
+                                    animateColorAsState(
+                                        targetValue = if (armed) DangerRed else DangerRedSoft,
+                                        animationSpec = tween(160),
+                                        label = "delChipBg",
+                                    )
+                                val armedInk by
+                                    animateColorAsState(
+                                        targetValue = if (armed) Color.White else DangerRed,
+                                        animationSpec = tween(160),
+                                        label = "delChipInk",
+                                    )
+                                Text(
+                                    if (armed) stringResource(R.string.ss_del_confirm)
+                                    else stringResource(R.string.ss_del),
+                                    fontSize = 10.sp,
+                                    color = armedInk,
+                                    modifier =
+                                        Modifier.liquidBg(RoundedCornerShape(9.dp), tint = armedBg)
+                                            .clickable {
+                                                if (armed) {
+                                                    Agent.deleteSession(s.id)
+                                                    arming = null
+                                                    reload()
+                                                } else {
+                                                    arming = s.id
+                                                }
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
                             }
                         }
                     }
@@ -368,11 +391,17 @@ fun SessionSheet(onClose: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             if (managing) {
-                //批量操作：导出选了哪些就导哪些，删一定要点两下
+
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Text(stringResource(R.string.tx_829cb2a2, picked.size), fontSize = 10.sp, color = TextSecondary)
+                    Text(
+                        stringResource(R.string.tx_829cb2a2, picked.size),
+                        fontSize = 10.sp,
+                        color = TextSecondary,
+                    )
                     Spacer(Modifier.weight(1f))
-                    GhostButton(stringResource(R.string.tx_27c2101a)) { picker.launch("application/json") }
+                    GhostButton(stringResource(R.string.tx_27c2101a)) {
+                        picker.launch("application/json")
+                    }
                     Spacer(Modifier.width(10.dp))
                     GhostButton(stringResource(R.string.tx_462400c7)) {
                         val (f, msg) = SessionIo.export(picked.toList())
@@ -381,7 +410,8 @@ fun SessionSheet(onClose: () -> Unit) {
                     }
                     Spacer(Modifier.width(10.dp))
                     GhostButton(
-                        if (wipeArm) stringResource(R.string.tx_b90649bb, picked.size) else stringResource(R.string.tx_cd0b9aca)
+                        if (wipeArm) stringResource(R.string.tx_b90649bb, picked.size)
+                        else stringResource(R.string.tx_cd0b9aca),
                     ) {
                         if (!wipeArm) {
                             wipeArm = true
@@ -395,16 +425,18 @@ fun SessionSheet(onClose: () -> Unit) {
                     }
                 }
             } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                GhostButton(stringResource(R.string.tx_27c2101a)) { picker.launch("application/json") }
-                Spacer(Modifier.width(10.dp))
-                GhostButton(stringResource(R.string.ss_new)) {
-                    Agent.newSession()
-                    reload()
-                    onClose()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    GhostButton(stringResource(R.string.tx_27c2101a)) {
+                        picker.launch("application/json")
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    GhostButton(stringResource(R.string.ss_new)) {
+                        Agent.newSession()
+                        reload()
+                        onClose()
+                    }
                 }
-            }
             }
         }
     }
-} //会话历史弹窗
+}

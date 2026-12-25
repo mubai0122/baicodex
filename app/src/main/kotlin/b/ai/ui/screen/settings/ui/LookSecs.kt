@@ -14,6 +14,53 @@
 
 package b.ai.ui.screen.settings.ui
 
+import android.app.Activity
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import b.ai.App
+import b.ai.R
+import b.ai.core.cfg.app.Cfg
+import b.ai.core.cfg.app.Lang
+import b.ai.core.data.profile.Profiles
+import b.ai.core.media.img.Avatar
+import b.ai.core.media.wall.TintPick
+import b.ai.core.perm.Perms
+import b.ai.device.app.FChat
+import b.ai.device.pet.Pet
+import b.ai.device.sys.host.PetGrant
 import b.ai.ui.screen.settings.about.*
 import b.ai.ui.screen.settings.agent.*
 import b.ai.ui.screen.settings.chat.*
@@ -22,253 +69,45 @@ import b.ai.ui.screen.settings.ia.*
 import b.ai.ui.screen.settings.kit.*
 import b.ai.ui.screen.settings.model.*
 import b.ai.ui.screen.settings.perm.*
-import b.ai.agent.memory.MemOrganizer
-import b.ai.agent.memory.Memory
-import b.ai.native.security.BxKernel
-import b.ai.ui.dialog.guardStateText
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.dialog.GuardBusyDialog
-import b.ai.ui.dialog.GuardOffDialog
-import b.ai.ui.dialog.GuardProgressDialog
-import b.ai.ui.dialog.GuardWarnDialog
-import b.ai.ui.dialog.MaskWarnDialog
-import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.dialog.SimpleDialog
-import b.ai.ui.screen.user.Rate
-import b.ai.ui.widget.AvatarView
-import b.ai.ui.dialog.FlowSheet
-import b.ai.ui.dialog.HostInOverlay
-import b.ai.ui.dialog.PackDialog
-import b.ai.ui.dialog.PermAsk
-import b.ai.ui.dialog.PermAskDialog
-import b.ai.ui.glass.GlassPerf
-import b.ai.ui.glass.ProvideCardBackdrop
-import b.ai.ui.glass.backdropPageInset
-import b.ai.ui.glass.drawPageBg
-import b.ai.ui.glass.glassLazyListState
-import b.ai.ui.glass.glassPageLayer
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.glass.pageBg
-import b.ai.ui.screen.stat.StatUi
-import b.ai.ui.screen.stat.statTab
-import b.ai.ui.widget.AvatarPick
-import b.ai.core.data.db.Repo
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SeDivider
-import b.ai.ui.widget.ChoiceRow
-import b.ai.ui.widget.Field
-import b.ai.ui.widget.FloatTab
-import b.ai.ui.widget.FloatTabBar
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.IcChevron
-import b.ai.ui.widget.IcTrash
-import b.ai.ui.widget.LocalPicker
-import b.ai.ui.widget.MdText
-import b.ai.ui.widget.PickItem
-import b.ai.ui.widget.PickSheet
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.SelectField
-import b.ai.ui.widget.WsPurge
-import b.ai.ui.widget.WsPurgeDialog
-import b.ai.ui.widget.tap
-import b.ai.core.cfg.app.Bai
-import b.ai.core.net.WebWipe
-import b.ai.core.task.hook.Noti
-import b.ai.device.sys.a11y.AutoA11y
-import b.ai.device.pet.PetSvc
-import b.ai.net.api.llm.text
-import b.ai.net.api.llm.ThinkRules
-import b.ai.net.mi.MiConf
-import b.ai.native.security.MiCrypto
-
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
-import android.os.Handler
-import android.os.Build
-import android.os.Looper
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import b.ai.ui.widget.SeSwitch
-import androidx.compose.ui.res.painterResource
-import b.ai.ui.widget.SeSwitchDefaults
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import b.ai.agent.run.Agent
-import b.ai.agent.tool.Tools
-import android.app.Activity
-import b.ai.core.media.img.Avatar
-import b.ai.core.model.voice.Audio
-import b.ai.core.model.voice.AsrPresets
-import b.ai.core.data.io.Backup
-import b.ai.native.security.Guard
-import b.ai.core.cfg.app.Cfg
-import b.ai.device.sys.island.Island
-import b.ai.device.sys.island.Vendor
-import b.ai.core.cfg.app.Lang
-import b.ai.net.mcp.Mcp
-import b.ai.native.security.Mask
-import b.ai.net.mcp.McpServer
-import b.ai.core.cfg.env.Env
-import b.ai.core.cfg.env.PromptVars
-import b.ai.core.model.voice.Speak
-import b.ai.core.perm.Perms
-import b.ai.agent.persona.Persona
-import b.ai.agent.persona.Personas
-import b.ai.core.data.profile.Profiles
-import b.ai.net.api.a2a.A2aNodes
-import b.ai.agent.flow.Flows
-import b.ai.net.api.a2a.A2aSrv
-import b.ai.core.task.alarm.Schedules
-import b.ai.core.task.hook.Triggers
-import b.ai.net.search.Search
-import b.ai.core.plugin.skill.Skill
-import b.ai.core.plugin.skill.Skills
-import b.ai.core.cfg.secret.Secret
-import b.ai.core.plugin.skill.SkillPacks
-import b.ai.core.plugin.skill.SkillPack
-import b.ai.core.media.wall.TintPick
-import b.ai.core.media.wall.Wallpaper
-import b.ai.core.model.chat.WorkMode
-import b.ai.device.shell.root.Shiz
-import b.ai.device.sys.alarm.Alarms
-import b.ai.device.app.FChat
-import b.ai.device.shell.local.Linux
-import b.ai.device.pet.Pet
-import b.ai.device.sys.host.PetGrant
-import b.ai.device.sys.host.SecureWin
-import b.ai.device.sys.probe.Router
-import b.ai.device.shell.local.Toolchain
-import b.ai.device.fs.Workspace
-import b.ai.net.api.update.Update
-import b.ai.net.doc.MaskRules
-import b.ai.MainActivity
 import b.ai.ui.theme.AccentBlue
-import b.ai.ui.theme.AccentBlueSoft
-import b.ai.ui.theme.BgGray
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import b.ai.ui.theme.BorderGray
-import b.ai.ui.theme.DangerRed
-import b.ai.ui.theme.DangerRedSoft
-import b.ai.ui.theme.OkGreen
-import b.ai.ui.theme.SurfaceMuted
+import b.ai.ui.theme.FontStore
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.AvatarPick
+import b.ai.ui.widget.ChoiceRow
+import b.ai.ui.widget.Field
+import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.SeCard
+import b.ai.ui.widget.SeDivider
+import b.ai.ui.widget.SeSwitch
+import b.ai.ui.widget.SeSwitchDefaults
+import b.ai.ui.widget.SectionTitle
+import b.ai.ui.widget.SelectField
+import b.ai.ui.widget.tap
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.res.stringResource
-import b.ai.R
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
-import b.ai.ui.theme.FontStore
-import b.ai.ui.theme.LocalAiFont
-import b.ai.ui.theme.LocalUserFont
-import kotlin.math.roundToInt
-import b.ai.App
 
-internal val FontPresets = listOf(R.string.se_163 to 0.9f, R.string.se_164 to 1f, R.string.se_165 to 1.15f, R.string.se_166 to 1.3f)
+internal val FontPresets =
+    listOf(
+        R.string.se_163 to 0.9f,
+        R.string.se_164 to 1f,
+        R.string.se_165 to 1.15f,
+        R.string.se_166 to 1.3f,
+    )
 
 internal const val TOOL_PAGE = 12
 
-internal fun scrollBtnStyleLabels() = listOf(App.self.getString(R.string.b4_default_white), App.self.getString(R.string.b5_inherit_glass), App.self.getString(R.string.b6_inherit_accent))
+internal fun scrollBtnStyleLabels() =
+    listOf(
+        App.self.getString(R.string.b4_default_white),
+        App.self.getString(R.string.b5_inherit_glass),
+        App.self.getString(R.string.b6_inherit_accent),
+    )
 
-internal val jumpTextRes = listOf(R.string.se_jump_src_user, R.string.se_jump_src_ai, R.string.se_jump_src_both)
+internal val jumpTextRes =
+    listOf(R.string.se_jump_src_user, R.string.se_jump_src_ai, R.string.se_jump_src_both)
 
 internal fun LazyListScope.uiLookSec() {
     item {
@@ -284,11 +123,12 @@ internal fun LazyListScope.uiLookSec() {
             val langs = Lang.options
             SelectField(
                 stringResource(R.string.se_167),
-                langs.firstOrNull { it.first == Cfg.lang }?.second ?: stringResource(R.string.se_187),
+                langs.firstOrNull { it.first == Cfg.lang }?.second
+                    ?: stringResource(R.string.se_187),
                 langs.map { it.first },
                 optionLabel = { code -> langs.first { it.first == code }.second },
                 isSelected = { Cfg.lang == it },
-                onSelect = { pickLang(it) }
+                onSelect = { pickLang(it) },
             )
         }
     }
@@ -299,26 +139,77 @@ internal fun LazyListScope.uiLookSec() {
             CapSwitch(
                 stringResource(R.string.se_new_ui_t),
                 stringResource(R.string.se_new_ui_d),
-                Cfg.seNewUi
-            ) { Cfg.seNewUi = it }
+                Cfg.seNewUi,
+            ) {
+                Cfg.seNewUi = it
+            }
+            SeDivider()
+            CapSwitch(
+                stringResource(R.string.se_new_render_t),
+                stringResource(R.string.se_new_render_d),
+                Cfg.seNewRender,
+            ) {
+                Cfg.seNewRender = it
+            }
+            SeDivider()
+            CapSwitch(
+                stringResource(R.string.se_new_charge_t),
+                stringResource(R.string.se_new_charge_d),
+                Cfg.seNewCharge,
+            ) {
+                Cfg.seNewCharge = it
+            }
+
+            if (Cfg.seNewCharge) {
+                SeDivider()
+                Row(
+                    Modifier.fillMaxWidth().tap { sePage("ui_charge")?.let { SeNav.push(it) } },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.se_charge_cfg_t),
+                            fontSize = 14.sp,
+                            color = TextPrimary,
+                        )
+                        Text(
+                            stringResource(R.string.se_charge_cfg_sub),
+                            fontSize = 11.sp,
+                            color = TextSecondary,
+                        )
+                    }
+                    Icon(
+                        Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = TextSecondary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
             SeDivider()
             CapSwitch(
                 stringResource(R.string.se_new_drawer_t),
                 stringResource(R.string.se_new_drawer_d),
-                Cfg.seNewDrawer
-            ) { Cfg.seNewDrawer = it }
+                Cfg.seNewDrawer,
+            ) {
+                Cfg.seNewDrawer = it
+            }
             SeDivider()
             CapSwitch(
                 stringResource(R.string.se_think_full_t),
                 stringResource(R.string.se_think_full_d),
-                Cfg.thinkFull
-            ) { Cfg.thinkFull = it }
+                Cfg.thinkFull,
+            ) {
+                Cfg.thinkFull = it
+            }
             SeDivider()
             CapSwitch(
                 stringResource(R.string.se_search_cite_t),
                 stringResource(R.string.se_search_cite_d),
-                Cfg.searchCite
-            ) { Cfg.searchCite = it }
+                Cfg.searchCite,
+            ) {
+                Cfg.searchCite = it
+            }
         }
     }
     item {
@@ -341,7 +232,7 @@ internal fun LazyListScope.uiLookSec() {
                     }
                 },
                 isSelected = { Cfg.darkTheme == it },
-                onSelect = { Cfg.darkTheme = it }
+                onSelect = { Cfg.darkTheme = it },
             )
             Spacer(Modifier.height(6.dp))
             Text(
@@ -351,7 +242,7 @@ internal fun LazyListScope.uiLookSec() {
                     else -> stringResource(R.string.se_192)
                 },
                 fontSize = 11.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
         }
     }
@@ -363,8 +254,9 @@ internal fun LazyListScope.uiLookSec() {
             val scope = rememberCoroutineScope()
             CapSwitch(
                 stringResource(R.string.tx_walltint_t),
-                if (Cfg.wallTint) stringResource(R.string.tx_walltint_on) else stringResource(R.string.tx_walltint_off),
-                Cfg.wallTint
+                if (Cfg.wallTint) stringResource(R.string.tx_walltint_on)
+                else stringResource(R.string.tx_walltint_off),
+                Cfg.wallTint,
             ) { on ->
                 Cfg.wallTint = on
                 if (on) {
@@ -372,7 +264,8 @@ internal fun LazyListScope.uiLookSec() {
                         val seed = withContext(Dispatchers.IO) { TintPick.refresh(ctx) }
                         if (seed == 0) {
                             Cfg.wallTint = false
-                            Toast.makeText(ctx, R.string.tx_walltint_fail, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, R.string.tx_walltint_fail, Toast.LENGTH_SHORT)
+                                .show()
                         }
                     }
                 }
@@ -388,11 +281,15 @@ internal fun LazyListScope.uiLookSec() {
                 optionLabel = { stringResource(TINT_NAMES[it]) },
                 isSelected = { Cfg.themeTint == it },
                 enabled = !Cfg.wallTint,
-                onSelect = { Cfg.themeTint = it }
+                onSelect = { Cfg.themeTint = it },
             )
             if (Cfg.wallTint) {
                 Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.tx_walltint_tip), fontSize = 11.sp, color = TextSecondary)
+                Text(
+                    stringResource(R.string.tx_walltint_tip),
+                    fontSize = 11.sp,
+                    color = TextSecondary,
+                )
             }
         }
     }
@@ -402,15 +299,19 @@ internal fun LazyListScope.uiLookSec() {
         SeCard {
             SelectField(
                 stringResource(R.string.se_032),
-                FontPresets.firstOrNull { kotlin.math.abs(Cfg.fontScale - it.second) < 0.01f }?.let { stringResource(it.first) }
-                    ?: stringResource(R.string.se_164),
+                FontPresets.firstOrNull { kotlin.math.abs(Cfg.fontScale - it.second) < 0.01f }
+                    ?.let { stringResource(it.first) } ?: stringResource(R.string.se_164),
                 FontPresets.map { it.second },
                 optionLabel = { v -> stringResource(FontPresets.first { it.second == v }.first) },
                 isSelected = { kotlin.math.abs(Cfg.fontScale - it) < 0.01f },
-                onSelect = { Cfg.fontScale = it }
+                onSelect = { Cfg.fontScale = it },
             )
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.se_font_cur, (Cfg.fontScale * 100).toInt()), fontSize = 11.sp, color = TextSecondary)
+            Text(
+                stringResource(R.string.se_font_cur, (Cfg.fontScale * 100).toInt()),
+                fontSize = 11.sp,
+                color = TextSecondary,
+            )
         }
     }
     item {
@@ -420,41 +321,58 @@ internal fun LazyListScope.uiLookSec() {
             var fontVer by remember { mutableIntStateOf(0) }
             val opts = remember(fontVer) { FontStore.options() }
             val ctx = LocalContext.current
-            val pickFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                if (uri != null) {
-                    val f = FontStore.import(ctx, uri)
-                    if (f != null) {
-                        fontVer = fontVer + 1
-                        Toast.makeText(ctx, ctx.getString(R.string.tx_946262ed) + f.name, Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(ctx, ctx.getString(R.string.tx_84defbe5), Toast.LENGTH_SHORT).show()
+            val pickFont =
+                rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) {
+                        val f = FontStore.import(ctx, uri)
+                        if (f != null) {
+                            fontVer = fontVer + 1
+                            Toast.makeText(
+                                    ctx,
+                                    ctx.getString(R.string.tx_946262ed) + f.name,
+                                    Toast.LENGTH_SHORT,
+                                )
+                                .show()
+                        } else {
+                            Toast.makeText(
+                                    ctx,
+                                    ctx.getString(R.string.tx_84defbe5),
+                                    Toast.LENGTH_SHORT,
+                                )
+                                .show()
+                        }
                     }
                 }
-            }
             SelectField(
                 stringResource(R.string.tx_99557469),
                 FontStore.label(Cfg.uiFontFile),
                 opts,
                 desc = stringResource(R.string.tx_a5bccdfb),
-                optionLabel = { if (it.isEmpty()) stringResource(R.string.tx_a52f5c20) else FontStore.label(it) },
+                optionLabel = {
+                    if (it.isEmpty()) stringResource(R.string.tx_a52f5c20) else FontStore.label(it)
+                },
                 isSelected = { Cfg.uiFontFile == it },
-                onSelect = { Cfg.uiFontFile = it }
+                onSelect = { Cfg.uiFontFile = it },
             )
             SelectField(
                 stringResource(R.string.tx_c4e93556),
                 FontStore.label(Cfg.userFontFile),
                 opts,
-                optionLabel = { if (it.isEmpty()) stringResource(R.string.tx_112be922) else FontStore.label(it) },
+                optionLabel = {
+                    if (it.isEmpty()) stringResource(R.string.tx_112be922) else FontStore.label(it)
+                },
                 isSelected = { Cfg.userFontFile == it },
-                onSelect = { Cfg.userFontFile = it }
+                onSelect = { Cfg.userFontFile = it },
             )
             SelectField(
                 stringResource(R.string.tx_f2af02ae),
                 FontStore.label(Cfg.aiFontFile),
                 opts,
-                optionLabel = { if (it.isEmpty()) stringResource(R.string.tx_112be922) else FontStore.label(it) },
+                optionLabel = {
+                    if (it.isEmpty()) stringResource(R.string.tx_112be922) else FontStore.label(it)
+                },
                 isSelected = { Cfg.aiFontFile == it },
-                onSelect = { Cfg.aiFontFile = it }
+                onSelect = { Cfg.aiFontFile = it },
             )
             Spacer(Modifier.height(8.dp))
             GlassSlider(
@@ -462,18 +380,24 @@ internal fun LazyListScope.uiLookSec() {
                 "${Cfg.globalIndent} dp",
                 Cfg.globalIndent.toFloat(),
                 0f..32f,
-                1f
-            ) { Cfg.globalIndent = it.toInt() }
+                1f,
+            ) {
+                Cfg.globalIndent = it.toInt()
+            }
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GhostButton(stringResource(R.string.tx_d94fd817), modifier = Modifier.height(36.dp)) {
+                GhostButton(
+                    stringResource(R.string.tx_d94fd817),
+                    modifier = Modifier.height(36.dp),
+                ) {
                     pickFont.launch(arrayOf("*/*"))
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (opts.size <= 1) stringResource(R.string.tx_4d6e461d) else stringResource(R.string.tx_935695b1, opts.size - 1),
+                    if (opts.size <= 1) stringResource(R.string.tx_4d6e461d)
+                    else stringResource(R.string.tx_935695b1, opts.size - 1),
                     fontSize = 10.5.sp,
-                    color = TextSecondary
+                    color = TextSecondary,
                 )
             }
         }
@@ -487,44 +411,59 @@ internal fun LazyListScope.uiLookSec() {
                 "${Cfg.dialogCorner} dp",
                 Cfg.dialogCorner.toFloat(),
                 0f..32f,
-                2f
-            ) { Cfg.dialogCorner = it.toInt() }
+                2f,
+            ) {
+                Cfg.dialogCorner = it.toInt()
+            }
             GlassSlider(
                 stringResource(R.string.tx_b972541e),
                 "${Cfg.sliderTrack}%",
                 Cfg.sliderTrack.toFloat(),
                 5f..60f,
-                5f
-            ) { Cfg.sliderTrack = it.toInt() }
+                5f,
+            ) {
+                Cfg.sliderTrack = it.toInt()
+            }
             GlassSlider(
                 stringResource(R.string.tx_a83942eb),
                 "${Cfg.sliderTrackH} dp",
                 Cfg.sliderTrackH.toFloat(),
                 8f..22f,
-                1f
-            ) { Cfg.sliderTrackH = it.toInt() }
+                1f,
+            ) {
+                Cfg.sliderTrackH = it.toInt()
+            }
             Text(stringResource(R.string.tx_5d94fa40), fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.height(6.dp))
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 val haptic = switchHaptic()
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.tx_9bfd20b1), fontSize = 13.5.sp, color = TextPrimary)
                     Text(
-                        if (Cfg.sliderAccent) stringResource(R.string.tx_0556c32b) else stringResource(R.string.tx_daf51302),
+                        stringResource(R.string.tx_9bfd20b1),
+                        fontSize = 13.5.sp,
+                        color = TextPrimary,
+                    )
+                    Text(
+                        if (Cfg.sliderAccent) stringResource(R.string.tx_0556c32b)
+                        else stringResource(R.string.tx_daf51302),
                         fontSize = 10.5.sp,
-                        color = TextSecondary
+                        color = TextSecondary,
                     )
                 }
                 SeSwitch(
                     checked = Cfg.sliderAccent,
-                    onCheckedChange = { haptic(); Cfg.sliderAccent = it },
-                    colors = SeSwitchDefaults.colors(
-                        checkedThumbColor = SurfaceWhite,
-                        checkedTrackColor = AccentBlue
-                    )
+                    onCheckedChange = {
+                        haptic()
+                        Cfg.sliderAccent = it
+                    },
+                    colors =
+                        SeSwitchDefaults.colors(
+                            checkedThumbColor = SurfaceWhite,
+                            checkedTrackColor = AccentBlue,
+                        ),
                 )
             }
         }
@@ -549,7 +488,7 @@ internal fun LazyListScope.uiLookSec() {
                     }
                 },
                 isSelected = { Cfg.bgStyle == it },
-                onSelect = { Cfg.bgStyle = it }
+                onSelect = { Cfg.bgStyle = it },
             )
             Spacer(Modifier.height(10.dp))
             BgImagePick()
@@ -562,21 +501,41 @@ internal fun LazyListScope.uiLookSec() {
             CapSwitch(
                 stringResource(R.string.se_glass_card),
                 stringResource(R.string.se_glass_card_d),
-                Cfg.glassCard
-            ) { Cfg.glassCard = it }
+                Cfg.glassCard,
+            ) {
+                Cfg.glassCard = it
+            }
             FollowBlock(Cfg.glassCard) {
                 Spacer(Modifier.height(10.dp))
-                GlassSlider(stringResource(R.string.tx_713fd45a), "${Cfg.glassLens} dp", Cfg.glassLens.toFloat(), 0f..24f, step = 1f) {
+                GlassSlider(
+                    stringResource(R.string.tx_713fd45a),
+                    "${Cfg.glassLens} dp",
+                    Cfg.glassLens.toFloat(),
+                    0f..24f,
+                    step = 1f,
+                ) {
                     Cfg.glassLens = it.toInt()
                 }
                 Text(stringResource(R.string.tx_1b605a1e), fontSize = 10.sp, color = TextSecondary)
                 Spacer(Modifier.height(8.dp))
-                GlassSlider(stringResource(R.string.tx_d73f1ed6), "${Cfg.glassHi}%", Cfg.glassHi.toFloat(), 0f..100f, step = 5f) {
+                GlassSlider(
+                    stringResource(R.string.tx_d73f1ed6),
+                    "${Cfg.glassHi}%",
+                    Cfg.glassHi.toFloat(),
+                    0f..100f,
+                    step = 5f,
+                ) {
                     Cfg.glassHi = it.toInt()
                 }
                 Text(stringResource(R.string.tx_e82c50b0), fontSize = 10.sp, color = TextSecondary)
                 Spacer(Modifier.height(8.dp))
-                GlassSlider(stringResource(R.string.tx_fd5f796f), "${Cfg.glassVeil}%", Cfg.glassVeil.toFloat(), 0f..60f, step = 2f) {
+                GlassSlider(
+                    stringResource(R.string.tx_fd5f796f),
+                    "${Cfg.glassVeil}%",
+                    Cfg.glassVeil.toFloat(),
+                    0f..60f,
+                    step = 2f,
+                ) {
                     Cfg.glassVeil = it.toInt()
                 }
                 Text(stringResource(R.string.tx_ba3f1876), fontSize = 10.sp, color = TextSecondary)
@@ -585,36 +544,56 @@ internal fun LazyListScope.uiLookSec() {
             CapSwitch(
                 stringResource(R.string.se_tactile),
                 stringResource(R.string.se_tactile_d),
-                Cfg.tactileBtn
-            ) { Cfg.tactileBtn = it }
+                Cfg.tactileBtn,
+            ) {
+                Cfg.tactileBtn = it
+            }
             Spacer(Modifier.height(10.dp))
             CapSwitch(
                 stringResource(R.string.se_glass_bar),
                 stringResource(R.string.se_glass_bar_d),
-                Cfg.glassBar
-            ) { Cfg.glassBar = it }
+                Cfg.glassBar,
+            ) {
+                Cfg.glassBar = it
+            }
             Spacer(Modifier.height(10.dp))
             CapSwitch(
                 stringResource(R.string.se_grad_blur_t),
                 stringResource(R.string.se_grad_blur_d),
-                Cfg.gradBlur
-            ) { Cfg.gradBlur = it }
+                Cfg.gradBlur,
+            ) {
+                Cfg.gradBlur = it
+            }
             Spacer(Modifier.height(10.dp))
             GlassSlider(
                 stringResource(R.string.se_glass_blur),
                 stringResource(R.string.se_glass_blur_v, Cfg.glassBlur),
                 Cfg.glassBlur.toFloat(),
                 0f..20f,
-                step = 1f
-            ) { Cfg.glassBlur = it.toInt() }
+                step = 1f,
+            ) {
+                Cfg.glassBlur = it.toInt()
+            }
             Text(stringResource(R.string.se_glass_blur_d), fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.height(10.dp))
-            GlassSlider(stringResource(R.string.tx_fa5d97dd), "${Cfg.cardAlpha}%", Cfg.cardAlpha.toFloat(), 0f..100f, step = 5f) {
+            GlassSlider(
+                stringResource(R.string.tx_fa5d97dd),
+                "${Cfg.cardAlpha}%",
+                Cfg.cardAlpha.toFloat(),
+                0f..100f,
+                step = 5f,
+            ) {
                 Cfg.cardAlpha = it.toInt()
             }
             Text(stringResource(R.string.tx_47aeba9f), fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.height(10.dp))
-            GlassSlider(stringResource(R.string.tx_3d86509a), "${Cfg.cardCorner} dp", Cfg.cardCorner.toFloat(), 0f..32f, step = 4f) {
+            GlassSlider(
+                stringResource(R.string.tx_3d86509a),
+                "${Cfg.cardCorner} dp",
+                Cfg.cardCorner.toFloat(),
+                0f..32f,
+                step = 4f,
+            ) {
                 Cfg.cardCorner = it.toInt()
             }
             Text(stringResource(R.string.tx_ec83af0d), fontSize = 10.sp, color = TextSecondary)
@@ -626,18 +605,23 @@ internal fun LazyListScope.uiLookSec() {
                 desc = stringResource(R.string.tx_96a5feb3),
                 optionLabel = { scrollBtnStyleLabels()[it] },
                 isSelected = { it == Cfg.scrollBtnStyle },
-                onSelect = { Cfg.scrollBtnStyle = it }
+                onSelect = { Cfg.scrollBtnStyle = it },
             )
             Spacer(Modifier.height(10.dp))
             CapSwitch(
                 stringResource(R.string.se_jump_t),
                 stringResource(R.string.se_jump_d),
-                Cfg.scrollJumpOn
-            ) { Cfg.scrollJumpOn = it }
+                Cfg.scrollJumpOn,
+            ) {
+                Cfg.scrollJumpOn = it
+            }
             AnimatedVisibility(
                 visible = Cfg.scrollJumpOn,
-                enter = fadeIn(tween(180)) + expandVertically(tween(220), expandFrom = Alignment.Top),
-                exit = fadeOut(tween(80)) + shrinkVertically(tween(160), shrinkTowards = Alignment.Top)
+                enter =
+                    fadeIn(tween(180)) + expandVertically(tween(220), expandFrom = Alignment.Top),
+                exit =
+                    fadeOut(tween(80)) +
+                        shrinkVertically(tween(160), shrinkTowards = Alignment.Top),
             ) {
                 Column {
                     Spacer(Modifier.height(8.dp))
@@ -647,7 +631,7 @@ internal fun LazyListScope.uiLookSec() {
                         options = listOf(5, 7, 10, 15, 20),
                         optionLabel = { stringResource(R.string.se2_n_items, it) },
                         isSelected = { Cfg.scrollJumpCount == it },
-                        onSelect = { Cfg.scrollJumpCount = it }
+                        onSelect = { Cfg.scrollJumpCount = it },
                     )
                     Spacer(Modifier.height(8.dp))
                     SelectField(
@@ -656,18 +640,24 @@ internal fun LazyListScope.uiLookSec() {
                         options = listOf(0, 1, 2),
                         optionLabel = { stringResource(jumpTextRes[it]) },
                         isSelected = { Cfg.scrollJumpText == it },
-                        onSelect = { Cfg.scrollJumpText = it }
+                        onSelect = { Cfg.scrollJumpText = it },
                     )
                     Spacer(Modifier.height(8.dp))
                     CapSwitch(
                         stringResource(R.string.se_jump_clip),
                         stringResource(R.string.se_jump_clip_d),
-                        Cfg.scrollJumpClip
-                    ) { Cfg.scrollJumpClip = it }
+                        Cfg.scrollJumpClip,
+                    ) {
+                        Cfg.scrollJumpClip = it
+                    }
                     AnimatedVisibility(
                         visible = Cfg.scrollJumpClip,
-                        enter = fadeIn(tween(180)) + expandVertically(tween(220), expandFrom = Alignment.Top),
-                        exit = fadeOut(tween(80)) + shrinkVertically(tween(160), shrinkTowards = Alignment.Top)
+                        enter =
+                            fadeIn(tween(180)) +
+                                expandVertically(tween(220), expandFrom = Alignment.Top),
+                        exit =
+                            fadeOut(tween(80)) +
+                                shrinkVertically(tween(160), shrinkTowards = Alignment.Top),
                     ) {
                         Column {
                             Spacer(Modifier.height(8.dp))
@@ -676,8 +666,10 @@ internal fun LazyListScope.uiLookSec() {
                                 stringResource(R.string.se_jump_chars_v, Cfg.scrollJumpChars),
                                 Cfg.scrollJumpChars.toFloat(),
                                 10f..120f,
-                                step = 5f
-                            ) { Cfg.scrollJumpChars = it.toInt() }
+                                step = 5f,
+                            ) {
+                                Cfg.scrollJumpChars = it.toInt()
+                            }
                         }
                     }
                 }
@@ -691,21 +683,27 @@ internal fun LazyListScope.uiLookSec() {
             CapSwitch(
                 stringResource(R.string.se_196),
                 stringResource(R.string.se_197),
-                Cfg.floatInput
-            ) { Cfg.floatInput = it }
+                Cfg.floatInput,
+            ) {
+                Cfg.floatInput = it
+            }
             Spacer(Modifier.height(10.dp))
             CapSwitch(
                 stringResource(R.string.se_fullin_on_t),
                 stringResource(R.string.se_fullin_on_d),
-                Cfg.fullInputOn
-            ) { Cfg.fullInputOn = it }
+                Cfg.fullInputOn,
+            ) {
+                Cfg.fullInputOn = it
+            }
             FollowBlock(Cfg.fullInputOn) {
                 Spacer(Modifier.height(10.dp))
                 CapSwitch(
                     stringResource(R.string.se_fullin_t),
                     stringResource(R.string.se_fullin_d),
-                    Cfg.fullInputNew
-                ) { Cfg.fullInputNew = it }
+                    Cfg.fullInputNew,
+                ) {
+                    Cfg.fullInputNew = it
+                }
                 FollowBlock(Cfg.fullInputNew) {
                     Spacer(Modifier.height(6.dp))
                     GlassSlider(
@@ -713,17 +711,25 @@ internal fun LazyListScope.uiLookSec() {
                         stringResource(R.string.se_fullin_th_v, Cfg.fullInputTh),
                         Cfg.fullInputTh.toFloat(),
                         5f..200f,
-                        step = 5f
-                    ) { Cfg.fullInputTh = it.toInt() }
-                    Text(stringResource(R.string.se_fullin_th_d), fontSize = 10.sp, color = TextSecondary)
+                        step = 5f,
+                    ) {
+                        Cfg.fullInputTh = it.toInt()
+                    }
+                    Text(
+                        stringResource(R.string.se_fullin_th_d),
+                        fontSize = 10.sp,
+                        color = TextSecondary,
+                    )
                 }
             }
             Spacer(Modifier.height(10.dp))
             CapSwitch(
                 stringResource(R.string.se_paste_t),
                 stringResource(R.string.se_paste_d),
-                Cfg.pasteToFile
-            ) { Cfg.pasteToFile = it }
+                Cfg.pasteToFile,
+            ) {
+                Cfg.pasteToFile = it
+            }
             FollowBlock(Cfg.pasteToFile) {
                 Spacer(Modifier.height(6.dp))
                 GlassSlider(
@@ -731,9 +737,15 @@ internal fun LazyListScope.uiLookSec() {
                     stringResource(R.string.se_paste_limit_v, Cfg.pasteLimit),
                     Cfg.pasteLimit.toFloat(),
                     500f..20000f,
-                    step = 500f
-                ) { Cfg.pasteLimit = it.toInt() }
-                Text(stringResource(R.string.se_paste_limit_d), fontSize = 10.sp, color = TextSecondary)
+                    step = 500f,
+                ) {
+                    Cfg.pasteLimit = it.toInt()
+                }
+                Text(
+                    stringResource(R.string.se_paste_limit_d),
+                    fontSize = 10.sp,
+                    color = TextSecondary,
+                )
             }
         }
     }
@@ -747,14 +759,18 @@ internal fun LazyListScope.uiLookSec() {
                 onValueChange = { Cfg.hintText = it },
                 placeholder = stringResource(R.string.se_200),
                 singleLine = false,
-                minLines = 3
+                minLines = 3,
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 if (Cfg.hintText.isBlank()) stringResource(R.string.se2_hint_none)
-                else stringResource(R.string.se2_hint_n, Cfg.hintText.lines().count { it.isNotBlank() }),
+                else
+                    stringResource(
+                        R.string.se2_hint_n,
+                        Cfg.hintText.lines().count { it.isNotBlank() },
+                    ),
                 fontSize = 11.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
         }
     }
@@ -768,8 +784,10 @@ internal fun LazyListScope.uiLookSec() {
                 else stringResource(R.string.se_tool_fold_v, Cfg.toolFold),
                 Cfg.toolFold.toFloat(),
                 0f..8f,
-                step = 1f
-            ) { Cfg.toolFold = it.toInt() }
+                step = 1f,
+            ) {
+                Cfg.toolFold = it.toInt()
+            }
             Text(stringResource(R.string.se_tool_fold_d), fontSize = 10.sp, color = TextSecondary)
         }
     }
@@ -780,7 +798,11 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
     item {
         SectionTitle(stringResource(R.string.se_169), stringResource(R.string.se_170))
         SeCard {
-            CapSwitch(stringResource(R.string.se_171), stringResource(R.string.se_172), Cfg.showAvatar) { on ->
+            CapSwitch(
+                stringResource(R.string.se_171),
+                stringResource(R.string.se_172),
+                Cfg.showAvatar,
+            ) { on ->
                 Cfg.avatarOn = on
                 Cfg.noAvatar = !on
             }
@@ -791,23 +813,37 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
                     "${Cfg.avatarSize} dp",
                     Cfg.avatarSize.toFloat(),
                     20f..48f,
-                    step = 2f
-                ) { Cfg.avatarSize = it.toInt() }
-                Text(stringResource(R.string.ui_avatar_size_d), fontSize = 10.sp, color = TextSecondary)
+                    step = 2f,
+                ) {
+                    Cfg.avatarSize = it.toInt()
+                }
+                Text(
+                    stringResource(R.string.ui_avatar_size_d),
+                    fontSize = 10.sp,
+                    color = TextSecondary,
+                )
             }
         }
     }
     if (Cfg.showAvatar) {
         item {
             Spacer(Modifier.height(10.dp))
-            AvatarPick(stringResource(R.string.se_177), stringResource(R.string.se_178), Cfg.avatarUser) { p ->
+            AvatarPick(
+                stringResource(R.string.se_177),
+                stringResource(R.string.se_178),
+                Cfg.avatarUser,
+            ) { p ->
                 Avatar.forget(Cfg.avatarUser)
                 Cfg.avatarUser = p
             }
         }
         item {
             Spacer(Modifier.height(10.dp))
-            AvatarPick(stringResource(R.string.se_179), stringResource(R.string.se_180), Avatar.aiPath()) { p ->
+            AvatarPick(
+                stringResource(R.string.se_179),
+                stringResource(R.string.se_180),
+                Avatar.aiPath(),
+            ) { p ->
                 Avatar.forget(Cfg.avatarAi)
                 Cfg.avatarAi = p
                 Cfg.avatarAiMode = if (p.isEmpty()) "persona" else "custom"
@@ -816,13 +852,18 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
         item {
             Spacer(Modifier.height(10.dp))
             SeCard {
-                ChoiceRow(stringResource(R.string.se_181), stringResource(R.string.se_182), Cfg.avatarAiMode != "custom") {
+                ChoiceRow(
+                    stringResource(R.string.se_181),
+                    stringResource(R.string.se_182),
+                    Cfg.avatarAiMode != "custom",
+                ) {
                     Cfg.avatarAiMode = "persona"
                 }
                 ChoiceRow(
                     stringResource(R.string.se_183),
-                    if (Cfg.avatarAi.isEmpty()) stringResource(R.string.se_184) else stringResource(R.string.se_186),
-                    Cfg.avatarAiMode == "custom"
+                    if (Cfg.avatarAi.isEmpty()) stringResource(R.string.se_184)
+                    else stringResource(R.string.se_186),
+                    Cfg.avatarAiMode == "custom",
                 ) {
                     if (Cfg.avatarAi.isNotBlank()) Cfg.avatarAiMode = "custom"
                 }
@@ -832,11 +873,12 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
     item {
         Spacer(Modifier.height(14.dp))
         SeCard {
-            val styleLabels = listOf(
-                stringResource(R.string.se_card_style_split),
-                stringResource(R.string.se_card_style_whole),
-                stringResource(R.string.se_card_style_none)
-            )
+            val styleLabels =
+                listOf(
+                    stringResource(R.string.se_card_style_split),
+                    stringResource(R.string.se_card_style_whole),
+                    stringResource(R.string.se_card_style_none),
+                )
             SelectField(
                 label = stringResource(R.string.se_card_style),
                 value = styleLabels.getOrElse(Cfg.chatCardStyle) { styleLabels[2] },
@@ -846,16 +888,24 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
                 onSelect = { v ->
                     Cfg.chatCardStyle = v
                     Cfg.noAvatar = v == 2
-                }
+                },
             )
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.se_card_style_note), fontSize = 10.sp, color = TextSecondary)
+            Text(
+                stringResource(R.string.se_card_style_note),
+                fontSize = 10.sp,
+                color = TextSecondary,
+            )
         }
     }
     item {
         Spacer(Modifier.height(10.dp))
         SeCard {
-            CapSwitch(stringResource(R.string.se_173), stringResource(R.string.se_174), Cfg.bubbleCapsule) {
+            CapSwitch(
+                stringResource(R.string.se_173),
+                stringResource(R.string.se_174),
+                Cfg.bubbleCapsule,
+            ) {
                 Cfg.bubbleCapsule = it
             }
             Spacer(Modifier.height(10.dp))
@@ -864,24 +914,30 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
                 "${Cfg.bubblePadH} dp",
                 Cfg.bubblePadH.toFloat(),
                 6f..24f,
-                step = 1f
-            ) { Cfg.bubblePadH = it.toInt() }
+                step = 1f,
+            ) {
+                Cfg.bubblePadH = it.toInt()
+            }
             Spacer(Modifier.height(8.dp))
             GlassSlider(
                 stringResource(R.string.ui_bubble_pad_v),
                 "${Cfg.bubblePadV} dp",
                 Cfg.bubblePadV.toFloat(),
                 4f..20f,
-                step = 1f
-            ) { Cfg.bubblePadV = it.toInt() }
+                step = 1f,
+            ) {
+                Cfg.bubblePadV = it.toInt()
+            }
             Spacer(Modifier.height(8.dp))
             GlassSlider(
                 stringResource(R.string.ui_bubble_radius),
                 "${Cfg.bubbleRadius} dp",
                 Cfg.bubbleRadius.toFloat(),
                 0f..24f,
-                step = 1f
-            ) { Cfg.bubbleRadius = it.toInt() }
+                step = 1f,
+            ) {
+                Cfg.bubbleRadius = it.toInt()
+            }
             Text(stringResource(R.string.ui_bubble_note), fontSize = 10.sp, color = TextSecondary)
         }
     }
@@ -892,20 +948,26 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
             CapSwitch(
                 stringResource(R.string.se_min_bar),
                 stringResource(R.string.se_min_bar_d),
-                Cfg.uiMinimalBar
-            ) { Cfg.uiMinimalBar = it }
+                Cfg.uiMinimalBar,
+            ) {
+                Cfg.uiMinimalBar = it
+            }
             Spacer(Modifier.height(8.dp))
             CapSwitch(
                 stringResource(R.string.se_min_input),
                 stringResource(R.string.se_min_input_d),
-                Cfg.uiMinimalInput
-            ) { Cfg.uiMinimalInput = it }
+                Cfg.uiMinimalInput,
+            ) {
+                Cfg.uiMinimalInput = it
+            }
             Spacer(Modifier.height(8.dp))
             CapSwitch(
                 stringResource(R.string.se_min_home),
                 stringResource(R.string.se_min_home_d),
-                Cfg.uiMinimalHome
-            ) { Cfg.uiMinimalHome = it }
+                Cfg.uiMinimalHome,
+            ) {
+                Cfg.uiMinimalHome = it
+            }
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.se_min_note), fontSize = 10.sp, color = TextSecondary)
         }
@@ -917,8 +979,10 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
             CapSwitch(
                 stringResource(R.string.se_bal_on),
                 stringResource(R.string.se_bal_on_d),
-                Cfg.balNotify
-            ) { Cfg.balNotify = it }
+                Cfg.balNotify,
+            ) {
+                Cfg.balNotify = it
+            }
             FollowBlock(Cfg.balNotify) {
                 Spacer(Modifier.height(6.dp))
                 GlassSlider(
@@ -926,30 +990,32 @@ internal fun LazyListScope.uiPersonSec(onOpenPet: () -> Unit) {
                     stringResource(R.string.se_bal_th_v, Cfg.balThreshold),
                     Cfg.balThreshold.toFloat(),
                     1f..100f,
-                    step = 1f
-                ) { Cfg.balThreshold = it.toInt() }
+                    step = 1f,
+                ) {
+                    Cfg.balThreshold = it.toInt()
+                }
                 Text(stringResource(R.string.se_bal_th_d), fontSize = 10.sp, color = TextSecondary)
                 Spacer(Modifier.height(10.dp))
                 val balProfiles = Profiles.list
                 val balSrc = balProfiles.firstOrNull { it.id == Cfg.balProfileId }
                 SelectField(
                     stringResource(R.string.se_bal_src),
-                    balSrc?.label?.ifBlank { balSrc.model } ?: stringResource(R.string.se_bal_src_auto),
+                    balSrc?.label?.ifBlank { balSrc.model }
+                        ?: stringResource(R.string.se_bal_src_auto),
                     listOf("") + balProfiles.map { it.id },
                     optionLabel = { id ->
                         if (id.isBlank()) stringResource(R.string.se_bal_src_auto)
                         else balProfiles.firstOrNull { it.id == id }?.label?.ifBlank { id } ?: id
                     },
                     isSelected = { Cfg.balProfileId == it },
-                    onSelect = { Cfg.balProfileId = it }
+                    onSelect = { Cfg.balProfileId = it },
                 )
                 Text(stringResource(R.string.se_bal_src_d), fontSize = 10.sp, color = TextSecondary)
             }
         }
     }
     uiPrefSec(onOpenPet)
-    }
-
+}
 
 internal fun LazyListScope.uiNavSec() {
     item {
@@ -961,20 +1027,27 @@ internal fun LazyListScope.uiNavSec() {
             val aliveOk = Perms.batteryFree(fctx)
             SelfCheckRow(
                 stringResource(R.string.tx_720ab972),
-                if (overlayOk) stringResource(R.string.tx_0c47bf01) else stringResource(R.string.tx_b6f6ccf7),
-                overlayOk
-            ) { PetGrant.openOverlaySetting(fctx) }
+                if (overlayOk) stringResource(R.string.tx_0c47bf01)
+                else stringResource(R.string.tx_b6f6ccf7),
+                overlayOk,
+            ) {
+                PetGrant.openOverlaySetting(fctx)
+            }
             Spacer(Modifier.height(8.dp))
             SelfCheckRow(
                 stringResource(R.string.tx_2911c1e5),
-                if (aliveOk) stringResource(R.string.tx_cd36e684) else stringResource(R.string.tx_adc2cb46),
-                aliveOk
-            ) { Perms.openSpecial(fctx, Perms.SP_BATTERY) }
+                if (aliveOk) stringResource(R.string.tx_cd36e684)
+                else stringResource(R.string.tx_adc2cb46),
+                aliveOk,
+            ) {
+                Perms.openSpecial(fctx, Perms.SP_BATTERY)
+            }
             Spacer(Modifier.height(10.dp))
             CapSwitch(
                 stringResource(R.string.tx_3b4c7ed4),
-                if (Cfg.fcOn) stringResource(R.string.tx_d742e670) else stringResource(R.string.tx_9ec0f5da),
-                Cfg.fcOn
+                if (Cfg.fcOn) stringResource(R.string.tx_d742e670)
+                else stringResource(R.string.tx_9ec0f5da),
+                Cfg.fcOn,
             ) { on ->
                 if (!on) {
                     Cfg.fcOn = false
@@ -988,36 +1061,64 @@ internal fun LazyListScope.uiNavSec() {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            GlassSlider(stringResource(R.string.tx_cae01fea), "${Cfg.fcW} dp", Cfg.fcW.toFloat(), 220f..480f, step = 10f) {
+            GlassSlider(
+                stringResource(R.string.tx_cae01fea),
+                "${Cfg.fcW} dp",
+                Cfg.fcW.toFloat(),
+                220f..480f,
+                step = 10f,
+            ) {
                 Cfg.fcW = it.toInt()
                 FChat.apply()
             }
             Spacer(Modifier.height(8.dp))
-            GlassSlider(stringResource(R.string.tx_c73258a2), "${Cfg.fcH} dp", Cfg.fcH.toFloat(), 260f..900f, step = 20f) {
+            GlassSlider(
+                stringResource(R.string.tx_c73258a2),
+                "${Cfg.fcH} dp",
+                Cfg.fcH.toFloat(),
+                260f..900f,
+                step = 20f,
+            ) {
                 Cfg.fcH = it.toInt()
                 FChat.apply()
             }
             Spacer(Modifier.height(8.dp))
-            GlassSlider(stringResource(R.string.tx_e013ea26), "${Cfg.fcAlpha}%", Cfg.fcAlpha.toFloat(), 40f..100f, step = 5f) {
+            GlassSlider(
+                stringResource(R.string.tx_e013ea26),
+                "${Cfg.fcAlpha}%",
+                Cfg.fcAlpha.toFloat(),
+                40f..100f,
+                step = 5f,
+            ) {
                 Cfg.fcAlpha = it.toInt()
                 FChat.apply()
             }
             Text(stringResource(R.string.tx_529f8817), fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.height(8.dp))
-            GlassSlider(stringResource(R.string.tx_48f369a7), "${Cfg.fcFont} sp", Cfg.fcFont.toFloat(), 10f..22f, step = 1f) {
+            GlassSlider(
+                stringResource(R.string.tx_48f369a7),
+                "${Cfg.fcFont} sp",
+                Cfg.fcFont.toFloat(),
+                10f..22f,
+                step = 1f,
+            ) {
                 Cfg.fcFont = it.toInt()
                 FChat.apply()
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GhostButton(stringResource(R.string.tx_e90e4777), modifier = Modifier.height(36.dp)) {
+                GhostButton(
+                    stringResource(R.string.tx_e90e4777),
+                    modifier = Modifier.height(36.dp),
+                ) {
                     Cfg.fcX = -1
                     Cfg.fcY = -1
                     FChat.apply()
                 }
                 GhostButton(
-                    if (Cfg.fcOn) stringResource(R.string.tx_5f4766cc) else stringResource(R.string.tx_ea02bb1f),
-                    modifier = Modifier.height(36.dp)
+                    if (Cfg.fcOn) stringResource(R.string.tx_5f4766cc)
+                    else stringResource(R.string.tx_ea02bb1f),
+                    modifier = Modifier.height(36.dp),
                 ) {
                     if (Cfg.fcOn) {
                         Cfg.fcOn = false
@@ -1039,20 +1140,26 @@ internal fun LazyListScope.uiNavSec() {
             CapSwitch(
                 stringResource(R.string.se2_back_title),
                 stringResource(R.string.se2_back_desc),
-                Cfg.predictiveBack
-            ) { Cfg.predictiveBack = it }
+                Cfg.predictiveBack,
+            ) {
+                Cfg.predictiveBack = it
+            }
             Spacer(Modifier.height(10.dp))
             CapSwitch(
                 stringResource(R.string.se_edge_swipe_t),
                 stringResource(R.string.se_edge_swipe_d),
-                Cfg.edgeSwipe
-            ) { Cfg.edgeSwipe = it }
+                Cfg.edgeSwipe,
+            ) {
+                Cfg.edgeSwipe = it
+            }
             Spacer(Modifier.height(10.dp))
             CapSwitch(
                 stringResource(R.string.se_exit_confirm_t),
                 stringResource(R.string.se_exit_confirm_d),
-                Cfg.exitConfirm
-            ) { Cfg.exitConfirm = it }
+                Cfg.exitConfirm,
+            ) {
+                Cfg.exitConfirm = it
+            }
         }
     }
 }

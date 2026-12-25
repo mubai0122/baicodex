@@ -18,28 +18,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 
-/**
- * Keyboard tracking values that must stay out of snapshot state.
- *
- * The platform reports one ime inset per animation frame. Holding those values in mutableStateOf
- * made every keyboard frame invalidate the entire chat screen: the layout pass re-measured the
- * list, the input bar and the whole message tree, which is the stutter the user sees. These fields
- * are written on the main thread and read from layout callbacks and coroutine bodies only, so plain
- * fields are both correct and free.
- */
 internal class ImeTrack {
-    /** Current keyboard height in px, mirrors Ime.inset */
+
     var rawPx = 0
 
-    /** False while the inset is still moving, here so layout callbacks can skip position capture */
     var settled = true
 
-    /**
-     * Bumped once every time the inset animation finishes.
-     *
-     * The layout callbacks skip position capture while the inset moves, so the input bar's top
-     * value held in snapshot state is stale right after the keyboard closes. Observing this tick
-     * lets the input bar publish the last bounds it saw and re-anchor its popups.
-     */
     var settleTick by mutableIntStateOf(0)
 }

@@ -22,7 +22,7 @@ object MiPacket {
     const val H1 = 0x31
     const val HEAD = 32
 
-        private fun md5(b: ByteArray, len: Int): ByteArray? =
+    private fun md5(b: ByteArray, len: Int): ByteArray? =
         MiCrypto.md5(if (len == b.size) b else b.copyOf(len))
 
     fun hex2bytes(hex: String): ByteArray? {
@@ -57,8 +57,10 @@ object MiPacket {
 
     fun stampOf(b: ByteArray): Long {
         if (b.size < 16) return 0
-        return ((b[12].toLong() and 0xFF) shl 24) or ((b[13].toLong() and 0xFF) shl 16) or
-            ((b[14].toLong() and 0xFF) shl 8) or (b[15].toLong() and 0xFF)
+        return ((b[12].toLong() and 0xFF) shl 24) or
+            ((b[13].toLong() and 0xFF) shl 16) or
+            ((b[14].toLong() and 0xFF) shl 8) or
+            (b[15].toLong() and 0xFF)
     }
 
     fun probe(virtualDid: Long): ByteArray {
@@ -75,7 +77,8 @@ object MiPacket {
 
     fun pack(token: ByteArray, did: Long, stamp: Int, json: String): ByteArray? {
         if (token.size != 16) return null
-        val enc = MiCrypto.aes128Cbc(token, token, json.toByteArray(Charsets.UTF_8), true) ?: return null
+        val enc =
+            MiCrypto.aes128Cbc(token, token, json.toByteArray(Charsets.UTF_8), true) ?: return null
         val total = HEAD + enc.size
         val out = ByteArray(total)
         out[0] = H0.toByte()
@@ -99,15 +102,18 @@ object MiPacket {
         if (raw[0] != H0.toByte() || raw[1] != H1.toByte()) return null
         return runCatching {
             val len = ((raw[2].toInt() and 0xFF) shl 8) or (raw[3].toInt() and 0xFF)
-            val body = raw.copyOfRange(0, minOf(raw.size, if (len in HEAD..raw.size) len else raw.size))
+            val body =
+                raw.copyOfRange(0, minOf(raw.size, if (len in HEAD..raw.size) len else raw.size))
             val md5Orig = body.copyOfRange(16, 32)
             System.arraycopy(token, 0, body, 16, 16)
             val calc = md5(body, body.size) ?: return null
             if (!md5Orig.contentEquals(calc)) return null
-            val clear = MiCrypto.aes128Cbc(token, token, body.copyOfRange(HEAD, body.size), false)
-                ?: return null
+            val clear =
+                MiCrypto.aes128Cbc(token, token, body.copyOfRange(HEAD, body.size), false)
+                    ?: return null
             val s = String(clear, Charsets.UTF_8).trimEnd('\u0000')
             if (s.isEmpty()) null else JSONObject(s)
-        }.getOrNull()
+        }
+            .getOrNull()
     }
 }

@@ -16,84 +16,92 @@ package b.ai.net.api.update
 
 import android.util.Log
 import b.ai.core.cfg.app.Bai
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.json.JSONObject
 
 object UpdateMirror {
 
     private const val TAG = "bai.upmirror"
 
-        const val FAST_TTFB_MS = 200L
+    const val FAST_TTFB_MS = 200L
+
+    @Volatile var fastTtfbMs: Long = FAST_TTFB_MS
 
     @Volatile
-    var fastTtfbMs: Long = FAST_TTFB_MS
-
-        @Volatile
     var lastError: String = ""
         private set
 
-        private const val PROBE_BYTES = 128 * 1024
+    private const val PROBE_BYTES = 128 * 1024
 
-        private const val PROBE_TIMEOUT_MS = 6_000
+    private const val PROBE_TIMEOUT_MS = 6_000
 
-        private const val DL_CONNECT_TIMEOUT_MS = 15_000
+    private const val DL_CONNECT_TIMEOUT_MS = 15_000
     private const val DL_READ_TIMEOUT_MS = 30_000
 
     private const val UA = "BaiAgent-Update"
 
-        data class Node(val id: String, val name: String, val url: String)
+    data class Node(val id: String, val name: String, val url: String)
 
-        data class Meta(val name: String, val size: Long, val sha256: String)
+    data class Meta(val name: String, val size: Long, val sha256: String)
 
-        data class Manifest(val meta: Meta, val nodes: List<Node>)
+    data class Manifest(val meta: Meta, val nodes: List<Node>)
 
-        data class Probe(
+    data class Probe(
         val node: Node,
         val ok: Boolean,
         val ttfbMs: Long = -1,
         val speedBps: Long = 0,
-        val err: String = ""
+        val err: String = "",
     ) {
-                fun speedText(): String = when {
-            !ok -> "不可用"
-            speedBps <= 0 -> "0 KB/s"
-            speedBps < 1024 * 1024 -> "${speedBps / 1024} KB/s"
-            else -> String.format("%.1f MB/s", speedBps / 1024.0 / 1024.0)
-        }
+        fun speedText(): String =
+            when {
+                !ok -> "不可用"
+                speedBps <= 0 -> "0 KB/s"
+                speedBps < 1024 * 1024 -> "${speedBps / 1024} KB/s"
+                else -> String.format("%.1f MB/s", speedBps / 1024.0 / 1024.0)
+            }
 
-                fun fast(): Boolean = ok && ttfbMs in 0..fastTtfbMs
+        fun fast(): Boolean = ok && ttfbMs in 0..fastTtfbMs
     }
 
-        fun endpoint(): String = Bai.api("/api/update/nodes.php")
+    fun endpoint(): String = Bai.api("/api/update/nodes.php")
 
-        fun fetchManifest(timeoutMs: Int = 6_000, abi: String? = null): Manifest? {
+    fun fetchManifest(timeoutMs: Int = 6_000, abi: String? = null): Manifest? {
         var conn: HttpURLConnection? = null
         return try {
-            conn = (URL(endpoint()).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = timeoutMs
-                readTimeout = timeoutMs
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", UA)
-                setRequestProperty("Accept-Encoding", "identity")
-                setRequestProperty("Accept", "application/json")
-            }
+            conn =
+                (URL(endpoint()).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = timeoutMs
+                    readTimeout = timeoutMs
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", UA)
+                    setRequestProperty("Accept-Encoding", "identity")
+                    setRequestProperty("Accept", "application/json")
+                }
             val code = conn.responseCode
-            val raw = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val raw =
+                (if (code in 200..299) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    .orEmpty()
             if (code !in 200..299) {
                 lastError = "HTTP $code：${raw.take(120)}"
                 null
             } else {
-                val m = runCatching { parseManifest(raw, abi) }.getOrElse { e ->
-                    lastError = "解析异常：${e.message ?: e.javaClass.simpleName}；原文 ${raw.take(120)}"
-                    null
+                val m = runCatching {
+                    parseManifest(raw, abi)
                 }
+                    .getOrElse { e ->
+                        lastError =
+                            "解析异常：${e.message ?: e.javaClass.simpleName}；原文 ${raw.take(120)}"
+                        null
+                    }
                 if (m == null && lastError.isBlank()) lastError = "返回不是可用清单：${raw.take(120)}"
                 if (m != null) lastError = ""
                 m
@@ -106,16 +114,17 @@ object UpdateMirror {
         }
     }
 
-        internal fun parseManifest(raw: String, abi: String? = null): Manifest? {
+    internal fun parseManifest(raw: String, abi: String? = null): Manifest? {
         val o = runCatching { JSONObject(raw) }.getOrNull() ?: return null
         val root = o.optJSONObject("data") ?: o
         val abiBlock = abi?.let { root.optJSONObject("abis")?.optJSONObject(it) }
         val f = abiBlock?.optJSONObject("file") ?: root.optJSONObject("file")
-        val meta = Meta(
-            name = f?.optString("name").orEmpty().ifBlank { "update.apk" },
-            size = f?.optLong("size", 0L) ?: 0L,
-            sha256 = f?.optString("sha256").orEmpty().lowercase()
-        )
+        val meta =
+            Meta(
+                name = f?.optString("name").orEmpty().ifBlank { "update.apk" },
+                size = f?.optLong("size", 0L) ?: 0L,
+                sha256 = f?.optString("sha256").orEmpty().lowercase(),
+            )
         val thMs = root.optJSONObject("threshold")?.optLong("ttfbMs", FAST_TTFB_MS) ?: FAST_TTFB_MS
         if (thMs > 0) fastTtfbMs = thMs
         val arr = abiBlock?.optJSONArray("nodes") ?: root.optJSONArray("nodes") ?: return null
@@ -124,19 +133,20 @@ object UpdateMirror {
             val n = arr.optJSONObject(i) ?: continue
             val url = n.optString("url").trim()
             if (url.isBlank()) continue
-            nodes += Node(
-                id = n.optString("id").ifBlank { "n$i" },
-                name = n.optString("name").ifBlank { "节点 $i" },
-                url = url
-            )
+            nodes +=
+                Node(
+                    id = n.optString("id").ifBlank { "n$i" },
+                    name = n.optString("name").ifBlank { "节点 $i" },
+                    url = url,
+                )
         }
         return if (nodes.isEmpty()) null else Manifest(meta, nodes)
     }
 
-        fun probeAll(
+    fun probeAll(
         nodes: List<Node>,
         timeoutMs: Int = PROBE_TIMEOUT_MS,
-        onEach: (Probe, done: Int, total: Int) -> Unit = { _, _, _ -> }
+        onEach: (Probe, done: Int, total: Int) -> Unit = { _, _, _ -> },
     ): List<Probe> {
         if (nodes.isEmpty()) return emptyList()
         val pool = Executors.newFixedThreadPool(nodes.size.coerceAtMost(8))
@@ -156,18 +166,19 @@ object UpdateMirror {
         return results.mapIndexed { i, p -> p ?: Probe(nodes[i], false, err = "超时") }
     }
 
-        fun probe(node: Node, timeoutMs: Int = PROBE_TIMEOUT_MS): Probe {
+    fun probe(node: Node, timeoutMs: Int = PROBE_TIMEOUT_MS): Probe {
         var conn: HttpURLConnection? = null
         return try {
             val t0 = System.nanoTime()
-            conn = (URL(node.url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = timeoutMs
-                readTimeout = timeoutMs
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", UA)
-                setRequestProperty("Range", "bytes=0-${PROBE_BYTES - 1}")
-            }
+            conn =
+                (URL(node.url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = timeoutMs
+                    readTimeout = timeoutMs
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", UA)
+                    setRequestProperty("Range", "bytes=0-${PROBE_BYTES - 1}")
+                }
             val code = conn.responseCode
             if (code !in 200..299) return Probe(node, false, err = "HTTP $code")
             val buf = ByteArray(16 * 1024)
@@ -192,7 +203,7 @@ object UpdateMirror {
         }
     }
 
-        fun pick(probes: List<Probe>): Probe? {
+    fun pick(probes: List<Probe>): Probe? {
         val ok = probes.filter { it.ok }
         if (ok.isEmpty()) return null
         val fast = ok.filter { it.fast() }
@@ -200,25 +211,26 @@ object UpdateMirror {
         return pool.maxByOrNull { it.speedBps } ?: pool.first()
     }
 
-        fun order(probes: List<Probe>): List<Probe> =
+    fun order(probes: List<Probe>): List<Probe> =
         probes.sortedWith(
             compareByDescending<Probe> { it.ok }
                 .thenByDescending { it.fast() }
-                .thenByDescending { it.speedBps }
+                .thenByDescending { it.speedBps },
         )
 
-        fun download(url: String, dst: File, onProgress: (Long, Long) -> Unit): File {
+    fun download(url: String, dst: File, onProgress: (Long, Long) -> Unit): File {
         var current = url
         repeat(5) {
             var conn: HttpURLConnection? = null
             try {
-                conn = (URL(current).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = DL_CONNECT_TIMEOUT_MS
-                    readTimeout = DL_READ_TIMEOUT_MS
-                    instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", UA)
-                }
+                conn =
+                    (URL(current).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = DL_CONNECT_TIMEOUT_MS
+                        readTimeout = DL_READ_TIMEOUT_MS
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", UA)
+                    }
                 val code = conn.responseCode
                 if (code in 300..399) {
                     val loc = conn.getHeaderField("Location") ?: error("HTTP $code 无跳转地址")

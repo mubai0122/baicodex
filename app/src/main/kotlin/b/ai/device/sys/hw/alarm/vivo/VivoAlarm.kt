@@ -12,20 +12,14 @@
  * (at your option) any later version.
  */
 
-/**
- * OriginOS / Funtouch clock.
- *
- * vivo keeps com.android.deskclock on most builds and ships
- * com.vivo.alarmclock on older Funtouch releases.
- */
 package b.ai.device.sys.hw.alarm.vivo
 
 import b.ai.device.sys.hw.alarm.BaseAlarm
 
-/** vivo clock package names. */
 class VivoAlarm : BaseAlarm() {
-    override fun fallbackPackages(): List<String> = listOf(
-        "com.android.deskclock",
-        "com.vivo.alarmclock"
-    ) //vendor clocks
-} //vivo alarm
+    override fun fallbackPackages(): List<String> =
+        listOf(
+            "com.android.deskclock",
+            "com.vivo.alarmclock",
+        )
+}

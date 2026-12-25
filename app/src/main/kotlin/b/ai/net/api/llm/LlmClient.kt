@@ -13,17 +13,19 @@
  */
 
 package b.ai.net.api.llm
+
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.llm.LocalEngine
 import b.ai.core.model.chat.AuthStyle
 import b.ai.native.llm.Llama
-import kotlinx.coroutines.CancellationException
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.CancellationException
+import org.json.JSONArray
+import org.json.JSONObject
+
 class LlmException(message: String) : Exception(message)
 
 internal fun JSONObject.text(name: String, def: String = ""): String =
@@ -35,38 +37,41 @@ class LlmClient(
     private val auth: AuthStyle,
     private val forceRemote: Boolean = false,
     protocol: String = "",
-    // Conversation id sent to OpenRouter as `session_id` so every request of one chat is routed
-    // to the provider that wrote the prompt cache instead of a fresh upstream on each turn
-    private val sessionId: String = ""
+    private val sessionId: String = "",
 ) {
     companion object {
-                private const val MAX_CAP = 8192
+        private const val MAX_CAP = 8192
 
-                const val PROTO_CHAT = "chat"
+        const val PROTO_CHAT = "chat"
 
-                const val PROTO_RESPONSES = "responses"
+        const val PROTO_RESPONSES = "responses"
 
-                private val THINK_KEYS = setOf(
-            "thinking", "enable_thinking", "reasoning", "reasoning_effort",
-            "thinking_budget", "include_thoughts"
-        )
+        private val THINK_KEYS =
+            setOf(
+                "thinking",
+                "enable_thinking",
+                "reasoning",
+                "reasoning_effort",
+                "thinking_budget",
+                "include_thoughts",
+            )
 
-                fun protocolOf(v: String): String {
+        fun protocolOf(v: String): String {
             val s = v.trim().lowercase()
             return if (s.startsWith("resp")) PROTO_RESPONSES else PROTO_CHAT
-        }//协议归一化
+        }
     }
 
     private val base = normalize(baseUrl)
 
-        private val proto = protocolOf(if (protocol.isBlank()) Cfg.modelProtocol else protocol)
+    private val proto = protocolOf(if (protocol.isBlank()) Cfg.modelProtocol else protocol)
 
-    private val isResp: Boolean get() = proto == PROTO_RESPONSES
+    private val isResp: Boolean
+        get() = proto == PROTO_RESPONSES
 
-    // OpenRouter gets its own wire shape for thinking and prompt caching
-    private val isOpenRouter: Boolean get() = ThinkCaps.isOpenRouter(base)
+    private val isOpenRouter: Boolean
+        get() = ThinkCaps.isOpenRouter(base)
 
-    // Models whose prompt cache only turns on with an explicit breakpoint on OpenRouter
     private val CACHE_BREAK_MODELS = listOf("anthropic/", "claude", "gemini", "google/")
 
     private fun normalize(u: String): String {
@@ -74,14 +79,14 @@ class LlmClient(
         if (b.endsWith("/chat/completions")) b = b.removeSuffix("/chat/completions").trimEnd('/')
         if (b.endsWith("/responses")) b = b.removeSuffix("/responses").trimEnd('/')
         return b
-    }//base_url 容错
+    }
 
-        private fun noBase(): Nothing {
+    private fun noBase(): Nothing {
         if (Cfg.llmLocal && !Llama.available()) {
             throw LlmException("本地推理库不可用：这个安装包没带当前 CPU 架构的 so，请换官方 arm64 包")
         }
         throw LlmException("base_url 未配置")
-    }//未配置后端时给准确原因
+    }
 
     private fun conn(path: String): HttpURLConnection {
         val c = URL(base + path).openConnection() as HttpURLConnection
@@ -96,14 +101,16 @@ class LlmClient(
             AuthStyle.NONE -> Unit
         }
         return c
-    }//建立连接并按鉴权方式带头
+    }
 
     private fun exec(c: HttpURLConnection, body: String?): String {
         return try {
             if (body != null) c.outputStream.use { it.write(body.toByteArray()) }
             val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)
-                ?.bufferedReader()?.use { it.readText() } ?: ""
+            val text =
+                (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use {
+                    it.readText()
+                } ?: ""
             if (code !in 200..299) throw LlmException(pairHint("HTTP $code: ${text.take(600)}"))
             text
         } catch (e: LlmException) {
@@ -113,13 +120,13 @@ class LlmClient(
         } finally {
             c.disconnect()
         }
-    }//收发并统一错误文本
+    }
 
-        private fun pairHint(msg: String): String = if (!ToolPair.isPairError(msg)) msg else
-        msg + "\n（提示：本轮请求已自动修补工具调用配对，仍被拒多半是上游的新变体；点「重发」即可，不要清空会话。）"
+    private fun pairHint(msg: String): String =
+        if (!ToolPair.isPairError(msg)) msg
+        else msg + "\n（提示：本轮请求已自动修补工具调用配对，仍被拒多半是上游的新变体；点「重发」即可，不要清空会话。）"
 
-
-        private fun bodyOf(
+    private fun bodyOf(
         model: String,
         messages: JSONArray,
         temperature: Double?,
@@ -127,11 +134,9 @@ class LlmClient(
         thinkEffort: String,
         extraParams: String?,
         tools: JSONArray? = null,
-        strip: Boolean = false
+        strip: Boolean = false,
     ): JSONObject {
-        val body = JSONObject()
-            .put("model", model)
-            .put("messages", messages)
+        val body = JSONObject().put("model", model).put("messages", messages)
         if (Cfg.modelToolCall) {
             val defs = tools ?: b.ai.agent.tool.Tools.definitions()
             if (defs.length() > 0) body.put("tools", defs).put("tool_choice", "auto")
@@ -140,30 +145,39 @@ class LlmClient(
         if (Cfg.modelCreative) temperature?.let { body.put("temperature", it) }
         val maxTok = if (Cfg.maxMode) maxOf(Cfg.maxTokens, MAX_CAP) else Cfg.maxTokens
         if (maxTok > 0) body.put("max_tokens", maxTok)
-        val searchOn = NativeSearch.on(
-            Cfg.providerId,
-            Cfg.baseUrl,
-            model
-        )
-        // Thinking control never depends on a model name whitelist: a matched user rule picks
-        // the vendor field, otherwise ThinkWire writes the protocol's standard effort field,
-        // with "none" on a closed switch so the server really stops reasoning instead of the
-        // UI hiding a trace that still happens.
-        if (!strip && !searchOn) {
-            val tbl = b.ai.core.model.chat.Effort.table(
-                Cfg.providerId, model, Cfg.profThinkLevels, Cfg.profThinkLevelsJson
+        val searchOn =
+            NativeSearch.on(
+                Cfg.providerId,
+                Cfg.baseUrl,
+                model,
             )
-            // The lowest declared tier is the best a mandatory-thinking model can offer when
-            // the switch is off, so hand it over for the forced case.
-            val lowest = tbl.levels.firstOrNull()
-                ?.let { b.ai.core.model.chat.Effort.sendValue(tbl, it.label) }
-                .orEmpty()
-                .ifBlank { ThinkWire.NONE }
+
+        if (!strip && !searchOn) {
+            val tbl =
+                b.ai.core.model.chat.Effort.table(
+                    Cfg.providerId,
+                    model,
+                    Cfg.profThinkLevels,
+                    Cfg.profThinkLevelsJson,
+                )
+
+            val lowest =
+                tbl.levels
+                    .firstOrNull()
+                    ?.let { b.ai.core.model.chat.Effort.sendValue(tbl, it.label) }
+                    .orEmpty()
+                    .ifBlank { ThinkWire.NONE }
             ThinkWire.applyChat(
-                body, model, think, Cfg.thinkLevel,
-                b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort), Cfg.modelReasoning,
-                ThinkWire.forced(Cfg.baseUrl, model), lowest,
-                isOpenRouter, ThinkCaps.get(Cfg.baseUrl, model)
+                body,
+                model,
+                think,
+                Cfg.thinkLevel,
+                b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort),
+                Cfg.modelReasoning,
+                ThinkWire.forced(Cfg.baseUrl, model),
+                lowest,
+                isOpenRouter,
+                ThinkCaps.resolved(Cfg.baseUrl, model),
             )
         }
         if (Cfg.modelCreative) {
@@ -182,21 +196,20 @@ class LlmClient(
             }
         }
         if (!extraParams.isNullOrBlank()) {
-            runCatching { JSONObject(extraParams) }.getOrNull()?.let { extra ->
-                extra.keys().forEach { k ->
-                    if ((!think || strip) && THINK_KEYS.contains(k)) return@forEach
-                    body.put(k, extra.get(k))
+            runCatching { JSONObject(extraParams) }
+                .getOrNull()
+                ?.let { extra ->
+                    extra.keys().forEach { k ->
+                        if ((!think || strip) && THINK_KEYS.contains(k)) return@forEach
+                        body.put(k, extra.get(k))
+                    }
                 }
-            }
         }
         runCatching { body.optJSONArray("messages")?.let { ToolPair.fixChat(it) } }
         orExtras(body, model)
         return body
-    }//请求体
+    }
 
-    // Sticky routing plus explicit cache breakpoints for OpenRouter: session_id keeps one
-    // conversation on the provider that wrote the cache, and top-level cache_control turns on
-    // automatic caching for the families that require an explicit breakpoint (Anthropic, Google)
     private fun orExtras(body: JSONObject, model: String) {
         if (!isOpenRouter) return
         if (sessionId.isNotBlank()) body.put("session_id", sessionId)
@@ -207,48 +220,59 @@ class LlmClient(
     }
 
     private fun messageOf(raw: String): JSONObject {
-        val obj = runCatching { JSONObject(raw) }
+        val obj = runCatching {
+            JSONObject(raw)
+        }
             .getOrElse { throw LlmException("响应不是 JSON: ${raw.take(300)}") }
-        val choices = obj.optJSONArray("choices")
-            ?: throw LlmException("响应缺失 choices: ${raw.take(300)}")
-        val choice = choices.optJSONObject(0)
-            ?: throw LlmException("响应缺失 choices[0]: ${raw.take(300)}")
-        val msg = choice.optJSONObject("message")
-            ?: throw LlmException("响应缺失 message: ${raw.take(300)}")
-        checkCalls(msg.optJSONArray("tool_calls"), choice.text("finish_reason") == "length", "finish_reason=length")
+        val choices =
+            obj.optJSONArray("choices") ?: throw LlmException("响应缺失 choices: ${raw.take(300)}")
+        val choice =
+            choices.optJSONObject(0) ?: throw LlmException("响应缺失 choices[0]: ${raw.take(300)}")
+        val msg =
+            choice.optJSONObject("message") ?: throw LlmException("响应缺失 message: ${raw.take(300)}")
+        checkCalls(
+            msg.optJSONArray("tool_calls"),
+            choice.text("finish_reason") == "length",
+            "finish_reason=length",
+        )
         UsageParse.map(obj.optJSONObject("usage"))?.let { msg.put("usage", it) }
         return msg
-    }//取出 choices[0].message
+    }
 
-        private fun checkCalls(calls: JSONArray?, truncated: Boolean, why: String = "") {
+    private fun checkCalls(calls: JSONArray?, truncated: Boolean, why: String = "") {
         CallGuard.check(calls, truncated, why)?.let { throw LlmException(it) }
     }
 
-
-        private fun responsesInput(messages: JSONArray): Pair<JSONArray, String> {
+    private fun responsesInput(messages: JSONArray): Pair<JSONArray, String> {
         val input = JSONArray()
         val sysText = StringBuilder()
         for (i in 0 until messages.length()) {
             val m = messages.optJSONObject(i) ?: continue
             when (m.text("role")) {
-                "system", "developer" -> {
+                "system",
+                "developer" -> {
                     val t = plainText(m.opt("content"))
                     if (t.isNotBlank()) {
                         if (sysText.isNotEmpty()) sysText.append("\n\n")
                         sysText.append(t)
                     }
-                }//系统提示
+                }
                 "assistant" -> {
                     val txt = plainText(m.opt("content"))
                     if (txt.isNotBlank()) {
                         input.put(
-                            JSONObject().put("type", "message").put("role", "assistant")
+                            JSONObject()
+                                .put("type", "message")
+                                .put("role", "assistant")
                                 .put(
                                     "content",
-                                    JSONArray().put(
-                                        JSONObject().put("type", "output_text").put("text", txt)
-                                    )
-                                )
+                                    JSONArray()
+                                        .put(
+                                            JSONObject()
+                                                .put("type", "output_text")
+                                                .put("text", txt),
+                                        ),
+                                ),
                         )
                     }
                     val calls = m.optJSONArray("tool_calls")
@@ -256,60 +280,70 @@ class LlmClient(
                         val c = calls!!.optJSONObject(j) ?: continue
                         val fn = c.optJSONObject("function") ?: continue
                         input.put(
-                            JSONObject().put("type", "function_call")
+                            JSONObject()
+                                .put("type", "function_call")
                                 .put("call_id", c.text("id"))
                                 .put("name", fn.text("name"))
-                                .put("arguments", fn.text("arguments").ifBlank { "{}" })
+                                .put("arguments", fn.text("arguments").ifBlank { "{}" }),
                         )
-                    }//历史里的工具调用
+                    }
                 }
-                "tool" -> input.put(
-                    JSONObject().put("type", "function_call_output")
-                        .put("call_id", m.text("tool_call_id"))
-                        .put("output", plainText(m.opt("content")))
-                )
-                else -> input.put(
-                    JSONObject().put("type", "message").put("role", "user")
-                        .put("content", responsesParts(m.opt("content")))
-                )
+                "tool" ->
+                    input.put(
+                        JSONObject()
+                            .put("type", "function_call_output")
+                            .put("call_id", m.text("tool_call_id"))
+                            .put("output", plainText(m.opt("content"))),
+                    )
+                else ->
+                    input.put(
+                        JSONObject()
+                            .put("type", "message")
+                            .put("role", "user")
+                            .put("content", responsesParts(m.opt("content"))),
+                    )
             }
-        }//逐条转换
+        }
         return input to sysText.toString()
-    }//messages → input + instructions
+    }
 
-        private fun plainText(v: Any?): String {
+    private fun plainText(v: Any?): String {
         return when (v) {
-            null, JSONObject.NULL -> ""
+            null,
+            JSONObject.NULL -> ""
             is String -> v
-            is JSONArray -> buildString {
-                for (i in 0 until v.length()) {
-                    val p = v.optJSONObject(i) ?: continue
-                    append(p.text("text"))
+            is JSONArray ->
+                buildString {
+                    for (i in 0 until v.length()) {
+                        val p = v.optJSONObject(i) ?: continue
+                        append(p.text("text"))
+                    }
                 }
-            }//多模态数组
             else -> v.toString()
         }
-    }//取文本
+    }
 
-        private fun responsesParts(v: Any?): JSONArray {
+    private fun responsesParts(v: Any?): JSONArray {
         val parts = JSONArray()
         when (v) {
             is JSONArray -> {
                 for (i in 0 until v.length()) {
                     val p = v.optJSONObject(i) ?: continue
                     when (p.text("type")) {
-                        "text" -> parts.put(
-                            JSONObject().put("type", "input_text").put("text", p.text("text"))
-                        )
+                        "text" ->
+                            parts.put(
+                                JSONObject().put("type", "input_text").put("text", p.text("text")),
+                            )
                         "image_url" -> {
                             val iu = p.opt("image_url")
-                            val url = if (iu is JSONObject) iu.text("url") else iu?.toString().orEmpty()
+                            val url =
+                                if (iu is JSONObject) iu.text("url") else iu?.toString().orEmpty()
                             if (url.isNotBlank()) {
                                 parts.put(
-                                    JSONObject().put("type", "input_image").put("image_url", url)
+                                    JSONObject().put("type", "input_image").put("image_url", url),
                                 )
                             }
-                        }//图片（data URL 直接给）
+                        }
                     }
                 }
             }
@@ -322,9 +356,9 @@ class LlmClient(
             parts.put(JSONObject().put("type", "input_text").put("text", "[空]"))
         }
         return parts
-    }//content → parts
+    }
 
-        private fun flatTools(defs: JSONArray?): JSONArray {
+    private fun flatTools(defs: JSONArray?): JSONArray {
         val out = JSONArray()
         val src = defs ?: return out
         for (i in 0 until src.length()) {
@@ -333,18 +367,22 @@ class LlmClient(
             val name = fn.text("name")
             if (name.isBlank()) continue
             out.put(
-                JSONObject().put("type", "function")
+                JSONObject()
+                    .put("type", "function")
                     .put("name", name)
                     .put("description", fn.text("description"))
-                    .put("parameters", fn.optJSONObject("parameters") ?: JSONObject().put("type", "object"))
+                    .put(
+                        "parameters",
+                        fn.optJSONObject("parameters") ?: JSONObject().put("type", "object"),
+                    ),
             )
-        }//逐条扁平化
+        }
         return out
-    }//tools → 扁平
+    }
 
-        private fun mapUsage(u: JSONObject?): JSONObject? = UsageParse.map(u)//usage 字段映射
+    private fun mapUsage(u: JSONObject?): JSONObject? = UsageParse.map(u)
 
-        private fun responsesBody(
+    private fun responsesBody(
         model: String,
         messages: JSONArray,
         temperature: Double?,
@@ -353,7 +391,7 @@ class LlmClient(
         extraParams: String?,
         tools: JSONArray?,
         stream: Boolean,
-        strip: Boolean = false
+        strip: Boolean = false,
     ): JSONObject {
         val (input, instructions) = responsesInput(messages)
         runCatching { ToolPair.fixResponses(input) }
@@ -367,37 +405,50 @@ class LlmClient(
         val maxTok = if (Cfg.maxMode) maxOf(Cfg.maxTokens, MAX_CAP) else Cfg.maxTokens
         if (maxTok > 0) body.put("max_output_tokens", maxTok)
         if (!strip && Cfg.modelReasoning) {
-            val tbl = b.ai.core.model.chat.Effort.table(
-                Cfg.providerId, model, Cfg.profThinkLevels, Cfg.profThinkLevelsJson
-            )
-            val lowest = tbl.levels.firstOrNull()
-                ?.let { b.ai.core.model.chat.Effort.sendValue(tbl, it.label) }
-                .orEmpty()
-                .ifBlank { ThinkWire.NONE }
-            // The responses protocol has its own nested shape; "none" is the documented way
-            // to switch reasoning off instead of the lowest effort tier.
+            val tbl =
+                b.ai.core.model.chat.Effort.table(
+                    Cfg.providerId,
+                    model,
+                    Cfg.profThinkLevels,
+                    Cfg.profThinkLevelsJson,
+                )
+            val lowest =
+                tbl.levels
+                    .firstOrNull()
+                    ?.let { b.ai.core.model.chat.Effort.sendValue(tbl, it.label) }
+                    .orEmpty()
+                    .ifBlank { ThinkWire.NONE }
+
             ThinkWire.applyResponses(
-                body, think, b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort),
-                ThinkWire.forced(Cfg.baseUrl, model), lowest,
-                isOpenRouter, ThinkCaps.get(Cfg.baseUrl, model)
+                body,
+                think,
+                b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort),
+                ThinkWire.forced(Cfg.baseUrl, model),
+                lowest,
+                isOpenRouter,
+                ThinkCaps.resolved(Cfg.baseUrl, model),
             )
         }
         if (Cfg.modelCreative && Cfg.topP >= 0f) body.put("top_p", Cfg.topP.toDouble())
         if (stream) body.put("stream", true)
         if (!extraParams.isNullOrBlank()) {
-            runCatching { JSONObject(extraParams) }.getOrNull()?.let { extra ->
-                extra.keys().forEach { k ->
-                    if ((!think || strip) && THINK_KEYS.contains(k)) return@forEach
-                    body.put(k, extra.get(k))
+            runCatching { JSONObject(extraParams) }
+                .getOrNull()
+                ?.let { extra ->
+                    extra.keys().forEach { k ->
+                        if ((!think || strip) && THINK_KEYS.contains(k)) return@forEach
+                        body.put(k, extra.get(k))
+                    }
                 }
-            }
         }
         orExtras(body, model)
         return body
-    }//Responses 请求体
+    }
 
-        private fun respMessage(raw: String): JSONObject {
-        val obj = runCatching { JSONObject(raw) }
+    private fun respMessage(raw: String): JSONObject {
+        val obj = runCatching {
+            JSONObject(raw)
+        }
             .getOrElse { throw LlmException("响应不是 JSON: ${raw.take(300)}") }
         obj.optJSONObject("error")?.let { e ->
             throw LlmException("接口报错: " + e.text("message").ifBlank { e.toString().take(300) })
@@ -414,9 +465,10 @@ class LlmClient(
                     for (j in 0 until arr.length()) {
                         val part = arr.optJSONObject(j) ?: continue
                         when (part.text("type")) {
-                            "output_text", "text" -> content.append(part.text("text"))
+                            "output_text",
+                            "text" -> content.append(part.text("text"))
                             "refusal" -> content.append(part.text("refusal"))
-                        }//正文 / 拒答
+                        }
                     }
                 }
                 "reasoning" -> {
@@ -425,43 +477,52 @@ class LlmClient(
                         reason.append(arr!!.optJSONObject(j)?.text("text").orEmpty())
                     }
                 }
-                "function_call" -> calls.put(
-                    JSONObject().put("id", item.text("call_id").ifBlank { item.text("id") })
-                        .put("type", "function")
-                        .put(
-                            "function",
-                            JSONObject().put("name", item.text("name"))
-                                .put("arguments", item.text("arguments").ifBlank { "{}" })
-                        )
-                )
+                "function_call" ->
+                    calls.put(
+                        JSONObject()
+                            .put("id", item.text("call_id").ifBlank { item.text("id") })
+                            .put("type", "function")
+                            .put(
+                                "function",
+                                JSONObject()
+                                    .put("name", item.text("name"))
+                                    .put("arguments", item.text("arguments").ifBlank { "{}" }),
+                            ),
+                    )
             }
-        }//遍历 output
+        }
         val text = content.toString()
         val st = obj.text("status")
         val why = obj.optJSONObject("incomplete_details")?.text("reason").orEmpty()
         val truncated = st == "incomplete" || why.isNotBlank()
-        checkCalls(calls, truncated, "status=" + st.ifBlank { "?" } + if (why.isNotBlank()) " reason=$why" else "")
+        checkCalls(
+            calls,
+            truncated,
+            "status=" + st.ifBlank { "?" } + if (why.isNotBlank()) " reason=$why" else "",
+        )
         if (text.isBlank() && calls.length() == 0) {
             throw LlmException(
-                "响应为空：status=${st.ifBlank { "?" }}" + if (why.isNotBlank()) " reason=$why" else ""
+                "响应为空：status=${st.ifBlank { "?" }}" + if (why.isNotBlank()) " reason=$why" else "",
             )
         }
-        val msg = JSONObject().put("role", "assistant").put("content", text)
-            .put("reasoning_content", reason.toString())
+        val msg =
+            JSONObject()
+                .put("role", "assistant")
+                .put("content", text)
+                .put("reasoning_content", reason.toString())
         if (calls.length() > 0) msg.put("tool_calls", calls)
         mapUsage(obj.optJSONObject("usage"))?.let { msg.put("usage", it) }
         return msg
-    }//Responses 整包解析
+    }
 
-
-        fun chat(
+    fun chat(
         model: String,
         messages: JSONArray,
         temperature: Double? = null,
         think: Boolean = false,
         thinkEffort: String = "medium",
         extraParams: String? = null,
-        tools: JSONArray? = null
+        tools: JSONArray? = null,
     ): JSONObject {
         if (!forceRemote && LocalEngine.route()) return LocalEngine.chat(messages, temperature)
         if (base.isBlank()) noBase()
@@ -469,31 +530,49 @@ class LlmClient(
         val key = ThinkWire.key(base, model)
         var strip = ThinkWire.skip(key)
         while (true) {
-            val body = if (isResp) {
-                responsesBody(model, messages, temperature, think, thinkEffort, extraParams, tools, false, strip)
-            } else {
-                bodyOf(model, messages, temperature, think, thinkEffort, extraParams, tools, strip)
-            }
+            val body =
+                if (isResp) {
+                    responsesBody(
+                        model,
+                        messages,
+                        temperature,
+                        think,
+                        thinkEffort,
+                        extraParams,
+                        tools,
+                        false,
+                        strip,
+                    )
+                } else {
+                    bodyOf(
+                        model,
+                        messages,
+                        temperature,
+                        think,
+                        thinkEffort,
+                        extraParams,
+                        tools,
+                        strip,
+                    )
+                }
             try {
-                val raw = exec(conn(if (isResp) "/responses" else "/chat/completions"), body.toString())
+                val raw =
+                    exec(conn(if (isResp) "/responses" else "/chat/completions"), body.toString())
                 val msg = if (isResp) respMessage(raw) else messageOf(raw)
-                // A reply that still reasons with the switch off marks the endpoint as
-                // mandatory-thinking, which the UI surfaces instead of hiding it.
+
                 ThinkWire.observe(base, model, think, msg)
+                noteTier(model, body)
                 return msg
             } catch (e: LlmException) {
-                // A relay that does not know the thinking field rejects the whole request.
-                // Drop the fields once and remember the endpoint so later turns do not pay
-                // the same 400 again.
+
                 if (strip || !ThinkWire.rejectedBy(e.message.orEmpty(), body)) throw e
                 ThinkWire.reject(key)
                 strip = true
             }
         }
-    }//对话：带 tools 定义
+    }
 
-
-        fun chatStream(
+    fun chatStream(
         model: String,
         messages: JSONArray,
         temperature: Double? = null,
@@ -504,26 +583,48 @@ class LlmClient(
         shouldStop: () -> Boolean = { false },
         onDelta: (String, String) -> Unit,
         onTool: ((String, String) -> Unit)? = null,
-        onToolArgs: ((String, Int) -> Unit)? = null
+        onToolArgs: ((String, Int) -> Unit)? = null,
     ): JSONObject {
-        if (!forceRemote && LocalEngine.route()) return LocalEngine.stream(messages, temperature, shouldStop, onDelta)
+        if (!forceRemote && LocalEngine.route())
+            return LocalEngine.stream(messages, temperature, shouldStop, onDelta)
         if (base.isBlank()) noBase()
         capsFor(model)
         val path = if (isResp) "/responses" else "/chat/completions"
         val key = ThinkWire.key(base, model)
         var strip = ThinkWire.skip(key)
         while (true) {
-            val c = conn(path).apply {
-                setRequestProperty("Accept", "text/event-stream")
-                setRequestProperty("Cache-Control", "no-cache")
-            }
-            val body = if (isResp) {
-                responsesBody(model, messages, temperature, think, thinkEffort, extraParams, tools, true, strip)
-            } else {
-                bodyOf(model, messages, temperature, think, thinkEffort, extraParams, tools, strip)
-                    .put("stream", true)
-            }
-            // Direct OpenAI drops streaming usage unless asked; OpenRouter always includes it
+            val c =
+                conn(path).apply {
+                    setRequestProperty("Accept", "text/event-stream")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+            val body =
+                if (isResp) {
+                    responsesBody(
+                        model,
+                        messages,
+                        temperature,
+                        think,
+                        thinkEffort,
+                        extraParams,
+                        tools,
+                        true,
+                        strip,
+                    )
+                } else {
+                    bodyOf(
+                            model,
+                            messages,
+                            temperature,
+                            think,
+                            thinkEffort,
+                            extraParams,
+                            tools,
+                            strip,
+                        )
+                        .put("stream", true)
+                }
+
             if (!isResp && !isOpenRouter && Cfg.providerId == "openai") {
                 body.put("stream_options", JSONObject().put("include_usage", true))
             }
@@ -535,19 +636,20 @@ class LlmClient(
                     throw LlmException(pairHint("HTTP $code: ${err.take(600)}"))
                 }
                 val ctype = c.contentType ?: ""
-                val out = if (!ctype.contains("event-stream", true)) {
-                    val raw = c.inputStream.bufferedReader().use { it.readText() }
-                    if (isResp) respMessage(raw) else messageOf(raw)
-                } else if (isResp) {
-                    respStream(c, shouldStop, onDelta, onTool, onToolArgs)
-                } else {
-                    chatStreamOf(c, shouldStop, onDelta, onTool, onToolArgs)
-                }
+                val out =
+                    if (!ctype.contains("event-stream", true)) {
+                        val raw = c.inputStream.bufferedReader().use { it.readText() }
+                        if (isResp) respMessage(raw) else messageOf(raw)
+                    } else if (isResp) {
+                        respStream(c, shouldStop, onDelta, onTool, onToolArgs)
+                    } else {
+                        chatStreamOf(c, shouldStop, onDelta, onTool, onToolArgs)
+                    }
                 ThinkWire.observe(base, model, think, out)
+                noteTier(model, body)
                 return out
             } catch (e: LlmException) {
-                // Same strip-and-retry as the non-stream path: one 400 from a relay that does
-                // not know the thinking field must not fail the whole turn.
+
                 if (strip || !ThinkWire.rejectedBy(e.message.orEmpty(), body)) throw e
                 ThinkWire.reject(key)
                 strip = true
@@ -557,14 +659,14 @@ class LlmClient(
                 c.disconnect()
             }
         }
-    }//流式对话
+    }
 
-        private fun chatStreamOf(
+    private fun chatStreamOf(
         c: HttpURLConnection,
         shouldStop: () -> Boolean,
         onDelta: (String, String) -> Unit,
         onTool: ((String, String) -> Unit)? = null,
-        onToolArgs: ((String, Int) -> Unit)? = null
+        onToolArgs: ((String, Int) -> Unit)? = null,
     ): JSONObject {
         val content = StringBuilder()
         val reason = StringBuilder()
@@ -585,8 +687,7 @@ class LlmClient(
                 choice?.text("finish_reason")?.takeIf { it.isNotBlank() }?.let { lastFin = it }
                 val delta = choice?.optJSONObject("delta") ?: continue
                 val t = delta.text("content")
-                val rz = delta.text("reasoning_content")
-                    .ifBlank { delta.text("reasoning") }
+                val rz = delta.text("reasoning_content").ifBlank { delta.text("reasoning") }
                 if (t.isNotEmpty()) {
                     content.append(t)
                     onDelta(t, "")
@@ -599,9 +700,10 @@ class LlmClient(
                 for (i in 0 until tc.length()) {
                     val part = tc.optJSONObject(i) ?: continue
                     val idx = part.optInt("index", i)
-                    val cur = calls.getOrPut(idx) {
-                        JSONObject().put("id", "").put("name", "").put("arguments", "")
-                    }
+                    val cur =
+                        calls.getOrPut(idx) {
+                            JSONObject().put("id", "").put("name", "").put("arguments", "")
+                        }
                     val pid = part.text("id")
                     if (pid.isNotEmpty()) cur.put("id", pid)
                     val fn = part.optJSONObject("function") ?: continue
@@ -618,34 +720,36 @@ class LlmClient(
                     }
                 }
             }
-        }//读流
-        val arr = JSONArray()
-        calls.entries.sortedBy { it.key }.forEach { (_, v) ->
-            val args = v.optString("arguments", "").ifBlank { "{}" }
-            arr.put(
-                JSONObject()
-                    .put("id", v.optString("id"))
-                    .put("type", "function")
-                    .put(
-                        "function",
-                        JSONObject().put("name", v.optString("name")).put("arguments", args)
-                    )
-            )
         }
+        val arr = JSONArray()
+        calls.entries
+            .sortedBy { it.key }
+            .forEach { (_, v) ->
+                val args = v.optString("arguments", "").ifBlank { "{}" }
+                arr.put(
+                    JSONObject()
+                        .put("id", v.optString("id"))
+                        .put("type", "function")
+                        .put(
+                            "function",
+                            JSONObject().put("name", v.optString("name")).put("arguments", args),
+                        ),
+                )
+            }
         checkCalls(arr, lastFin == "length", "finish_reason=length")
         return JSONObject()
             .put("content", content.toString())
             .put("reasoning_content", reason.toString())
             .put("tool_calls", arr)
             .also { out -> UsageParse.map(usage)?.let { out.put("usage", it) } }
-    }//Chat SSE
+    }
 
-        private fun respStream(
+    private fun respStream(
         c: HttpURLConnection,
         shouldStop: () -> Boolean,
         onDelta: (String, String) -> Unit,
         onTool: ((String, String) -> Unit)? = null,
-        onToolArgs: ((String, Int) -> Unit)? = null
+        onToolArgs: ((String, Int) -> Unit)? = null,
     ): JSONObject {
         val content = StringBuilder()
         val reason = StringBuilder()
@@ -669,14 +773,16 @@ class LlmClient(
                 val o = runCatching { JSONObject(data) }.getOrNull() ?: continue
                 val type = o.text("type").ifBlank { evName }
                 when (type) {
-                    "response.output_text.delta", "response.refusal.delta" -> {
+                    "response.output_text.delta",
+                    "response.refusal.delta" -> {
                         val d = o.text("delta")
                         if (d.isNotEmpty()) {
                             content.append(d)
                             onDelta(d, "")
                         }
                     }
-                    "response.reasoning_summary_text.delta", "response.reasoning_text.delta" -> {
+                    "response.reasoning_summary_text.delta",
+                    "response.reasoning_text.delta" -> {
                         val d = o.text("delta")
                         if (d.isNotEmpty()) {
                             reason.append(d)
@@ -687,10 +793,11 @@ class LlmClient(
                         val item = o.optJSONObject("item") ?: continue
                         if (item.text("type") == "function_call") {
                             val key = item.text("id").ifBlank { "c" + calls.size }
-                            calls[key] = JSONObject()
-                                .put("call_id", item.text("call_id"))
-                                .put("name", item.text("name"))
-                                .put("arguments", "")
+                            calls[key] =
+                                JSONObject()
+                                    .put("call_id", item.text("call_id"))
+                                    .put("name", item.text("name"))
+                                    .put("arguments", "")
                             runCatching { onTool?.invoke(item.text("call_id"), item.text("name")) }
                         }
                     }
@@ -700,7 +807,8 @@ class LlmClient(
                         cur.put("arguments", merged)
                         runCatching { onToolArgs?.invoke(cur.optString("call_id"), merged.length) }
                     }
-                    "response.function_call_arguments.done", "response.output_item.done" -> {
+                    "response.function_call_arguments.done",
+                    "response.output_item.done" -> {
                         val item = o.optJSONObject("item")
                         val key = o.text("item_id").ifBlank { item?.text("id").orEmpty() }
                         val cur = calls[key] ?: continue
@@ -708,10 +816,12 @@ class LlmClient(
                         if (full.isNotEmpty()) cur.put("arguments", full)
                         if (item != null) {
                             if (item.text("name").isNotEmpty()) cur.put("name", item.text("name"))
-                            if (item.text("call_id").isNotEmpty()) cur.put("call_id", item.text("call_id"))
+                            if (item.text("call_id").isNotEmpty())
+                                cur.put("call_id", item.text("call_id"))
                         }
                     }
-                    "response.completed", "response.incomplete" -> {
+                    "response.completed",
+                    "response.incomplete" -> {
                         val resp = o.optJSONObject("response")
                         usage = resp?.optJSONObject("usage") ?: usage
                         finalObj = resp
@@ -723,9 +833,10 @@ class LlmClient(
                         val e2 = o.optJSONObject("response")?.optJSONObject("error")
                         throw LlmException("生成失败: " + (e2?.text("message") ?: data.take(300)))
                     }
-                    "error" -> throw LlmException(
-                        "流式错误: " + o.text("message").ifBlank { data.take(300) }
-                    )
+                    "error" ->
+                        throw LlmException(
+                            "流式错误: " + o.text("message").ifBlank { data.take(300) },
+                        )
                 }
             }
         }
@@ -736,13 +847,15 @@ class LlmClient(
         val arr = JSONArray()
         calls.values.forEach { v ->
             arr.put(
-                JSONObject().put("id", v.text("call_id"))
+                JSONObject()
+                    .put("id", v.text("call_id"))
                     .put("type", "function")
                     .put(
                         "function",
-                        JSONObject().put("name", v.text("name"))
-                            .put("arguments", v.text("arguments").ifBlank { "{}" })
-                    )
+                        JSONObject()
+                            .put("name", v.text("name"))
+                            .put("arguments", v.text("arguments").ifBlank { "{}" }),
+                    ),
             )
         }
         checkCalls(arr, truncated, "response.incomplete")
@@ -751,40 +864,67 @@ class LlmClient(
             .put("reasoning_content", reason.toString())
             .put("tool_calls", arr)
             .also { out -> mapUsage(usage)?.let { out.put("usage", it) } }
-    }//Responses SSE
+    }
 
-        /**
- * Load the OpenRouter model catalog when [model] has no cached capabilities yet.
- *
- * Called from the normal request path so thinking tiers are discovered automatically, not only
- * after the user manually pulls the model list in settings. One catalog fetch per base url is
- * allowed every few minutes; failures are silent because the request still works without caps.
- */
-private fun capsFor(model: String) {
-        if (!isOpenRouter) return
-        if (ThinkCaps.get(base, model) != null) return
+    // Any venue may publish a model catalog, not only OpenRouter, so the ladder is learned from
+    // whichever endpoint is in use; failures stay silent and the request goes out unchanged
+    private fun capsFor(model: String) {
+        if (ThinkCaps.get(base, model)?.efforts.orEmpty().isNotEmpty()) return
+        if (ThinkCaps.isBarren(base)) return
         if (!ThinkCaps.claimFetch(base)) return
         runCatching {
-            val raw = exec(conn("/models").apply { requestMethod = "GET"; doOutput = false }, null)
+            val raw =
+                exec(
+                    conn("/models").apply {
+                        requestMethod = "GET"
+                        doOutput = false
+                    },
+                    null,
+                )
             ThinkCaps.learn(base, ThinkCaps.parse(raw))
         }
-    }//按需读取 OpenRouter 模型能力
+    }
+
+    // Remember the tier the venue just accepted so a relay without any catalog metadata still
+    // collects a real ladder over time. Only the tiers actually written to the request count.
+    private fun noteTier(model: String, body: JSONObject) {
+        if (ThinkCaps.published(base, model).isNotEmpty()) return
+        val sent =
+            body.optString("reasoning_effort").ifBlank {
+                body.optJSONObject("reasoning")?.optString("effort").orEmpty()
+            }
+        if (sent.isBlank() || sent == ThinkWire.NONE) return
+        ThinkCaps.noteAccepted(base, model, sent)
+    }
 
     fun listModels(): List<String> {
         if (base.isBlank()) throw LlmException("base_url 未配置")
-        val raw = exec(conn("/models").apply { requestMethod = "GET"; doOutput = false }, null)
-        // The same response carries the reasoning capabilities; remember them for the model picker
+        val raw =
+            exec(
+                conn("/models").apply {
+                    requestMethod = "GET"
+                    doOutput = false
+                },
+                null,
+            )
+
         runCatching { ThinkCaps.learn(base, ThinkCaps.parse(raw)) }
-        val obj = runCatching { JSONObject(raw) }.getOrElse {
-            return raw.split('\n').map { it.trim().trim('"', ',') }.filter { it.contains("/") || it.length > 2 }
+        val obj = runCatching {
+            JSONObject(raw)
         }
+            .getOrElse {
+                return raw.split('\n')
+                    .map { it.trim().trim('"', ',') }
+                    .filter { it.contains("/") || it.length > 2 }
+            }
         val arr = obj.optJSONArray("data") ?: obj.optJSONArray("models") ?: JSONArray()
         val out = ArrayList<String>()
         for (i in 0 until arr.length()) {
             val item = arr.optJSONObject(i) ?: continue
-            val id = item.optString("id").ifBlank {
-                item.optString("slug").ifBlank { item.optString("name") }
-            }
+            val id =
+                item.optString("id").ifBlank {
+                    item.optString("slug").ifBlank { item.optString("name") }
+                }
             if (id.isNotBlank()) out.add(id)
         }
         return out.distinct()

@@ -13,57 +13,52 @@
  */
 
 package b.ai.native.script
-import b.ai.core.data.io.Layout
-import b.ai.core.cfg.io.Paths
-import b.ai.net.api.llm.text
 
 import android.util.Log
 import b.ai.App
 import b.ai.agent.tool.Tools
+import b.ai.core.cfg.io.Paths
+import b.ai.core.data.io.Layout
+import b.ai.net.api.llm.text
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 
 object Js {
     private const val TAG = "Js"
 
-    @Volatile
-    private var loaded = false
+    @Volatile private var loaded = false
 
     init {
         loaded = runCatching { System.loadLibrary("baicodex") }.isSuccess
     }
 
-    val ready: Boolean get() = loaded
+    val ready: Boolean
+        get() = loaded
 
-        data class Def(val name: String, val description: String, val parameters: String)
+    data class Def(val name: String, val description: String, val parameters: String)
 
-    @Volatile
-    private var defs: List<Def> = emptyList()
+    @Volatile private var defs: List<Def> = emptyList()
     private val io = Any()
     private var handle = 0L
     private var bridge: Bridge? = null
 
-    val tools: List<Def> get() = defs
+    val tools: List<Def>
+        get() = defs
 
     fun has(name: String): Boolean = defs.any { it.name == name }
 
-        fun run(code: String, timeoutMs: Int = 15_000): Pair<Boolean, String> = guard { h ->
+    fun run(code: String, timeoutMs: Int = 15_000): Pair<Boolean, String> = guard { h ->
         val r = nativeEval(h, code, "bai.js", timeoutMs)
         unpack(r)
     }
 
-        fun call(name: String, args: JSONObject, timeoutMs: Int = 60_000): Pair<Boolean, String> = guard { h ->
-        val r = nativeCallTool(h, name, args.toString(), timeoutMs)
-        unpack(r)
-    }
+    fun call(name: String, args: JSONObject, timeoutMs: Int = 60_000): Pair<Boolean, String> =
+        guard { h ->
+            val r = nativeCallTool(h, name, args.toString(), timeoutMs)
+            unpack(r)
+        }
 
-    /**
-     * Run [code] with a media session bound as the `media` global.
-     *
-     * The session is borrowed for the duration of the call and unbound afterwards, even
-     * when the script throws, so a later script cannot draw into a closed session.
-     */
     fun runWithMedia(code: String, session: Long, timeoutMs: Int = 60_000): Pair<Boolean, String> =
         guard { h ->
             nativeBindMedia(h, session)
@@ -74,23 +69,27 @@ object Js {
             }
         }
 
-    /** Handle of the long lived engine, for callers that need to bind their own session. */
     fun handle(): Long = if (!loaded) 0L else synchronized(io) { ensure() ?: 0L }
 
-        private fun dirs(): List<File> =
+    private fun dirs(): List<File> =
         listOf(Layout.dir(App.self, Layout.USER + "/js"), File(Paths.ensure(), "js"))
 
-        fun loadScripts() {
+    fun loadScripts() {
         if (!loaded) return
         var ok = 0
         var bad = 0
         for (d in dirs()) {
-            val files = d.listFiles { f -> f.isFile && f.name.endsWith(".js") }?.sortedBy { it.name } ?: continue
+            val files =
+                d.listFiles { f -> f.isFile && f.name.endsWith(".js") }?.sortedBy { it.name }
+                    ?: continue
             for (f in files) {
-                val code = runCatching { f.readText() }.getOrElse {
-                    bad++
-                    continue
+                val code = runCatching {
+                    f.readText()
                 }
+                    .getOrElse {
+                        bad++
+                        continue
+                    }
                 val r = run(code, 15_000)
                 if (r.first) {
                     ok++
@@ -125,38 +124,56 @@ object Js {
     }
 
     private fun refresh() {
-        val raw = runCatching { nativeTools(handle) }.getOrElse { return }
-        defs = runCatching {
-            val arr = JSONArray(raw)
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                Def(
-                    o.optString("name"),
-                    o.optString("description"),
-                    o.optString("parameters", "{\"type\":\"object\",\"properties\":{}}")
-                )
+        val raw = runCatching {
+            nativeTools(handle)
+        }
+            .getOrElse {
+                return
             }
-        }.getOrElse { emptyList() }
+        defs =
+            runCatching {
+                val arr = JSONArray(raw)
+                (0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    Def(
+                        o.optString("name"),
+                        o.optString("description"),
+                        o.optString("parameters", "{\"type\":\"object\",\"properties\":{}}"),
+                    )
+                }
+            }
+                .getOrElse { emptyList() }
     }
 
     private fun unpack(r: String): Pair<Boolean, String> =
         if (r.startsWith("OK\n")) true to r.substring(3) else false to r.removePrefix("ERR\n")
 
-        class Bridge {
+    class Bridge {
         fun call(name: String, argsJson: String): String {
             if (name == Tools.JS) return "ERR\n脚本里不能再调 js 工具本身"
-            val args = runCatching { JSONObject(argsJson.ifBlank { "{}" }) }.getOrElse { JSONObject() }
-            val out = runCatching { Tools.execute(name, args) }.getOrElse {
-                return "ERR\n工具 $name 执行抛异常：${it.message}"
+            val args = runCatching {
+                JSONObject(argsJson.ifBlank { "{}" })
             }
+                .getOrElse { JSONObject() }
+            val out = runCatching {
+                Tools.execute(name, args)
+            }
+                .getOrElse {
+                    return "ERR\n工具 $name 执行抛异常：${it.message}"
+                }
             return (if (out.ok) "OK\n" else "ERR\n") + out.text
         }
     }
 
     private external fun nativeOpen(memMb: Int, stackKb: Int): Long
+
     private external fun nativeSetBridge(h: Long, bridge: Bridge)
+
     private external fun nativeEval(h: Long, code: String, name: String, timeoutMs: Int): String
+
     private external fun nativeTools(h: Long): String
+
     private external fun nativeCallTool(h: Long, name: String, args: String, timeoutMs: Int): String
+
     private external fun nativeBindMedia(h: Long, session: Long)
 }

@@ -13,19 +13,19 @@
  */
 
 package b.ai.net.mcp
-import b.ai.core.misc.state.MainState
-import b.ai.native.security.Vault
-import b.ai.net.api.llm.text
 
 import android.content.Context
 import b.ai.core.cfg.io.Prefs
-import org.json.JSONArray
-import org.json.JSONObject
+import b.ai.core.misc.state.MainState
+import b.ai.native.security.Vault
+import b.ai.net.api.llm.text
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 
 data class McpServer(
     val id: String,
@@ -33,7 +33,7 @@ data class McpServer(
     val url: String,
     val token: String = "",
     val kind: String = KIND_MCP,
-    val on: Boolean = true
+    val on: Boolean = true,
 ) {
     companion object {
         const val KIND_MCP = "mcp"
@@ -46,14 +46,16 @@ data class McpTool(
     val server: String,
     val name: String,
     val desc: String,
-    val schema: String
+    val schema: String,
 ) {
-        private val prefix: String
+    private val prefix: String
         get() = server.replace(Regex("[^A-Za-z0-9_]"), "_").trim('_').ifBlank { serverId }
 
-    private val safeName: String get() = name.replace(Regex("[^A-Za-z0-9_-]"), "_")
+    private val safeName: String
+        get() = name.replace(Regex("[^A-Za-z0-9_-]"), "_")
 
-        val full: String get() = "mcp_" + prefix + "_" + safeName
+    val full: String
+        get() = "mcp_" + prefix + "_" + safeName
 }
 
 object Mcp {
@@ -61,15 +63,16 @@ object Mcp {
     private const val TKEY = "mcp_tools"
 
     private val cache = MainState<List<McpServer>>(emptyList())
-        private val toolsCache = MainState<List<McpTool>>(emptyList())
+    private val toolsCache = MainState<List<McpTool>>(emptyList())
     private var sp: Prefs? = null
-        private val sessions = HashMap<String, String>()
+    private val sessions = HashMap<String, String>()
     private var seq = 1
     @Volatile var lastError: String = ""
 
-    val list: List<McpServer> get() = cache.value
+    val list: List<McpServer>
+        get() = cache.value
 
-        val tools: List<McpTool>
+    val tools: List<McpTool>
         get() {
             val onIds = cache.value.filter { it.on }.map { it.id }.toSet()
             return toolsCache.value.filter { it.serverId in onIds }
@@ -80,7 +83,8 @@ object Mcp {
         val p = Prefs.get(c)
         sp = p
         cache.value = runCatching { parse(p.getString(KEY, null)) }.getOrDefault(emptyList())
-        toolsCache.value = runCatching { parseTools(p.getString(TKEY, null)) }.getOrDefault(emptyList())
+        toolsCache.value =
+            runCatching { parseTools(p.getString(TKEY, null)) }.getOrDefault(emptyList())
         runCatching {
             var dirty = false
             cache.value.forEach { s ->
@@ -94,7 +98,15 @@ object Mcp {
     }
 
     fun add(name: String, url: String, token: String, kind: String): McpServer {
-        val s = McpServer(UUID.randomUUID().toString().take(8), name.trim(), url.trim(), token.trim(), kind, true)
+        val s =
+            McpServer(
+                UUID.randomUUID().toString().take(8),
+                name.trim(),
+                url.trim(),
+                token.trim(),
+                kind,
+                true,
+            )
         upsert(s)
         return s
     }
@@ -102,7 +114,8 @@ object Mcp {
     fun upsert(s: McpServer) {
         Vault.put("mcp_token_${s.id}", s.token)
         val exists = cache.value.any { it.id == s.id }
-        cache.value = if (exists) cache.value.map { if (it.id == s.id) s else it } else cache.value + s
+        cache.value =
+            if (exists) cache.value.map { if (it.id == s.id) s else it } else cache.value + s
         save()
     }
 
@@ -130,7 +143,7 @@ object Mcp {
                     .put("url", s.url)
                     .put("token", "")
                     .put("kind", s.kind)
-                    .put("on", s.on)
+                    .put("on", s.on),
             )
         }
         sp?.edit()?.putString(KEY, arr.toString())?.apply()
@@ -147,7 +160,7 @@ object Mcp {
                 o.optString("url"),
                 Vault.get("mcp_token_" + o.optString("id")).ifBlank { o.optString("token") },
                 o.optString("kind").ifBlank { McpServer.KIND_MCP },
-                o.optBoolean("on", true)
+                o.optBoolean("on", true),
             )
         }
     }
@@ -161,7 +174,7 @@ object Mcp {
                     .put("srv", t.server)
                     .put("name", t.name)
                     .put("desc", t.desc)
-                    .put("schema", t.schema)
+                    .put("schema", t.schema),
             )
         }
         sp?.edit()?.putString(TKEY, arr.toString())?.apply()
@@ -177,35 +190,40 @@ object Mcp {
                 o.optString("srv"),
                 o.optString("name"),
                 o.optString("desc"),
-                o.optString("schema").ifBlank { "{\"type\":\"object\",\"properties\":{}}" }
+                o.optString("schema").ifBlank { "{\"type\":\"object\",\"properties\":{}}" },
             )
         }
     }
 
-        fun listTools(s: McpServer): List<McpTool> {
+    fun listTools(s: McpServer): List<McpTool> {
         lastError = ""
         return runCatching {
-            if (s.kind == McpServer.KIND_REST) restTools(s) else mcpTools(s)
-        }.onFailure { lastError = it.message.orEmpty() }.getOrDefault(emptyList())
+                if (s.kind == McpServer.KIND_REST) restTools(s) else mcpTools(s)
+            }
+            .onFailure { lastError = it.message.orEmpty() }
+            .getOrDefault(emptyList())
     }
 
-        fun callTool(s: McpServer, tool: String, args: JSONObject): String {
+    fun callTool(s: McpServer, tool: String, args: JSONObject): String {
         lastError = ""
         return runCatching {
-            if (s.kind == McpServer.KIND_REST) restCall(s, tool, args) else mcpCall(s, tool, args)
-        }.onFailure { lastError = it.message.orEmpty() }.getOrDefault("")
+                if (s.kind == McpServer.KIND_REST) restCall(s, tool, args)
+                else mcpCall(s, tool, args)
+            }
+            .onFailure { lastError = it.message.orEmpty() }
+            .getOrDefault("")
     }
 
-        fun ping(s: McpServer): Boolean = listTools(s).isNotEmpty()
+    fun ping(s: McpServer): Boolean = listTools(s).isNotEmpty()
 
-        fun refresh(s: McpServer): Int {
+    fun refresh(s: McpServer): Int {
         val got = listTools(s)
         toolsCache.value = toolsCache.value.filterNot { it.serverId == s.id } + got
         saveTools()
         return got.size
     }
 
-        fun refreshAll(): Int = cache.value.filter { it.on }.sumOf { refresh(it) }
+    fun refreshAll(): Int = cache.value.filter { it.on }.sumOf { refresh(it) }
 
     fun findTool(full: String): McpTool? = toolsCache.value.firstOrNull { it.full == full }
 
@@ -222,7 +240,8 @@ object Mcp {
                 s.name,
                 o.optString("name"),
                 o.optString("description"),
-                o.optJSONObject("inputSchema")?.toString() ?: "{\"type\":\"object\",\"properties\":{}}"
+                o.optJSONObject("inputSchema")?.toString()
+                    ?: "{\"type\":\"object\",\"properties\":{}}",
             )
         }
     }
@@ -231,7 +250,9 @@ object Mcp {
         ensureSession(s)
         val p = JSONObject().put("name", tool).put("arguments", args)
         val r = rpc(s, "tools/call", p)
-        r.optJSONObject("error")?.let { return "调用失败：" + it.optString("message") }
+        r.optJSONObject("error")?.let {
+            return "调用失败：" + it.optString("message")
+        }
         val res = r.optJSONObject("result") ?: return ""
         val content = res.optJSONArray("content")
         if (content != null) {
@@ -245,12 +266,13 @@ object Mcp {
         return res.toString()
     }
 
-        private fun ensureSession(s: McpServer) {
+    private fun ensureSession(s: McpServer) {
         if (sessions.containsKey(s.id)) return
-        val p = JSONObject()
-            .put("protocolVersion", "2025-06-18")
-            .put("capabilities", JSONObject())
-            .put("clientInfo", JSONObject().put("name", "BaiAgent").put("version", "1.1.0"))
+        val p =
+            JSONObject()
+                .put("protocolVersion", "2025-06-18")
+                .put("capabilities", JSONObject())
+                .put("clientInfo", JSONObject().put("name", "BaiAgent").put("version", "1.1.0"))
         rpc(s, "initialize", p)
         val sid = sessions[s.id]
         val n = JSONObject().put("jsonrpc", "2.0").put("method", "notifications/initialized")
@@ -259,38 +281,50 @@ object Mcp {
 
     private fun rpc(s: McpServer, method: String, params: JSONObject): JSONObject {
         val id = seq++
-        val body = JSONObject().put("jsonrpc", "2.0").put("id", id).put("method", method).put("params", params)
+        val body =
+            JSONObject()
+                .put("jsonrpc", "2.0")
+                .put("id", id)
+                .put("method", method)
+                .put("params", params)
         val text = post(s, body.toString(), sessions[s.id].orEmpty(), id)
         return pickReply(text, id)
     }
 
-        private fun pickReply(text: String, id: Int): JSONObject {
+    private fun pickReply(text: String, id: Int): JSONObject {
         if (text.isBlank()) throw IllegalStateException("服务没有返回内容")
         val direct = runCatching { JSONObject(text) }.getOrNull()
         if (direct != null) return direct
         text.lineSequence().forEach { line ->
             val t = line.trim()
             if (!t.startsWith("data:")) return@forEach
-            val o = runCatching { JSONObject(t.removePrefix("data:").trim()) }.getOrNull() ?: return@forEach
+            val o =
+                runCatching { JSONObject(t.removePrefix("data:").trim()) }.getOrNull()
+                    ?: return@forEach
             if (o.optInt("id", -1) == id) return o
         }
         throw IllegalStateException("响应里没有 id=$id 的结果")
     }
 
     private fun post(s: McpServer, body: String, sid: String, expectId: Int?): String {
-        val conn = (URL(s.url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 10_000
-            readTimeout = 120_000
-            doOutput = true
-            setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("Accept", "application/json, text/event-stream")
-            if (sid.isNotEmpty()) setRequestProperty("Mcp-Session-Id", sid)
-            if (s.token.isNotEmpty()) setRequestProperty("Authorization", "Bearer " + s.token)
-        }
+        val conn =
+            (URL(s.url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 10_000
+                readTimeout = 120_000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "application/json, text/event-stream")
+                if (sid.isNotEmpty()) setRequestProperty("Mcp-Session-Id", sid)
+                if (s.token.isNotEmpty()) setRequestProperty("Authorization", "Bearer " + s.token)
+            }
         conn.outputStream.use { it.write(body.toByteArray()) }
-        val newSid = conn.headerFields.entries.firstOrNull { it.key.equals("Mcp-Session-Id", true) }
-            ?.value?.firstOrNull().orEmpty()
+        val newSid =
+            conn.headerFields.entries
+                .firstOrNull { it.key.equals("Mcp-Session-Id", true) }
+                ?.value
+                ?.firstOrNull()
+                .orEmpty()
         if (newSid.isNotEmpty()) sessions[s.id] = newSid
         val code = conn.responseCode
         if (code !in 200..299) {
@@ -304,7 +338,7 @@ object Mcp {
         return readAll(conn.inputStream)
     }
 
-        private fun readSse(input: java.io.InputStream, id: Int): String {
+    private fun readSse(input: java.io.InputStream, id: Int): String {
         val sb = StringBuilder()
         BufferedReader(InputStreamReader(input, "UTF-8")).use { r ->
             while (true) {
@@ -312,7 +346,9 @@ object Mcp {
                 sb.append(line).append('\n')
                 val t = line.trim()
                 if (!t.startsWith("data:")) continue
-                val o = runCatching { JSONObject(t.removePrefix("data:").trim()) }.getOrNull() ?: continue
+                val o =
+                    runCatching { JSONObject(t.removePrefix("data:").trim()) }.getOrNull()
+                        ?: continue
                 if (o.optInt("id", -1) == id) break
             }
         }
@@ -334,7 +370,8 @@ object Mcp {
                 s.name,
                 f.optString("name"),
                 f.optString("description"),
-                f.optJSONObject("parameters")?.toString() ?: "{\"type\":\"object\",\"properties\":{}}"
+                f.optJSONObject("parameters")?.toString()
+                    ?: "{\"type\":\"object\",\"properties\":{}}",
             )
         }
     }
@@ -348,26 +385,28 @@ object Mcp {
     }
 
     private fun get(s: McpServer, url: String): String {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 6000
-            readTimeout = 30_000
-            if (s.token.isNotEmpty()) setRequestProperty("Authorization", "Bearer " + s.token)
-        }
+        val conn =
+            (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 6000
+                readTimeout = 30_000
+                if (s.token.isNotEmpty()) setRequestProperty("Authorization", "Bearer " + s.token)
+            }
         val code = conn.responseCode
         if (code !in 200..299) throw IllegalStateException("HTTP $code")
         return readAll(conn.inputStream)
     }
 
     private fun postPlain(s: McpServer, url: String, body: String): String {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 6000
-            readTimeout = 120_000
-            doOutput = true
-            setRequestProperty("Content-Type", "application/json")
-            if (s.token.isNotEmpty()) setRequestProperty("Authorization", "Bearer " + s.token)
-        }
+        val conn =
+            (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 6000
+                readTimeout = 120_000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                if (s.token.isNotEmpty()) setRequestProperty("Authorization", "Bearer " + s.token)
+            }
         conn.outputStream.use { it.write(body.toByteArray()) }
         val code = conn.responseCode
         if (code !in 200..299) throw IllegalStateException("HTTP $code")

@@ -12,8 +12,6 @@
  * (at your option) any later version.
  */
 
-
-
 package b.ai.ui.screen.settings.core
 
 import androidx.compose.animation.core.animateDpAsState
@@ -23,16 +21,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,9 +52,8 @@ import b.ai.ui.glass.liquidBg
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BgGray
-import b.ai.ui.theme.TextPrimary
-import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.SurfaceWhite
+import b.ai.ui.theme.TextPrimary
 import b.ai.ui.widget.tap
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -70,9 +65,9 @@ import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
-
 internal val SeNewBarExpanded = 96.dp
 internal val SeNewBarCollapsed = 56.dp
+
 internal fun Modifier.captureSeBarBackdrop(backdrop: LayerBackdrop?): Modifier =
     if (backdrop == null) this else this.miuixLayerBackdrop(backdrop)
 
@@ -82,87 +77,84 @@ internal fun SeNewTopBar(
     collapsed: Boolean,
     find: Boolean,
     onToggleFind: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
-    val barH by animateDpAsState(
-        targetValue = if (collapsed) SeNewBarCollapsed else SeNewBarExpanded,
-        animationSpec = tween(180),
-        label = "seBarH"
-    )
-    val titleSize by animateFloatAsState(
-        targetValue = if (collapsed) 19f else 28f,
-        animationSpec = tween(180),
-        label = "seBarTitle"
-    )
+    val barH by
+        animateDpAsState(
+            targetValue = if (collapsed) SeNewBarCollapsed else SeNewBarExpanded,
+            animationSpec = tween(180),
+            label = "seBarH",
+        )
+    val titleSize by
+        animateFloatAsState(
+            targetValue = if (collapsed) 19f else 28f,
+            animationSpec = tween(180),
+            label = "seBarTitle",
+        )
     val progressive = backdrop != null && isRuntimeShaderSupported() && Cfg.gradBlur
     val insetTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bandColor = BgGray
     val fallbackBand = remember(bandColor) { GlassTopAppBarDefaults.bandBrush(bandColor) }
-    val band = if (progressive) {
-        val tint = remember { listOf(BlendColorEntry(BgGray.copy(alpha = 0.06f))) }
-        Modifier
-            .progressiveTextureBlur(
+    val band =
+        if (progressive) {
+            val tint = remember { listOf(BlendColorEntry(BgGray.copy(alpha = 0.06f))) }
+            Modifier.progressiveTextureBlur(
                 backdrop = backdrop,
                 shape = RectangleShape,
                 gradient = ProgressiveBlur.Top.copy(curve = 0.25f),
                 blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
-                colors = BlurDefaults.blurColors(blendColors = tint)
+                colors = BlurDefaults.blurColors(blendColors = tint),
             )
-    } else {
-        Modifier.background(fallbackBand)
-    }
+        } else {
+            Modifier.background(fallbackBand)
+        }
     Box(
-        Modifier
-            .fillMaxWidth()
+        Modifier.fillMaxWidth()
             .offset(y = -insetTop)
             .height(barH + insetTop)
             .then(band)
             .padding(top = insetTop),
-        contentAlignment = Alignment.BottomStart
+        contentAlignment = Alignment.BottomStart,
     ) {
         Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 18.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 stringResource(R.string.se_056),
                 fontSize = titleSize.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = TextPrimary,
             )
             Spacer(Modifier.weight(1f))
             Box(
-                Modifier
-                    .liquidBg(
+                Modifier.liquidBg(
                         RoundedCornerShape(9.dp),
                         tint = if (find) AccentBlueSoft else SurfaceWhite,
-                        gate = 0.dp
+                        gate = 0.dp,
                     )
                     .tap { onToggleFind() }
-                    .padding(8.dp)
+                    .padding(8.dp),
             ) {
                 Icon(
                     Icons.Filled.Search,
                     contentDescription = stringResource(R.string.se_058),
                     tint = AccentBlue,
-                    modifier = Modifier.size(15.dp)
+                    modifier = Modifier.size(15.dp),
                 )
             }
             Spacer(Modifier.width(8.dp))
             Row(
-                Modifier
-                    .liquidBg(RoundedCornerShape(9.dp), tint = AccentBlueSoft, gate = 0.dp)
+                Modifier.liquidBg(RoundedCornerShape(9.dp), tint = AccentBlueSoft, gate = 0.dp)
                     .tap { onBack() }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     Icons.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.se_059),
                     tint = AccentBlue,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.se_059), fontSize = 11.sp, color = AccentBlue)

@@ -17,26 +17,19 @@ package b.ai.core.data.io
 import java.net.HttpURLConnection
 import java.net.URL
 
-/**
- * Tiny HTTP helper shared by the share link importers.
- *
- * Every board answers the same way for the failures that matter, so the status code mapping
- * lives here once: a dead link is a normal thing for a user to hit and must come back as
- * readable text, never as an exception.
- */
 internal object ShareNet {
-    /** Desktop UA: several boards answer a bare client with an HTML shell or an empty body */
-    const val UA: String = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 
-    /**
-     * GET a URL and return the body plus an optional readable error.
-     *
-     * Redirects are followed by the platform itself; when the final address lands on a sign in
-     * page the caller learns that instead of getting an empty HTML body handed to the parser.
-     */
-    fun get(url: String, headers: Map<String, String> = emptyMap(), timeoutMs: Int = 20000): Pair<String, String?> {
-        val conn = runCatching { URL(url).openConnection() as HttpURLConnection }.getOrNull()
-            ?: return "" to "链接格式不对"
+    const val UA: String =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+
+    fun get(
+        url: String,
+        headers: Map<String, String> = emptyMap(),
+        timeoutMs: Int = 20000,
+    ): Pair<String, String?> {
+        val conn =
+            runCatching { URL(url).openConnection() as HttpURLConnection }.getOrNull()
+                ?: return "" to "链接格式不对"
         return try {
             conn.connectTimeout = timeoutMs
             conn.readTimeout = timeoutMs
@@ -55,17 +48,17 @@ internal object ShareNet {
         } finally {
             runCatching { conn.disconnect() }
         }
-    } //get text
+    }
 
-    /** POST a JSON body and return the response text plus an optional readable error */
     fun postJson(
         url: String,
         body: String,
         headers: Map<String, String> = emptyMap(),
-        timeoutMs: Int = 20000
+        timeoutMs: Int = 20000,
     ): Pair<String, String?> {
-        val conn = runCatching { URL(url).openConnection() as HttpURLConnection }.getOrNull()
-            ?: return "" to "链接格式不对"
+        val conn =
+            runCatching { URL(url).openConnection() as HttpURLConnection }.getOrNull()
+                ?: return "" to "链接格式不对"
         return try {
             conn.connectTimeout = timeoutMs
             conn.readTimeout = timeoutMs
@@ -84,17 +77,17 @@ internal object ShareNet {
         } finally {
             runCatching { conn.disconnect() }
         }
-    } //post json
+    }
 
-    /** POST a raw (already encoded) body with a caller supplied content type */
     fun postRaw(
         url: String,
         body: String,
         headers: Map<String, String> = emptyMap(),
-        timeoutMs: Int = 20000
+        timeoutMs: Int = 20000,
     ): Pair<String, String?> {
-        val conn = runCatching { URL(url).openConnection() as HttpURLConnection }.getOrNull()
-            ?: return "" to "链接格式不对"
+        val conn =
+            runCatching { URL(url).openConnection() as HttpURLConnection }.getOrNull()
+                ?: return "" to "链接格式不对"
         return try {
             conn.connectTimeout = timeoutMs
             conn.readTimeout = timeoutMs
@@ -115,23 +108,21 @@ internal object ShareNet {
         } finally {
             runCatching { conn.disconnect() }
         }
-    } //post raw body
+    }
 
-    /** Map a failing status code to text a user can act on */
-    fun statusText(code: Int): String = when (code) {
-        400 -> "链接格式不对，检查链接是否被截断"
-        401, 403 -> "对方没有公开这条对话，或者需要登录才能查看"
-        404 -> "这个分享已失效（对方可能删除了对话）"
-        429 -> "请求太频繁，稍后再试"
-        else -> "服务器返回 $code"
-    } //status text
+    fun statusText(code: Int): String =
+        when (code) {
+            400 -> "链接格式不对，检查链接是否被截断"
+            401,
+            403 -> "对方没有公开这条对话，或者需要登录才能查看"
+            404 -> "这个分享已失效（对方可能删除了对话）"
+            429 -> "请求太频繁，稍后再试"
+            else -> "服务器返回 $code"
+        }
 
-    /** Read a string out of a JSON array slot, tolerating objects, numbers and nulls */
     fun str(v: Any?): String = if (v is String) v else ""
 
-    /** Navigate an array slot as an array, or null when the slot holds anything else */
     fun arr(v: Any?): org.json.JSONArray? = v as? org.json.JSONArray
 
-    /** Navigate an array slot as an object, or null when the slot holds anything else */
     fun obj(v: Any?): org.json.JSONObject? = v as? org.json.JSONObject
-} //share http helper
+}

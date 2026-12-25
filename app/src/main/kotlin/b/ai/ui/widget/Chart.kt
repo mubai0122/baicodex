@@ -12,25 +12,11 @@
  * (at your option) any later version.
  */
 
-/**
- * Renderers for the `chart`, `timeline` and `flow` fenced blocks.
- *
- *  - [ChartView] draws a bar or line chart on a Canvas: four grid lines, value labels on
- *    the left, category labels below, legend above.
- *  - [TimelineView] draws a vertical time axis with one row per event, using Compose
- *    layout instead of a canvas so long event text wraps naturally.
- *  - [FlowView] draws a layered flowchart: nodes are rounded boxes placed by longest path
- *    layer, edges are cubic curves with an arrow head, the whole graph scales down to
- *    the available width like the mind map does.
- *
- * All three share [DiagramBar] for export and copy, so the export path never diverges.
- */
-
 package b.ai.ui.widget
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,11 +28,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.background
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -55,13 +44,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -73,6 +62,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,71 +71,43 @@ import b.ai.core.cfg.app.Cfg
 import b.ai.ui.theme.ChartAxis
 import b.ai.ui.theme.ChartGrid
 import b.ai.ui.theme.ChartInk
-import b.ai.ui.theme.chartSeriesColors
 import b.ai.ui.theme.MmLink
 import b.ai.ui.theme.MmNodeBg
 import b.ai.ui.theme.MmNodeBorder
 import b.ai.ui.theme.TextPrimary
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import b.ai.ui.theme.chartSeriesColors
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Grid line count of the value axis. */
 private const val TICKS = 4
 
-/**
- * Colour of one series by index.
- *
- * The wheel comes from [chartSeriesColors], which returns the fixed palette or a themed one, so every
- * call site automatically follows the `mdChartTint` setting without extra plumbing.
- */
 internal fun seriesColor(i: Int): Color {
     val wheel = chartSeriesColors()
     return wheel[i % wheel.size]
 }
 
-/** Plot height of a chart block. */
 private val PLOT_H = 200.dp
 
-/** Per-category pitch in scroll mode: about seven points fit one screen width. */
 private val CHART_PITCH = 52.dp
 
-/** Left gutter reserved for the value labels, used when the canvas width is fixed. */
 private val CHART_PAD_L = 40.dp
 
-/** Right gutter of the plot area. */
 private val CHART_PAD_R = 8.dp
 
-/**
- * Canvas width of a scrollable chart.
- *
- * @param viewport visible width of the block
- * @param count total number of categories
- * @param cols 0 = adaptive (fixed [CHART_PITCH], about seven points in one screen), 1..100 = how
- *        many categories must fit the viewport at first, the rest scroll sideways
- */
 internal fun chartCanvasWidth(viewport: Dp, count: Int, cols: Int): Dp {
     val n = count.coerceAtLeast(1)
     val gutters = CHART_PAD_L + CHART_PAD_R
     if (cols !in 1..100) return CHART_PITCH * n + gutters
-    // Manual mode: the requested visible count divides the usable width, so those slots fill the
-    // screen exactly and any extra categories live in the horizontal scroller
+
     val usable = (viewport - gutters).coerceAtLeast(1.dp)
     val shown = minOf(cols, n)
     return gutters + (usable / shown.toFloat()) * n
 }
 
-/** Node text width cap inside a flow chart box. */
 private val FLOW_TEXT_W = 120.dp
 
-/** Flow chart line spacing between layers. */
-private const val FLOW_GAP_Y = 26
+private val FLOW_GAP_Y = 26.dp
 
-/**
- * Bar / line chart. Falls back to the raw body when the fence declares no series.
- */
 @Composable
 internal fun ChartView(src: String, color: Color) {
     val spec = remember(src) { ChartParse.chart(src) }
@@ -156,17 +118,15 @@ internal fun ChartView(src: String, color: Color) {
     val measurer = rememberTextMeasurer()
     val layer: GraphicsLayer = rememberGraphicsLayer()
     val labelStyle = TextStyle(fontSize = (Cfg.mdFont * 0.72f).sp, color = ChartInk)
-    // Scroll mode keeps a per-category pitch so a long series stays readable; the
-    // integral mode squeezes every point into the block width instead.
+
     val scroll = Cfg.mdChartScroll
     val cols = Cfg.mdChartCols
     Column(Modifier.fillMaxWidth()) {
         if (scroll) {
-            // The width depends on the real viewport so a manual visible count can size its slots
+
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val plotW = chartCanvasWidth(maxWidth, spec.count, cols)
-                // The scroller is outside the recorded node, so the snapshot captures the whole
-                // chart at its natural width instead of only the visible slice.
+
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     ChartBody(spec, color, measurer, labelStyle, plotW, layer)
                 }
@@ -178,17 +138,11 @@ internal fun ChartView(src: String, color: Color) {
             kind = DiagramKind.Chart,
             copies = listOf(CopyAction(stringResource(R.string.md_copy_code)) { src }),
             snapshot = { DiagramExport.snapshot(layer) },
-            modifier = Modifier.padding(top = 4.dp)
+            modifier = Modifier.padding(top = 4.dp),
         )
     }
-}//ChartView
+}
 
-/**
- * Plot body: title, canvas and legend as one recorded unit.
- *
- * @param fixedW null means fill the block width, otherwise the canvas keeps this width and
- * the caller wraps it in a horizontal scroller.
- */
 @Composable
 private fun ChartBody(
     spec: ChartSpec,
@@ -196,13 +150,12 @@ private fun ChartBody(
     measurer: TextMeasurer,
     labelStyle: TextStyle,
     fixedW: Dp?,
-    layer: GraphicsLayer
+    layer: GraphicsLayer,
 ) {
     Column(
-        Modifier
-            .then(if (fixedW != null) Modifier.width(fixedW) else Modifier.fillMaxWidth())
+        Modifier.then(if (fixedW != null) Modifier.width(fixedW) else Modifier.fillMaxWidth())
             .snapshotLayer(layer),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (spec.title.isNotBlank()) {
             Text(
@@ -210,23 +163,21 @@ private fun ChartBody(
                 fontSize = (Cfg.mdFont * 0.95f).sp,
                 fontWeight = FontWeight.SemiBold,
                 color = color,
-                modifier = Modifier.padding(bottom = 2.dp, start = 4.dp)
+                modifier = Modifier.padding(bottom = 2.dp, start = 4.dp),
             )
         }
         Canvas(Modifier.fillMaxWidth().height(PLOT_H)) {
             drawChart(spec, measurer, labelStyle)
         }
-        // Legend: one dot plus series name, wrapped by Row spacing when narrow
+
         Row(
             modifier = Modifier.padding(start = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             spec.series.forEachIndexed { i, s ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier
-                            .size(7.dp)
-                            .background(seriesColor(i), CircleShape)
+                        Modifier.size(7.dp).background(seriesColor(i), CircleShape),
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(s.name, fontSize = 10.sp, color = ChartInk)
@@ -234,9 +185,8 @@ private fun ChartBody(
             }
         }
     }
-}//ChartBody
+}
 
-/** Paint the plot area: grid, axis labels, then bars or lines. */
 private fun DrawScope.drawChart(spec: ChartSpec, measurer: TextMeasurer, labelStyle: TextStyle) {
     val n = spec.count
     if (n <= 0) return
@@ -247,13 +197,13 @@ private fun DrawScope.drawChart(spec: ChartSpec, measurer: TextMeasurer, labelSt
     val plotW = size.width - padL - padR
     val plotH = size.height - padT - padB
     if (plotW <= 1f || plotH <= 1f) return
-    // Value range always includes zero so bars are read against the same baseline
+
     val all = spec.series.flatMap { it.values }
     val maxV = max(all.maxOrNull() ?: 1.0, 0.0)
     val minV = kotlin.math.min(all.minOrNull() ?: 0.0, 0.0)
     val span = if (maxV - minV < 1e-6) 1.0 else maxV - minV
     fun yOf(v: Double): Float = padT + plotH - (((v - minV) / span) * plotH).toFloat()
-    // Grid plus value labels on the left edge
+
     for (t in 0..TICKS) {
         val y = padT + plotH * t / TICKS
         drawLine(ChartGrid, Offset(padL, y), Offset(size.width - padR, y), strokeWidth = 1f)
@@ -262,22 +212,28 @@ private fun DrawScope.drawChart(spec: ChartSpec, measurer: TextMeasurer, labelSt
         val laid = measurer.measure(AnnotatedString(txt), style = labelStyle)
         drawText(laid, topLeft = Offset(padL - laid.size.width - 5f, y - laid.size.height / 2f))
     }
-    // Baseline
-    drawLine(ChartAxis, Offset(padL, padT + plotH), Offset(size.width - padR, padT + plotH), strokeWidth = 1.2f)
+
+    drawLine(
+        ChartAxis,
+        Offset(padL, padT + plotH),
+        Offset(size.width - padR, padT + plotH),
+        strokeWidth = 1.2f,
+    )
     val slot = plotW / n
-    // Category labels: truncated so they never collide with the next slot
+
     for (i in 0 until n) {
         val raw = spec.labels.getOrNull(i) ?: (i + 1).toString()
-        val laid = measurer.measure(
-            AnnotatedString(raw),
-            style = labelStyle.copy(textAlign = TextAlign.Center),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            constraints = Constraints(maxWidth = slot.toInt().coerceAtLeast(1))
-        )
+        val laid =
+            measurer.measure(
+                AnnotatedString(raw),
+                style = labelStyle.copy(textAlign = TextAlign.Center),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                constraints = Constraints(maxWidth = slot.toInt().coerceAtLeast(1)),
+            )
         drawText(
             laid,
-            topLeft = Offset(padL + slot * i + (slot - laid.size.width) / 2f, padT + plotH + 4f)
+            topLeft = Offset(padL + slot * i + (slot - laid.size.width) / 2f, padT + plotH + 4f),
         )
     }
     when (spec.kind) {
@@ -294,17 +250,18 @@ private fun DrawScope.drawChart(spec: ChartSpec, measurer: TextMeasurer, labelSt
                     drawRect(
                         col,
                         topLeft = Offset(left, kotlin.math.min(zero, top)),
-                        size = Size(barW, h)
+                        size = Size(barW, h),
                     )
                 }
             }
-        }//bar
+        }
         ChartKind.Line -> {
             spec.series.forEachIndexed { si, s ->
                 val col = seriesColor(si)
-                val pts = s.values.mapIndexed { i, v ->
-                    Offset(padL + slot * (i + 0.5f), yOf(v))
-                }
+                val pts =
+                    s.values.mapIndexed { i, v ->
+                        Offset(padL + slot * (i + 0.5f), yOf(v))
+                    }
                 if (pts.size > 1) {
                     val path = Path()
                     path.moveTo(pts[0].x, pts[0].y)
@@ -313,24 +270,23 @@ private fun DrawScope.drawChart(spec: ChartSpec, measurer: TextMeasurer, labelSt
                 }
                 pts.forEach { p -> drawCircle(col, radius = 2.6.dp.toPx(), center = p) }
             }
-        }//line
+        }
     }
-}//drawChart
+}
 
-/** Compact number formatting: keeps one decimal only when it adds information. */
 private fun fmt(v: Double): String {
     val a = kotlin.math.abs(v)
     return when {
-        a >= 1000 -> (v / 1000.0).let { if (kotlin.math.abs(it - it.roundToInt()) < 0.05) "${it.roundToInt()}k" else String.format("%.1fk", it) }
+        a >= 1000 ->
+            (v / 1000.0).let {
+                if (kotlin.math.abs(it - it.roundToInt()) < 0.05) "${it.roundToInt()}k"
+                else String.format("%.1fk", it)
+            }
         a >= 10 || a == 0.0 -> v.roundToInt().toString()
         else -> String.format("%.1f", v)
     }
-}//fmt
+}
 
-/**
- * Vertical timeline. Each event is a row: the `when` part on the left of the axis, the
- * event body on the right. Rows are Compose nodes so long bodies wrap without clipping.
- */
 @Composable
 internal fun TimelineView(src: String, color: Color) {
     val spec = remember(src) { ChartParse.timeline(src) }
@@ -341,36 +297,31 @@ internal fun TimelineView(src: String, color: Color) {
     val layer: GraphicsLayer = rememberGraphicsLayer()
     Column(Modifier.fillMaxWidth()) {
         Column(
-            Modifier
-                .fillMaxWidth()
-                .snapshotLayer(layer),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.fillMaxWidth().snapshotLayer(layer),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (spec.title.isNotBlank()) {
                 Text(
                     spec.title,
                     fontSize = (Cfg.mdFont * 0.95f).sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = color
+                    color = color,
                 )
             }
             spec.events.forEachIndexed { i, e ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    // When column: right aligned so the axis edge stays straight
                     Text(
                         e.at.ifBlank { (i + 1).toString() },
                         modifier = Modifier.width(64.dp),
                         fontSize = (Cfg.mdFont * 0.8f).sp,
                         color = ChartInk,
                         textAlign = TextAlign.End,
-                        maxLines = 2
+                        maxLines = 2,
                     )
-                    // Axis: dot plus the vertical connector, height follows the row
+
                     Column(
-                        modifier = Modifier
-                            .width(18.dp)
-                            .padding(top = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier.width(18.dp).padding(top = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(Modifier.size(6.dp).background(seriesColor(0), CircleShape))
                     }
@@ -378,7 +329,7 @@ internal fun TimelineView(src: String, color: Color) {
                         e.what,
                         modifier = Modifier.weight(1f),
                         fontSize = Cfg.mdFont.sp,
-                        color = color
+                        color = color,
                     )
                 }
             }
@@ -387,25 +338,36 @@ internal fun TimelineView(src: String, color: Color) {
             kind = DiagramKind.Timeline,
             copies = listOf(CopyAction(stringResource(R.string.md_copy_code)) { src }),
             snapshot = { DiagramExport.snapshot(layer) },
-            modifier = Modifier.padding(top = 6.dp)
+            modifier = Modifier.padding(top = 6.dp),
         )
     }
-}//TimelineView
+}
 
-/** One laid out flow chart node in natural pixel space. */
+/** One laid out flow node, all metrics in px. */
 private class FlowBox(
     val node: FlowNode,
     val x: Float,
     val y: Float,
     val w: Float,
     val h: Float,
-    val text: TextLayoutResult
+    val text: TextLayoutResult,
 )
 
-/**
- * Layered flow chart: nodes are ordered into layers by longest path, each layer is a row,
- * every row is centred, and the whole graph scales down to the available width.
- */
+/** One measured edge label anchored at its on curve midpoint, in px. */
+private class FlowLabel(
+    val text: TextLayoutResult,
+    val cx: Float,
+    val cy: Float,
+)
+
+/** Whole flow layout: boxes, labels and the natural size in px. */
+private class FlowLayout(
+    val boxes: List<FlowBox>,
+    val labels: List<FlowLabel>,
+    val width: Float,
+    val height: Float,
+)
+
 @Composable
 internal fun FlowView(src: String, color: Color) {
     val spec = remember(src) { ChartParse.flow(src) }
@@ -415,145 +377,292 @@ internal fun FlowView(src: String, color: Color) {
     }
     val measurer = rememberTextMeasurer()
     val layer: GraphicsLayer = rememberGraphicsLayer()
+    val density = LocalDensity.current
     val fs = (Cfg.mdFont * 0.82f).sp
     val nodeStyle = TextStyle(fontSize = fs, color = TextPrimary, textAlign = TextAlign.Center)
+    val labelStyle = TextStyle(fontSize = (Cfg.mdFont * 0.7f).sp, color = ChartInk)
     val layers = remember(spec) { ChartParse.layers(spec) }
     val links = remember(spec) { ChartParse.links(spec) }
-    val boxes = remember(spec, fs) {
-        flowLayout(spec, layers, measurer, nodeStyle)
-    }
+    val flow =
+        remember(spec, fs, density, links) {
+            flowLayout(spec, layers, links, measurer, density, nodeStyle, labelStyle)
+        }
     var availW by remember { mutableStateOf(0f) }
-    val naturalW = boxes.maxOfOrNull { it.x + it.w } ?: 1f
-    val naturalH = boxes.maxOfOrNull { it.y + it.h } ?: 1f
-    val scale = if (availW > 1f && naturalW > availW) (availW / naturalW).coerceIn(0.35f, 1f) else 1f
+    val scale =
+        if (availW > 1f && flow.width > availW) (availW / flow.width).coerceIn(0.35f, 1f) else 1f
     Column(Modifier.fillMaxWidth()) {
         Column(
-            Modifier
-                .fillMaxWidth()
-                .snapshotLayer(layer),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            Modifier.fillMaxWidth().snapshotLayer(layer),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (spec.title.isNotBlank()) {
                 Text(
                     spec.title,
                     fontSize = (Cfg.mdFont * 0.95f).sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = color
+                    color = color,
                 )
             }
             Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height((naturalH * scale).dp)
-                    .onSizeChanged { availW = it.width.toFloat() }
+                Modifier.fillMaxWidth()
+                    // Layout metrics are measured in px, so convert them back to dp once
+                    .height(with(density) { (flow.height * scale).toDp() })
+                    .onSizeChanged { availW = it.width.toFloat() },
             ) {
-                drawFlow(boxes, links, scale)
+                // Scaled drawing is centered inside whatever width the row ended up with
+                val offX = ((size.width - flow.width * scale) / 2f).coerceAtLeast(0f)
+                drawFlow(flow, links, scale, Offset(offX, 0f))
             }
         }
         DiagramBar(
             kind = DiagramKind.Flow,
             copies = listOf(CopyAction(stringResource(R.string.md_copy_code)) { src }),
             snapshot = { DiagramExport.snapshot(layer) },
-            modifier = Modifier.padding(top = 4.dp)
+            modifier = Modifier.padding(top = 4.dp),
         )
     }
-}//FlowView
+}
 
-/** Position every node box: rows by layer, centred, with a fixed vertical gap. */
+/** Left coordinate of every flow node plus the width of the whole tree, all in px. */
+internal class FlowCols(val xs: Map<Int, Float>, val width: Float)
+
+/**
+ * Tidy tree pass over the column axis: a node is centered on the block its children
+ * occupy, and the children block is centered back under the node when the node is wider.
+ * Every edge therefore leaves its parent center and lands on a child center.
+ */
+internal fun flowColumns(
+    ids: List<Int>,
+    parentOf: Map<Int, Int>,
+    widthOf: Map<Int, Float>,
+    gapX: Float,
+): FlowCols {
+    val kids = HashMap<Int, MutableList<Int>>()
+    val roots = ArrayList<Int>()
+    ids.forEach { id ->
+        val p = parentOf[id]
+        if (p == null || p == id || !widthOf.containsKey(p)) roots.add(id)
+        else kids.getOrPut(p) { ArrayList() }.add(id)
+    }
+
+    // Subtree width, guarded against cycles by never re-entering an open node
+    val swCache = HashMap<Int, Float>()
+    val open = HashSet<Int>()
+    fun sw(id: Int): Float =
+        swCache.getOrPut(id) {
+            val own = widthOf[id] ?: 0f
+            if (!open.add(id)) return@getOrPut own
+            val ks = kids[id].orEmpty()
+            val block =
+                if (ks.isEmpty()) 0f
+                else ks.fold(0f) { acc, c -> acc + sw(c) } + gapX * (ks.size - 1)
+            open.remove(id)
+            maxOf(own, block)
+        }
+
+    val xs = HashMap<Int, Float>()
+    val done = HashSet<Int>()
+    fun place(id: Int, left: Float) {
+        if (!done.add(id)) return
+        val own = widthOf[id] ?: 0f
+        val block = sw(id)
+        // Node sits on the block center, children block too, so the two centers match
+        xs[id] = left + (block - own) / 2f
+        val ks = kids[id].orEmpty()
+        if (ks.isEmpty()) return
+        val total = ks.fold(0f) { acc, c -> acc + sw(c) } + gapX * (ks.size - 1)
+        var cx = left + (block - total) / 2f
+        ks.forEach { c ->
+            place(c, cx)
+            cx += sw(c) + gapX
+        }
+    }
+
+    var cursor = 0f
+    roots.forEach { r ->
+        place(r, cursor)
+        cursor += sw(r) + gapX
+    }
+    // Nodes stuck inside a cycle that no root reaches get their own column band
+    ids.forEach { id ->
+        if (done.contains(id)) return@forEach
+        place(id, cursor)
+        cursor += sw(id) + gapX
+    }
+    return FlowCols(xs, (cursor - gapX).coerceAtLeast(1f))
+}
+
+/**
+ * Lay the flow out as a tree: every node is centered over the block occupied by its
+ * children, so a chain of single children stays on one vertical axis instead of being
+ * re-centered per row. Metrics are all px, matching what the text measurer returns.
+ */
 private fun flowLayout(
     spec: FlowSpec,
     layers: Map<Int, Int>,
+    links: List<FlowLink>,
     measurer: TextMeasurer,
-    style: TextStyle
-): List<FlowBox> {
-    val maxTextW = FLOW_TEXT_W.value.toInt() * 3
-    val padX = 10f
-    val padY = 7f
-    // Measure once per node and reuse for both sizing and drawing
-    val texts = spec.nodes.associateWith { n ->
-        measurer.measure(
-            AnnotatedString(n.text.ifEmpty { " " }),
-            style = style,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            constraints = Constraints(maxWidth = maxTextW)
-        )
-    }//texts
-    val rows = spec.nodes.groupBy { layers[it.id] ?: 0 }.toSortedMap()
-    val rowH = rows.values.maxOfOrNull { ns -> ns.maxOfOrNull { (texts[it]?.size?.height ?: 16) + padY * 2 } ?: 0f } ?: 0f
-    val gapX = 14f
-    val out = ArrayList<FlowBox>()
-    var y = 0f
-    rows.forEach { (_, ns) ->
-        val widths = ns.map { (texts[it]?.size?.width ?: 40) + padX * 2 }
-        val total = widths.sum() + gapX * (ns.size - 1).coerceAtLeast(0)
-        var x = -total / 2f
-        ns.forEachIndexed { i, n ->
-            val laid = texts[n]
-            if (laid != null) out.add(FlowBox(n, x, y, widths[i], rowH, laid))
-            x += widths[i] + gapX
+    density: Density,
+    style: TextStyle,
+    labelStyle: TextStyle,
+): FlowLayout {
+    val maxTextW = with(density) { FLOW_TEXT_W.toPx() }.toInt()
+    val padX = with(density) { 10.dp.toPx() }
+    val padY = with(density) { 7.dp.toPx() }
+    val gapX = with(density) { 18.dp.toPx() }
+    val gapY = with(density) { FLOW_GAP_Y.toPx() }
+
+    val texts =
+        spec.nodes.associateWith { n ->
+            measurer.measure(
+                AnnotatedString(n.text.ifEmpty { " " }),
+                style = style,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                constraints = Constraints(maxWidth = maxTextW),
+            )
         }
-        y += rowH + FLOW_GAP_Y
-    }//forEach row
-    // Shift so the leftmost box starts at x = 0, keeping the canvas origin sane
-    val minX = out.minOfOrNull { it.x } ?: 0f
-    return out.map { FlowBox(it.node, it.x - minX, it.y, it.w, it.h, it.text) }
-}//flowLayout
+    fun boxW(n: FlowNode) = (texts[n]?.size?.width ?: 40) + padX * 2
+    fun boxH(n: FlowNode) = (texts[n]?.size?.height ?: 16) + padY * 2
 
-/** Paint edges first, then node faces, then node text. */
-private fun DrawScope.drawFlow(boxes: List<FlowBox>, links: List<FlowLink>, scale: Float) {
-    val byId = boxes.associateBy { it.node.id }
-    boxes.firstOrNull()?.let {
-        // Canvas top-left origin plus the scale used for the height calculation
-        withTransformScale(scale) {
-            links.forEach { l ->
-                val a = byId[l.from.id] ?: return@forEach
-                val b = byId[l.to.id] ?: return@forEach
-                val start = Offset(a.x + a.w / 2f, a.y + a.h)
-                val end = Offset(b.x + b.w / 2f, b.y)
-                val mid = (start.y + end.y) / 2f
-                val path = Path()
-                path.moveTo(start.x, start.y)
-                path.cubicTo(start.x, mid, end.x, mid, end.x, end.y)
-                drawPath(path, MmLink, style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round))
-                // Arrow head pointing down into the target box
-                val head = 5.dp.toPx()
-                val arrow = Path()
-                arrow.moveTo(end.x, end.y)
-                arrow.lineTo(end.x - head, end.y - head)
-                arrow.lineTo(end.x + head, end.y - head)
-                arrow.close()
-                drawPath(arrow, MmLink)
-                // Edge labels are skipped on purpose: the curve midpoint is narrow and a
-                // label there would overlap the arrow head on short edges
-            }//forEach link
-            boxes.forEach { b ->
-                val corner = CornerRadius(6.dp.toPx(), 6.dp.toPx())
-                drawRoundRect(
-                    MmNodeBg,
-                    topLeft = Offset(b.x, b.y),
-                    size = Size(b.w, b.h),
-                    cornerRadius = corner
-                )
-                drawRoundRect(
-                    MmNodeBorder,
-                    topLeft = Offset(b.x, b.y),
-                    size = Size(b.w, b.h),
-                    cornerRadius = corner,
-                    style = Stroke(width = 1.dp.toPx())
-                )
-                drawText(
-                    b.text,
-                    topLeft = Offset(b.x + (b.w - b.text.size.width) / 2f, b.y + (b.h - b.text.size.height) / 2f)
-                )
-            }//forEach box
-        }//withTransform
+    // Row top positions come from the layered depth, one row per layer
+    val rowHeights = HashMap<Int, Float>()
+    spec.nodes.forEach { n ->
+        val lv = layers[n.id] ?: 0
+        rowHeights[lv] = maxOf(rowHeights[lv] ?: 0f, boxH(n))
     }
-}//drawFlow
+    val rowTop = HashMap<Int, Float>()
+    var cursorY = 0f
+    rowHeights.keys.sorted().forEach { lv ->
+        rowTop[lv] = cursorY
+        cursorY += (rowHeights[lv] ?: 0f) + gapY
+    }
 
-/** Apply the flow chart scale around the origin. */
-private inline fun DrawScope.withTransformScale(scale: Float, crossinline block: DrawScope.() -> Unit) {
-    withTransform({
-        scale(scale, scale, pivot = Offset.Zero)
-    }) { block() }
-}//withTransformScale
+    // Primary parent: first declared edge into the node, so diamonds and cycles stay stable
+    val parentOf = HashMap<Int, Int>()
+    links.forEach { l -> if (!parentOf.containsKey(l.to.id)) parentOf[l.to.id] = l.from.id }
+    val cols =
+        flowColumns(
+            ids = spec.nodes.map { it.id },
+            parentOf = parentOf,
+            widthOf = spec.nodes.associate { it.id to boxW(it) },
+            gapX = gapX,
+        )
+
+    val placed = LinkedHashMap<Int, FlowBox>()
+    spec.nodes.forEach { n ->
+        val w = boxW(n)
+        val h = boxH(n)
+        val lv = layers[n.id] ?: 0
+        val top = (rowTop[lv] ?: 0f) + ((rowHeights[lv] ?: h) - h) / 2f
+        placed[n.id] = FlowBox(n, cols.xs[n.id] ?: 0f, top, w, h, texts[n]!!)
+    }
+
+    val boxes = placed.values.toList()
+    val labels = ArrayList<FlowLabel>()
+    links.forEach { l ->
+        if (l.label.isBlank()) return@forEach
+        val a = placed[l.from.id] ?: return@forEach
+        val b = placed[l.to.id] ?: return@forEach
+        val laid =
+            measurer.measure(
+                AnnotatedString(l.label),
+                style = labelStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                constraints = Constraints(maxWidth = maxTextW),
+            )
+        // The cubic used by the renderer passes through the midpoint of both ends
+        labels.add(
+            FlowLabel(
+                laid,
+                (a.x + a.w / 2f + b.x + b.w / 2f) / 2f,
+                (a.y + a.h + b.y) / 2f,
+            ),
+        )
+    }
+
+    // Normalize so the drawing origin sits at zero and covers labels too
+    val minX =
+        (boxes.minOfOrNull { it.x } ?: 0f).let { bx ->
+            labels.minOfOrNull { it.cx - it.text.size.width / 2f }?.let { minOf(bx, it) } ?: bx
+        }
+    val maxX =
+        (boxes.maxOfOrNull { it.x + it.w } ?: 0f).let { bx ->
+            labels.maxOfOrNull { it.cx + it.text.size.width / 2f }?.let { maxOf(bx, it) } ?: bx
+        }
+    val maxY =
+        (boxes.maxOfOrNull { it.y + it.h } ?: 0f).let { by ->
+            labels.maxOfOrNull { it.cy + it.text.size.height / 2f }?.let { maxOf(by, it) } ?: by
+        }
+    val shifted =
+        boxes.map { FlowBox(it.node, it.x - minX, it.y, it.w, it.h, it.text) }
+    val shiftedLabels =
+        labels.map { FlowLabel(it.text, it.cx - minX, it.cy) }
+    return FlowLayout(shifted, shiftedLabels, (maxX - minX).coerceAtLeast(1f), maxY)
+}
+
+private fun DrawScope.drawFlow(
+    flow: FlowLayout,
+    links: List<FlowLink>,
+    scale: Float,
+    origin: Offset,
+) {
+    val byId = flow.boxes.associateBy { it.node.id }
+    // Stroke widths are matched to the scaled geometry so thin links stay visible
+    val linkW = 1.4.dp.toPx() / scale
+    val outlineW = 1.dp.toPx() / scale
+    val head = 5.dp.toPx() / scale
+    val corner = CornerRadius(6.dp.toPx() / scale, 6.dp.toPx() / scale)
+    withTransform(
+        {
+            translate(origin.x, origin.y)
+            scale(scale, scale, pivot = Offset.Zero)
+        },
+    ) {
+        links.forEach { l ->
+            val a = byId[l.from.id] ?: return@forEach
+            val b = byId[l.to.id] ?: return@forEach
+            val start = Offset(a.x + a.w / 2f, a.y + a.h)
+            val end = Offset(b.x + b.w / 2f, b.y)
+            val mid = (start.y + end.y) / 2f
+            val path = Path()
+            path.moveTo(start.x, start.y)
+            path.cubicTo(start.x, mid, end.x, mid, end.x, end.y)
+            drawPath(path, MmLink, style = Stroke(width = linkW, cap = StrokeCap.Round))
+
+            val arrow = Path()
+            arrow.moveTo(end.x, end.y)
+            arrow.lineTo(end.x - head, end.y - head)
+            arrow.lineTo(end.x + head, end.y - head)
+            arrow.close()
+            drawPath(arrow, MmLink)
+        }
+        flow.labels.forEach { lb ->
+            drawText(lb.text, topLeft = Offset(lb.cx - lb.text.size.width / 2f, lb.cy - lb.text.size.height / 2f))
+        }
+        flow.boxes.forEach { b ->
+            drawRoundRect(
+                MmNodeBg,
+                topLeft = Offset(b.x, b.y),
+                size = Size(b.w, b.h),
+                cornerRadius = corner,
+            )
+            drawRoundRect(
+                MmNodeBorder,
+                topLeft = Offset(b.x, b.y),
+                size = Size(b.w, b.h),
+                cornerRadius = corner,
+                style = Stroke(width = outlineW),
+            )
+            drawText(
+                b.text,
+                topLeft =
+                    Offset(
+                        b.x + (b.w - b.text.size.width) / 2f,
+                        b.y + (b.h - b.text.size.height) / 2f,
+                    ),
+            )
+        }
+    }
+}

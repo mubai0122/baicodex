@@ -16,23 +16,26 @@ package b.ai.net.doc
 
 import android.util.Log
 import b.ai.core.cfg.app.Bai
-import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONObject
 
 object TosDoc {
-    private val BASE: String get() = Bai.api("/api/tos")
+    private val BASE: String
+        get() = Bai.api("/api/tos")
+
     private const val TAG = "bai.tos"
 
-        data class Doc(val version: Int, val lang: String, val updated: String, val body: String)
+    data class Doc(val version: Int, val lang: String, val updated: String, val body: String)
 
-        fun fetch(lang: String): Doc? {
-        val conn = (URL("$BASE/get.php?lang=$lang").openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 4000
-            readTimeout = 6000
-            setRequestProperty("Accept", "application/json")
-        }
+    fun fetch(lang: String): Doc? {
+        val conn =
+            (URL("$BASE/get.php?lang=$lang").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 4000
+                readTimeout = 6000
+                setRequestProperty("Accept", "application/json")
+            }
         try {
             if (conn.responseCode != 200) return null
             val root = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
@@ -41,7 +44,12 @@ object TosDoc {
             val v = d.optInt("version", 0)
             val body = d.optString("body")
             if (v <= 0 || body.isBlank()) return null
-            return Doc(version = v, lang = d.optString("lang", lang), updated = d.optString("updated").trim(), body = body)
+            return Doc(
+                version = v,
+                lang = d.optString("lang", lang),
+                updated = d.optString("updated").trim(),
+                body = body,
+            )
         } catch (e: Exception) {
             Log.w(TAG, "协议拉取失败: ${e.message}")
             return null

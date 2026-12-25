@@ -12,27 +12,17 @@
  * (at your option) any later version.
  */
 
-/**
- * HyperOS / MIUI calendar.
- *
- * Mi Calendar declares the standard ACTION_INSERT filter, so the base route works
- * as is. The vendor part is the fallback list: HyperOS ships the calendar as
- * com.mi.calendar on China builds and as com.android.calendar on global builds,
- * and the China build can be disabled while still installed, which makes
- * resolveActivity return null even though the app exists.
- */
 package b.ai.device.sys.hw.calendar.mi
 
 import b.ai.device.sys.hw.calendar.BaseCalendar
 
-/** HyperOS calendar: base behaviour plus the two known package names. */
 class MiCalendar : BaseCalendar() {
-    override fun fallbackPackages(): List<String> = listOf(
-        "com.mi.calendar",
-        "com.android.calendar",
-        "com.xiaomi.calendar"
-    ) //vendor clocks
+    override fun fallbackPackages(): List<String> =
+        listOf(
+            "com.mi.calendar",
+            "com.android.calendar",
+            "com.xiaomi.calendar",
+        )
 
-    override fun hint(): String =
-        "澎湃OS 的日历可能被停用：设置 → 应用 → 日历 → 启用；停用状态下 ACTION_INSERT 会解析不到处理者"
-} //mi calendar
+    override fun hint(): String = "澎湃OS 的日历可能被停用：设置 → 应用 → 日历 → 启用；停用状态下 ACTION_INSERT 会解析不到处理者"
+}

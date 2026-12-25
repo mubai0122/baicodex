@@ -12,7 +12,6 @@
  * (at your option) any later version.
  */
 
-
 package b.ai.ui.screen.settings.core
 
 import androidx.compose.foundation.lazy.LazyListState
@@ -63,4 +62,4 @@ internal class SeHost {
     var stats by mutableStateOf(0 to 0)
     val statUi = StatUi()
     var pageScroll by mutableStateOf<LazyListState?>(null)
-} //shared settings state
+}

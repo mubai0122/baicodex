@@ -17,21 +17,21 @@ package b.ai.net.api.update
 import android.util.Log
 import b.ai.App
 import b.ai.core.data.io.Layout
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
 
 object UpdateGh {
 
     private const val TAG = "bai.updgh"
 
-        const val REPO = "mubai0122/baicodex"
+    const val REPO = "mubai0122/baicodex"
 
     private const val CACHE_NAME = "upd_releases.json"
 
-        data class Rel(
+    data class Rel(
         val tag: String = "",
         val name: String = "",
         val date: String = "",
@@ -40,41 +40,50 @@ object UpdateGh {
         val url: String = "",
         val size: Long = 0L,
         val downloads: Int = 0,
-        val apk: String = ""
+        val apk: String = "",
     )
 
-        data class Overview(
+    data class Overview(
         val total: Int = 0,
         val latest: String = "",
         val oldest: String = "",
         val downloads: Int = 0,
-        val bytes: Long = 0L
+        val bytes: Long = 0L,
     )
 
-        @Volatile
+    @Volatile
     var lastError: String = ""
         private set
 
     private fun cacheFile(): File = Layout.file(App.self, Layout.CACHE, CACHE_NAME)
 
-        fun cached(): List<Rel> = runCatching {
+    fun cached(): List<Rel> = runCatching {
         val f = cacheFile()
         if (!f.isFile || f.length() <= 0) return emptyList()
         parseArray(JSONArray(f.readText()))
-    }.getOrDefault(emptyList())
+    }
+        .getOrDefault(emptyList())
 
-        fun fetch(full: Boolean = false): List<Rel> {
+    fun fetch(full: Boolean = false): List<Rel> {
         val limit = if (full) 100 else 10
         val url = "https://api.github.com/repos/$REPO/releases?per_page=$limit"
-        val body = runCatching { get(url) }
+        val body = runCatching {
+            get(url)
+        }
             .onFailure {
                 lastError = it.message?.take(120).orEmpty()
                 Log.w(TAG, "fetch failed: $lastError")
             }
-            .getOrElse { return cached() }
-        val fresh = runCatching { parseArray(JSONArray(body)) }
+            .getOrElse {
+                return cached()
+            }
+        val fresh = runCatching {
+            parseArray(JSONArray(body))
+        }
             .onFailure { lastError = it.message?.take(120).orEmpty() }
-            .getOrElse { return cached() }
+            .getOrElse {
+                return cached()
+            }
         val merged = LinkedHashMap<String, Rel>()
         fresh.forEach { merged[it.tag] = it }
         cached().forEach { if (!merged.containsKey(it.tag)) merged[it.tag] = it }
@@ -86,7 +95,7 @@ object UpdateGh {
         return out
     }
 
-        fun overview(list: List<Rel>): Overview {
+    fun overview(list: List<Rel>): Overview {
         if (list.isEmpty()) return Overview()
         val sorted = list.sortedWith { a, b -> cmpVer(b.tag, a.tag) }
         return Overview(
@@ -94,24 +103,23 @@ object UpdateGh {
             latest = sorted.first().tag,
             oldest = sorted.last().tag,
             downloads = list.sumOf { it.downloads },
-            bytes = list.sumOf { it.size }
+            bytes = list.sumOf { it.size },
         )
     }
 
-        fun search(list: List<Rel>, query: String): List<Rel> {
+    fun search(list: List<Rel>, query: String): List<Rel> {
         val q = query.trim()
         if (q.isEmpty()) return list
         return list.filter {
-            it.tag.contains(q, true) ||
-                it.name.contains(q, true) ||
-                it.body.contains(q, true)
+            it.tag.contains(q, true) || it.name.contains(q, true) || it.body.contains(q, true)
         }
     }
 
-        fun verKey(tag: String): List<Int> {
+    fun verKey(tag: String): List<Int> {
         val clean = tag.trim().removePrefix("v").removePrefix("V")
-        return clean.split('.', '-', '+')
-            .mapNotNull { p -> p.takeWhile { it.isDigit() }.toIntOrNull() }
+        return clean.split('.', '-', '+').mapNotNull { p ->
+            p.takeWhile { it.isDigit() }.toIntOrNull()
+        }
     }
 
     private fun cmpVer(a: String, b: String): Int {
@@ -124,7 +132,7 @@ object UpdateGh {
         return 0
     }
 
-        fun newerThan(tag: String, current: String): Boolean {
+    fun newerThan(tag: String, current: String): Boolean {
         val a = verKey(tag)
         val b = verKey(current)
         for (i in 0 until maxOf(a.size, b.size)) {
@@ -151,7 +159,8 @@ object UpdateGh {
                     downloads += a.optInt("download_count", 0)
                     val n = a.optString("name")
                     if (n.endsWith(".apk", true)) {
-                        if (apk.isBlank() || n.contains("v8a", true)) apk = a.optString("browser_download_url")
+                        if (apk.isBlank() || n.contains("v8a", true))
+                            apk = a.optString("browser_download_url")
                     }
                 }
             }
@@ -165,8 +174,8 @@ object UpdateGh {
                     url = o.optString("html_url"),
                     size = size,
                     downloads = downloads,
-                    apk = apk
-                )
+                    apk = apk,
+                ),
             )
         }
         return out.sortedWith { a, b -> cmpVer(b.tag, a.tag) }
@@ -185,7 +194,7 @@ object UpdateGh {
                     .put("url", r.url)
                     .put("size", r.size)
                     .put("dl", r.downloads)
-                    .put("apk", r.apk)
+                    .put("apk", r.apk),
             )
         }
         return arr.toString()
@@ -200,8 +209,10 @@ object UpdateGh {
         c.setRequestProperty("Accept", "application/vnd.github+json")
         return try {
             val http = c.responseCode
-            val text = (if (http in 200..299) c.inputStream else c.errorStream)
-                ?.bufferedReader()?.use { it.readText() } ?: ""
+            val text =
+                (if (http in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use {
+                    it.readText()
+                } ?: ""
             if (http !in 200..299) error("HTTP $http: ${text.take(160)}")
             text
         } finally {

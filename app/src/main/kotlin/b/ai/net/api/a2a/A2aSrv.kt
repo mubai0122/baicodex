@@ -13,22 +13,15 @@
  */
 
 package b.ai.net.api.a2a
-import b.ai.net.api.a2a.A2A
-import b.ai.net.api.llm.text
 
 import b.ai.agent.sub.SubAgents
 import b.ai.agent.sub.SubOut
 import b.ai.agent.sub.SubTask
+import b.ai.agent.tool.PermPolicy
+import b.ai.agent.tool.PermQuick
+import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Cfg
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import org.json.JSONArray
-import org.json.JSONObject
+import b.ai.net.api.llm.text
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -38,6 +31,15 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import org.json.JSONObject
 
 object A2aSrv {
     const val CARD_PATH = "/.well-known/agent-card.json"
@@ -50,9 +52,9 @@ object A2aSrv {
     private const val ST_CANCELED = "TASK_STATE_CANCELED"
     private const val ST_FAILED = "TASK_STATE_FAILED"
 
-        private const val MAX_TASKS = 30
+    private const val MAX_TASKS = 30
 
-        private const val WAIT_MS = 300_000L
+    private const val WAIT_MS = 300_000L
 
     private val tasks = LinkedHashMap<String, SrvTask>()
     private var server: ServerSocket? = null
@@ -67,11 +69,16 @@ object A2aSrv {
         var job: Job? = null
     }
 
-    val running: Boolean get() = server != null
-    val listenPort: Int get() = port
+    val running: Boolean
+        get() = server != null
 
-        fun lanIp(): String {
-        val all = runCatching { NetworkInterface.getNetworkInterfaces() }.getOrNull() ?: return "127.0.0.1"
+    val listenPort: Int
+        get() = port
+
+    fun lanIp(): String {
+        val all =
+            runCatching { NetworkInterface.getNetworkInterfaces() }.getOrNull()
+                ?: return "127.0.0.1"
         for (nif in all) {
             if (!nif.isUp || nif.isLoopback) continue
             for (a in nif.inetAddresses) {
@@ -81,20 +88,21 @@ object A2aSrv {
         return "127.0.0.1"
     }
 
-        fun baseUrl(): String = "http://" + lanIp() + ":" + port
+    fun baseUrl(): String = "http://" + lanIp() + ":" + port
 
     fun start(p: Int): String {
         stop()
         val autoTok = Cfg.a2aToken.isBlank()
         if (autoTok) Cfg.a2aToken = newToken()
-        val s = try {
-            ServerSocket().apply {
-                reuseAddress = true
-                bind(InetSocketAddress(p))
+        val s =
+            try {
+                ServerSocket().apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(p))
+                }
+            } catch (e: Throwable) {
+                return "监听 $p 端口失败：" + (e.message ?: e.javaClass.simpleName)
             }
-        } catch (e: Throwable) {
-            return "监听 $p 端口失败：" + (e.message ?: e.javaClass.simpleName)
-        }
         server = s
         port = p
         loop = scope.launch {
@@ -106,7 +114,7 @@ object A2aSrv {
         return "已监听 " + baseUrl() + (if (autoTok) "（已自动生成访问 token）" else "")
     }
 
-        fun newToken(): String {
+    fun newToken(): String {
         val b = ByteArray(16)
         java.security.SecureRandom().nextBytes(b)
         return b.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
@@ -121,7 +129,7 @@ object A2aSrv {
         tasks.clear()
     }
 
-        private suspend fun serve(client: Socket) {
+    private suspend fun serve(client: Socket) {
         try {
             client.soTimeout = 30_000
             val input = client.getInputStream()
@@ -134,78 +142,111 @@ object A2aSrv {
             val path = parts.getOrNull(1).orEmpty().substringBefore('?')
             when {
                 method == "GET" && path == CARD_PATH -> {
-                    write(client, 200, "application/json; charset=utf-8", card().toString(), "A2A-Version: $VERSION\r\n")
+                    write(
+                        client,
+                        200,
+                        "application/json; charset=utf-8",
+                        card().toString(),
+                        "A2A-Version: $VERSION\r\n",
+                    )
                 }
                 method == "GET" -> {
-                    write(client, 404, "text/plain; charset=utf-8", "只有 " + CARD_PATH + " 和 " + RPC_PATH)
+                    write(
+                        client,
+                        404,
+                        "text/plain; charset=utf-8",
+                        "只有 " + CARD_PATH + " 和 " + RPC_PATH,
+                    )
                 }
                 method != "POST" -> {
                     write(client, 405, "text/plain; charset=utf-8", "只支持 GET / POST")
                 }
                 !authOk(headers["authorization"].orEmpty()) -> {
                     write(
-                        client, 401, "application/json; charset=utf-8",
+                        client,
+                        401,
+                        "application/json; charset=utf-8",
                         errorJson(null, -32600, "Bearer token 不对").toString(),
-                        "WWW-Authenticate: Bearer\r\n"
+                        "WWW-Authenticate: Bearer\r\n",
                     )
                 }
                 else -> {
                     val req = runCatching { JSONObject(body) }.getOrNull()
-                    val res = if (req == null) errorJson(null, -32700, "请求体不是合法 JSON") else dispatch(req)
+                    val res =
+                        if (req == null) errorJson(null, -32700, "请求体不是合法 JSON") else dispatch(req)
                     write(client, 200, "application/json; charset=utf-8", res.toString())
                 }
             }
         } catch (e: Throwable) {
-            runCatching { write(client, 500, "text/plain; charset=utf-8", "服务端异常：" + (e.message ?: "")) }
+            runCatching {
+                write(client, 500, "text/plain; charset=utf-8", "服务端异常：" + (e.message ?: ""))
+            }
         } finally {
             runCatching { client.close() }
         }
     }
 
-        private fun card(): JSONObject = JSONObject()
-        .put("protocolVersion", VERSION)
-        .put("name", "BaiAgent")
-        .put("description", "本机的 BaiAgent：文本任务交给一个分智能体执行，能读写文件、执行命令、跑工作流")
-        .put(
-            "supportedInterfaces",
-            JSONArray().put(
+    private fun card(): JSONObject =
+        JSONObject()
+            .put("protocolVersion", VERSION)
+            .put("name", "BaiAgent")
+            .put("description", "本机的 BaiAgent：文本任务交给一个分智能体执行，能读写文件、执行命令、跑工作流")
+            .put(
+                "supportedInterfaces",
+                JSONArray()
+                    .put(
+                        JSONObject()
+                            .put("url", baseUrl() + RPC_PATH)
+                            .put("protocolBinding", "JSONRPC")
+                            .put("protocolVersion", VERSION),
+                    ),
+            )
+            .put(
+                "capabilities",
+                JSONObject().put("streaming", false).put("pushNotifications", false),
+            )
+            .put("defaultInputModes", JSONArray().put("text/plain"))
+            .put("defaultOutputModes", JSONArray().put("text/plain"))
+            .put(
+                "skills",
+                JSONArray()
+                    .put(
+                        JSONObject()
+                            .put("id", "bai-agent")
+                            .put("name", "BaiAgent")
+                            .put("description", "给一条中文任务，本机的分智能体用工具做完后回一段结论")
+                            .put(
+                                "tags",
+                                JSONArray()
+                                    .put("chat")
+                                    .put("assistant")
+                                    .put("tools")
+                                    .put("android"),
+                            ),
+                    ),
+            )
+            .put(
+                "securitySchemes",
                 JSONObject()
-                    .put("url", baseUrl() + RPC_PATH)
-                    .put("protocolBinding", "JSONRPC")
-                    .put("protocolVersion", VERSION)
+                    .put(
+                        "bearerAuth",
+                        JSONObject()
+                            .put(
+                                "httpAuthSecurityScheme",
+                                JSONObject()
+                                    .put("scheme", "Bearer")
+                                    .put("bearerFormat", "BaiAgent token"),
+                            ),
+                    ),
             )
-        )
-        .put("capabilities", JSONObject().put("streaming", false).put("pushNotifications", false))
-        .put("defaultInputModes", JSONArray().put("text/plain"))
-        .put("defaultOutputModes", JSONArray().put("text/plain"))
-        .put(
-            "skills",
-            JSONArray().put(
-                JSONObject()
-                    .put("id", "bai-agent")
-                    .put("name", "BaiAgent")
-                    .put("description", "给一条中文任务，本机的分智能体用工具做完后回一段结论")
-                    .put("tags", JSONArray().put("chat").put("assistant").put("tools").put("android"))
-            )
-        )
-        .put(
-            "securitySchemes",
-            JSONObject().put(
-                "bearerAuth",
-                JSONObject().put(
-                    "httpAuthSecurityScheme",
-                    JSONObject().put("scheme", "Bearer").put("bearerFormat", "BaiAgent token")
-                )
-            )
-        )
 
-        private fun authOk(header: String): Boolean {
+    private fun authOk(header: String): Boolean {
         val need = Cfg.a2aToken.trim()
         if (need.isEmpty()) return true
         return header.equals("Bearer " + need, true)
     }
 
-        private suspend fun dispatch(req: JSONObject): JSONObject {
+    private suspend fun dispatch(req: JSONObject): JSONObject {
         val id = req.opt("id")
         val method = req.optString("method")
         val params = req.optJSONObject("params") ?: JSONObject()
@@ -218,8 +259,8 @@ object A2aSrv {
             }
             "ListTasks" -> listTasks(id, params)
             "CancelTask" -> cancelTask(id, params)
-            "SendStreamingMessage", "SubscribeToTask" ->
-                errorJson(id, -32601, "本机不提供流式，请用 SendMessage + GetTask 轮询")
+            "SendStreamingMessage",
+            "SubscribeToTask" -> errorJson(id, -32601, "本机不提供流式，请用 SendMessage + GetTask 轮询")
             else -> errorJson(id, -32601, "不支持的方法：$method")
         }
     }
@@ -227,13 +268,15 @@ object A2aSrv {
     private suspend fun sendMessage(id: Any?, p: JSONObject): JSONObject {
         val msg = p.optJSONObject("message") ?: return errorJson(id, -32602, "params.message 缺失")
         val role = msg.optString("role")
-        if (role.isNotBlank() && role != "ROLE_USER") return errorJson(id, -32602, "只接受 ROLE_USER 的消息")
+        if (role.isNotBlank() && role != "ROLE_USER")
+            return errorJson(id, -32602, "只接受 ROLE_USER 的消息")
         val text = textOf(msg.optJSONArray("parts"))
         if (text.isBlank()) return errorJson(id, -32602, "只接受非空文本 parts")
-        val t = SrvTask(
-            UUID.randomUUID().toString(),
-            msg.optString("contextId").ifBlank { UUID.randomUUID().toString() }
-        )
+        val t =
+            SrvTask(
+                UUID.randomUUID().toString(),
+                msg.optString("contextId").ifBlank { UUID.randomUUID().toString() },
+            )
         lockTasks { tasks[t.id] = t }
         trimTasks()
         run(t, text)
@@ -263,12 +306,22 @@ object A2aSrv {
         return okJson(id, JSONObject().put("task", taskJson(t)))
     }
 
-        private fun run(t: SrvTask, text: String) {
+    private fun run(t: SrvTask, text: String) {
         t.state = ST_WORKING
         t.job = scope.launch {
             val r = runCatching {
-                SubAgents.runOne(SubTask("A2A", text)) { name, _, _ -> Cfg.policyEff(name) == "allow" }
-            }.getOrElse { SubOut("A2A", false, "出错：" + (it.message ?: it.javaClass.simpleName), 0) }
+                SubAgents.runOne(SubTask("A2A", text)) { name, args, _ ->
+                    PermPolicy.decision(
+                        PermQuick.FOLLOW,
+                        Cfg.policyEff(name),
+                        Tools.alwaysConfirm(name),
+                        Tools.isHighRisk(name, args),
+                    ) == PermPolicy.Decision.ALLOW
+                }
+            }
+                .getOrElse {
+                    SubOut("A2A", false, "出错：" + (it.message ?: it.javaClass.simpleName), 0)
+                }
             t.out = r.text
             t.err = if (r.ok) "" else r.text
             t.state = if (r.ok) ST_COMPLETED else ST_FAILED
@@ -282,16 +335,18 @@ object A2aSrv {
         if (body.isNotBlank()) {
             o.put(
                 "artifacts",
-                JSONArray().put(
-                    JSONObject().put("artifactId", t.id + "-result")
-                        .put("parts", JSONArray().put(JSONObject().put("text", body)))
-                )
+                JSONArray()
+                    .put(
+                        JSONObject()
+                            .put("artifactId", t.id + "-result")
+                            .put("parts", JSONArray().put(JSONObject().put("text", body))),
+                    ),
             )
         }
         return o
     }
 
-        private fun textOf(arr: JSONArray?): String {
+    private fun textOf(arr: JSONArray?): String {
         if (arr == null) return ""
         val sb = StringBuilder()
         for (i in 0 until arr.length()) {
@@ -313,7 +368,7 @@ object A2aSrv {
         Unit
     }
 
-        private fun readHead(input: InputStream): Pair<String, Map<String, String>>? {
+    private fun readHead(input: InputStream): Pair<String, Map<String, String>>? {
         val buf = ByteArrayOutputStream(1024)
         var tail = 0
         while (true) {
@@ -349,10 +404,20 @@ object A2aSrv {
 
     private fun write(client: Socket, code: Int, mime: String, body: String, extra: String = "") {
         val bytes = body.toByteArray(Charsets.UTF_8)
-        val head = "HTTP/1.1 " + code + " " + if (code == 200) "OK" else "Error" +
-            "\r\nContent-Type: " + mime +
-            "\r\nContent-Length: " + bytes.size +
-            "\r\nConnection: close\r\n" + extra + "\r\n"
+        val head =
+            "HTTP/1.1 " +
+                code +
+                " " +
+                if (code == 200) "OK"
+                else
+                    "Error" +
+                        "\r\nContent-Type: " +
+                        mime +
+                        "\r\nContent-Length: " +
+                        bytes.size +
+                        "\r\nConnection: close\r\n" +
+                        extra +
+                        "\r\n"
         val os: OutputStream = client.getOutputStream()
         os.write(head.toByteArray(Charsets.UTF_8))
         os.write(bytes)
@@ -363,6 +428,8 @@ object A2aSrv {
         JSONObject().put("jsonrpc", "2.0").put("id", id ?: JSONObject.NULL).put("result", result)
 
     private fun errorJson(id: Any?, code: Int, msg: String): JSONObject =
-        JSONObject().put("jsonrpc", "2.0").put("id", id ?: JSONObject.NULL)
+        JSONObject()
+            .put("jsonrpc", "2.0")
+            .put("id", id ?: JSONObject.NULL)
             .put("error", JSONObject().put("code", code).put("message", msg))
 }

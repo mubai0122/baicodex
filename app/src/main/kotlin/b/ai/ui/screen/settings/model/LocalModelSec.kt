@@ -13,24 +13,13 @@
  */
 
 package b.ai.ui.screen.settings.model
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
 
-import androidx.compose.ui.res.stringResource
-import b.ai.App
-import b.ai.R
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,68 +43,89 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Text
+import b.ai.App
+import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.profile.Profiles
 import b.ai.core.llm.DevMem
 import b.ai.core.llm.LocalEngine
 import b.ai.core.llm.ModelHub
 import b.ai.core.llm.RecModel
+import b.ai.native.llm.Llama
 import b.ai.ui.dialog.HostInOverlay
 import b.ai.ui.dialog.ScrimCard
-import b.ai.native.llm.Llama
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.SelectField
 import b.ai.ui.widget.tap
+import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.Locale
 
 internal fun llmFiles(): List<File> = ModelHub.list()
 
-internal fun gpuLabel(n: Int): String = when {
-    n <= 0 -> b.ai.App.self.getString(R.string.tx_4b72c2b7)
-    n >= 99 -> b.ai.App.self.getString(R.string.tx_f47f7cb9)
-    else -> n.toString()
-}
+internal fun gpuLabel(n: Int): String =
+    when {
+        n <= 0 -> b.ai.App.self.getString(R.string.tx_4b72c2b7)
+        n >= 99 -> b.ai.App.self.getString(R.string.tx_f47f7cb9)
+        else -> n.toString()
+    }
 
-internal fun human(bytes: Long): String = when {
-    bytes >= 1L shl 30 -> String.format(Locale.US, "%.2f GB", bytes / 1073741824.0)
-    bytes >= 1L shl 20 -> String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
-    else -> String.format(Locale.US, "%d KB", bytes / 1024)
-}
+internal fun rowShowsUnload(loadedHandle: Long, loadedPath: String?, f: File): Boolean =
+    loadedHandle != 0L && loadedPath != null && File(loadedPath).absolutePath == f.absolutePath
+
+internal fun human(bytes: Long): String =
+    when {
+        bytes >= 1L shl 30 -> String.format(Locale.US, "%.2f GB", bytes / 1073741824.0)
+        bytes >= 1L shl 20 -> String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
+        else -> String.format(Locale.US, "%d KB", bytes / 1024)
+    }
 
 internal fun displayName(ctx: Context, uri: Uri): String? = runCatching {
     ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
         val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
         if (i >= 0 && c.moveToFirst()) c.getString(i) else null
     }
-}.getOrNull()
+}
+    .getOrNull()
 
 internal fun sizeOf(ctx: Context, uri: Uri): Long = runCatching {
     ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
         val i = c.getColumnIndex(OpenableColumns.SIZE)
         if (i >= 0 && c.moveToFirst()) c.getLong(i) else -1L
     } ?: -1L
-}.getOrDefault(-1L)
+}
+    .getOrDefault(-1L)
 
 internal fun importGguf(ctx: Context, uri: Uri): Pair<File?, String> = runCatching {
     val dir = ModelHub.dir()
     val need = sizeOf(ctx, uri)
     val free = ModelHub.freeBytes()
     if (need > 0L && free < need + 64L * 1024 * 1024) {
-        return@runCatching Pair(null, b.ai.App.self.getString(R.string.tx_fee8e550, human(need), human(free)))
+        return@runCatching Pair(
+            null,
+            b.ai.App.self.getString(R.string.tx_fee8e550, human(need), human(free)),
+        )
     }
     val raw = displayName(ctx, uri)?.takeIf { it.isNotBlank() } ?: "model.gguf"
     val base = if (raw.endsWith(".gguf", true)) raw else "$raw.gguf"
@@ -128,7 +139,14 @@ internal fun importGguf(ctx: Context, uri: Uri): Pair<File?, String> = runCatchi
         out.outputStream().use { o -> input.copyTo(o, 1 shl 20) }
     } ?: return@runCatching Pair(null, App.self.getString(R.string.mdl_file_stream_fail))
     Pair(out, "")
-}.getOrElse { Pair(null, App.self.getString(R.string.mdl_import_fail) + (it.message ?: App.self.getString(R.string.mdl_unknown_reason))) }
+}
+    .getOrElse {
+        Pair(
+            null,
+            App.self.getString(R.string.mdl_import_fail) +
+                (it.message ?: App.self.getString(R.string.mdl_unknown_reason)),
+        )
+    }
 
 internal fun LazyListScope.modelLocalSec() {
     item { LocalModelBody() }
@@ -155,51 +173,65 @@ internal fun LocalModelBody() {
     var gateFile by remember { mutableStateOf<File?>(null) }
 
     LaunchedEffect(Unit) {
+        handle = LocalEngine.modelHandle()
+        sess = LocalEngine.session()
         scope.launch(Dispatchers.IO) {
             val moved = runCatching { ModelHub.migrate(ctx) }.getOrDefault(emptyList())
             if (moved.isNotEmpty()) {
                 withContext(Dispatchers.Main) {
                     files = llmFiles()
-                    note = b.ai.App.self.getString(R.string.tx_1f6f6b55, moved.size, ModelHub.dir().absolutePath)
+                    note =
+                        b.ai.App.self.getString(
+                            R.string.tx_1f6f6b55,
+                            moved.size,
+                            ModelHub.dir().absolutePath,
+                        )
                 }
             }
         }
     }
 
     fun doLoad(f: File) {
-        if (sess != 0L) Llama.ctxFree(sess)
-        if (handle != 0L) Llama.free(handle)
+
+        LocalEngine.release()
         sess = 0L
         handle = 0L
         busy = true
         note = App.self.getString(R.string.mdl_loading)
         out = ""
         scope.launch(Dispatchers.IO) {
-            val h = Llama.load(f.absolutePath, Cfg.llmThreads, Cfg.llmGpu)
-            val c = if (h != 0L) Llama.ctxNew(h, Cfg.llmCtx) else 0L
-            if (h != 0L && c != 0L) Llama.setSampling(c, Cfg.llmTemp, Cfg.llmTopP, 40, Cfg.llmRep, -1)
-            val meta = if (h != 0L) Llama.meta(h) else emptyMap()
-            val err = Llama.lastErr()
+            Cfg.llmModel = f.absolutePath
+            val why = LocalEngine.ensure()
             withContext(Dispatchers.Main) {
                 busy = false
-                if (h == 0L || c == 0L) {
-                    if (h != 0L) Llama.free(h)
-                    note = App.self.getString(R.string.mdl_load_fail) + err.ifBlank { App.self.getString(R.string.mdl_unknown_reason) }
+                if (why.isNotEmpty()) {
+                    note = App.self.getString(R.string.mdl_load_fail) + why
                 } else {
-                    handle = h
-                    sess = c
-                    Cfg.llmModel = f.absolutePath
-                    val desc = meta["desc"].orEmpty()
-                    val nctx = meta["n_ctx_train"] ?: "?"
+                    handle = LocalEngine.modelHandle()
+                    sess = LocalEngine.session()
                     val lbl = runCatching { Profiles.useLocal(f) }.getOrDefault("")
-                    note = b.ai.App.self.getString(R.string.tx_0d011d38, f.name) +
-                        if (lbl.isNotEmpty()) App.self.getString(R.string.mdl_backend_switched, lbl) else ""
+                    note =
+                        b.ai.App.self.getString(R.string.tx_0d011d38, f.name) +
+                            if (lbl.isNotEmpty())
+                                App.self.getString(R.string.mdl_backend_switched, lbl)
+                            else ""
+
+                    Toast.makeText(App.self, note, Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
 
-        fun loadFile(f: File) {
+    fun doUnload() {
+
+        LocalEngine.release()
+        sess = 0L
+        handle = 0L
+        out = ""
+        note = App.self.getString(R.string.mdl_unloaded)
+    }
+
+    fun loadFile(f: File) {
         val level = DevMem.risk(DevMem.ratio(ctx, f.length()))
         if (level == 0) {
             doLoad(f)
@@ -226,17 +258,20 @@ internal fun LocalModelBody() {
             val ms = System.currentTimeMillis() - t0
             val err = Llama.lastErr()
             withContext(Dispatchers.Main) {
-                note = if (rc >= 0) {
-                    val tps = if (ms > 0) rc * 1000L / ms else 0L
-                    b.ai.App.self.getString(R.string.tx_651eb991, ms, rc, tps)
-                } else {
-                    App.self.getString(R.string.mdl_gen_fail, rc) + when (rc) {
-                        -2 -> b.ai.App.self.getString(R.string.tx_76d88dfc)
-                        -3 -> b.ai.App.self.getString(R.string.tx_2111ccbb)
-                        -5 -> b.ai.App.self.getString(R.string.tx_06e12adc)
-                        else -> err.ifBlank { b.ai.App.self.getString(R.string.tx_f91d273b) }
+                note =
+                    if (rc >= 0) {
+                        val tps = if (ms > 0) rc * 1000L / ms else 0L
+                        b.ai.App.self.getString(R.string.tx_651eb991, ms, rc, tps)
+                    } else {
+                        App.self.getString(R.string.mdl_gen_fail, rc) +
+                            when (rc) {
+                                -2 -> b.ai.App.self.getString(R.string.tx_76d88dfc)
+                                -3 -> b.ai.App.self.getString(R.string.tx_2111ccbb)
+                                -5 -> b.ai.App.self.getString(R.string.tx_06e12adc)
+                                else ->
+                                    err.ifBlank { b.ai.App.self.getString(R.string.tx_f91d273b) }
+                            }
                     }
-                }
             }
         }
     }
@@ -260,20 +295,23 @@ internal fun LocalModelBody() {
             val err = Llama.lastErr()
             withContext(Dispatchers.Main) {
                 val txt = sb.toString().trim()
-                note = if (rc >= 0 && txt.isNotEmpty()) {
-                    val tps = if (ms > 0) rc * 1000L / ms else 0L
-                    b.ai.App.self.getString(R.string.tx_8164359b, ms, txt.length, txt.take(40))
-                } else {
-                    App.self.getString(R.string.mdl_conn_fail, rc) + when (rc) {
-                        -5 -> b.ai.App.self.getString(R.string.tx_06e12adc)
-                        else -> err.ifBlank { b.ai.App.self.getString(R.string.tx_3066b700) }
+                note =
+                    if (rc >= 0 && txt.isNotEmpty()) {
+                        val tps = if (ms > 0) rc * 1000L / ms else 0L
+                        b.ai.App.self.getString(R.string.tx_8164359b, ms, txt.length, txt.take(40))
+                    } else {
+                        App.self.getString(R.string.mdl_conn_fail, rc) +
+                            when (rc) {
+                                -5 -> b.ai.App.self.getString(R.string.tx_06e12adc)
+                                else ->
+                                    err.ifBlank { b.ai.App.self.getString(R.string.tx_3066b700) }
+                            }
                     }
-                }
             }
         }
     }
 
-        fun downloadTo(url: String, mirror: String?, file: String, label: String) {
+    fun downloadTo(url: String, mirror: String?, file: String, label: String) {
         if (dl.running) {
             note = App.self.getString(R.string.mdl_dl_busy)
             return
@@ -296,19 +334,23 @@ internal fun LocalModelBody() {
         }
     }
 
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        busy = true
-        note = App.self.getString(R.string.mdl_importing)
-        scope.launch(Dispatchers.IO) {
-            val (f, why) = importGguf(ctx, uri)
-            withContext(Dispatchers.Main) {
-                busy = false
-                files = llmFiles()
-                note = if (f != null) b.ai.App.self.getString(R.string.tx_cbdacbb2, f.name, human(f.length())) else why
+    val pick =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            busy = true
+            note = App.self.getString(R.string.mdl_importing)
+            scope.launch(Dispatchers.IO) {
+                val (f, why) = importGguf(ctx, uri)
+                withContext(Dispatchers.Main) {
+                    busy = false
+                    files = llmFiles()
+                    note =
+                        if (f != null)
+                            b.ai.App.self.getString(R.string.tx_cbdacbb2, f.name, human(f.length()))
+                        else why
+                }
             }
         }
-    }
 
     LaunchedEffect(gateLevel) {
         if (gateLevel == 0) return@LaunchedEffect
@@ -325,14 +367,22 @@ internal fun LocalModelBody() {
         val ratio = if (mem.total > 0L && f != null) f.length().toDouble() / mem.total else 0.0
         ScrimCard(onDismiss = { gateLevel = 0 }) {
             Text(
-                if (gateLevel >= 2) stringResource(R.string.tx_b7f18f1e) else stringResource(R.string.tx_aa76a23a),
+                if (gateLevel >= 2) stringResource(R.string.tx_b7f18f1e)
+                else stringResource(R.string.tx_aa76a23a),
                 fontSize = 16.sp,
-                color = if (gateLevel >= 2) AccentBlue else TextPrimary
+                color = if (gateLevel >= 2) AccentBlue else TextPrimary,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                (if (f != null) stringResource(R.string.tx_f934698e, human(f.length())) else stringResource(R.string.tx_20b2103b)) +
-                    (if (mem.total > 0L) stringResource(R.string.tx_957699dd, human(mem.total), (ratio * 100).toInt()) else "") +
+                (if (f != null) stringResource(R.string.tx_f934698e, human(f.length()))
+                else stringResource(R.string.tx_20b2103b)) +
+                    (if (mem.total > 0L)
+                        stringResource(
+                            R.string.tx_957699dd,
+                            human(mem.total),
+                            (ratio * 100).toInt(),
+                        )
+                    else "") +
                     "。\n\n" +
                     if (gateLevel >= 2) {
                         App.self.getString(R.string.mdl_mem_risk_high)
@@ -340,7 +390,7 @@ internal fun LocalModelBody() {
                         App.self.getString(R.string.mdl_mem_risk_mid)
                     },
                 fontSize = 12.sp,
-                color = TextPrimary
+                color = TextPrimary,
             )
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -348,64 +398,88 @@ internal fun LocalModelBody() {
                     stringResource(R.string.tx_625fb26b),
                     fontSize = 13.sp,
                     color = TextSecondary,
-                    modifier = Modifier
-                        .tap { gateLevel = 0 }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                    modifier =
+                        Modifier.tap { gateLevel = 0 }.padding(horizontal = 12.dp, vertical = 8.dp),
                 )
                 Text(
-                    if (gateLeft > 0) stringResource(R.string.tx_45b8d0ba, gateLeft) else stringResource(R.string.tx_7fae055f),
+                    if (gateLeft > 0) stringResource(R.string.tx_45b8d0ba, gateLeft)
+                    else stringResource(R.string.tx_7fae055f),
                     fontSize = 13.sp,
                     color = if (gateLeft > 0) TextSecondary else AccentBlue,
-                    modifier = Modifier
-                        .tap {
-                            if (gateLeft == 0) {
-                                val g = gateFile
-                                gateLevel = 0
-                                gateFile = null
-                                if (g != null) doLoad(g)
+                    modifier =
+                        Modifier.tap {
+                                if (gateLeft == 0) {
+                                    val g = gateFile
+                                    gateLevel = 0
+                                    gateFile = null
+                                    if (g != null) doLoad(g)
+                                }
                             }
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
         }
     }
 
     Column {
-        SectionTitle(stringResource(R.string.tx_0d22d46a), App.self.getString(R.string.mdl_dir_offline, ModelHub.dir().absolutePath))
+        SectionTitle(
+            stringResource(R.string.tx_0d22d46a),
+            App.self.getString(R.string.mdl_dir_offline, ModelHub.dir().absolutePath),
+        )
         SeCard {
             Text(
                 if (supported) {
-                    App.self.getString(R.string.mdl_engine_ready, if (Cfg.llmGpu > 0) App.self.getString(R.string.tx_fe42d9b6, Cfg.llmGpu) else App.self.getString(R.string.tx_bc083719))
+                    App.self.getString(
+                        R.string.mdl_engine_ready,
+                        if (Cfg.llmGpu > 0) App.self.getString(R.string.tx_fe42d9b6, Cfg.llmGpu)
+                        else App.self.getString(R.string.tx_bc083719),
+                    )
                 } else {
-                    App.self.getString(R.string.mdl_engine_down, Llama.loadError().ifBlank { App.self.getString(R.string.mdl_abi_missing) })
+                    App.self.getString(
+                        R.string.mdl_engine_down,
+                        Llama.loadError().ifBlank { App.self.getString(R.string.mdl_abi_missing) },
+                    )
                 },
                 fontSize = 12.sp,
-                color = if (supported) TextPrimary else AccentBlue
+                color = if (supported) TextPrimary else AccentBlue,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                stringResource(R.string.tx_b6e53767, ModelHub.dir().absolutePath) + (if (ModelHub.isPublic()) stringResource(R.string.tx_13968e19) else stringResource(R.string.tx_fc8f9040)),
+                stringResource(R.string.tx_b6e53767, ModelHub.dir().absolutePath) +
+                    (if (ModelHub.isPublic()) stringResource(R.string.tx_13968e19)
+                    else stringResource(R.string.tx_fc8f9040)),
                 fontSize = 10.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.tx_bebd3740),
                 fontSize = 10.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
             val mem = DevMem.info(ctx)
             Spacer(Modifier.height(6.dp))
             Text(
                 stringResource(R.string.tx_a33a9bb0, DevMem.soc()) +
-                    (if (mem.total > 0L) stringResource(R.string.tx_3108ce07, human(mem.total), human(mem.avail)) else "") +
-                    App.self.getString(R.string.mdl_backend_suffix, if (Cfg.llmLocal) App.self.getString(R.string.mdl_local_llama) else App.self.getString(R.string.mdl_cloud_api), LocalEngine.status()),
+                    (if (mem.total > 0L)
+                        stringResource(R.string.tx_3108ce07, human(mem.total), human(mem.avail))
+                    else "") +
+                    App.self.getString(
+                        R.string.mdl_backend_suffix,
+                        if (Cfg.llmLocal) App.self.getString(R.string.mdl_local_llama)
+                        else App.self.getString(R.string.mdl_cloud_api),
+                        LocalEngine.status(),
+                    ),
                 fontSize = 10.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
             Spacer(Modifier.height(10.dp))
-            GhostButton(if (busy) stringResource(R.string.tx_5ec38d72) else stringResource(R.string.tx_8174c488)) { if (!busy) pick.launch("*/*") }
+            GhostButton(
+                if (busy) stringResource(R.string.tx_5ec38d72)
+                else stringResource(R.string.tx_8174c488),
+            ) {
+                if (!busy) pick.launch("*/*")
+            }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -417,7 +491,10 @@ internal fun LocalModelBody() {
                 if (i > 0) Spacer(Modifier.height(2.dp))
                 val done = ModelHub.installed(m)
                 val running = dl.running && dl.file == m.file
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Column(Modifier.weight(1f)) {
                         Text(m.label, fontSize = 12.sp, color = TextPrimary)
                         Text(m.note, fontSize = 10.sp, color = TextSecondary)
@@ -431,8 +508,10 @@ internal fun LocalModelBody() {
                         },
                         fontSize = 11.sp,
                         color = if (done) TextSecondary else AccentBlue,
-                        modifier = (if (done || dl.running) Modifier else Modifier.tap { startDownload(m) })
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                        modifier =
+                            (if (done || dl.running) Modifier
+                                else Modifier.tap { startDownload(m) })
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
                     )
                 }
             }
@@ -440,10 +519,12 @@ internal fun LocalModelBody() {
                 Spacer(Modifier.height(8.dp))
                 val pct = if (dl.total > 0L) (dl.have * 100 / dl.total).toInt() else -1
                 Text(
-                    stringResource(R.string.tx_66a69bbf, dl.file) + human(dl.have) +
-                        (if (dl.total > 0L) " / ${human(dl.total)}（$pct%）" else stringResource(R.string.tx_73a8747c)),
+                    stringResource(R.string.tx_66a69bbf, dl.file) +
+                        human(dl.have) +
+                        (if (dl.total > 0L) " / ${human(dl.total)}（$pct%）"
+                        else stringResource(R.string.tx_73a8747c)),
                     fontSize = 11.sp,
-                    color = TextSecondary
+                    color = TextSecondary,
                 )
                 Spacer(Modifier.height(6.dp))
                 GhostButton(stringResource(R.string.tx_84fac467)) { ModelHub.cancelDownload() }
@@ -456,24 +537,32 @@ internal fun LocalModelBody() {
             Text(
                 stringResource(R.string.tx_fb085f04),
                 fontSize = 10.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
             Field(
                 label = stringResource(R.string.tx_bfe68d58),
                 value = customUrl,
                 onValueChange = { customUrl = it },
-                placeholder = "https://…/xxx.gguf"
+                placeholder = "https://…/xxx.gguf",
             )
             if (customUrl.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.tx_697e775f, ModelHub.nameOf(customUrl)), fontSize = 10.sp, color = TextSecondary)
+                Text(
+                    stringResource(R.string.tx_697e775f, ModelHub.nameOf(customUrl)),
+                    fontSize = 10.sp,
+                    color = TextSecondary,
+                )
             }
             Spacer(Modifier.height(8.dp))
-            GhostButton(if (busy) stringResource(R.string.tx_5ec38d72) else stringResource(R.string.tx_639b6f4b)) {
+            GhostButton(
+                if (busy) stringResource(R.string.tx_5ec38d72)
+                else stringResource(R.string.tx_639b6f4b),
+            ) {
                 val u = customUrl.trim()
                 when {
                     busy -> Unit
-                    !u.startsWith("http://") && !u.startsWith("https://") -> note = b.ai.App.self.getString(R.string.tx_0cac8c4c)
+                    !u.startsWith("http://") && !u.startsWith("https://") ->
+                        note = b.ai.App.self.getString(R.string.tx_0cac8c4c)
                     else -> {
                         val n = ModelHub.nameOf(u)
                         downloadTo(u, null, n, n)
@@ -488,7 +577,7 @@ internal fun LocalModelBody() {
                 Text(
                     stringResource(R.string.tx_960ae310, ModelHub.dir().absolutePath),
                     fontSize = 11.sp,
-                    color = TextSecondary
+                    color = TextSecondary,
                 )
             }
         } else {
@@ -496,30 +585,44 @@ internal fun LocalModelBody() {
             SeCard {
                 files.forEachIndexed { i, f ->
                     if (i > 0) Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
                         Column(Modifier.weight(1f)) {
                             Text(f.name, fontSize = 13.sp, color = TextPrimary)
                             Text(
-                                human(f.length()) + if (Cfg.llmModel == f.absolutePath) stringResource(R.string.tx_2165b30a) else "",
+                                human(f.length()) +
+                                    if (Cfg.llmModel == f.absolutePath)
+                                        stringResource(R.string.tx_2165b30a)
+                                    else "",
                                 fontSize = 10.sp,
-                                color = TextSecondary
+                                color = TextSecondary,
                             )
                         }
+                        val loaded =
+                            rowShowsUnload(handle, LocalEngine.modelFile()?.absolutePath, f)
                         Text(
-                            if (busy) "…" else stringResource(R.string.tx_4793ea43),
+                            when {
+                                busy -> "…"
+                                loaded -> stringResource(R.string.mdl_unload_row)
+                                else -> stringResource(R.string.tx_4793ea43)
+                            },
                             fontSize = 11.sp,
                             color = AccentBlue,
-                            modifier = Modifier
-                                .tap { if (!busy) loadFile(f) }
-                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                            modifier =
+                                Modifier.tap {
+                                        if (!busy) if (loaded) doUnload() else loadFile(f)
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
                         )
                         Text(
                             stringResource(R.string.tx_2f4aaddd),
                             fontSize = 11.sp,
                             color = AccentBlue,
-                            modifier = Modifier
-                                .tap { delTarget = f }
-                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                            modifier =
+                                Modifier.tap { delTarget = f }
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
                         )
                     }
                 }
@@ -529,25 +632,28 @@ internal fun LocalModelBody() {
         delTarget?.let { f ->
             Spacer(Modifier.height(8.dp))
             SeCard {
-                Text(stringResource(R.string.tx_67957ccd, f.name, human(f.length())), fontSize = 12.sp, color = TextPrimary)
+                Text(
+                    stringResource(R.string.tx_67957ccd, f.name, human(f.length())),
+                    fontSize = 12.sp,
+                    color = TextPrimary,
+                )
                 Spacer(Modifier.height(8.dp))
                 Row {
-                    GhostButton(stringResource(R.string.tx_625fb26b), Modifier.weight(1f)) { delTarget = null }
+                    GhostButton(stringResource(R.string.tx_625fb26b), Modifier.weight(1f)) {
+                        delTarget = null
+                    }
                     Spacer(Modifier.width(8.dp))
                     GhostButton(stringResource(R.string.tx_2f4aaddd), Modifier.weight(1f)) {
                         if (Cfg.llmModel == f.absolutePath) Cfg.llmModel = ""
-                        if (sess != 0L) {
-                            Llama.ctxFree(sess)
-                            sess = 0L
-                        }
-                        if (handle != 0L) {
-                            Llama.free(handle)
-                            handle = 0L
-                        }
+                        if (sess != 0L || handle != 0L) LocalEngine.release()
+                        sess = 0L
+                        handle = 0L
                         val ok = f.delete()
                         files = llmFiles()
                         delTarget = null
-                        note = if (ok) b.ai.App.self.getString(R.string.tx_642e64e8, f.name) else b.ai.App.self.getString(R.string.tx_f0c678c7, f.name)
+                        note =
+                            if (ok) b.ai.App.self.getString(R.string.tx_642e64e8, f.name)
+                            else b.ai.App.self.getString(R.string.tx_f0c678c7, f.name)
                     }
                 }
             }
@@ -556,24 +662,29 @@ internal fun LocalModelBody() {
         Spacer(Modifier.height(8.dp))
         SeCard {
             Text(
-                App.self.getString(R.string.mdl_backend) + if (Cfg.llmLocal) stringResource(R.string.tx_0d22d46a) else stringResource(R.string.tx_040a63aa),
+                App.self.getString(R.string.mdl_backend) +
+                    if (Cfg.llmLocal) stringResource(R.string.tx_0d22d46a)
+                    else stringResource(R.string.tx_040a63aa),
                 fontSize = 13.sp,
-                color = TextPrimary
+                color = TextPrimary,
             )
             Text(
                 stringResource(R.string.tx_08e0d546),
                 fontSize = 10.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
             Spacer(Modifier.height(8.dp))
             SelectField(
                 stringResource(R.string.tx_aadb83b2),
-                if (Cfg.llmThreads == 0) stringResource(R.string.tx_3aed2c11) else Cfg.llmThreads.toString(),
+                if (Cfg.llmThreads == 0) stringResource(R.string.tx_3aed2c11)
+                else Cfg.llmThreads.toString(),
                 listOf(0, 2, 4, 6, 8),
                 desc = stringResource(R.string.tx_cd08d0ab),
-                optionLabel = { if (it == 0) stringResource(R.string.tx_3aed2c11) else it.toString() },
+                optionLabel = {
+                    if (it == 0) stringResource(R.string.tx_3aed2c11) else it.toString()
+                },
                 isSelected = { Cfg.llmThreads == it },
-                onSelect = { Cfg.llmThreads = it }
+                onSelect = { Cfg.llmThreads = it },
             )
             Spacer(Modifier.height(8.dp))
             SelectField(
@@ -583,7 +694,7 @@ internal fun LocalModelBody() {
                 desc = stringResource(R.string.tx_57a3a77c),
                 optionLabel = { it.toString() },
                 isSelected = { Cfg.llmCtx == it },
-                onSelect = { Cfg.llmCtx = it }
+                onSelect = { Cfg.llmCtx = it },
             )
             Spacer(Modifier.height(8.dp))
             SelectField(
@@ -593,7 +704,7 @@ internal fun LocalModelBody() {
                 desc = stringResource(R.string.tx_2bd34d47),
                 optionLabel = { it.toString() },
                 isSelected = { kotlin.math.abs(Cfg.llmTemp - it) < 0.01f },
-                onSelect = { Cfg.llmTemp = it }
+                onSelect = { Cfg.llmTemp = it },
             )
             Spacer(Modifier.height(8.dp))
             SelectField(
@@ -603,7 +714,7 @@ internal fun LocalModelBody() {
                 desc = stringResource(R.string.tx_f6c58938),
                 optionLabel = { it.toString() },
                 isSelected = { kotlin.math.abs(Cfg.llmTopP - it) < 0.01f },
-                onSelect = { Cfg.llmTopP = it }
+                onSelect = { Cfg.llmTopP = it },
             )
             Spacer(Modifier.height(8.dp))
             SelectField(
@@ -613,7 +724,7 @@ internal fun LocalModelBody() {
                 desc = stringResource(R.string.tx_da9de6ce),
                 optionLabel = { it.toString() },
                 isSelected = { kotlin.math.abs(Cfg.llmRep - it) < 0.01f },
-                onSelect = { Cfg.llmRep = it }
+                onSelect = { Cfg.llmRep = it },
             )
             Spacer(Modifier.height(8.dp))
             SelectField(
@@ -626,7 +737,7 @@ internal fun LocalModelBody() {
                 onSelect = {
                     Cfg.llmGpu = it
                     note = b.ai.App.self.getString(R.string.tx_3c1c4b90, gpuLabel(it))
-                }
+                },
             )
             Spacer(Modifier.height(8.dp))
             SelectField(
@@ -636,7 +747,7 @@ internal fun LocalModelBody() {
                 desc = stringResource(R.string.tx_fed34fcc),
                 optionLabel = { "$it token" },
                 isSelected = { Cfg.llmMaxTok == it },
-                onSelect = { Cfg.llmMaxTok = it }
+                onSelect = { Cfg.llmMaxTok = it },
             )
         }
 
@@ -648,11 +759,15 @@ internal fun LocalModelBody() {
                 onValueChange = { prompt = it },
                 placeholder = stringResource(R.string.tx_a1faddfd),
                 singleLine = false,
-                minLines = 2
+                minLines = 2,
             )
             Spacer(Modifier.height(8.dp))
             Row {
-                GhostButton(if (sessionAlive(sess)) stringResource(R.string.tx_4dfe7036) else stringResource(R.string.tx_ba2a95b6), Modifier.weight(1f)) {
+                GhostButton(
+                    if (sessionAlive(sess)) stringResource(R.string.tx_4dfe7036)
+                    else stringResource(R.string.tx_ba2a95b6),
+                    Modifier.weight(1f),
+                ) {
                     if (sessionAlive(sess) && !busy) runOnce()
                 }
                 Spacer(Modifier.width(8.dp))
@@ -661,19 +776,19 @@ internal fun LocalModelBody() {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            GhostButton(if (sessionAlive(sess)) stringResource(R.string.tx_4d4c3fd6) else stringResource(R.string.tx_433fd817), Modifier.fillMaxWidth()) {
-                if (sessionAlive(sess) || handle != 0L) {
-                    if (sess != 0L) Llama.ctxFree(sess)
-                    if (handle != 0L) Llama.free(handle)
-                    sess = 0L
-                    handle = 0L
-                    LocalEngine.release()
-                    out = ""
-                    note = App.self.getString(R.string.mdl_unloaded)
-                }
+            GhostButton(
+                if (sessionAlive(sess)) stringResource(R.string.tx_4d4c3fd6)
+                else stringResource(R.string.tx_433fd817),
+                Modifier.fillMaxWidth(),
+            ) {
+                if (sessionAlive(sess) || handle != 0L) doUnload()
             }
             Spacer(Modifier.height(8.dp))
-            GhostButton(if (sessionAlive(sess)) stringResource(R.string.tx_fc960862) else stringResource(R.string.tx_ba2a95b6), Modifier.fillMaxWidth()) {
+            GhostButton(
+                if (sessionAlive(sess)) stringResource(R.string.tx_fc960862)
+                else stringResource(R.string.tx_ba2a95b6),
+                Modifier.fillMaxWidth(),
+            ) {
                 if (sessionAlive(sess) && !busy) connTest()
             }
             if (out.isNotBlank()) {

@@ -14,18 +14,6 @@
 
 package b.ai.ui.screen.settings.model
 
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
-import b.ai.App
-import b.ai.R
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,12 +44,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.App
+import b.ai.R
 import b.ai.agent.run.Agent
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.io.GrokImport
 import b.ai.device.fs.Workspace
 import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
@@ -79,20 +78,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Settings entry for importing a shared Grok conversation.
- *
- * Sits right below the DeepSeek entry because both do the same thing from the user side: paste a
- * link, get a session. Grok needs no archive and no picker, so the dialog is one field plus a
- * button.
- */
 fun LazyListScope.grokImportEntry(onOpen: () -> Unit) {
     item {
         Spacer(Modifier.height(10.dp))
         SeCard {
             Row(
                 Modifier.fillMaxWidth().tap { onOpen() },
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Filled.Share, null, tint = AccentBlue, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
@@ -101,19 +93,19 @@ fun LazyListScope.grokImportEntry(onOpen: () -> Unit) {
                         App.self.getString(R.string.mdl_grok_import),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = TextPrimary
+                        color = TextPrimary,
                     )
                     Text(
                         App.self.getString(R.string.mdl_grok_import_sub),
                         fontSize = 11.sp,
-                        color = TextSecondary
+                        color = TextSecondary,
                     )
                 }
                 Text("›", fontSize = 18.sp, color = TextSecondary)
             }
         }
     }
-} //settings entry
+}
 
 @Composable
 fun GrokImportDialog(onClose: () -> Unit) {
@@ -140,10 +132,14 @@ fun GrokImportDialog(onClose: () -> Unit) {
         result = ""
         done = false
         scope.launch {
-            // The import does its own network call, so it has to leave the main thread
-            val r = withContext(Dispatchers.IO) {
-                GrokImport.import(link, Workspace.path(), onStep = { s -> scope.launch { step = s } })
-            }
+            val r =
+                withContext(Dispatchers.IO) {
+                    GrokImport.import(
+                        link,
+                        Workspace.path(),
+                        onStep = { s -> scope.launch { step = s } },
+                    )
+                }
             busy = false
             step = ""
             if (r.err != null) {
@@ -166,22 +162,23 @@ fun GrokImportDialog(onClose: () -> Unit) {
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TextPrimary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 Box(
-                    Modifier
-                        .size(26.dp)
-                        .liquidBg(CircleShape, tint = SurfaceMuted)
-                        .tap { if (!busy) onClose() },
-                    contentAlignment = Alignment.Center
-                ) { IcClose(TextSecondary, side = 11.dp) }
+                    Modifier.size(26.dp).liquidBg(CircleShape, tint = SurfaceMuted).tap {
+                        if (!busy) onClose()
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    IcClose(TextSecondary, side = 11.dp)
+                }
             }
             Spacer(Modifier.height(10.dp))
             Text(
                 App.self.getString(R.string.mdl_grok_hint),
                 fontSize = 11.sp,
                 color = TextSecondary,
-                lineHeight = 18.sp
+                lineHeight = 18.sp,
             )
             Spacer(Modifier.height(10.dp))
             Field(
@@ -190,15 +187,15 @@ fun GrokImportDialog(onClose: () -> Unit) {
                 onValueChange = { link = it },
                 placeholder = App.self.getString(R.string.mdl_grok_url_ph),
                 singleLine = false,
-                minLines = 2
+                minLines = 2,
             )
             Spacer(Modifier.height(8.dp))
-            // Shared with the DeepSeek dialog: one suffix switch for both importers
+
             CapSwitch(
                 App.self.getString(R.string.mdl_ds_csuffix),
                 if (Cfg.importSuffix) App.self.getString(R.string.mdl_grok_suffix_on)
                 else App.self.getString(R.string.mdl_ds_suffix_off),
-                Cfg.importSuffix
+                Cfg.importSuffix,
             ) { v ->
                 Cfg.importSuffix = v
                 if (!v) suffixTip = true
@@ -209,10 +206,10 @@ fun GrokImportDialog(onClose: () -> Unit) {
                     App.self.getString(R.string.mdl_ds_suffix_warn),
                     fontSize = 10.sp,
                     color = DangerRed,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .liquidBg(RoundedCornerShape(9.dp), tint = DangerRedSoft)
-                        .padding(8.dp)
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .liquidBg(RoundedCornerShape(9.dp), tint = DangerRedSoft)
+                            .padding(8.dp),
                 )
             }
             if (step.isNotBlank()) {
@@ -225,14 +222,17 @@ fun GrokImportDialog(onClose: () -> Unit) {
                     result,
                     fontSize = 11.sp,
                     color = if (done) OkGreen else TextSecondary,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
             Spacer(Modifier.height(10.dp))
             GhostButton(
-                if (busy) App.self.getString(R.string.mdl_busy) else App.self.getString(R.string.mdl_grok_start),
-                modifier = Modifier.height(38.dp)
-            ) { if (!busy) start() }
+                if (busy) App.self.getString(R.string.mdl_busy)
+                else App.self.getString(R.string.mdl_grok_start),
+                modifier = Modifier.height(38.dp),
+            ) {
+                if (!busy) start()
+            }
         }
     }
-} //import dialog
+}

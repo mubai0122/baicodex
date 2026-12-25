@@ -12,16 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * Hand written smoke registry for the settings tool test page.
- *
- * The page shows one row per tool, and each row carries one safe invocation: read only tools
- * point at fixtures the sandbox seeded, write tools only ever touch the sandbox directory, and
- * anything that needs a live UI, the agent main loop or real user data is listed with a static
- * skip reason instead of being executed. Nothing here persists across process death; the UI
- * keeps the pass state in Compose remember on purpose.
- */
-
 package b.ai.agent.tool
 
 import b.ai.App
@@ -29,17 +19,20 @@ import b.ai.R
 import b.ai.core.data.io.Layout
 import b.ai.core.model.chat.Route
 import b.ai.device.model.Model3dConf
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 
-/** State of one smoke case as shown by the page. */
-internal enum class ToolTestState { IDLE, RUNNING, PASS, FAIL, SKIP }
+internal enum class ToolTestState {
+    IDLE,
+    RUNNING,
+    PASS,
+    FAIL,
+    SKIP,
+}
 
-/** Outcome of running one case, text is clipped so one row never explodes the screen. */
 internal data class ToolTestResult(val state: ToolTestState, val text: String = "")
 
-/** The nine groups shown on the test page, in display order. */
 internal enum class ToolTestGroup(val titleRes: Int) {
     BASE(R.string.se_tt_g_base),
     FILE(R.string.se_tt_g_file),
@@ -49,16 +42,9 @@ internal enum class ToolTestGroup(val titleRes: Int) {
     MEDIA(R.string.se_tt_g_media),
     PLATFORM(R.string.se_tt_g_platform),
     REV(R.string.se_tt_g_rev),
-    AGENT(R.string.se_tt_g_agent)
+    AGENT(R.string.se_tt_g_agent),
 }
 
-/**
- * One safe invocation of a single tool.
- *
- * [args] is built lazily because the sandbox path is only known at run time. [pre] is a runtime
- * precondition: when it answers false the case is skipped with the generic precondition text
- * instead of running, so a missing runtime feature never paints a red row.
- */
 internal class ToolTestCase(
     val tool: String,
     val group: ToolTestGroup,
@@ -66,18 +52,15 @@ internal class ToolTestCase(
     val skipRes: Int = 0,
     val pre: (() -> Boolean)? = null,
     val setup: () -> Unit = {},
-    val args: () -> JSONObject = { JSONObject() }
+    val args: () -> JSONObject = { JSONObject() },
 )
 
-/** Registry plus the sandbox runner, shared by the settings page and its instrumented test. */
 internal object ToolTestKit {
 
     private const val DIR = "tooltest"
 
-    /** Sandbox directory: every write a case performs lives here and is wiped before each run. */
     fun sandbox(): File = File(Layout.dir(App.self, Layout.CACHE), DIR)
 
-    /** Rebuild the sandbox and the fixtures the read cases depend on. */
     fun prepare() {
         val d = sandbox()
         runCatching { d.deleteRecursively() }
@@ -87,26 +70,30 @@ internal object ToolTestKit {
             File(d, "edit.txt").writeText("alpha\nbeta\ngamma\n")
             File(d, "del.txt").writeText("delete me\n")
             File(d, "move.txt").writeText("move me\n")
-            // Two tiny Kotlin files so the refactor cases have something to index
-            File(d, "Sample.kt").writeText("package demo\n\nclass Sample {\n    fun hi(): Int = 1\n}\n")
+
+            File(d, "Sample.kt")
+                .writeText("package demo\n\nclass Sample {\n    fun hi(): Int = 1\n}\n")
             File(d, "Other.kt").writeText("package demo\n\nimport demo.Sample\n\nclass Other\n")
         }
     }
 
-    // Absolute path of a sandbox child, every write case builds its arguments from these
     private fun p(name: String): String = File(sandbox(), name).absolutePath
 
     private fun sandboxPath(): String = sandbox().absolutePath
 
-    // Own APK, used by the apk info case so the case never needs a file from the user
-    private fun selfApk(): String = runCatching { App.self.applicationInfo.sourceDir }.getOrDefault("")
+    private fun selfApk(): String = runCatching {
+        App.self.applicationInfo.sourceDir
+    }
+        .getOrDefault("")
 
-    // Warm up a terminal session so term_view / term_send have something to talk to
     private fun warmTerm() {
         runCatching {
             Tools.execute(
                 Tools.SHELL,
-                JSONObject().put("command", "echo tooltest").put("session", "tooltest").put("timeout", 15)
+                JSONObject()
+                    .put("command", "echo tooltest")
+                    .put("session", "tooltest")
+                    .put("timeout", 15),
             )
         }
     }
@@ -114,149 +101,503 @@ internal object ToolTestKit {
     private fun warmArgs(): JSONObject = JSONObject().put("session", "tooltest")
 
     val cases: List<ToolTestCase> = buildList {
-        // ---------- 基础 ----------
-        add(ToolTestCase(Tools.HELP, ToolTestGroup.BASE, args = { JSONObject().put("name", "read_file") }))
-        add(ToolTestCase(Tools.TIME, ToolTestGroup.BASE, args = { JSONObject().put("action", "now") }))
-        add(ToolTestCase(Tools.CLIP, ToolTestGroup.BASE, args = { JSONObject().put("action", "get") }))
-        add(ToolTestCase(Tools.NOTI, ToolTestGroup.BASE, args = { JSONObject().put("action", "list").put("limit", 5) }))
-        add(ToolTestCase(Tools.TODO, ToolTestGroup.BASE, args = { JSONObject().put("action", "list") }))
-        add(ToolTestCase(Tools.CRON, ToolTestGroup.BASE, args = { JSONObject().put("action", "list") }))
-        add(ToolTestCase(Tools.DIFF, ToolTestGroup.BASE, args = { JSONObject().put("a", "left\n").put("b", "right\n") }))
-        add(ToolTestCase(Tools.BACKUP, ToolTestGroup.BASE, args = { JSONObject().put("action", "list").put("limit", 5) }))
-        add(ToolTestCase(Tools.MEMORY_READ, ToolTestGroup.BASE, args = { JSONObject().put("query", "tooltest") }))
-        add(ToolTestCase(Tools.CHAT_SEARCH, ToolTestGroup.BASE, args = { JSONObject().put("query", "tooltest") }))
-        add(ToolTestCase(Tools.DEVICE, ToolTestGroup.BASE, id = "device_state", args = { JSONObject().put("action", "torch_state") }))
-        add(ToolTestCase(Tools.MEMORY, ToolTestGroup.BASE, skipRes = R.string.se_tt_skip_danger))
-        add(ToolTestCase(Tools.MEMORY_DEL, ToolTestGroup.BASE, skipRes = R.string.se_tt_skip_danger))
-
-        // ---------- 文件写入 ----------
-        add(ToolTestCase(Tools.READ, ToolTestGroup.FILE, args = { JSONObject().put("path", p("seed.txt")) }))
-        add(ToolTestCase(Tools.WRITE, ToolTestGroup.FILE, args = { JSONObject().put("path", p("write.txt")).put("content", "hello tooltest\n") }))
-        add(ToolTestCase(Tools.EDIT, ToolTestGroup.FILE, args = { JSONObject().put("path", p("edit.txt")).put("old", "beta").put("new", "BETA") }))
-        add(ToolTestCase(Tools.MAKE_DIR, ToolTestGroup.FILE, args = { JSONObject().put("path", p("newdir")) }))
-        add(ToolTestCase(Tools.LIST, ToolTestGroup.FILE, args = { JSONObject().put("path", sandboxPath()) }))
-        add(ToolTestCase(Tools.INFO, ToolTestGroup.FILE, args = { JSONObject().put("path", p("seed.txt")) }))
-        add(ToolTestCase(Tools.GREP, ToolTestGroup.FILE, args = { JSONObject().put("path", sandboxPath()).put("pattern", "tooltest") }))
-        add(ToolTestCase(Tools.MOVE, ToolTestGroup.FILE, args = { JSONObject().put("from", p("move.txt")).put("to", p("moved.txt")).put("copy", true) }))
-        add(ToolTestCase(Tools.ZIP, ToolTestGroup.FILE, args = { JSONObject().put("action", "zip").put("paths", p("seed.txt")).put("out", p("pack.zip")) }))
-        add(ToolTestCase(Tools.DELETE, ToolTestGroup.FILE, args = { JSONObject().put("path", p("del.txt")) }))
-        add(ToolTestCase(Tools.REF_SCAN, ToolTestGroup.FILE, args = { JSONObject().put("ws", sandboxPath()) }))
-        add(ToolTestCase(Tools.REF_REFS, ToolTestGroup.FILE, args = { JSONObject().put("ws", sandboxPath()).put("target", "Sample.kt") }))
-        add(ToolTestCase(Tools.REF_DEPS, ToolTestGroup.FILE, args = { JSONObject().put("ws", sandboxPath()).put("file", "Sample.kt") }))
-        add(ToolTestCase(Tools.REF_PLAN, ToolTestGroup.FILE, args = { JSONObject().put("ws", sandboxPath()).put("mode", "lang") }))
         add(
-            ToolTestCase(Tools.PROJ, ToolTestGroup.FILE, args = {
-                JSONObject().put("path", p("proj")).put("name", "ToolTest")
-                    .put("package", "com.example.tooltest").put("mode", "kotlin")
-            })
-        )
-
-        // ---------- 命令与终端 ----------
-        add(ToolTestCase(Tools.SHELL, ToolTestGroup.SHELL, args = { JSONObject().put("command", "echo tooltest").put("timeout", 15) }))
-        add(ToolTestCase(Tools.TERM_VIEW, ToolTestGroup.SHELL, setup = { warmTerm() }, args = { warmArgs().put("tail", 20) }))
-        add(ToolTestCase(Tools.TERM_SEND, ToolTestGroup.SHELL, setup = { warmTerm() }, args = { warmArgs().put("text", "echo tooltest").put("enter", true) }))
-        add(ToolTestCase(Tools.LINUX, ToolTestGroup.SHELL, args = { JSONObject().put("command", "echo tooltest") }))
-        add(ToolTestCase(Tools.GIT, ToolTestGroup.SHELL, args = { JSONObject().put("action", "status").put("path", sandboxPath()) }))
-        add(ToolTestCase(Tools.JS, ToolTestGroup.SHELL, args = { JSONObject().put("script", "1 + 1") }))
-
-        // ---------- 网络 ----------
-        add(ToolTestCase(Tools.PING, ToolTestGroup.NET, args = { JSONObject().put("host", "223.5.5.5").put("port", 443).put("count", 1).put("timeout", 2000) }))
-        add(ToolTestCase(Tools.HTTP, ToolTestGroup.NET, args = { JSONObject().put("url", "https://example.com") }))
-        add(ToolTestCase(Tools.CURL, ToolTestGroup.NET, args = { JSONObject().put("method", "GET").put("url", "https://example.com").put("max", 1000) }))
-        add(ToolTestCase(Tools.PAGE, ToolTestGroup.NET, args = { JSONObject().put("url", "https://example.com").put("max", 1000).put("timeout", 10_000) }))
-        add(ToolTestCase(Tools.FX, ToolTestGroup.NET, args = { JSONObject().put("from", "USD").put("to", "CNY") }))
-        add(ToolTestCase(Tools.WORLD_TIME, ToolTestGroup.NET, args = { JSONObject().put("action", "now").put("zone", "Asia/Shanghai") }))
-        add(ToolTestCase(Tools.WEB_SEARCH, ToolTestGroup.NET, args = { JSONObject().put("query", "tooltest") }))
-        add(ToolTestCase(Tools.RAIL, ToolTestGroup.NET, skipRes = R.string.se_tt_skip_args))
-
-        // ---------- 浏览器与屏幕 ----------
-        add(
-            ToolTestCase(Tools.BROWSE, ToolTestGroup.WEB, args = {
-                JSONObject().put("action", "open").put("url", "https://example.com").put("limit", 500)
-            })
+            ToolTestCase(
+                Tools.HELP,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("name", "read_file") },
+            ),
         )
         add(
             ToolTestCase(
-                Tools.SCREEN, ToolTestGroup.WEB,
+                Tools.TIME,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("action", "now") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.CLIP,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("action", "get") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.NOTI,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("action", "list").put("limit", 5) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.TODO,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("action", "list") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.CRON,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("action", "list") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.DIFF,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("a", "left\n").put("b", "right\n") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.BACKUP,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("action", "list").put("limit", 5) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.MEMORY_READ,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("query", "tooltest") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.CHAT_SEARCH,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("query", "tooltest") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.DEVICE,
+                ToolTestGroup.BASE,
+                id = "device_state",
+                args = { JSONObject().put("action", "torch_state") },
+            ),
+        )
+        add(ToolTestCase(Tools.MEMORY, ToolTestGroup.BASE, skipRes = R.string.se_tt_skip_danger))
+        add(
+            ToolTestCase(
+                Tools.MEMORY_DEL,
+                ToolTestGroup.BASE,
+                skipRes = R.string.se_tt_skip_danger,
+            ),
+        )
+
+        add(
+            ToolTestCase(
+                Tools.READ,
+                ToolTestGroup.FILE,
+                args = { JSONObject().put("path", p("seed.txt")) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.WRITE,
+                ToolTestGroup.FILE,
+                args = {
+                    JSONObject().put("path", p("write.txt")).put("content", "hello tooltest\n")
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.EDIT,
+                ToolTestGroup.FILE,
+                args = {
+                    JSONObject().put("path", p("edit.txt")).put("old", "beta").put("new", "BETA")
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.MAKE_DIR,
+                ToolTestGroup.FILE,
+                args = { JSONObject().put("path", p("newdir")) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.LIST,
+                ToolTestGroup.FILE,
+                args = { JSONObject().put("path", sandboxPath()) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.INFO,
+                ToolTestGroup.FILE,
+                args = { JSONObject().put("path", p("seed.txt")) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.GREP,
+                ToolTestGroup.FILE,
+                args = { JSONObject().put("path", sandboxPath()).put("pattern", "tooltest") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.MOVE,
+                ToolTestGroup.FILE,
+                args = {
+                    JSONObject()
+                        .put("from", p("move.txt"))
+                        .put("to", p("moved.txt"))
+                        .put("copy", true)
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.ZIP,
+                ToolTestGroup.FILE,
+                args = {
+                    JSONObject()
+                        .put("action", "zip")
+                        .put("paths", p("seed.txt"))
+                        .put("out", p("pack.zip"))
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.DELETE,
+                ToolTestGroup.FILE,
+                args = { JSONObject().put("path", p("del.txt")) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.REF_SCAN,
+                ToolTestGroup.FILE,
+                args = { JSONObject().put("ws", sandboxPath()) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.REF_REFS,
+                ToolTestGroup.FILE,
+                args = { JSONObject().put("ws", sandboxPath()).put("target", "Sample.kt") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.REF_DEPS,
+                ToolTestGroup.FILE,
+                args = { JSONObject().put("ws", sandboxPath()).put("file", "Sample.kt") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.REF_PLAN,
+                ToolTestGroup.FILE,
+                args = { JSONObject().put("ws", sandboxPath()).put("mode", "lang") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.PROJ,
+                ToolTestGroup.FILE,
+                args = {
+                    JSONObject()
+                        .put("path", p("proj"))
+                        .put("name", "ToolTest")
+                        .put("package", "com.example.tooltest")
+                        .put("mode", "kotlin")
+                },
+            ),
+        )
+
+        add(
+            ToolTestCase(
+                Tools.SHELL,
+                ToolTestGroup.SHELL,
+                args = { JSONObject().put("command", "echo tooltest").put("timeout", 15) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.TERM_VIEW,
+                ToolTestGroup.SHELL,
+                setup = { warmTerm() },
+                args = { warmArgs().put("tail", 20) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.TERM_SEND,
+                ToolTestGroup.SHELL,
+                setup = { warmTerm() },
+                args = { warmArgs().put("text", "echo tooltest").put("enter", true) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.LINUX,
+                ToolTestGroup.SHELL,
+                args = { JSONObject().put("command", "echo tooltest") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.GIT,
+                ToolTestGroup.SHELL,
+                args = { JSONObject().put("action", "status").put("path", sandboxPath()) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.JS,
+                ToolTestGroup.SHELL,
+                args = { JSONObject().put("script", "1 + 1") },
+            ),
+        )
+
+        add(
+            ToolTestCase(
+                Tools.PING,
+                ToolTestGroup.NET,
+                args = {
+                    JSONObject()
+                        .put("host", "223.5.5.5")
+                        .put("port", 443)
+                        .put("count", 1)
+                        .put("timeout", 2000)
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.HTTP,
+                ToolTestGroup.NET,
+                args = { JSONObject().put("url", "https://example.com") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.CURL,
+                ToolTestGroup.NET,
+                args = {
+                    JSONObject()
+                        .put("method", "GET")
+                        .put("url", "https://example.com")
+                        .put("max", 1000)
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.PAGE,
+                ToolTestGroup.NET,
+                args = {
+                    JSONObject()
+                        .put("url", "https://example.com")
+                        .put("max", 1000)
+                        .put("timeout", 10_000)
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.FX,
+                ToolTestGroup.NET,
+                args = { JSONObject().put("from", "USD").put("to", "CNY") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.WORLD_TIME,
+                ToolTestGroup.NET,
+                args = { JSONObject().put("action", "now").put("zone", "Asia/Shanghai") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.WEB_SEARCH,
+                ToolTestGroup.NET,
+                args = { JSONObject().put("query", "tooltest") },
+            ),
+        )
+        add(ToolTestCase(Tools.RAIL, ToolTestGroup.NET, skipRes = R.string.se_tt_skip_args))
+
+        add(
+            ToolTestCase(
+                Tools.BROWSE,
+                ToolTestGroup.WEB,
+                args = {
+                    JSONObject()
+                        .put("action", "open")
+                        .put("url", "https://example.com")
+                        .put("limit", 500)
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.SCREEN,
+                ToolTestGroup.WEB,
                 pre = { b.ai.device.sys.a11y.A11y.ready() },
-                args = { JSONObject().put("action", "tree") }
-            )
+                args = { JSONObject().put("action", "tree") },
+            ),
         )
         add(ToolTestCase(Tools.OPEN, ToolTestGroup.WEB, skipRes = R.string.se_tt_skip_danger))
 
-        // ---------- 媒体与生成 ----------
         add(
-            ToolTestCase(Tools.RENDER_MEDIA, ToolTestGroup.MEDIA, args = {
-                JSONObject()
-                    .put("format", "png").put("width", 64).put("height", 64)
-                    .put("out", p("render.png"))
-                    .put("ops", JSONArray().put(JSONObject().put("op", "clear").put("color", "#1f6feb")))
-            })
+            ToolTestCase(
+                Tools.RENDER_MEDIA,
+                ToolTestGroup.MEDIA,
+                args = {
+                    JSONObject()
+                        .put("format", "png")
+                        .put("width", 64)
+                        .put("height", 64)
+                        .put("out", p("render.png"))
+                        .put(
+                            "ops",
+                            JSONArray()
+                                .put(JSONObject().put("op", "clear").put("color", "#1f6feb")),
+                        )
+                },
+            ),
         )
         add(
             ToolTestCase(
-                Tools.MODEL3D, ToolTestGroup.MEDIA,
+                Tools.MODEL3D,
+                ToolTestGroup.MEDIA,
                 pre = { Model3dConf.ready() },
-                args = { JSONObject().put("action", "engines") }
-            )
+                args = { JSONObject().put("action", "engines") },
+            ),
         )
         add(
             ToolTestCase(
-                Tools.MEDIA_CONTROL, ToolTestGroup.MEDIA, id = "media_control_state",
-                args = { JSONObject().put("action", "state") }
-            )
+                Tools.MEDIA_CONTROL,
+                ToolTestGroup.MEDIA,
+                id = "media_control_state",
+                args = { JSONObject().put("action", "state") },
+            ),
         )
         add(ToolTestCase(Tools.GEN_IMAGE, ToolTestGroup.MEDIA, skipRes = R.string.se_tt_skip_cost))
         add(ToolTestCase(Tools.GEN_VIDEO, ToolTestGroup.MEDIA, skipRes = R.string.se_tt_skip_cost))
         add(ToolTestCase(Tools.GEN_SPEECH, ToolTestGroup.MEDIA, skipRes = R.string.se_tt_skip_cost))
 
-        // ---------- 平台与机器人 ----------
-        add(ToolTestCase(Tools.A2A, ToolTestGroup.PLATFORM, args = { JSONObject().put("action", "nodes") }))
-        add(ToolTestCase(Tools.LAN, ToolTestGroup.PLATFORM, args = { JSONObject().put("action", "status") }))
-        add(ToolTestCase(Tools.MI_DEVICES, ToolTestGroup.PLATFORM, args = { JSONObject().put("action", "list") }))
-        add(ToolTestCase(Tools.MUSIC_PLATS, ToolTestGroup.PLATFORM, args = { JSONObject().put("action", "list") }))
+        add(
+            ToolTestCase(
+                Tools.A2A,
+                ToolTestGroup.PLATFORM,
+                args = { JSONObject().put("action", "nodes") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.LAN,
+                ToolTestGroup.PLATFORM,
+                args = { JSONObject().put("action", "status") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.MI_DEVICES,
+                ToolTestGroup.PLATFORM,
+                args = { JSONObject().put("action", "list") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.MUSIC_PLATS,
+                ToolTestGroup.PLATFORM,
+                args = { JSONObject().put("action", "list") },
+            ),
+        )
         add(ToolTestCase(Tools.MI_SCAN, ToolTestGroup.PLATFORM, skipRes = R.string.se_tt_skip_args))
         add(ToolTestCase(Tools.MI_READ, ToolTestGroup.PLATFORM, skipRes = R.string.se_tt_skip_args))
-        add(ToolTestCase(Tools.MI_WRITE, ToolTestGroup.PLATFORM, skipRes = R.string.se_tt_skip_danger))
-        add(ToolTestCase(Tools.MI_ACTION, ToolTestGroup.PLATFORM, skipRes = R.string.se_tt_skip_danger))
-        add(ToolTestCase(Tools.MUSIC_LOGIN, ToolTestGroup.PLATFORM, skipRes = R.string.se_tt_skip_args))
-        add(ToolTestCase(Tools.MUSIC_CACHE, ToolTestGroup.PLATFORM, skipRes = R.string.se_tt_skip_danger))
+        add(
+            ToolTestCase(
+                Tools.MI_WRITE,
+                ToolTestGroup.PLATFORM,
+                skipRes = R.string.se_tt_skip_danger,
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.MI_ACTION,
+                ToolTestGroup.PLATFORM,
+                skipRes = R.string.se_tt_skip_danger,
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.MUSIC_LOGIN,
+                ToolTestGroup.PLATFORM,
+                skipRes = R.string.se_tt_skip_args,
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.MUSIC_CACHE,
+                ToolTestGroup.PLATFORM,
+                skipRes = R.string.se_tt_skip_danger,
+            ),
+        )
         add(ToolTestCase(Tools.QQ_BOT, ToolTestGroup.PLATFORM, skipRes = R.string.se_tt_skip_args))
 
-        // ---------- 逆向与安装包 ----------
-        add(ToolTestCase(Tools.APKTOOL, ToolTestGroup.REV, args = { JSONObject().put("action", "info").put("path", selfApk()) }))
-        add(ToolTestCase(Tools.MOD, ToolTestGroup.REV, args = { JSONObject().put("action", "info") }))
+        add(
+            ToolTestCase(
+                Tools.APKTOOL,
+                ToolTestGroup.REV,
+                args = { JSONObject().put("action", "info").put("path", selfApk()) },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.MOD,
+                ToolTestGroup.REV,
+                args = { JSONObject().put("action", "info") },
+            ),
+        )
 
-        // ---------- 智能体与流程 ----------
         add(ToolTestCase(Tools.FLOW_LIST, ToolTestGroup.AGENT))
-        add(ToolTestCase(Tools.CHAT_CONTEXT, ToolTestGroup.AGENT, skipRes = R.string.se_tt_skip_args))
+        add(
+            ToolTestCase(
+                Tools.CHAT_CONTEXT,
+                ToolTestGroup.AGENT,
+                skipRes = R.string.se_tt_skip_args,
+            ),
+        )
         add(ToolTestCase(Tools.SKILL_READ, ToolTestGroup.AGENT, skipRes = R.string.se_tt_skip_args))
         add(ToolTestCase(Tools.ASK, ToolTestGroup.AGENT, skipRes = R.string.se_tt_skip_bg))
         add(ToolTestCase(Tools.SUB, ToolTestGroup.AGENT, skipRes = R.string.se_tt_skip_bg))
         add(ToolTestCase(Tools.FLOW_RUN, ToolTestGroup.AGENT, skipRes = R.string.se_tt_skip_bg))
-        add(ToolTestCase(Tools.FLOW_SAVE, ToolTestGroup.AGENT, skipRes = R.string.se_tt_skip_danger))
+        add(
+            ToolTestCase(
+                Tools.FLOW_SAVE,
+                ToolTestGroup.AGENT,
+                skipRes = R.string.se_tt_skip_danger,
+            ),
+        )
         add(ToolTestCase(Tools.FLOW_AUTO, ToolTestGroup.AGENT, skipRes = R.string.se_tt_skip_cost))
         add(ToolTestCase(Tools.CHOREO, ToolTestGroup.AGENT, skipRes = R.string.se_tt_skip_danger))
-        Tools.SSH_ALL.forEach { n -> add(ToolTestCase(n, ToolTestGroup.AGENT, skipRes = R.string.se_tt_skip_args)) }
+        Tools.SSH_ALL.forEach { n ->
+            add(ToolTestCase(n, ToolTestGroup.AGENT, skipRes = R.string.se_tt_skip_args))
+        }
     }
 
     fun casesOf(group: ToolTestGroup): List<ToolTestCase> = cases.filter { it.group == group }
 
-    // Clip a tool answer to one readable line so a long dump does not push the rows apart
     private fun clip(text: String): String {
         val line = text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
         return if (line.length > 120) line.take(120) + "…" else line
     }
 
-    /**
-     * Execute one case. Blocking: callers must stay off the main thread.
-     *
-     * Skips come first: a static reason, an unavailable tool, or an unmet precondition never
-     * runs the executor. Write cases rebuild the sandbox so a rerun starts from the same state.
-     */
     fun run(c: ToolTestCase): ToolTestResult {
         if (c.skipRes != 0) return ToolTestResult(ToolTestState.SKIP, App.self.getString(c.skipRes))
-        if (c.tool !in Tools.all) return ToolTestResult(ToolTestState.SKIP, App.self.getString(R.string.se_tt_skip_env))
+        if (c.tool !in Tools.all)
+            return ToolTestResult(ToolTestState.SKIP, App.self.getString(R.string.se_tt_skip_env))
         if (c.pre != null && !runCatching { c.pre.invoke() }.getOrDefault(false)) {
             return ToolTestResult(ToolTestState.SKIP, App.self.getString(R.string.se_tt_skip_pre))
         }
@@ -264,9 +605,10 @@ internal object ToolTestKit {
         val out = runCatching {
             c.setup()
             Tools.execute(c.tool, c.args())
-        }.getOrElse { e ->
-            ToolOutcome(false, "异常：" + (e.message ?: e.javaClass.simpleName), Route.SANDBOX)
         }
+            .getOrElse { e ->
+                ToolOutcome(false, "异常：" + (e.message ?: e.javaClass.simpleName), Route.SANDBOX)
+            }
         val state = if (out.ok) ToolTestState.PASS else ToolTestState.FAIL
         return ToolTestResult(state, clip(out.text))
     }

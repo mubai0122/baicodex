@@ -15,7 +15,7 @@
 package b.ai.net.mi
 
 object MiHome {
-        fun sync(): String {
+    fun sync(): String {
         if (!MiAuth.logged()) return "还没登录米家账号"
         val list = MiCloud.devices()
         if (list.isEmpty()) return "云端没拉到设备（登录态可能过期，或账号下确实没有设备）"
@@ -23,7 +23,7 @@ object MiHome {
         return "同步到 ${list.size} 台设备"
     }
 
-        fun lanScan(ms: Int = 2500): Int {
+    fun lanScan(ms: Int = 2500): Int {
         val rows = MiStore.load()
         if (rows.isEmpty()) return 0
         val found = MiLan.discover(ms)
@@ -50,7 +50,7 @@ object MiHome {
         return MiLan.Dev(did, row.ip, tok)
     }
 
-        fun read(did: String, siid: Int, piid: Int): Any? {
+    fun read(did: String, siid: Int, piid: Int): Any? {
         val row = MiStore.find(did)
         val d = row?.let { lan(it) }
         if (d != null) {
@@ -62,7 +62,7 @@ object MiHome {
         return if (o.has("value")) o.opt("value") else null
     }
 
-        fun write(did: String, siid: Int, piid: Int, value: Any): String? {
+    fun write(did: String, siid: Int, piid: Int, value: Any): String? {
         val row = MiStore.find(did)
         val d = row?.let { lan(it) }
         if (d != null) {
@@ -79,7 +79,7 @@ object MiHome {
         return if (MiCloud.action(did, siid, aiid, args) != null) null else "动作没执行成功（设备离线或被拒）"
     }
 
-        fun addManual(did: String, ip: String, token: String, name: String = ""): String {
+    fun addManual(did: String, ip: String, token: String, name: String = ""): String {
         val dl = did.toLongOrNull() ?: return "did 必须是数字"
         if (MiPacket.hex2bytes(token) == null) return "token 必须是 32 位十六进制"
         val rows = MiStore.load()
@@ -88,7 +88,19 @@ object MiHome {
             old.ip = ip
             old.name = if (name.isNotEmpty()) name else old.name
         } else {
-            rows.add(MiStore.Row(did, name.ifEmpty { "设备 $dl" }, "", "", ip, false, "", "", System.currentTimeMillis()))
+            rows.add(
+                MiStore.Row(
+                    did,
+                    name.ifEmpty { "设备 $dl" },
+                    "",
+                    "",
+                    ip,
+                    false,
+                    "",
+                    "",
+                    System.currentTimeMillis(),
+                ),
+            )
         }
         MiStore.putToken(did, token)
         return if (MiStore.save(rows)) "" else "台账写不进磁盘"

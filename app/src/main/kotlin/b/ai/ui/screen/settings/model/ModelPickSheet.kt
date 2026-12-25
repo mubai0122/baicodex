@@ -55,67 +55,61 @@ import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.tap
 
-/**
- * Model picker for a sub-agent preset.
- *
- * Profiles are flattened into one row per (profile, model) pair so the user
- * picks an actual model instead of a vendor bucket, and a live search box keeps
- * the list usable when hundreds of models are configured. The empty reference
- * row on top means "follow the session model".
- */
 @Composable
 internal fun ModelPickSheet(
     current: String,
     onPick: (String) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
 ) {
-    // Candidate set is read once: opening the sheet must not reshuffle mid scroll
+
     val all = remember { ModelRef.candidates() }
     var query by remember { mutableStateOf("") }
     val q = query.trim().lowercase()
-    val shown = remember(q, all) {
-        if (q.isEmpty()) all else all.filter {
-            it.label.lowercase().contains(q) || it.model.lowercase().contains(q)
+    val shown =
+        remember(q, all) {
+            if (q.isEmpty()) all
+            else
+                all.filter {
+                    it.label.lowercase().contains(q) || it.model.lowercase().contains(q)
+                }
         }
-    }
     ScrimCard(onDismiss = onClose) {
         Text(
             stringResource(R.string.se_sa_model_t),
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextPrimary
+            color = TextPrimary,
         )
         Text(
             stringResource(R.string.se_sa_model_d),
             fontSize = 10.5.sp,
-            color = TextSecondary
+            color = TextSecondary,
         )
         Spacer(Modifier.height(8.dp))
         Field(
             label = stringResource(R.string.se_sa_model_search),
             value = query,
             onValueChange = { query = it },
-            placeholder = stringResource(R.string.se_sa_model_search)
+            placeholder = stringResource(R.string.se_sa_model_search),
         )
         Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = 360.dp)
-                .verticalScroll(glassScrollState())
+            Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(glassScrollState()),
         ) {
-            // Follow-session row: always first so clearing the pin is one tap away
             PickLine(
                 label = stringResource(R.string.se_sa_model_follow),
                 desc = null,
                 selected = current.isEmpty(),
-                onClick = { onClose(); onPick(ModelRef.FOLLOW) }
+                onClick = {
+                    onClose()
+                    onPick(ModelRef.FOLLOW)
+                },
             )
             if (all.isEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(R.string.se_sa_model_empty),
                     fontSize = 11.sp,
-                    color = TextSecondary
+                    color = TextSecondary,
                 )
             }
             if (shown.isEmpty() && q.isNotEmpty()) {
@@ -123,10 +117,10 @@ internal fun ModelPickSheet(
                 Text(
                     stringResource(R.string.se_sa_model_empty),
                     fontSize = 11.sp,
-                    color = TextSecondary
+                    color = TextSecondary,
                 )
             }
-            // Group headers are derived on the fly: profiles keep their add order
+
             var lastProfile = ""
             shown.forEach { c ->
                 if (c.profileLabel != lastProfile) {
@@ -138,14 +132,17 @@ internal fun ModelPickSheet(
                         fontWeight = FontWeight.Medium,
                         color = TextSecondary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 PickLine(
                     label = c.model.ifBlank { stringResource(R.string.se_sa_untitled) },
                     desc = if (c.current) stringResource(R.string.se_sa_model_current) else null,
                     selected = c.ref == current,
-                    onClick = { onClose(); onPick(c.ref) }
+                    onClick = {
+                        onClose()
+                        onPick(c.ref)
+                    },
                 )
             }
         }
@@ -156,37 +153,32 @@ internal fun ModelPickSheet(
     }
 }
 
-/** One selectable row inside the model picker */
 @Composable
 private fun PickLine(
     label: String,
     desc: String?,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Row(
-        Modifier
-            .fillMaxWidth()
+        Modifier.fillMaxWidth()
             .heightIn(min = 40.dp)
             .padding(vertical = 2.dp)
             .then(
-                if (selected) Modifier
-                    .background(AccentBlueSoft, RoundedCornerShape(10.dp))
-                else Modifier
-                    .background(SurfaceMuted, RoundedCornerShape(10.dp))
+                if (selected) Modifier.background(AccentBlueSoft, RoundedCornerShape(10.dp))
+                else Modifier.background(SurfaceMuted, RoundedCornerShape(10.dp)),
             )
             .tap { onClick() }
             .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            // Long vendor/model ids wrap to two lines so the model part is not clipped away
             Text(
                 label,
                 fontSize = 12.5.sp,
                 color = if (selected) AccentBlue else TextPrimary,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             if (desc != null) {
                 Text(desc, fontSize = 10.sp, color = TextSecondary)

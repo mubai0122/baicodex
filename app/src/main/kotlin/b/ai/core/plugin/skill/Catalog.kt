@@ -13,70 +13,63 @@
  */
 
 package b.ai.core.plugin.skill
+
 import b.ai.agent.run.PromptI18n
 import b.ai.core.model.chat.AuthStyle
 import b.ai.core.model.chat.Provider
 
 object Providers {
-    /** 本地推理的伪厂商 id：选中后 base_url / Key 都不用填，模型选手机上已导入的 GGUF */
+
     const val LOCAL = "local"
 
-    /** DeepSeek 官方厂商 id：余额查询（/user/balance）只对官方 Key 有效 */
     const val DEEPSEEK = "deepseek"
 
-    val builtin: List<Provider> = listOf(
-        // 中转站已从产品线移除，厂商选择里不再出现。
-        // Provider("vbai", "Vbai 中转站", "https://ai.baiccb.cn/v1"),
-        Provider("openai", "OpenAI", "https://api.openai.com/v1"),
-        Provider("deepseek", "DeepSeek", "https://api.deepseek.com/v1"),
-        Provider("moonshot", "Kimi / Moonshot", "https://api.moonshot.cn/v1"),
-        Provider("dashscope", "通义千问", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
-        Provider("zhipu", "智谱", "https://open.bigmodel.cn/api/paas/v4"),
-        Provider("siliconflow", "硅基流动", "https://api.siliconflow.cn/v1"),
-        Provider("openrouter", "OpenRouter", "https://openrouter.ai/api/v1"),
-        Provider("groq", "Groq", "https://api.groq.com/openai/v1"),
-        Provider("together", "Together", "https://api.together.xyz/v1"),
-        //小米 MiMo 开放平台：按量付费走 OpenAI 兼容的 /v1（Token Plan 是另一套专属域名，不在这里）
-        Provider("mimo", "小米 MiMo", "https://api.xiaomimimo.com/v1"),
-        //本地与自定义收在末尾相邻：本地盖在自定义上面，选完不用来回滚
-        Provider(LOCAL, "本地模型", "", AuthStyle.NONE),
-        Provider("custom", "自定义", "", AuthStyle.BEARER, custom = true)
-    )//内置厂商表（顺序即弹窗里的展示顺序）
+    val builtin: List<Provider> =
+        listOf(
+            Provider("openai", "OpenAI", "https://api.openai.com/v1"),
+            Provider("deepseek", "DeepSeek", "https://api.deepseek.com/v1"),
+            Provider("moonshot", "Kimi / Moonshot", "https://api.moonshot.cn/v1"),
+            Provider("dashscope", "通义千问", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+            Provider("zhipu", "智谱", "https://open.bigmodel.cn/api/paas/v4"),
+            Provider("siliconflow", "硅基流动", "https://api.siliconflow.cn/v1"),
+            Provider("openrouter", "OpenRouter", "https://openrouter.ai/api/v1"),
+            Provider("groq", "Groq", "https://api.groq.com/openai/v1"),
+            Provider("together", "Together", "https://api.together.xyz/v1"),
+            Provider("mimo", "小米 MiMo", "https://api.xiaomimimo.com/v1"),
+            Provider(LOCAL, "本地模型", "", AuthStyle.NONE),
+            Provider("custom", "自定义", "", AuthStyle.BEARER, custom = true),
+        )
 
-    //找不到就退「自定义」：退成表里第一项（OpenAI）会让未知厂商的配置显示成 OpenAI，看着像厂商被改了
-    fun byId(id: String): Provider = builtin.firstOrNull { it.id == id }
-        ?: builtin.firstOrNull { it.custom }
-        ?: builtin.first()
+    fun byId(id: String): Provider =
+        builtin.firstOrNull { it.id == id } ?: builtin.firstOrNull { it.custom } ?: builtin.first()
 
-    /**
-     * 厂商分组：厂商弹窗按这个顺序分组展示，组内顺序跟 [builtin] 一致。
-     * 「推荐」放日常最常用、价格与效果都比较稳的三家；Vbai 单独一组并标出「可一键登录」。
-     */
-    val groups: List<Pair<String, List<Provider>>> = listOf(
-        "推荐" to listOf("deepseek", "moonshot", "mimo"),
-        // "Vbai 中转站（可一键登录）" to listOf("vbai"),
-        "OpenAI 官方" to listOf("openai"),
-        "国内兼容" to listOf("dashscope", "zhipu", "siliconflow"),
-        "聚合大模型" to listOf("openrouter", "together", "groq"),
-        "本地推理" to listOf(LOCAL),
-        "自定义" to listOf("custom")
-    ).map { (title, ids) ->
-        title to ids.mapNotNull { id -> builtin.firstOrNull { it.id == id } }
-    } //分组标题 + 厂商
+    val groups: List<Pair<String, List<Provider>>> =
+        listOf(
+                "推荐" to listOf("deepseek", "moonshot", "mimo"),
+                "OpenAI 官方" to listOf("openai"),
+                "国内兼容" to listOf("dashscope", "zhipu", "siliconflow"),
+                "聚合大模型" to listOf("openrouter", "together", "groq"),
+                "本地推理" to listOf(LOCAL),
+                "自定义" to listOf("custom"),
+            )
+            .map { (title, ids) ->
+                title to ids.mapNotNull { id -> builtin.firstOrNull { it.id == id } }
+            }
 }
 
 object Workflows {
-    val all: List<Pair<String, String>> = listOf(
-        "general" to "通用助手",
-        "file" to "文件管理",
-        "ops" to "设备运维",
-        "reverse" to "逆向分析"
-    )
+    val all: List<Pair<String, String>> =
+        listOf(
+            "general" to "通用助手",
+            "file" to "文件管理",
+            "ops" to "设备运维",
+            "reverse" to "逆向分析",
+        )
 
     fun label(id: String): String = all.firstOrNull { it.first == id }?.second ?: "通用助手"
 
     fun prompt(id: String): String {
-        // Bodies live in the prompt tables only, an unknown id falls back to the general flow
+
         return PromptI18n.pick("flow.$id").ifBlank { PromptI18n.pick("flow.general") }
     }
-} //厂商与工作流静态表
+}

@@ -13,19 +13,7 @@
  */
 
 package b.ai.ui.screen.settings.model
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
 
-import androidx.compose.ui.res.stringResource
-import b.ai.App
-import b.ai.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,14 +37,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.App
+import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.device.shell.local.LinuxMirror
 import b.ai.ui.dialog.HostInOverlay
 import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
@@ -82,15 +82,17 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
         busy = true
         probes = emptyList()
         val acc = java.util.Collections.synchronizedList(ArrayList<LinuxMirror.Probe>())
-        val m = withContext(Dispatchers.IO) {
-            val mf = LinuxMirror.fetchManifest()
-            val nodes = mf?.nodes ?: LinuxMirror.FALLBACK_NODES
-            val res = LinuxMirror.probeAll(nodes) { p ->
-                acc.add(p)
-                scope.launch(Dispatchers.Main) { probes = acc.toList() }
+        val m =
+            withContext(Dispatchers.IO) {
+                val mf = LinuxMirror.fetchManifest()
+                val nodes = mf?.nodes ?: LinuxMirror.FALLBACK_NODES
+                val res =
+                    LinuxMirror.probeAll(nodes) { p ->
+                        acc.add(p)
+                        scope.launch(Dispatchers.Main) { probes = acc.toList() }
+                    }
+                mf to res
             }
-            mf to res
-        }
         manifest = m.first
         probes = m.second
         busy = false
@@ -102,42 +104,55 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
 
     HostInOverlay(active = true) {
         ScrimCard(onDismiss = onDismiss) {
-            Text(stringResource(R.string.tx_1f8dd094), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Text(
+                stringResource(R.string.tx_1f8dd094),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+            )
             Spacer(Modifier.height(4.dp))
             Text(
                 if (busy) stringResource(R.string.tx_89e93f24, probes.size, nodes.size)
                 else stringResource(R.string.tx_89bde44d, LinuxMirror.fastTtfbMs),
                 fontSize = 11.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
             Spacer(Modifier.height(10.dp))
             Column(
-                Modifier
-                    .fillMaxWidth()
+                Modifier.fillMaxWidth()
                     .heightIn(max = 330.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()),
             ) {
                 MirrorRow(
                     title = stringResource(R.string.tx_6d8aba37),
-                    subtitle = if (busy) stringResource(R.string.tx_7765b216) else App.self.getString(R.string.mdl_mirror_best, best?.node?.name ?: App.self.getString(R.string.mdl_mirror_none)),
+                    subtitle =
+                        if (busy) stringResource(R.string.tx_7765b216)
+                        else
+                            App.self.getString(
+                                R.string.mdl_mirror_best,
+                                best?.node?.name ?: App.self.getString(R.string.mdl_mirror_none),
+                            ),
                     selected = picked.isBlank(),
-                    accent = true
+                    accent = true,
                 ) {
                     Cfg.linuxMirrorNode = ""
                     picked = ""
                 }
                 nodes.forEach { node ->
                     val p = byId[node.id]
-                    val speed = when {
-                        p == null -> stringResource(R.string.mdl_mirror_wait)
-                        !p.ok -> stringResource(R.string.tx_c6d082e2, p.err)
-                        else -> "TTFB ${p.ttfbMs}ms · ${p.speedText()}" + if (p.fast()) stringResource(R.string.tx_b2b2c8e5) else ""
-                    }
+                    val speed =
+                        when {
+                            p == null -> stringResource(R.string.mdl_mirror_wait)
+                            !p.ok -> stringResource(R.string.tx_c6d082e2, p.err)
+                            else ->
+                                "TTFB ${p.ttfbMs}ms · ${p.speedText()}" +
+                                    if (p.fast()) stringResource(R.string.tx_b2b2c8e5) else ""
+                        }
                     MirrorRow(
                         title = node.name,
                         subtitle = speed,
                         selected = picked == node.id,
-                        accent = p?.fast() == true
+                        accent = p?.fast() == true,
                     ) {
                         Cfg.linuxMirrorNode = node.id
                         picked = node.id
@@ -146,7 +161,12 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                GhostButton(if (busy) stringResource(R.string.tx_7765b216) else stringResource(R.string.tx_ef121b59)) { if (!busy) round++ }
+                GhostButton(
+                    if (busy) stringResource(R.string.tx_7765b216)
+                    else stringResource(R.string.tx_ef121b59),
+                ) {
+                    if (!busy) round++
+                }
                 Spacer(Modifier.width(10.dp))
                 PrimaryButton(stringResource(R.string.mdl_done)) { onDismiss() }
             }
@@ -160,17 +180,20 @@ internal fun MirrorRow(
     subtitle: String,
     selected: Boolean,
     accent: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Row(
-        Modifier
-            .fillMaxWidth()
+        Modifier.fillMaxWidth()
             .padding(vertical = 3.dp)
-            .liquidBg(RoundedCornerShape(10.dp), tint = if (selected) AccentBlue.copy(alpha = 0.16f) else SurfaceMuted, gate = 0.dp)
+            .liquidBg(
+                RoundedCornerShape(10.dp),
+                tint = if (selected) AccentBlue.copy(alpha = 0.16f) else SurfaceMuted,
+                gate = 0.dp,
+            )
             .tap { onClick() }
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 12.sp, color = if (selected) AccentBlue else TextPrimary)

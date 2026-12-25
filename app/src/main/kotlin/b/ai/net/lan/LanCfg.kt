@@ -17,22 +17,22 @@ package b.ai.net.lan
 import android.os.Build
 import b.ai.core.cfg.io.Store
 import b.ai.core.cfg.secret.Secret
+import java.security.SecureRandom
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.SecureRandom
 
 object LanCfg {
     private const val FILE = "lan.json"
     private const val K_ID = "lan_self_id"
     private const val K_CODE = "lan_pair_code"
 
-        class Peer(
+    class Peer(
         val id: String,
         var name: String,
         var ip: String,
         var port: Int,
         var lastSeen: Long,
-        var a2aPort: Int = 0
+        var a2aPort: Int = 0,
     )
 
     class Cfg(val on: Boolean, val name: String, val port: Int, val conc: Int, val code: String)
@@ -78,7 +78,8 @@ object LanCfg {
     }
 
     private fun obj(): JSONObject =
-        runCatching { JSONObject(Store.read(FILE).orEmpty().ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
+        runCatching { JSONObject(Store.read(FILE).orEmpty().ifBlank { "{}" }) }.getOrNull()
+            ?: JSONObject()
 
     fun load(): Cfg {
         val o = obj()
@@ -88,7 +89,7 @@ object LanCfg {
             name = o.optString("name").ifBlank { defName() },
             port = if (port in 1024..65535) port else 8388,
             conc = o.optInt("conc", 3).coerceIn(1, 8),
-            code = code()
+            code = code(),
         )
     }
 
@@ -102,7 +103,9 @@ object LanCfg {
     }
 
     fun peers(): MutableList<Peer> {
-        val arr = runCatching { JSONArray(obj().optJSONArray("peers").toString()) }.getOrNull() ?: return ArrayList()
+        val arr =
+            runCatching { JSONArray(obj().optJSONArray("peers").toString()) }.getOrNull()
+                ?: return ArrayList()
         val out = ArrayList<Peer>(arr.length())
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
@@ -115,8 +118,8 @@ object LanCfg {
                     ip = o.optString("ip"),
                     port = o.optInt("port", 8388),
                     lastSeen = o.optLong("lastSeen", 0L),
-                    a2aPort = o.optInt("a2a", 0)
-                )
+                    a2aPort = o.optInt("a2a", 0),
+                ),
             )
         }
         return out
@@ -127,8 +130,12 @@ object LanCfg {
         list.forEach { p ->
             arr.put(
                 JSONObject()
-                    .put("id", p.id).put("name", p.name).put("ip", p.ip)
-                    .put("port", p.port).put("lastSeen", p.lastSeen).put("a2a", p.a2aPort)
+                    .put("id", p.id)
+                    .put("name", p.name)
+                    .put("ip", p.ip)
+                    .put("port", p.port)
+                    .put("lastSeen", p.lastSeen)
+                    .put("a2a", p.a2aPort),
             )
         }
         val o = obj()

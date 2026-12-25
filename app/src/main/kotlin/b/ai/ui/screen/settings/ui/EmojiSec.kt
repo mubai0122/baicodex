@@ -13,18 +13,7 @@
  */
 
 package b.ai.ui.screen.settings.ui
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
 
-import androidx.compose.ui.res.stringResource
-import b.ai.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -52,22 +41,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.App
+import b.ai.R
 import b.ai.core.cfg.emoji.Emojis
 import b.ai.ui.dialog.HostInOverlay
 import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
-import b.ai.App
 
-/** 自定义表情子页：按分类陈列、单条换图/删除、新建、重置回内置 */
 fun LazyListScope.emojiSec() {
     item { EmojiBody() }
 }
@@ -84,50 +83,63 @@ internal fun EmojiBody() {
     val ctx = LocalContext.current
     val groups = remember(tick) { Emojis.groups() }
 
-    //换图：先记住要改哪一条，选完图再落盘
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val n = target?.name ?: return@rememberLauncherForActivityResult
-        val bytes = runCatching {
-            ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-        }.getOrNull()
-        if (bytes == null || bytes.isEmpty()) return@rememberLauncherForActivityResult
-        val path = Emojis.importImage(bytes, n)
-        if (path.isNotBlank()) {
-            Emojis.setImage(n, path)
-            tick++
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val n = target?.name ?: return@rememberLauncherForActivityResult
+            val bytes = runCatching {
+                ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }
+                .getOrNull()
+            if (bytes == null || bytes.isEmpty()) return@rememberLauncherForActivityResult
+            val path = Emojis.importImage(bytes, n)
+            if (path.isNotBlank()) {
+                Emojis.setImage(n, path)
+                tick++
+            }
+            target = null
         }
-        target = null
-    }
 
     HostInOverlay(creating || target != null || wiping) {
         if (creating) {
             ScrimCard(onDismiss = { creating = false }) {
                 Text(stringResource(R.string.tx_e0423a8e), fontSize = 16.sp, color = TextPrimary)
                 Spacer(Modifier.height(4.dp))
-                Field(stringResource(R.string.tx_7190c3e1), name, { name = it }, placeholder = stringResource(R.string.tx_f79de08c))
-                Field(stringResource(R.string.tx_d0771a42), group, { group = it }, placeholder = stringResource(R.string.tx_825ff4d7))
+                Field(
+                    stringResource(R.string.tx_7190c3e1),
+                    name,
+                    { name = it },
+                    placeholder = stringResource(R.string.tx_f79de08c),
+                )
+                Field(
+                    stringResource(R.string.tx_d0771a42),
+                    group,
+                    { group = it },
+                    placeholder = stringResource(R.string.tx_825ff4d7),
+                )
                 Field(stringResource(R.string.tx_aeadd7b2), ch, { ch = it }, placeholder = "🐟")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Text(
                         stringResource(R.string.tx_625fb26b),
                         fontSize = 13.sp,
                         color = TextSecondary,
-                        modifier = Modifier.tap { creating = false }.padding(horizontal = 12.dp, vertical = 8.dp)
+                        modifier =
+                            Modifier.tap { creating = false }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                     Text(
                         stringResource(R.string.tx_be5fbbe3),
                         fontSize = 13.sp,
                         color = AccentBlue,
-                        modifier = Modifier
-                            .tap {
-                                if (name.isNotBlank()) {
-                                    Emojis.upsert(group, name, ch, "")
-                                    tick++
+                        modifier =
+                            Modifier.tap {
+                                    if (name.isNotBlank()) {
+                                        Emojis.upsert(group, name, ch, "")
+                                        tick++
+                                    }
+                                    creating = false
                                 }
-                                creating = false
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -141,9 +153,10 @@ internal fun EmojiBody() {
                     EmojiChipArt(t, 40)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        if (t.file.isNotBlank()) stringResource(R.string.tx_04470007) else stringResource(R.string.tx_25b347e9) + t.emoji,
+                        if (t.file.isNotBlank()) stringResource(R.string.tx_04470007)
+                        else stringResource(R.string.tx_25b347e9) + t.emoji,
                         fontSize = 11.sp,
-                        color = TextSecondary
+                        color = TextSecondary,
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -152,20 +165,22 @@ internal fun EmojiBody() {
                         stringResource(R.string.tx_5b58f2bd),
                         fontSize = 13.sp,
                         color = AccentBlue,
-                        modifier = Modifier.tap { picker.launch("image/*") }.padding(horizontal = 12.dp, vertical = 8.dp)
+                        modifier =
+                            Modifier.tap { picker.launch("image/*") }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         stringResource(R.string.tx_2f4aaddd),
                         fontSize = 13.sp,
                         color = TextSecondary,
-                        modifier = Modifier
-                            .tap {
-                                Emojis.remove(t.name)
-                                target = null
-                                tick++
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                        modifier =
+                            Modifier.tap {
+                                    Emojis.remove(t.name)
+                                    target = null
+                                    tick++
+                                }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -181,19 +196,21 @@ internal fun EmojiBody() {
                         stringResource(R.string.tx_625fb26b),
                         fontSize = 13.sp,
                         color = TextSecondary,
-                        modifier = Modifier.tap { wiping = false }.padding(horizontal = 12.dp, vertical = 8.dp)
+                        modifier =
+                            Modifier.tap { wiping = false }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                     Text(
                         stringResource(R.string.tx_80cfc33c),
                         fontSize = 13.sp,
                         color = AccentBlue,
-                        modifier = Modifier
-                            .tap {
-                                Emojis.reset()
-                                wiping = false
-                                tick++
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                        modifier =
+                            Modifier.tap {
+                                    Emojis.reset()
+                                    wiping = false
+                                    tick++
+                                }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -204,9 +221,11 @@ internal fun EmojiBody() {
         SectionTitle(stringResource(R.string.tx_37f45cdf), stringResource(R.string.tx_65524e55))
         SeCard {
             Text(
-                App.self.getString(R.string.b4_emoji_dir) + Emojis.dir().absolutePath + App.self.getString(R.string.b5_emoji_note),
+                App.self.getString(R.string.b4_emoji_dir) +
+                    Emojis.dir().absolutePath +
+                    App.self.getString(R.string.b5_emoji_note),
                 fontSize = 10.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
         }
         groups.forEach { (g, items) ->
@@ -214,7 +233,10 @@ internal fun EmojiBody() {
             SeCard {
                 Text(g, fontSize = 12.sp, color = TextSecondary)
                 Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     items.forEach { it ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.tap { target = it }) { EmojiChipArt(it, 34) }
@@ -238,26 +260,26 @@ internal fun EmojiBody() {
             GhostButton(stringResource(R.string.tx_b63585d6)) { wiping = true }
         }
     }
-} //自定义表情子页
+}
 
-/** 单个表情的显示：有自定义图就画图，否则画内置字符 */
 @Composable
 internal fun EmojiChipArt(i: Emojis.Item, dp: Int) {
     val side = dp.dp
-    val bmp = remember(i.file) {
-        if (i.file.isBlank()) null
-        else runCatching { android.graphics.BitmapFactory.decodeFile(i.file) }.getOrNull()
-    }
+    val bmp =
+        remember(i.file) {
+            if (i.file.isBlank()) null
+            else runCatching { android.graphics.BitmapFactory.decodeFile(i.file) }.getOrNull()
+        }
     if (bmp != null) {
         Image(
             bitmap = bmp.asImageBitmap(),
             contentDescription = i.name,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(side)
+            modifier = Modifier.size(side),
         )
         return
     }
     Box(Modifier.size(side), contentAlignment = Alignment.Center) {
         Text(i.emoji.ifBlank { "＋" }, fontSize = (dp * 0.62f).sp, color = TextPrimary)
     }
-} //表情格子
+}

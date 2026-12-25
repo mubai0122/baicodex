@@ -23,19 +23,20 @@ object MiConf {
     private const val FILE = "miot_conf.json"
     private const val K_CID = "miot_client_id"
 
-        class Cfg(
+    class Cfg(
         val clientId: String,
         val redirect: String,
         val region: String,
         val lanFirst: Boolean,
-        val timeoutMs: Int
+        val timeoutMs: Int,
     )
 
-    @Volatile
-    private var cache: Cfg? = null
+    @Volatile private var cache: Cfg? = null
 
     fun load(): Cfg {
-        cache?.let { return it }
+        cache?.let {
+            return it
+        }
         val raw = Store.read(FILE)
         val o = if (raw.isNullOrBlank()) null else runCatching { JSONObject(raw) }.getOrNull()
         var cid = Secret.get(K_CID).trim()
@@ -55,32 +56,40 @@ object MiConf {
                 Secret.put(K_CID, cid)
             }
         }
-        val c = Cfg(
-            clientId = cid,
-            redirect = o?.optString("redirect")?.trim().orEmpty()
-                .ifEmpty { BuildConfig.MIOT_REDIRECT.trim() }
-                .ifEmpty { DEF_REDIRECT },
-            region = o?.optString("region")?.trim().orEmpty()
-                .ifEmpty { BuildConfig.MIOT_REGION.trim() }
-                .ifEmpty { DEF_REGION },
-            lanFirst = o?.optBoolean("lanFirst", true) ?: true,
-            timeoutMs = o?.optInt("timeoutMs", 4000) ?: 4000
-        )
+        val c =
+            Cfg(
+                clientId = cid,
+                redirect =
+                    o?.optString("redirect")
+                        ?.trim()
+                        .orEmpty()
+                        .ifEmpty { BuildConfig.MIOT_REDIRECT.trim() }
+                        .ifEmpty { DEF_REDIRECT },
+                region =
+                    o?.optString("region")
+                        ?.trim()
+                        .orEmpty()
+                        .ifEmpty { BuildConfig.MIOT_REGION.trim() }
+                        .ifEmpty { DEF_REGION },
+                lanFirst = o?.optBoolean("lanFirst", true) ?: true,
+                timeoutMs = o?.optInt("timeoutMs", 4000) ?: 4000,
+            )
         cache = c
         return c
     }
 
-        fun save(c: Cfg): String {
+    fun save(c: Cfg): String {
         if (c.clientId.isNotBlank()) {
             val why = check(c.clientId, c.redirect, c.region)
             if (why.isNotEmpty()) return why
         }
         Secret.put(K_CID, c.clientId.trim())
-        val o = JSONObject()
-            .put("redirect", c.redirect.trim())
-            .put("region", c.region.trim().ifEmpty { DEF_REGION })
-            .put("lanFirst", c.lanFirst)
-            .put("timeoutMs", c.timeoutMs)
+        val o =
+            JSONObject()
+                .put("redirect", c.redirect.trim())
+                .put("region", c.region.trim().ifEmpty { DEF_REGION })
+                .put("lanFirst", c.lanFirst)
+                .put("timeoutMs", c.timeoutMs)
         if (!Store.write(FILE, o.toString())) return "配置写不进磁盘"
         cache = null
         return ""
@@ -94,16 +103,18 @@ object MiConf {
 
     fun timeout(): Int = load().timeoutMs.coerceIn(1000, 20000)
 
-        fun ready(): Boolean = clientId().isNotEmpty()
+    fun ready(): Boolean = clientId().isNotEmpty()
 
-        fun check(clientId: String, redirect: String, region: String): String {
+    fun check(clientId: String, redirect: String, region: String): String {
         val id = clientId.trim()
         if (id.isEmpty()) return "client_id 没填：需要你自己申请的应用身份，不能借用别人的"
         if (id.length !in 6..32 || !id.all { it.isDigit() }) return "client_id 只应该是 6~32 位数字"
-        if (!redirect.startsWith("http://") && !redirect.startsWith("https://")) return "回调地址必须以 http:// 或 https:// 开头"
+        if (!redirect.startsWith("http://") && !redirect.startsWith("https://"))
+            return "回调地址必须以 http:// 或 https:// 开头"
         val r = region.trim()
         if (r.isEmpty()) return "区域没填，国内填 cn"
-        if (r.length > 10 || !r.all { it.isLowerCase() || it.isDigit() }) return "区域只能是 cn / de / i2 / ru / sg / us 这类小写短码"
+        if (r.length > 10 || !r.all { it.isLowerCase() || it.isDigit() })
+            return "区域只能是 cn / de / i2 / ru / sg / us 这类小写短码"
         return ""
     }
 

@@ -13,81 +13,24 @@
  */
 
 package b.ai.agent.tool
-import b.ai.core.data.backup.Backups
-import b.ai.core.data.db.Repo
-import b.ai.core.data.log.Logs
-import b.ai.core.data.io.Layout
-import b.ai.core.dev.proj.AndroidProject
-import b.ai.core.dev.proj.ProjMode
-import b.ai.core.dev.proj.ProjVersions
 
-import b.ai.device.shell.root.Root
-import b.ai.net.api.llm.text
-import b.ai.ui.widget.tap
-
-import b.ai.net.api.llm.LlmClient
-import b.ai.net.api.a2a.A2aNode
-import b.ai.net.api.a2a.A2aNodes
-import b.ai.net.api.a2a.A2aSrv
-import b.ai.net.lan.Lan
-import b.ai.net.lan.LanCfg
-import b.ai.net.lan.Team
-import b.ai.core.misc.apk.Apk
+import android.util.Log
 import b.ai.core.cfg.app.AgentMode
 import b.ai.core.cfg.app.Cfg
-import b.ai.native.net.Net
-import b.ai.native.script.Dsl
-import b.ai.native.script.Js
-import b.ai.net.mcp.Mcp
-import b.ai.core.media.music.MusicCfg
-import b.ai.net.mi.MiAuth
-import b.ai.net.mi.MiHome
-import b.ai.net.mi.MiStore
-import b.ai.net.music.NeteaseLogin
-import b.ai.agent.memory.Memory
+import b.ai.core.data.backup.Backups
+import b.ai.core.data.log.Logs
 import b.ai.core.model.chat.Route
-import b.ai.core.task.alarm.Schedules
-import b.ai.net.search.Search
-import b.ai.net.mm.ImageGen
-import b.ai.net.mm.Mm
-import b.ai.net.mm.MmKind
-import b.ai.net.mm.VideoGen
-import b.ai.net.mm.VoiceGen
-import b.ai.core.cfg.secret.Secret
-import b.ai.core.plugin.skill.Providers
-import b.ai.core.plugin.skill.SkillFn
 import b.ai.core.plugin.skill.SkillPacks
-import b.ai.App
-import b.ai.agent.flow.Flows
-import b.ai.agent.sub.AgentPresets
-import b.ai.core.model.chat.FnModel
-import b.ai.core.model.chat.WorkMode
-import b.ai.device.sys.alarm.Alarms
 import b.ai.device.fs.FileOps
 import b.ai.device.shell.local.Linux
-import b.ai.device.sys.probe.Router
-import b.ai.device.shell.local.Shell
-import b.ai.device.shell.session.Term
-import b.ai.device.shell.root.Shiz
-import b.ai.device.fs.Workspace
-import b.ai.net.api.a2a.A2A as A2aClient
-import b.ai.net.api.a2a.A2aRes
-import b.ai.net.search.Bing
-import b.ai.net.search.Bocha
-import b.ai.net.search.Brave
-import b.ai.net.search.GoogleCse
-import b.ai.net.search.HtmlEngines
-import b.ai.net.search.Rail
-import b.ai.net.search.Searxng
-import b.ai.net.search.Serper
-import b.ai.net.search.Tavily
+import b.ai.native.script.Js
+import b.ai.net.api.llm.text
+import b.ai.net.mcp.Mcp
+import b.ai.net.mm.Mm
+import b.ai.net.mm.MmKind
+import b.ai.net.search.Search
 import org.json.JSONArray
 import org.json.JSONObject
-import android.util.Log
-import java.net.HttpURLConnection
-import java.net.URL
-import java.util.Calendar
-import java.util.Locale
 
 object Tools {
     const val READ = "read_file"
@@ -112,7 +55,8 @@ object Tools {
     const val SSH_EXEC = "ssh_exec"
     const val SSH_GET = "ssh_get"
     const val SSH_PUT = "ssh_put"
-    internal val SSH_ALL = listOf(SSH_CONNECT, SSH_LS, SSH_READ, SSH_WRITE, SSH_SUDO, SSH_EXEC, SSH_GET, SSH_PUT)
+    internal val SSH_ALL =
+        listOf(SSH_CONNECT, SSH_LS, SSH_READ, SSH_WRITE, SSH_SUDO, SSH_EXEC, SSH_GET, SSH_PUT)
     const val JS = "js"
     const val ASK = "ask_user"
     const val SKILL_READ = "skill_read"
@@ -132,6 +76,7 @@ object Tools {
     const val WORLD_TIME = "world_time"
     const val QQ_BOT = "qq_bot"
     const val MODEL3D = "model3d"
+    const val PLC_DRAW = "plc_draw"
     const val CRON = "cron"
     const val DIFF = "diff"
     const val BACKUP = "backup"
@@ -173,23 +118,83 @@ object Tools {
     const val CHOREO = "choreography"
     const val MOD = "flash_module"
     const val HELP = "tool_help"
-            
+
     val all: List<String>
         get() {
             val l = ArrayList<String>()
-            l.addAll(listOf(READ, WRITE, EDIT, MAKE_DIR, DELETE, SHELL, TERM_VIEW, TERM_SEND, RAIL, MEMORY, MEMORY_READ, MEMORY_DEL, ASK, SCREEN))
             l.addAll(
                 listOf(
-                    LIST, INFO, MOVE, ZIP, GREP, CLIP, DEVICE, MEDIA_CONTROL, OPEN, NOTI, HTTP, PING, CURL, PAGE, APKTOOL,
-                    BROWSE, SUB, JS,
-                    FLOW_RUN, FLOW_SAVE, FLOW_LIST, FLOW_AUTO, CHAT_SEARCH, CHAT_CONTEXT, A2A, LAN,
-                    MI_DEVICES, MI_SCAN, MI_READ, MI_WRITE, MI_ACTION,
-                    MUSIC_PLATS, MUSIC_LOGIN, MUSIC_CACHE,
-                    REF_SCAN, REF_REFS, REF_DEPS, REF_PLAN,
-                    GIT, TODO, TIME, CRON, DIFF, BACKUP, PROJ, CHOREO,
-                    FX, WORLD_TIME, QQ_BOT, MODEL3D,
-                    HELP
-                )
+                    READ,
+                    WRITE,
+                    EDIT,
+                    MAKE_DIR,
+                    DELETE,
+                    SHELL,
+                    TERM_VIEW,
+                    TERM_SEND,
+                    RAIL,
+                    MEMORY,
+                    MEMORY_READ,
+                    MEMORY_DEL,
+                    ASK,
+                    SCREEN,
+                ),
+            )
+            l.addAll(
+                listOf(
+                    LIST,
+                    INFO,
+                    MOVE,
+                    ZIP,
+                    GREP,
+                    CLIP,
+                    DEVICE,
+                    MEDIA_CONTROL,
+                    OPEN,
+                    NOTI,
+                    HTTP,
+                    PING,
+                    CURL,
+                    PAGE,
+                    APKTOOL,
+                    BROWSE,
+                    SUB,
+                    JS,
+                    FLOW_RUN,
+                    FLOW_SAVE,
+                    FLOW_LIST,
+                    FLOW_AUTO,
+                    CHAT_SEARCH,
+                    CHAT_CONTEXT,
+                    A2A,
+                    LAN,
+                    MI_DEVICES,
+                    MI_SCAN,
+                    MI_READ,
+                    MI_WRITE,
+                    MI_ACTION,
+                    MUSIC_PLATS,
+                    MUSIC_LOGIN,
+                    MUSIC_CACHE,
+                    REF_SCAN,
+                    REF_REFS,
+                    REF_DEPS,
+                    REF_PLAN,
+                    GIT,
+                    TODO,
+                    TIME,
+                    CRON,
+                    DIFF,
+                    BACKUP,
+                    PROJ,
+                    CHOREO,
+                    FX,
+                    WORLD_TIME,
+                    QQ_BOT,
+                    MODEL3D,
+                    PLC_DRAW,
+                    HELP,
+                ),
             )
             if (b.ai.device.sys.mod.Mod.available()) l.add(MOD)
             if (Linux.installed()) {
@@ -201,8 +206,7 @@ object Tools {
             if (Mm.conn(MmKind.VIDEO) != null) l.add(GEN_VIDEO)
             if (Mm.conn(MmKind.VOICE) != null) l.add(GEN_SPEECH)
             l.add(SKILL_READ)
-            // The in-process renderer is always available on arm64; the capability check is
-            // inside the executor so a non-arm64 build still shows the tool and explains why.
+
             l.add(RENDER_MEDIA)
             SkillPacks.funcs.forEach { if (it.name !in l) l.add(it.name) }
             Js.tools.forEach { if (it.name !in l) l.add(it.name) }
@@ -210,122 +214,167 @@ object Tools {
             return l
         }
 
-    internal val PLAN_OFF = setOf(
-        WRITE, EDIT, MAKE_DIR, DELETE, MEMORY, MEMORY_DEL, LINUX, SCREEN, MOVE, ZIP, CLIP, OPEN, NOTI, JS,
-        DEVICE, MEDIA_CONTROL,
-        TERM_SEND,
-        FLOW_RUN, FLOW_SAVE, FLOW_AUTO, A2A, LAN,
-        SSH_CONNECT, SSH_WRITE, SSH_SUDO, SSH_EXEC, SSH_PUT,
-        MI_WRITE, MI_ACTION, MUSIC_LOGIN, MUSIC_CACHE,
-        GIT, TODO, CRON,
-        BACKUP,
-        PROJ,
-        CHOREO,
-        MOD,
-        // QQ 机器人发消息是对外动作，计划模式下不能静默执行
-        QQ_BOT,
-        // model3d writes model files, so plan mode must not run it silently.
-        MODEL3D,
-        // render_media writes an artifact to disk, so plan mode must not run it silently.
-        RENDER_MEDIA
-    )
+    internal val PLAN_OFF =
+        setOf(
+            WRITE,
+            EDIT,
+            MAKE_DIR,
+            DELETE,
+            MEMORY,
+            MEMORY_DEL,
+            LINUX,
+            SCREEN,
+            MOVE,
+            ZIP,
+            CLIP,
+            OPEN,
+            NOTI,
+            JS,
+            DEVICE,
+            MEDIA_CONTROL,
+            TERM_SEND,
+            FLOW_RUN,
+            FLOW_SAVE,
+            FLOW_AUTO,
+            A2A,
+            LAN,
+            SSH_CONNECT,
+            SSH_WRITE,
+            SSH_SUDO,
+            SSH_EXEC,
+            SSH_PUT,
+            MI_WRITE,
+            MI_ACTION,
+            MUSIC_LOGIN,
+            MUSIC_CACHE,
+            GIT,
+            TODO,
+            CRON,
+            BACKUP,
+            PROJ,
+            CHOREO,
+            MOD,
+            QQ_BOT,
+            MODEL3D,
+            PLC_DRAW,
+            RENDER_MEDIA,
+        )
 
     internal val MIN_SET = setOf(READ, WRITE, MAKE_DIR, DELETE, SHELL, HELP)
 
-    internal val PLAN_WRITE = listOf(
-        "rm ", "mv ", "cp ", "touch ", "mkdir ", "rmdir ", "tee ", "chmod ", "chown ", "ln ",
-        "sed -i", "truncate ", "dd ", "git commit", "git checkout", "git reset", "git add"
-    )
-    
+    internal val PLAN_WRITE =
+        listOf(
+            "rm ",
+            "mv ",
+            "cp ",
+            "touch ",
+            "mkdir ",
+            "rmdir ",
+            "tee ",
+            "chmod ",
+            "chown ",
+            "ln ",
+            "sed -i",
+            "truncate ",
+            "dd ",
+            "git commit",
+            "git checkout",
+            "git reset",
+            "git add",
+        )
+
     internal val REDIRECT = Regex("""\d?>>?\s*([^\s;|&]+)""")
 
-    @Volatile
-    var modeSrc: () -> AgentMode = { Cfg.agentMode }
+    @Volatile var modeSrc: () -> AgentMode = { Cfg.agentMode }
 
     fun modeNow(): AgentMode = modeSrc()
 
-    fun allowed(name: String): Boolean = when (modeNow()) {
-        AgentMode.PLAN -> name !in PLAN_OFF
-        AgentMode.MINIMAL -> name in MIN_SET
-        else -> true
-    }
+    fun allowed(name: String): Boolean =
+        when (modeNow()) {
+            AgentMode.PLAN -> name !in PLAN_OFF
+            AgentMode.MINIMAL -> name in MIN_SET
+            else -> true
+        }
 
-    fun label(name: String): String = when (name) {
-        READ -> "读取文件"
-        WRITE -> "写入文件"
-        EDIT -> "修改文件"
-        MAKE_DIR -> "创建目录"
-        DELETE -> "删除文件"
-        SHELL -> "执行命令"
-        TERM_VIEW -> "查看终端内容"
-        TERM_SEND -> "向终端输入"
-        LINUX -> "Linux 命令"
-        WEB_SEARCH -> "联网搜索"
-        GEN_IMAGE -> "生成图片"
-        GEN_VIDEO -> "生成视频"
-        GEN_SPEECH -> "生成语音"
-        RENDER_MEDIA -> "代码生成媒体"
-        RAIL -> "火车票查询"
-        MEMORY -> "记住这件事"
-        MEMORY_READ -> "搜记忆"
-        MEMORY_DEL -> "删记忆"
-        ASK -> "向用户提问"
-        SKILL_READ -> "查技能用法"
-        SCREEN -> "操作屏幕"
-        LIST -> "列目录"
-        INFO -> "看文件信息"
-        MOVE -> "移动/复制"
-        ZIP -> "压缩/解压"
-        GREP -> "搜文件内容"
-        CLIP -> "剪贴板"
-        DEVICE -> "设备控制"
-        MEDIA_CONTROL -> "媒体控制"
-        OPEN -> "打开/分享"
-        NOTI -> "通知"
-        HTTP -> "发 HTTP 请求"
-        PING -> "测网络延迟"
-        CURL -> "发 curl 请求"
-        PAGE -> "抓网页正文"
-        APKTOOL -> "看安装包"
-        BROWSE -> "浏览网页"
-        SUB -> "分智能体"
-        FLOW_RUN -> "跑工作流"
-        FLOW_SAVE -> "保存工作流"
-        FLOW_AUTO -> "自动建工作流"
-        CHAT_SEARCH -> "查聊天记录"
-        CHAT_CONTEXT -> "看消息上下文"
-        FLOW_LIST -> "列工作流"
-        A2A -> "A2A 对话"
-        SSH_CONNECT -> "SSH 连服务器"
-        SSH_LS -> "SSH 列目录"
-        SSH_READ -> "SSH 读文件"
-        SSH_WRITE -> "SSH 写文件"
-        SSH_SUDO -> "SSH 提权执行"
-        SSH_EXEC -> "SSH 执行命令"
-        SSH_GET -> "SSH 下载"
-        SSH_PUT -> "SSH 上传"
-        JS -> "JS 脚本"
-        REF_SCAN -> "重构·建索引"
-        REF_REFS -> "重构·查引用"
-        REF_DEPS -> "重构·查依赖"
-        REF_PLAN -> "重构·出计划"
-        GIT -> "git 版本控制"
-        TODO -> "任务清单"
-        TIME -> "时间换算"
-        FX -> "汇率换算"
-        WORLD_TIME -> "时间获取"
-        QQ_BOT -> "QQ 机器人"
-        MODEL3D -> "3D 建模"
-        CRON -> "定时任务"
-        DIFF -> "文本对比"
-        BACKUP -> "备份快照"
-        PROJ -> "新建 Android 项目"
-        CHOREO -> "启用编排"
-        MOD -> "刷入模块"
-        HELP -> "查工具用法"
-        else -> SkillPacks.find(name)?.let { "${it.skill}·${it.name}" }
-            ?: if (Js.has(name)) "JS·$name" else mcpLabel(name)
-    }
+    fun label(name: String): String =
+        when (name) {
+            READ -> "读取文件"
+            WRITE -> "写入文件"
+            EDIT -> "修改文件"
+            MAKE_DIR -> "创建目录"
+            DELETE -> "删除文件"
+            SHELL -> "执行命令"
+            TERM_VIEW -> "查看终端内容"
+            TERM_SEND -> "向终端输入"
+            LINUX -> "Linux 命令"
+            WEB_SEARCH -> "联网搜索"
+            GEN_IMAGE -> "生成图片"
+            GEN_VIDEO -> "生成视频"
+            GEN_SPEECH -> "生成语音"
+            RENDER_MEDIA -> "代码生成媒体"
+            RAIL -> "火车票查询"
+            MEMORY -> "记住这件事"
+            MEMORY_READ -> "搜记忆"
+            MEMORY_DEL -> "删记忆"
+            ASK -> "向用户提问"
+            SKILL_READ -> "查技能用法"
+            SCREEN -> "操作屏幕"
+            LIST -> "列目录"
+            INFO -> "看文件信息"
+            MOVE -> "移动/复制"
+            ZIP -> "压缩/解压"
+            GREP -> "搜文件内容"
+            CLIP -> "剪贴板"
+            DEVICE -> "设备控制"
+            MEDIA_CONTROL -> "媒体控制"
+            OPEN -> "打开/分享"
+            NOTI -> "通知"
+            HTTP -> "发 HTTP 请求"
+            PING -> "测网络延迟"
+            CURL -> "发 curl 请求"
+            PAGE -> "抓网页正文"
+            APKTOOL -> "看安装包"
+            BROWSE -> "浏览网页"
+            SUB -> "分智能体"
+            FLOW_RUN -> "跑工作流"
+            FLOW_SAVE -> "保存工作流"
+            FLOW_AUTO -> "自动建工作流"
+            CHAT_SEARCH -> "查聊天记录"
+            CHAT_CONTEXT -> "看消息上下文"
+            FLOW_LIST -> "列工作流"
+            A2A -> "A2A 对话"
+            SSH_CONNECT -> "SSH 连服务器"
+            SSH_LS -> "SSH 列目录"
+            SSH_READ -> "SSH 读文件"
+            SSH_WRITE -> "SSH 写文件"
+            SSH_SUDO -> "SSH 提权执行"
+            SSH_EXEC -> "SSH 执行命令"
+            SSH_GET -> "SSH 下载"
+            SSH_PUT -> "SSH 上传"
+            JS -> "JS 脚本"
+            REF_SCAN -> "重构·建索引"
+            REF_REFS -> "重构·查引用"
+            REF_DEPS -> "重构·查依赖"
+            REF_PLAN -> "重构·出计划"
+            GIT -> "git 版本控制"
+            TODO -> "任务清单"
+            TIME -> "时间换算"
+            FX -> "汇率换算"
+            WORLD_TIME -> "时间获取"
+            QQ_BOT -> "QQ 机器人"
+            MODEL3D -> "3D 建模"
+            PLC_DRAW -> "PLC 图纸绘制"
+            CRON -> "定时任务"
+            DIFF -> "文本对比"
+            BACKUP -> "备份快照"
+            PROJ -> "新建 Android 项目"
+            CHOREO -> "启用编排"
+            MOD -> "刷入模块"
+            HELP -> "查工具用法"
+            else ->
+                SkillPacks.find(name)?.let { "${it.skill}·${it.name}" }
+                    ?: if (Js.has(name)) "JS·$name" else mcpLabel(name)
+        }
 
     private fun mcpLabel(name: String): String {
         if (!name.startsWith(MCP)) return name
@@ -341,12 +390,13 @@ object Tools {
         }
         if (name == DELETE || name == SHELL || name == LINUX || name == JS) return true
         if (name == MOD) return true
-        if (name == SSH_SUDO || name == SSH_EXEC || name == SSH_WRITE || name == SSH_PUT) return true
+        if (name == SSH_SUDO || name == SSH_EXEC || name == SSH_WRITE || name == SSH_PUT)
+            return true
         if (name == MI_WRITE || name == MI_ACTION || name == MUSIC_CACHE) return true
         if (name == GIT || name == CRON || name == TODO) return true
         if (name == BACKUP) return true
         if (name == PROJ) return true
-        // 对外发消息不可撤回，必须每次都确认
+
         if (name == QQ_BOT) return true
         if (Js.has(name)) return true
         if (!name.startsWith(MCP)) return false
@@ -355,7 +405,8 @@ object Tools {
         return HIGH_WORDS.any { n.contains(it) }
     }
 
-    internal val HIGH_WORDS = listOf("run", "shell", "exec", "cmd", "command", "terminal", "install", "kill")
+    internal val HIGH_WORDS =
+        listOf("run", "shell", "exec", "cmd", "command", "terminal", "install", "kill")
 
     fun alwaysConfirm(name: String): Boolean = name == MOD
 
@@ -369,6 +420,7 @@ object Tools {
         lookupSchema(arr)
         qqSchema(arr)
         model3dSchema(arr)
+        plcSchema(arr)
         ioTSchema(arr)
         if (b.ai.device.sys.mod.Mod.available()) modSchema(arr)
         mediaSchema(arr)
@@ -377,14 +429,18 @@ object Tools {
 
         SkillPacks.funcs.forEach { f ->
             val props = JSONObject()
-            f.params.forEach { (k, re) -> props.put(k, str(if (re.isBlank()) "字符串" else "需匹配：$re")) }
+            f.params.forEach { (k, re) ->
+                props.put(k, str(if (re.isBlank()) "字符串" else "需匹配：$re"))
+            }
             arr.put(
                 fn(
                     f.name,
                     "[" + f.skill + "] " + f.desc,
-                    JSONObject().put("type", "object").put("properties", props)
-                        .put("required", JSONArray(f.params.keys.toList()))
-                )
+                    JSONObject()
+                        .put("type", "object")
+                        .put("properties", props)
+                        .put("required", JSONArray(f.params.keys.toList())),
+                ),
             )
         }
         Js.tools.forEach { d ->
@@ -425,24 +481,24 @@ object Tools {
             aiSec > 0 -> aiSec
             else -> base
         }
-    }//effective timeout
+    }
 
     fun stripTimeout(args: JSONObject): JSONObject =
         if (!args.has(TIMEOUT_KEY) && !args.has(TIMEOUT_PIN_KEY)) args
-        else JSONObject(args.toString()).apply {
-            remove(TIMEOUT_KEY)
-            remove(TIMEOUT_PIN_KEY)
-        }//strip knob
+        else
+            JSONObject(args.toString()).apply {
+                remove(TIMEOUT_KEY)
+                remove(TIMEOUT_PIN_KEY)
+            }
 
     private fun withTimeoutKnob(o: JSONObject): JSONObject {
-        val props = o.optJSONObject("function")
-            ?.optJSONObject("parameters")
-            ?.optJSONObject("properties") ?: return o
+        val props =
+            o.optJSONObject("function")?.optJSONObject("parameters")?.optJSONObject("properties")
+                ?: return o
         if (props.has(TIMEOUT_KEY)) return o
         props.put(
             TIMEOUT_KEY,
-            JSONObject().put("type", "integer")
-                .put("description", "本次调用允许的最长执行秒数，不填则跟随设置里的默认值")
+            JSONObject().put("type", "integer").put("description", "本次调用允许的最长执行秒数，不填则跟随设置里的默认值"),
         )
         return o
     }
@@ -450,129 +506,192 @@ object Tools {
     fun execute(name: String, args: JSONObject): ToolOutcome {
         Logs.i("Tool", name + " " + args.toString().take(400))
         return when (name) {
-        READ -> {
-            if (args.optString("mode").trim().lowercase() == "outline") {
-                FileOps.outline(args.optString("path")).toOutcome().governed()
-            } else {
-                FileOps.read(
-                    args.optString("path"), args.optInt("page", 1), args.optInt("lines", 400),
-                    args.optInt("from", 0), args.optInt("to", 0), args.optInt("width", 0)
-                ).toOutcome().governed()
+            READ -> {
+                if (args.optString("mode").trim().lowercase() == "outline") {
+                    FileOps.outline(args.optString("path")).toOutcome().governed()
+                } else {
+                    FileOps.read(
+                            args.optString("path"),
+                            args.optInt("page", 1),
+                            args.optInt("lines", 400),
+                            args.optInt("from", 0),
+                            args.optInt("to", 0),
+                            args.optInt("width", 0),
+                        )
+                        .toOutcome()
+                        .governed()
+                }
             }
-        }
-        WRITE -> {
-            val p = args.optString("path")
-            if (args.optBoolean("append", false)) {
-                val before = FileOps.snapshot(p)
-                Backups.onEdit(p, before, before?.plus(args.optString("content")))
+            WRITE -> {
+                val p = args.optString("path")
+                if (args.optBoolean("append", false)) {
+                    val before = FileOps.snapshot(p)
+                    Backups.onEdit(p, before, before?.plus(args.optString("content")))
+                }
+                FileOps.write(p, args.optString("content"), args.optBoolean("append", false))
+                    .toOutcome()
+                    .governed()
             }
-            FileOps.write(p, args.optString("content"), args.optBoolean("append", false)).toOutcome().governed()
-        }
-        EDIT -> {
-            runCatching { Backups.onEdit(args.optString("path"), FileOps.snapshot(args.optString("path")), null) }
-            val mode = args.optString("mode").trim().lowercase()
-            if (mode == "insert" || mode == "delete") {
-                FileOps.editAt(
-                    args.optString("path"), mode, args.optInt("line", 0), args.optInt("count", 1),
-                    args.optString("pos", "after").trim().lowercase() != "before", args.optString("text")
-                ).toOutcome().governed()
-            } else {
-                FileOps.edit(args.optString("path"), args.optString("old"), args.optString("new")).toOutcome().governed()
+            EDIT -> {
+                runCatching {
+                    Backups.onEdit(
+                        args.optString("path"),
+                        FileOps.snapshot(args.optString("path")),
+                        null,
+                    )
+                }
+                val mode = args.optString("mode").trim().lowercase()
+                if (mode == "insert" || mode == "delete") {
+                    FileOps.editAt(
+                            args.optString("path"),
+                            mode,
+                            args.optInt("line", 0),
+                            args.optInt("count", 1),
+                            args.optString("pos", "after").trim().lowercase() != "before",
+                            args.optString("text"),
+                        )
+                        .toOutcome()
+                        .governed()
+                } else {
+                    FileOps.edit(
+                            args.optString("path"),
+                            args.optString("old"),
+                            args.optString("new"),
+                        )
+                        .toOutcome()
+                        .governed()
+                }
             }
-        }
-        MAKE_DIR -> FileOps.mkdir(args.optString("path")).toOutcome().governed()
-        DELETE -> {
-            val p = args.optString("path")
-            runCatching { Backups.onDelete(p, FileOps.snapshot(p)) }
-            FileOps.delete(p).toOutcome().governed()
-        }
-        SHELL -> execShell(
-            args.optString("command"),
-            args.optString("path"),
-            args.optString("session"),
-            args.optString("keys"),
-            args.optInt("timeout", 120),
-            args.optString("env"),
-            args.optString("stdin")
-        ).governed()
-        TERM_VIEW -> termView(args).governed()
-        TERM_SEND -> termSend(args).governed()
-        LINUX -> execLinux(args.optString("command")).governed()
-        WEB_SEARCH -> search(args).governed()
-        GEN_IMAGE -> genImage(args)
-        GEN_VIDEO -> genVideo(args)
-        GEN_SPEECH -> genSpeech(args)
-        RENDER_MEDIA -> renderMedia(args).governed()
-        RAIL -> rail(args).governed()
-        MEMORY -> memorySave(args).governed()
-        MEMORY_READ -> memorySearch(args).governed()
-        MEMORY_DEL -> memoryDelete(args).governed()
-        ASK -> ToolOutcome(false, "ask_user 需要界面交互，无法在后台执行", Route.SANDBOX)
-        SCREEN -> screen(args).governed()
-        LIST -> FileOps.list(
-            args.optString("path"), args.optBoolean("recurse", false), args.optInt("limit", 200),
-            args.optString("match"), args.optBoolean("summarize", false), args.optInt("depth", -1)
-        ).toOutcome().governed()
-        INFO -> FileOps.info(args.optString("path")).toOutcome().governed()
-        MOVE -> FileOps.move(
-            args.optString("from"), args.optString("to"), args.optBoolean("copy", false)
-        ).toOutcome().governed()
-        ZIP -> zipOp(args).governed()
-        GREP -> FileOps.grep(
-            args.optString("path"), args.optString("pattern"), args.optString("ext"),
-            args.optInt("max", 60), args.optBoolean("ignore_case", true),
-            args.optBoolean("recurse", true), args.optBoolean("summarize", false),
-            args.optInt("context", 0), args.optInt("offset", 0)
-        ).toOutcome().governed()
-        CLIP -> clip(args).governed()
-        DEVICE -> device(args).governed()
-        MEDIA_CONTROL -> mediaControl(args).governed()
-        OPEN -> openLink(args).governed()
-        NOTI -> noti(args).governed()
-        HTTP -> httpFetch(args).governed()
-        PING -> netPing(args).governed()
-        CURL -> netCurl(args).governed()
-        PAGE -> netPage(args).governed()
-        APKTOOL -> apk(args).governed()
-        BROWSE -> browse(args).governed()
-        SKILL_READ -> skillRead(args.optString("name")).governed()
-        SUB -> ToolOutcome(false, "subagent_run 需要主循环调度，不能在后台单独执行", Route.SANDBOX)
-        FLOW_RUN -> ToolOutcome(false, "flow_run 需要主循环调度，不能在后台单独执行", Route.SANDBOX)
-        FLOW_SAVE -> flowSave(args)
-        FLOW_AUTO -> flowAuto(args)
-        CHAT_SEARCH -> chatSearch(args)
-        CHAT_CONTEXT -> chatContext(args)
-        FLOW_LIST -> flowList()
-        A2A -> a2a(args).governed()
-        LAN -> lanTool(args).governed()
-        MI_DEVICES -> miDevices(args).governed()
-        MI_SCAN -> miScan(args).governed()
-        MI_READ -> miRead(args).governed()
-        MI_WRITE -> miWrite(args).governed()
-        MI_ACTION -> miAction(args).governed()
-        MUSIC_PLATS -> musicPlats(args).governed()
-        MUSIC_LOGIN -> musicLogin(args).governed()
-        MUSIC_CACHE -> musicCache(args).governed()
-        SSH_CONNECT, SSH_LS, SSH_READ, SSH_WRITE, SSH_SUDO, SSH_EXEC, SSH_GET, SSH_PUT ->
-            sshTool(name, args).governed()
-        JS -> jsRun(args).governed()
-        REF_SCAN, REF_REFS, REF_DEPS, REF_PLAN -> refactorTool(name, args).governed()
-        GIT, TODO, TIME, CRON, DIFF -> extra(name, args).governed()
-        FX -> fxRate(args).governed()
-        WORLD_TIME -> worldTime(args).governed()
-        QQ_BOT -> qqRate(args).governed()
-        MODEL3D -> model3d(args).governed()
-        BACKUP -> backup(args).governed()
-        PROJ -> proj(args).governed()
-        CHOREO -> {
-            val r = Choreo.activate()
-            ToolOutcome(r.ok, r.text, Route.SANDBOX)
-        }
-        MOD -> flashModule(args).governed()
-        HELP -> toolHelp(args).governed()
-        else -> SkillPacks.find(name)?.let { skillExec(it, args) }?.governed()
-            ?: jsTool(name, args)
-            ?: mcpCall(name, args).governed()
+            MAKE_DIR -> FileOps.mkdir(args.optString("path")).toOutcome().governed()
+            DELETE -> {
+                val p = args.optString("path")
+                runCatching { Backups.onDelete(p, FileOps.snapshot(p)) }
+                FileOps.delete(p).toOutcome().governed()
+            }
+            SHELL ->
+                execShell(
+                        args.optString("command"),
+                        args.optString("path"),
+                        args.optString("session"),
+                        args.optString("keys"),
+                        args.optInt("timeout", 120),
+                        args.optString("env"),
+                        args.optString("stdin"),
+                    )
+                    .governed()
+            TERM_VIEW -> termView(args).governed()
+            TERM_SEND -> termSend(args).governed()
+            LINUX -> execLinux(args.optString("command")).governed()
+            WEB_SEARCH -> search(args).governed()
+            GEN_IMAGE -> genImage(args)
+            GEN_VIDEO -> genVideo(args)
+            GEN_SPEECH -> genSpeech(args)
+            RENDER_MEDIA -> renderMedia(args).governed()
+            RAIL -> rail(args).governed()
+            MEMORY -> memorySave(args).governed()
+            MEMORY_READ -> memorySearch(args).governed()
+            MEMORY_DEL -> memoryDelete(args).governed()
+            ASK -> ToolOutcome(false, "ask_user 需要界面交互，无法在后台执行", Route.SANDBOX)
+            SCREEN -> screen(args).governed()
+            LIST ->
+                FileOps.list(
+                        args.optString("path"),
+                        args.optBoolean("recurse", false),
+                        args.optInt("limit", 200),
+                        args.optString("match"),
+                        args.optBoolean("summarize", false),
+                        args.optInt("depth", -1),
+                    )
+                    .toOutcome()
+                    .governed()
+            INFO -> FileOps.info(args.optString("path")).toOutcome().governed()
+            MOVE ->
+                FileOps.move(
+                        args.optString("from"),
+                        args.optString("to"),
+                        args.optBoolean("copy", false),
+                    )
+                    .toOutcome()
+                    .governed()
+            ZIP -> zipOp(args).governed()
+            GREP ->
+                FileOps.grep(
+                        args.optString("path"),
+                        args.optString("pattern"),
+                        args.optString("ext"),
+                        args.optInt("max", 60),
+                        args.optBoolean("ignore_case", true),
+                        args.optBoolean("recurse", true),
+                        args.optBoolean("summarize", false),
+                        args.optInt("context", 0),
+                        args.optInt("offset", 0),
+                    )
+                    .toOutcome()
+                    .governed()
+            CLIP -> clip(args).governed()
+            DEVICE -> device(args).governed()
+            MEDIA_CONTROL -> mediaControl(args).governed()
+            OPEN -> openLink(args).governed()
+            NOTI -> noti(args).governed()
+            HTTP -> httpFetch(args).governed()
+            PING -> netPing(args).governed()
+            CURL -> netCurl(args).governed()
+            PAGE -> netPage(args).governed()
+            APKTOOL -> apk(args).governed()
+            BROWSE -> browse(args).governed()
+            SKILL_READ -> skillRead(args.optString("name")).governed()
+            SUB -> ToolOutcome(false, "subagent_run 需要主循环调度，不能在后台单独执行", Route.SANDBOX)
+            FLOW_RUN -> ToolOutcome(false, "flow_run 需要主循环调度，不能在后台单独执行", Route.SANDBOX)
+            FLOW_SAVE -> flowSave(args)
+            FLOW_AUTO -> flowAuto(args)
+            CHAT_SEARCH -> chatSearch(args)
+            CHAT_CONTEXT -> chatContext(args)
+            FLOW_LIST -> flowList()
+            A2A -> a2a(args).governed()
+            LAN -> lanTool(args).governed()
+            MI_DEVICES -> miDevices(args).governed()
+            MI_SCAN -> miScan(args).governed()
+            MI_READ -> miRead(args).governed()
+            MI_WRITE -> miWrite(args).governed()
+            MI_ACTION -> miAction(args).governed()
+            MUSIC_PLATS -> musicPlats(args).governed()
+            MUSIC_LOGIN -> musicLogin(args).governed()
+            MUSIC_CACHE -> musicCache(args).governed()
+            SSH_CONNECT,
+            SSH_LS,
+            SSH_READ,
+            SSH_WRITE,
+            SSH_SUDO,
+            SSH_EXEC,
+            SSH_GET,
+            SSH_PUT -> sshTool(name, args).governed()
+            JS -> jsRun(args).governed()
+            REF_SCAN,
+            REF_REFS,
+            REF_DEPS,
+            REF_PLAN -> refactorTool(name, args).governed()
+            GIT,
+            TODO,
+            TIME,
+            CRON,
+            DIFF -> extra(name, args).governed()
+            FX -> fxRate(args).governed()
+            WORLD_TIME -> worldTime(args).governed()
+            QQ_BOT -> qqRate(args).governed()
+            MODEL3D -> model3d(args).governed()
+            PLC_DRAW -> plcDraw(args).governed()
+            BACKUP -> backup(args).governed()
+            PROJ -> proj(args).governed()
+            CHOREO -> {
+                val r = Choreo.activate()
+                ToolOutcome(r.ok, r.text, Route.SANDBOX)
+            }
+            MOD -> flashModule(args).governed()
+            HELP -> toolHelp(args).governed()
+            else ->
+                SkillPacks.find(name)?.let { skillExec(it, args) }?.governed()
+                    ?: jsTool(name, args)
+                    ?: mcpCall(name, args).governed()
         }
     }
 }

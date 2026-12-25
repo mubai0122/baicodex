@@ -61,21 +61,28 @@ class PetSvc : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         if (nm.getNotificationChannel(CH) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CH, getString(R.string.pet_keep_ch), NotificationManager.IMPORTANCE_MIN)
+                NotificationChannel(
+                    CH,
+                    getString(R.string.pet_keep_ch),
+                    NotificationManager.IMPORTANCE_MIN,
+                ),
             )
         }
-        val pi = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val n = NotificationCompat.Builder(this, CH)
-            .setSmallIcon(R.drawable.ic_stat_baicodex)
-            .setContentTitle(getString(R.string.pet_keep_title))
-            .setContentText(getString(R.string.pet_keep_text))
-            .setOngoing(true)
-            .setContentIntent(pi)
-            .build()
+        val pi =
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val n =
+            NotificationCompat.Builder(this, CH)
+                .setSmallIcon(R.drawable.ic_stat_baicodex)
+                .setContentTitle(getString(R.string.pet_keep_title))
+                .setContentText(getString(R.string.pet_keep_text))
+                .setOngoing(true)
+                .setContentIntent(pi)
+                .build()
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {

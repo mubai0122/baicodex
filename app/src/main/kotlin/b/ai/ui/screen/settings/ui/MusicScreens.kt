@@ -13,18 +13,7 @@
  */
 
 package b.ai.ui.screen.settings.ui
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
 
-import androidx.compose.ui.res.stringResource
-import b.ai.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,8 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import b.ai.ui.widget.SeSwitch
-import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,31 +31,42 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.App
+import b.ai.R
 import b.ai.core.media.music.MusicCfg
 import b.ai.net.music.NeteaseLogin
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.SeCard
+import b.ai.ui.widget.SeSwitch
+import b.ai.ui.widget.SeSwitchDefaults
 import b.ai.ui.widget.SectionTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import b.ai.App
 
-/** 音乐专区页：平台开关与优先级、音质档位、缓存、登录态；播放器没接，这里先把配置落到实处 */
 fun LazyListScope.musicSec() {
     item { MusicBody() }
-} //音乐专区页
+}
 
-/** 音乐页正文：状态全在这里，LazyListScope 不是组合上下文放不了 remember */
 @Composable
 internal fun MusicBody() {
     var tick by remember { mutableStateOf(0) }
@@ -84,20 +82,32 @@ internal fun MusicBody() {
                 if (i > 0) Spacer(Modifier.height(2.dp))
                 val name = MusicCfg.PLATS[id] ?: id
                 val hasCookie = MusicCfg.cookie(id).isNotEmpty()
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     val haptic = switchHaptic()
                     Column(Modifier.weight(1f)) {
                         Text("$i. $name", fontSize = 14.sp, color = TextPrimary)
                         Text(
-                            (if (c.on[id] == true) stringResource(R.string.tx_53ace430) else stringResource(R.string.tx_69b0f684)) + " · " + if (hasCookie) stringResource(R.string.tx_0b5961c7) else stringResource(R.string.tx_63e85df1),
+                            (if (c.on[id] == true) stringResource(R.string.tx_53ace430)
+                            else stringResource(R.string.tx_69b0f684)) +
+                                " · " +
+                                if (hasCookie) stringResource(R.string.tx_0b5961c7)
+                                else stringResource(R.string.tx_63e85df1),
                             fontSize = 10.sp,
-                            color = if (hasCookie) OkGreen else TextSecondary
+                            color = if (hasCookie) OkGreen else TextSecondary,
                         )
                     }
                     if (i > 0) {
-                        GhostButton(stringResource(R.string.tx_315eacd1), modifier = Modifier.height(32.dp).width(64.dp)) {
+                        GhostButton(
+                            stringResource(R.string.tx_315eacd1),
+                            modifier = Modifier.height(32.dp).width(64.dp),
+                        ) {
                             val err = MusicCfg.moveUp(id)
-                            msg = if (err.isEmpty()) App.self.getString(R.string.b5_moved_up, name) else err
+                            msg =
+                                if (err.isEmpty()) App.self.getString(R.string.b5_moved_up, name)
+                                else err
                             tick++
                         }
                         Spacer(Modifier.width(8.dp))
@@ -109,18 +119,33 @@ internal fun MusicBody() {
                             val next = LinkedHashMap(c.on)
                             next[id] = on
                             val err = MusicCfg.save(MusicCfg.Cfg(c.order, next, c.quality))
-                            msg = if (err.isEmpty()) App.self.getString(
-                                if (on) R.string.b6_enabled_named else R.string.b6_disabled_named, name
-                            ) else err
+                            msg =
+                                if (err.isEmpty())
+                                    App.self.getString(
+                                        if (on) R.string.b6_enabled_named
+                                        else R.string.b6_disabled_named,
+                                        name,
+                                    )
+                                else err
                             tick++
                         },
-                        colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue)
+                        colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue),
                     )
                 }
             }
             if (msg.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text(msg, fontSize = 11.sp, color = if (msg.startsWith(App.self.getString(R.string.b6_done_prefix)) || msg.contains(stringResource(R.string.tx_330363df))) OkGreen else DangerRed)
+                Text(
+                    msg,
+                    fontSize = 11.sp,
+                    color =
+                        if (
+                            msg.startsWith(App.self.getString(R.string.b6_done_prefix)) ||
+                                msg.contains(stringResource(R.string.tx_330363df))
+                        )
+                            OkGreen
+                        else DangerRed,
+                )
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -130,7 +155,9 @@ internal fun MusicBody() {
                 if (i > 0) Spacer(Modifier.height(4.dp))
                 ChoiceRow(q, null, c.quality == q) {
                     val err = MusicCfg.save(MusicCfg.Cfg(c.order, c.on, q))
-                    msg = if (err.isEmpty()) App.self.getString(R.string.b5_quality_switched, q) else err
+                    msg =
+                        if (err.isEmpty()) App.self.getString(R.string.b5_quality_switched, q)
+                        else err
                     tick++
                 }
             }
@@ -140,7 +167,11 @@ internal fun MusicBody() {
         SeCard {
             Text(MusicCfg.cacheDir().absolutePath, fontSize = 11.sp, color = TextPrimary)
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.tx_bc64a057) + MusicCfg.sizeText(size), fontSize = 11.sp, color = TextSecondary)
+            Text(
+                stringResource(R.string.tx_bc64a057) + MusicCfg.sizeText(size),
+                fontSize = 11.sp,
+                color = TextSecondary,
+            )
             Spacer(Modifier.height(8.dp))
             GhostButton(stringResource(R.string.tx_79e1bb3f), modifier = Modifier.height(38.dp)) {
                 val freed = MusicCfg.clearCache()
@@ -151,55 +182,75 @@ internal fun MusicBody() {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_12eb255e), stringResource(R.string.tx_f4c9c9c5))
         MusicCfg.PLATS.forEach { (id, name) ->
-            //每个平台一块卡：cookie 只在保存时进加密库，草稿只活在当前页面
             run {
                 Spacer(Modifier.height(10.dp))
                 SeCard {
                     Text(name, fontSize = 14.sp, color = TextPrimary)
                     val has = MusicCfg.cookie(id).isNotEmpty()
                     Text(
-                        if (has) stringResource(R.string.tx_b26eb8c0) + MusicCfg.cookie(id).length + App.self.getString(R.string.b5_chars_close) else stringResource(R.string.tx_c46e3a43),
+                        if (has)
+                            stringResource(R.string.tx_b26eb8c0) +
+                                MusicCfg.cookie(id).length +
+                                App.self.getString(R.string.b5_chars_close)
+                        else stringResource(R.string.tx_c46e3a43),
                         fontSize = 10.sp,
-                        color = if (has) OkGreen else TextSecondary
+                        color = if (has) OkGreen else TextSecondary,
                     )
                     if (id == "netease") {
-                        //网易云走真登录：验证码换 cookie，cookie 由 NeteaseLogin 直接写进加密库
+
                         Field(
                             label = stringResource(R.string.tx_8098e2b4),
                             value = drafts["${id}_phone"].orEmpty(),
                             onValueChange = { drafts = drafts + ("${id}_phone" to it) },
-                            placeholder = "13xxxxxxxxx"
+                            placeholder = "13xxxxxxxxx",
                         )
                         Field(
                             label = stringResource(R.string.tx_eb76c062),
                             value = drafts["${id}_code"].orEmpty(),
                             onValueChange = { drafts = drafts + ("${id}_code" to it) },
-                            placeholder = stringResource(R.string.tx_a87595f9)
+                            placeholder = stringResource(R.string.tx_a87595f9),
                         )
                         Spacer(Modifier.height(8.dp))
                         Row {
-                            GhostButton(stringResource(R.string.tx_d5bd674d), modifier = Modifier.height(38.dp)) {
+                            GhostButton(
+                                stringResource(R.string.tx_d5bd674d),
+                                modifier = Modifier.height(38.dp),
+                            ) {
                                 val ph = drafts["${id}_phone"].orEmpty()
                                 msg = App.self.getString(R.string.b5_sending_code)
                                 scope.launch {
-                                    val r = withContext(Dispatchers.IO) { NeteaseLogin.sendCaptcha(ph) }
-                                    msg = if (r.isEmpty()) b.ai.App.self.getString(R.string.tx_a1122f98) else r
+                                    val r =
+                                        withContext(Dispatchers.IO) { NeteaseLogin.sendCaptcha(ph) }
+                                    msg =
+                                        if (r.isEmpty())
+                                            b.ai.App.self.getString(R.string.tx_a1122f98)
+                                        else r
                                 }
                             }
                             Spacer(Modifier.width(10.dp))
-                            GhostButton(stringResource(R.string.tx_402d19e5), modifier = Modifier.height(38.dp)) {
+                            GhostButton(
+                                stringResource(R.string.tx_402d19e5),
+                                modifier = Modifier.height(38.dp),
+                            ) {
                                 val ph = drafts["${id}_phone"].orEmpty()
                                 val cd = drafts["${id}_code"].orEmpty()
                                 msg = App.self.getString(R.string.b5_logging_in)
                                 scope.launch {
-                                    val r = withContext(Dispatchers.IO) { NeteaseLogin.loginByCaptcha(ph, cd) }
-                                    if (r.startsWith(App.self.getString(R.string.b5_login_ok))) drafts = drafts + ("${id}_code" to "")
+                                    val r =
+                                        withContext(Dispatchers.IO) {
+                                            NeteaseLogin.loginByCaptcha(ph, cd)
+                                        }
+                                    if (r.startsWith(App.self.getString(R.string.b5_login_ok)))
+                                        drafts = drafts + ("${id}_code" to "")
                                     msg = r
                                     tick++
                                 }
                             }
                             Spacer(Modifier.width(10.dp))
-                            GhostButton(stringResource(R.string.tx_c46cea79), modifier = Modifier.height(38.dp)) {
+                            GhostButton(
+                                stringResource(R.string.tx_c46cea79),
+                                modifier = Modifier.height(38.dp),
+                            ) {
                                 msg = App.self.getString(R.string.b5_checking_account)
                                 scope.launch {
                                     msg = withContext(Dispatchers.IO) { NeteaseLogin.me() }
@@ -214,18 +265,27 @@ internal fun MusicBody() {
                         value = drafts[id].orEmpty(),
                         onValueChange = { drafts = drafts + (id to it) },
                         placeholder = "MUSIC_U=…; __csrf=…",
-                        secret = true
+                        secret = true,
                     )
                     Spacer(Modifier.height(8.dp))
                     Row {
-                        GhostButton(stringResource(R.string.tx_be5fbbe3), modifier = Modifier.height(38.dp)) {
+                        GhostButton(
+                            stringResource(R.string.tx_be5fbbe3),
+                            modifier = Modifier.height(38.dp),
+                        ) {
                             val err = MusicCfg.setCookie(id, drafts[id].orEmpty())
-                            msg = if (err.isEmpty()) App.self.getString(R.string.b5_cookie_saved, name) else err
+                            msg =
+                                if (err.isEmpty())
+                                    App.self.getString(R.string.b5_cookie_saved, name)
+                                else err
                             if (err.isEmpty()) drafts = drafts + (id to "")
                             tick++
                         }
                         Spacer(Modifier.width(10.dp))
-                        GhostButton(stringResource(R.string.tx_4403fca0), modifier = Modifier.height(38.dp)) {
+                        GhostButton(
+                            stringResource(R.string.tx_4403fca0),
+                            modifier = Modifier.height(38.dp),
+                        ) {
                             MusicCfg.clearCookie(id)
                             msg = App.self.getString(R.string.b5_cookie_cleared, name)
                             tick++
@@ -235,4 +295,4 @@ internal fun MusicBody() {
             }
         }
     }
-} //音乐页正文
+}

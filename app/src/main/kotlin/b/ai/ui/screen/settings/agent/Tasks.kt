@@ -13,21 +13,6 @@
  */
 
 package b.ai.ui.screen.settings.agent
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.widget.Field
-import b.ai.ui.widget.tap
-import b.ai.net.api.llm.text
 
 import android.Manifest
 import androidx.compose.foundation.background
@@ -41,11 +26,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import b.ai.ui.widget.SeSwitch
-import b.ai.ui.widget.SeSwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,30 +36,45 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.R
+import b.ai.core.misc.time.Dates
 import b.ai.core.perm.Perms
 import b.ai.core.task.alarm.Schedules
 import b.ai.core.task.alarm.Task
 import b.ai.device.sys.alarm.Alarms
+import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.glass.glassScrollState
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.OkGreen
+import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.core.misc.time.Dates
+import b.ai.ui.widget.Field
+import b.ai.ui.widget.SeSwitch
+import b.ai.ui.widget.SeSwitchDefaults
+import b.ai.ui.widget.tap
 import java.util.Date
 import java.util.Locale
-import androidx.compose.ui.res.stringResource
-import b.ai.R
-import b.ai.ui.theme.OnAccent
 
 object IntentInbox {
     var prompt by mutableStateOf<String?>(null)
@@ -98,34 +95,53 @@ fun TaskDialog(onClose: () -> Unit) {
     val tasks = Schedules.list
     val exact = Alarms.canExact(ctx)
     val battery = Alarms.batteryOk(ctx)
-    val notice = android.os.Build.VERSION.SDK_INT < 33 ||
-        Perms.granted(ctx, Manifest.permission.POST_NOTIFICATIONS)
+    val notice =
+        android.os.Build.VERSION.SDK_INT < 33 ||
+            Perms.granted(ctx, Manifest.permission.POST_NOTIFICATIONS)
 
     ScrimCard(onDismiss = onClose) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.tk_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+            Text(
+                stringResource(R.string.tk_title),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+            )
             Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.tk_close),
                 fontSize = 12.sp,
                 color = TextSecondary,
-                modifier = Modifier
-                    .liquidBg(RoundedCornerShape(8.dp), tint = SurfaceMuted)
-                    .tap { onClose() }
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                modifier =
+                    Modifier.liquidBg(RoundedCornerShape(8.dp), tint = SurfaceMuted)
+                        .tap { onClose() }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
             )
         }
         Spacer(Modifier.height(6.dp))
         Column(
-            Modifier
-                .fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .weight(1f, fill = false)
                 .heightIn(max = 380.dp)
-                .verticalScroll(glassScrollState())
+                .verticalScroll(glassScrollState()),
         ) {
-            PermRow(stringResource(R.string.tk_exact), exact, stringResource(R.string.tk_grant)) { Alarms.openExactAlarmSettings(ctx) }
-            PermRow(stringResource(R.string.tk_battery), battery, stringResource(R.string.tk_to_settings)) { Alarms.openBatterySettings(ctx) }
-            PermRow(stringResource(R.string.tk_notice), notice, stringResource(R.string.tk_to_settings)) { Perms.openAppSettings(ctx) }
+            PermRow(stringResource(R.string.tk_exact), exact, stringResource(R.string.tk_grant)) {
+                Alarms.openExactAlarmSettings(ctx)
+            }
+            PermRow(
+                stringResource(R.string.tk_battery),
+                battery,
+                stringResource(R.string.tk_to_settings),
+            ) {
+                Alarms.openBatterySettings(ctx)
+            }
+            PermRow(
+                stringResource(R.string.tk_notice),
+                notice,
+                stringResource(R.string.tk_to_settings),
+            ) {
+                Perms.openAppSettings(ctx)
+            }
 
             Field(
                 label = stringResource(R.string.tk_what),
@@ -133,7 +149,7 @@ fun TaskDialog(onClose: () -> Unit) {
                 onValueChange = { prompt = it },
                 placeholder = stringResource(R.string.tk_what_hint),
                 singleLine = false,
-                minLines = 3
+                minLines = 3,
             )
             Row(Modifier.fillMaxWidth()) {
                 Box(Modifier.weight(1f)) {
@@ -160,28 +176,38 @@ fun TaskDialog(onClose: () -> Unit) {
                 fontSize = 13.sp,
                 color = OnAccent,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
-                    .tap {
-                        val at = parseAt(date, time, daily)
-                        if (prompt.isBlank()) {
-                            err = ctx.getString(R.string.tk_err_no_prompt)
-                        } else if (at == null) {
-                            err = ctx.getString(R.string.tk_err_time)
-                        } else {
-                            err = ""
-                            val t = Schedules.add(prompt, at, daily, auto)
-                            Alarms.schedule(ctx, t)
-                            prompt = ""
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlue)
+                        .tap {
+                            val at = parseAt(date, time, daily)
+                            if (prompt.isBlank()) {
+                                err = ctx.getString(R.string.tk_err_no_prompt)
+                            } else if (at == null) {
+                                err = ctx.getString(R.string.tk_err_time)
+                            } else {
+                                err = ""
+                                val t = Schedules.add(prompt, at, daily, auto)
+                                Alarms.schedule(ctx, t)
+                                prompt = ""
+                            }
                         }
-                    }
-                    .padding(vertical = 10.dp)
+                        .padding(vertical = 10.dp),
             )
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.tk_list), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TextSecondary)
+            Text(
+                stringResource(R.string.tk_list),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = TextSecondary,
+            )
             if (tasks.isEmpty()) {
-                Text(stringResource(R.string.tk_empty), fontSize = 11.sp, color = TextSecondary, modifier = Modifier.padding(vertical = 6.dp))
+                Text(
+                    stringResource(R.string.tk_empty),
+                    fontSize = 11.sp,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
             } else {
                 tasks.forEach { t -> TaskRow(t, exact) }
             }
@@ -189,52 +215,65 @@ fun TaskDialog(onClose: () -> Unit) {
             Text(
                 stringResource(R.string.tk_note),
                 fontSize = 10.sp,
-                color = TextSecondary
+                color = TextSecondary,
             )
         }
     }
-} //定时任务面板
+}
 
 @Composable
 internal fun PermRow(label: String, ok: Boolean, action: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, fontSize = 11.sp, color = TextPrimary)
         Spacer(Modifier.width(6.dp))
-        Text(if (ok) stringResource(R.string.tk_ready) else stringResource(R.string.tk_off), fontSize = 10.sp, color = if (ok) OkGreen else DangerRed)
+        Text(
+            if (ok) stringResource(R.string.tk_ready) else stringResource(R.string.tk_off),
+            fontSize = 10.sp,
+            color = if (ok) OkGreen else DangerRed,
+        )
         Spacer(Modifier.weight(1f))
         if (!ok) {
             Text(
                 action,
                 fontSize = 10.sp,
                 color = AccentBlue,
-                modifier = Modifier
-                    .liquidBg(RoundedCornerShape(8.dp), tint = AccentBlueSoft)
-                    .tap { onClick() }
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                modifier =
+                    Modifier.liquidBg(RoundedCornerShape(8.dp), tint = AccentBlueSoft)
+                        .tap { onClick() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
     }
-} //权限状态行
+}
 
 @Composable
 internal fun TaskRow(t: Task, exact: Boolean) {
     val ctx = LocalContext.current
     val haptic = switchHaptic()
     Row(
-        Modifier
-            .fillMaxWidth()
+        Modifier.fillMaxWidth()
             .padding(vertical = 3.dp)
             .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
             .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                (if (t.daily) stringResource(R.string.tk_every) + " " else "") + Alarms.fmt(t.at) + if (t.on) "" else stringResource(R.string.tk_paused),
+                (if (t.daily) stringResource(R.string.tk_every) + " " else "") +
+                    Alarms.fmt(t.at) +
+                    if (t.on) "" else stringResource(R.string.tk_paused),
                 fontSize = 12.sp,
-                color = if (!t.on) TextSecondary else if (exact) TextPrimary else DangerRed
+                color = if (!t.on) TextSecondary else if (exact) TextPrimary else DangerRed,
             )
-            Text(t.prompt.replace("\n", " ").take(46), fontSize = 10.sp, color = TextSecondary, maxLines = 1)
+            Text(
+                t.prompt.replace("\n", " ").take(46),
+                fontSize = 10.sp,
+                color = TextSecondary,
+                maxLines = 1,
+            )
         }
         SeSwitch(
             checked = t.on,
@@ -244,23 +283,23 @@ internal fun TaskRow(t: Task, exact: Boolean) {
                 if (on) Alarms.schedule(ctx, t) else Alarms.cancel(ctx, t.id)
             },
             colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue),
-            modifier = Modifier.height(28.dp)
+            modifier = Modifier.height(28.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(
             stringResource(R.string.tk_del),
             fontSize = 11.sp,
             color = DangerRed,
-            modifier = Modifier
-                .background(DangerRedSoft, RoundedCornerShape(8.dp))
-                .tap {
-                    Alarms.cancel(ctx, t.id)
-                    Schedules.remove(t.id)
-                }
-                .padding(horizontal = 8.dp, vertical = 5.dp)
+            modifier =
+                Modifier.background(DangerRedSoft, RoundedCornerShape(8.dp))
+                    .tap {
+                        Alarms.cancel(ctx, t.id)
+                        Schedules.remove(t.id)
+                    }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
         )
     }
-} //单条任务
+}
 
 internal fun parseAt(date: String, time: String, daily: Boolean): Long? {
     val fmt = Dates.of("yyyy-MM-dd HH:mm", Locale.CHINA)
@@ -270,4 +309,4 @@ internal fun parseAt(date: String, time: String, daily: Boolean): Long? {
     val at = d.time
     if (at > now) return at
     return if (daily) Schedules.rollForward(at, true, now) else null
-} //解析触发时间
+}

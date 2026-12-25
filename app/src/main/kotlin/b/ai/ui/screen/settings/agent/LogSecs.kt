@@ -12,7 +12,6 @@
  * (at your option) any later version.
  */
 
-
 package b.ai.ui.screen.settings.agent
 
 import android.widget.Toast
@@ -46,6 +45,7 @@ import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.backup.Backups
 import b.ai.core.data.io.Opener
 import b.ai.core.data.log.Logs
+import b.ai.core.misc.time.Dates
 import b.ai.ui.dialog.HostInOverlay
 import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.glass.liquidBg
@@ -60,10 +60,9 @@ import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.SeSwitch
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.tap
-import kotlinx.coroutines.delay
-import b.ai.core.misc.time.Dates
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 private val DAY_FMT = Dates.of("yyyy-MM-dd", Locale.US)
 
@@ -74,13 +73,27 @@ internal fun LazyListScope.logSec() {
             val haptic = switchHaptic()
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.se_log_on), fontSize = 13.5.sp, color = TextPrimary)
-                    Text(stringResource(R.string.se_log_on_sub), fontSize = 10.5.sp, color = TextSecondary)
+                    Text(
+                        stringResource(R.string.se_log_on),
+                        fontSize = 13.5.sp,
+                        color = TextPrimary,
+                    )
+                    Text(
+                        stringResource(R.string.se_log_on_sub),
+                        fontSize = 10.5.sp,
+                        color = TextSecondary,
+                    )
                 }
-                SeSwitch(checked = Cfg.logOn, onCheckedChange = { haptic(); Cfg.logOn = it })
+                SeSwitch(
+                    checked = Cfg.logOn,
+                    onCheckedChange = {
+                        haptic()
+                        Cfg.logOn = it
+                    },
+                )
             }
             FollowBlock(Cfg.logOn) {
                 KeepDaysField(Cfg.logKeepDays) {
@@ -91,14 +104,18 @@ internal fun LazyListScope.logSec() {
             Spacer(Modifier.height(6.dp))
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.se_log_crypt), fontSize = 13.5.sp, color = TextPrimary)
+                    Text(
+                        stringResource(R.string.se_log_crypt),
+                        fontSize = 13.5.sp,
+                        color = TextPrimary,
+                    )
                     Text(
                         stringResource(R.string.se_log_crypt_sub),
                         fontSize = 10.5.sp,
-                        color = TextSecondary
+                        color = TextSecondary,
                     )
                 }
                 SeSwitch(checked = true, onCheckedChange = null, enabled = false)
@@ -110,7 +127,7 @@ internal fun LazyListScope.logSec() {
         SectionTitle(stringResource(R.string.se_pg_log), stringResource(R.string.se_pg_log_sub))
         SeCard { LogTools() }
     }
-}//system log page
+}
 
 @Composable
 private fun LogTools() {
@@ -124,14 +141,19 @@ private fun LogTools() {
     val size = remember(rev, dir) { Backups.sizeText(dir) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 40.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.se_log_stat), fontSize = 13.sp, color = TextPrimary, modifier = Modifier.weight(1f))
+        Text(
+            stringResource(R.string.se_log_stat),
+            fontSize = 13.sp,
+            color = TextPrimary,
+            modifier = Modifier.weight(1f),
+        )
         Text(
             if (days.isEmpty()) stringResource(R.string.se_log_stat_none)
             else stringResource(R.string.se_log_stat_v, days.size, size),
             fontSize = 11.5.sp,
-            color = TextSecondary
+            color = TextSecondary,
         )
     }
     Row(
@@ -139,18 +161,19 @@ private fun LogTools() {
             open = !open
             if (open) rev++
         },
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(R.string.se_log_view),
             fontSize = 13.5.sp,
             color = TextPrimary,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
         Text(
-            if (open) stringResource(R.string.se_backup_hide) else stringResource(R.string.se_backup_show),
+            if (open) stringResource(R.string.se_backup_hide)
+            else stringResource(R.string.se_backup_show),
             fontSize = 12.sp,
-            color = AccentBlue
+            color = AccentBlue,
         )
     }
     FollowBlock(open) {
@@ -161,7 +184,7 @@ private fun LogTools() {
                 stringResource(R.string.se_log_none),
                 fontSize = 11.sp,
                 color = TextSecondary,
-                modifier = Modifier.padding(vertical = 6.dp)
+                modifier = Modifier.padding(vertical = 6.dp),
             )
         } else {
             Text(
@@ -169,7 +192,7 @@ private fun LogTools() {
                 fontSize = 10.5.sp,
                 color = TextSecondary,
                 fontWeight = FontWeight.Normal,
-                modifier = Modifier.padding(vertical = 6.dp)
+                modifier = Modifier.padding(vertical = 6.dp),
             )
         }
     }
@@ -181,50 +204,69 @@ private fun LogTools() {
         Modifier.fillMaxWidth().heightIn(min = 44.dp).tap {
             val f = java.io.File(Logs.root(), "$todayName.log")
             if (!f.isFile) {
-                Toast.makeText(ctx, ctx.getString(R.string.se_log_none_today), Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, ctx.getString(R.string.se_log_none_today), Toast.LENGTH_SHORT)
+                    .show()
             } else {
                 Opener.share(ctx, f.absolutePath)?.let { fail(it) }
             }
         },
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.se_log_share_today), fontSize = 13.5.sp, color = TextPrimary)
-            Text(stringResource(R.string.se_log_share_today_d), fontSize = 10.5.sp, color = TextSecondary)
+            Text(
+                stringResource(R.string.se_log_share_today),
+                fontSize = 13.5.sp,
+                color = TextPrimary,
+            )
+            Text(
+                stringResource(R.string.se_log_share_today_d),
+                fontSize = 10.5.sp,
+                color = TextSecondary,
+            )
         }
         Text(stringResource(R.string.se_log_act_share), fontSize = 12.sp, color = AccentBlue)
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 44.dp).tap { daysOpen = !daysOpen },
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.se_log_share_other), fontSize = 13.5.sp, color = TextPrimary)
-            Text(stringResource(R.string.se_log_share_other_d), fontSize = 10.5.sp, color = TextSecondary)
+            Text(
+                stringResource(R.string.se_log_share_other),
+                fontSize = 13.5.sp,
+                color = TextPrimary,
+            )
+            Text(
+                stringResource(R.string.se_log_share_other_d),
+                fontSize = 10.5.sp,
+                color = TextSecondary,
+            )
         }
         Text(
-            if (daysOpen) stringResource(R.string.se_backup_hide) else stringResource(R.string.se_backup_show),
+            if (daysOpen) stringResource(R.string.se_backup_hide)
+            else stringResource(R.string.se_backup_show),
             fontSize = 12.sp,
-            color = AccentBlue
+            color = AccentBlue,
         )
     }
     FollowBlock(daysOpen) {
-        val hist = remember(rev, daysOpen, todayName) {
-            Logs.days().filter { it != todayName }.reversed()
-        }
+        val hist =
+            remember(rev, daysOpen, todayName) {
+                Logs.days().filter { it != todayName }.reversed()
+            }
         if (hist.isEmpty()) {
             Text(
                 stringResource(R.string.se_log_none),
                 fontSize = 11.sp,
                 color = TextSecondary,
-                modifier = Modifier.padding(vertical = 6.dp)
+                modifier = Modifier.padding(vertical = 6.dp),
             )
         }
         hist.forEach { d ->
             val f = remember(d) { java.io.File(Logs.root(), "$d.log") }
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(d, fontSize = 12.5.sp, color = TextPrimary)
@@ -234,18 +276,20 @@ private fun LogTools() {
                     stringResource(R.string.se_log_act_share),
                     fontSize = 12.sp,
                     color = AccentBlue,
-                    modifier = Modifier.tap {
-                        Opener.share(ctx, f.absolutePath)?.let { fail(it) }
-                    }
+                    modifier =
+                        Modifier.tap {
+                            Opener.share(ctx, f.absolutePath)?.let { fail(it) }
+                        },
                 )
                 Spacer(Modifier.width(14.dp))
                 Text(
                     stringResource(R.string.se_log_act_open),
                     fontSize = 12.sp,
                     color = AccentBlue,
-                    modifier = Modifier.tap {
-                        Opener.open(ctx, f.absolutePath)?.let { fail(it) }
-                    }
+                    modifier =
+                        Modifier.tap {
+                            Opener.open(ctx, f.absolutePath)?.let { fail(it) }
+                        },
                 )
             }
         }
@@ -254,23 +298,27 @@ private fun LogTools() {
         Modifier.fillMaxWidth().heightIn(min = 44.dp).tap {
             Opener.openDir(ctx, Logs.root().absolutePath)?.let { fail(it) }
         },
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.se_log_open_dir), fontSize = 13.5.sp, color = TextPrimary)
-            Text(stringResource(R.string.se_log_open_dir_d), fontSize = 10.5.sp, color = TextSecondary)
+            Text(
+                stringResource(R.string.se_log_open_dir_d),
+                fontSize = 10.5.sp,
+                color = TextSecondary,
+            )
         }
         Text(stringResource(R.string.se_log_act_open), fontSize = 12.sp, color = AccentBlue)
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 44.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(R.string.se_log_wipe),
             fontSize = 13.5.sp,
             color = AccentBlue,
-            modifier = Modifier.weight(1f).tap { askWipe = true }
+            modifier = Modifier.weight(1f).tap { askWipe = true },
         )
     }
     HostInOverlay(askWipe) {
@@ -280,9 +328,14 @@ private fun LogTools() {
                 onConfirm = {
                     askWipe = false
                     val n = Logs.wipe()
-                    Toast.makeText(ctx, ctx.getString(R.string.se_log_wipe_ok, n), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                            ctx,
+                            ctx.getString(R.string.se_log_wipe_ok, n),
+                            Toast.LENGTH_SHORT,
+                        )
+                        .show()
                     rev++
-                }
+                },
             )
         }
     }
@@ -302,7 +355,7 @@ private fun WipeConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
             stringResource(R.string.se_log_wipe_ask_t),
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextPrimary
+            color = TextPrimary,
         )
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.se_log_wipe_ask_d), fontSize = 12.sp, color = TextSecondary)
@@ -312,10 +365,10 @@ private fun WipeConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
                 stringResource(R.string.se_log_wipe_cancel),
                 fontSize = 13.sp,
                 color = TextPrimary,
-                modifier = Modifier
-                    .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
-                    .tap { onCancel() }
-                    .padding(horizontal = 16.dp, vertical = 9.dp)
+                modifier =
+                    Modifier.liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted)
+                        .tap { onCancel() }
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text(
@@ -323,13 +376,13 @@ private fun WipeConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
                 else stringResource(R.string.se_log_wipe_now),
                 fontSize = 13.sp,
                 color = if (left > 0) TextSecondary else OnAccent,
-                modifier = Modifier
-                    .liquidBg(
-                        RoundedCornerShape(10.dp),
-                        tint = if (left > 0) SurfaceMuted else AccentBlue
-                    )
-                    .tap(enabled = left <= 0) { onConfirm() }
-                    .padding(horizontal = 16.dp, vertical = 9.dp)
+                modifier =
+                    Modifier.liquidBg(
+                            RoundedCornerShape(10.dp),
+                            tint = if (left > 0) SurfaceMuted else AccentBlue,
+                        )
+                        .tap(enabled = left <= 0) { onConfirm() }
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
             )
         }
     }

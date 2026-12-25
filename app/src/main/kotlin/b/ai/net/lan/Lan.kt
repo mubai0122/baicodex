@@ -17,19 +17,18 @@ package b.ai.net.lan
 import android.util.Log
 import b.ai.core.cfg.app.Cfg
 import b.ai.native.security.MiCrypto
-import org.json.JSONObject
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
+import org.json.JSONObject
 
 object Lan {
     private const val TAG = "bai.lan"
     private const val VER = 1
 
-    @Volatile
-    private var running = false
+    @Volatile private var running = false
     private var srv: DatagramSocket? = null
     private var th: Thread? = null
 
@@ -37,12 +36,13 @@ object Lan {
 
     private fun hello(withTok: Boolean = false): String {
         val c = LanCfg.load()
-        val o = JSONObject()
-            .put("v", VER)
-            .put("id", LanCfg.selfId())
-            .put("name", c.name)
-            .put("port", c.port)
-            .put("a2a", if (Cfg.a2aOn) Cfg.a2aPort else 0)
+        val o =
+            JSONObject()
+                .put("v", VER)
+                .put("id", LanCfg.selfId())
+                .put("name", c.name)
+                .put("port", c.port)
+                .put("a2a", if (Cfg.a2aOn) Cfg.a2aPort else 0)
         if (withTok && Cfg.a2aOn && Cfg.a2aToken.isNotEmpty()) o.put("tok", Cfg.a2aToken)
         return o.toString()
     }
@@ -51,16 +51,22 @@ object Lan {
         if (running) return ""
         val c = LanCfg.load()
         if (!c.on) return "发现开关是关着的，先打开"
-        val s = runCatching {
-            DatagramSocket(null).apply {
-                reuseAddress = true
-                broadcast = true
-                bind(InetSocketAddress(c.port))
+        val s =
+            runCatching {
+                DatagramSocket(null).apply {
+                    reuseAddress = true
+                    broadcast = true
+                    bind(InetSocketAddress(c.port))
+                }
             }
-        }.getOrNull() ?: return "端口 ${c.port} 绑不上（可能被别的应用占着）"
+                .getOrNull() ?: return "端口 ${c.port} 绑不上（可能被别的应用占着）"
         srv = s
         running = true
-        th = Thread({ loop(s) }, "lan-serve").apply { isDaemon = true; start() }
+        th =
+            Thread({ loop(s) }, "lan-serve").apply {
+                isDaemon = true
+                start()
+            }
         return ""
     }
 
@@ -78,17 +84,19 @@ object Lan {
             val p = DatagramPacket(buf, buf.size)
             if (runCatching { s.receive(p) }.isFailure) continue
             val text = String(p.data, 0, p.length, Charsets.UTF_8).trim()
-            val reply = when {
-                text.startsWith("DISCOVER/1") -> "HELLO/1 " + hello()
-                text.startsWith("PAIR/1 ") -> pairIn(text.substring(7), p)
-                text.startsWith("PING/1") -> "PONG/1"
-                else -> null
-            }
+            val reply =
+                when {
+                    text.startsWith("DISCOVER/1") -> "HELLO/1 " + hello()
+                    text.startsWith("PAIR/1 ") -> pairIn(text.substring(7), p)
+                    text.startsWith("PING/1") -> "PONG/1"
+                    else -> null
+                }
             if (reply != null) {
                 runCatching {
                     val out = reply.toByteArray(Charsets.UTF_8)
                     s.send(DatagramPacket(out, out.size, p.address, p.port))
-                }.onFailure { Log.w(TAG, "回包失败: ${it.message}") }
+                }
+                    .onFailure { Log.w(TAG, "回包失败: ${it.message}") }
             }
         }
     }
@@ -111,8 +119,8 @@ object Lan {
                 ip = from.address?.hostAddress.orEmpty(),
                 port = o.optInt("port", 8388),
                 lastSeen = System.currentTimeMillis(),
-                a2aPort = o.optInt("a2a", 0)
-            )
+                a2aPort = o.optInt("a2a", 0),
+            ),
         )
         val tok = o.optString("tok")
         if (tok.isNotEmpty()) LanCfg.putPeerToken(id, tok)
@@ -121,8 +129,14 @@ object Lan {
 
     fun scan(ms: Int = 2000): List<LanCfg.Peer> {
         val c = LanCfg.load()
-        val s = runCatching { DatagramSocket().apply { broadcast = true; soTimeout = 500 } }.getOrNull()
-            ?: return emptyList()
+        val s =
+            runCatching {
+                DatagramSocket().apply {
+                    broadcast = true
+                    soTimeout = 500
+                }
+            }
+                .getOrNull() ?: return emptyList()
         val found = LinkedHashMap<String, LanCfg.Peer>()
         val deadline = System.currentTimeMillis() + ms.coerceIn(500, 10_000)
         val msg = "DISCOVER/1".toByteArray(Charsets.UTF_8)
@@ -139,14 +153,15 @@ object Lan {
                 val o = runCatching { JSONObject(text.substring(8)) }.getOrNull() ?: continue
                 val id = o.optString("id")
                 if (id.isEmpty() || id == LanCfg.selfId()) continue
-                found[id] = LanCfg.Peer(
-                    id = id,
-                    name = o.optString("name"),
-                    ip = p.address?.hostAddress.orEmpty(),
-                    port = o.optInt("port", c.port),
-                    lastSeen = System.currentTimeMillis(),
-                    a2aPort = o.optInt("a2a", 0)
-                )
+                found[id] =
+                    LanCfg.Peer(
+                        id = id,
+                        name = o.optString("name"),
+                        ip = p.address?.hostAddress.orEmpty(),
+                        port = o.optInt("port", c.port),
+                        lastSeen = System.currentTimeMillis(),
+                        a2aPort = o.optInt("a2a", 0),
+                    )
             }
         } finally {
             runCatching { s.close() }
@@ -170,12 +185,18 @@ object Lan {
         val me = LanCfg.selfId()
         val c = LanCfg.load()
         val key = sha1(code.trim() + "|" + target.id + "|" + me)
-        val o = JSONObject()
-            .put("v", VER).put("id", me).put("name", c.name)
-            .put("port", c.port).put("key", key)
-            .put("a2a", if (Cfg.a2aOn) Cfg.a2aPort else 0)
+        val o =
+            JSONObject()
+                .put("v", VER)
+                .put("id", me)
+                .put("name", c.name)
+                .put("port", c.port)
+                .put("key", key)
+                .put("a2a", if (Cfg.a2aOn) Cfg.a2aPort else 0)
         if (Cfg.a2aOn && Cfg.a2aToken.isNotEmpty()) o.put("tok", Cfg.a2aToken)
-        val s = runCatching { DatagramSocket().apply { soTimeout = 2500 } }.getOrNull() ?: return "本机拿不到端口"
+        val s =
+            runCatching { DatagramSocket().apply { soTimeout = 2500 } }.getOrNull()
+                ?: return "本机拿不到端口"
         val msg = ("PAIR/1 " + o.toString()).toByteArray(Charsets.UTF_8)
         val sent = runCatching {
             s.send(DatagramPacket(msg, msg.size, InetAddress.getByName(target.ip), target.port))
@@ -201,7 +222,8 @@ object Lan {
     }
 
     fun ping(peer: LanCfg.Peer): Boolean {
-        val s = runCatching { DatagramSocket().apply { soTimeout = 1200 } }.getOrNull() ?: return false
+        val s =
+            runCatching { DatagramSocket().apply { soTimeout = 1200 } }.getOrNull() ?: return false
         val msg = ("PING/1 " + LanCfg.selfId()).toByteArray(Charsets.UTF_8)
         val ok = runCatching {
             s.send(DatagramPacket(msg, msg.size, InetAddress.getByName(peer.ip), peer.port))
@@ -209,7 +231,8 @@ object Lan {
             val p = DatagramPacket(buf, buf.size)
             s.receive(p)
             String(p.data, 0, p.length, Charsets.UTF_8).startsWith("PONG")
-        }.getOrDefault(false)
+        }
+            .getOrDefault(false)
         runCatching { s.close() }
         if (ok) {
             peer.lastSeen = System.currentTimeMillis()

@@ -63,6 +63,7 @@ DIALOG_OWNER = {
     "MirrorPicker.kt": "ext_linux",
     "ModelPickSheet.kt": "model_subagent",
     "WorkspaceScreen.kt": "ext_ws",
+    "PinDialog.kt": "chat_session",
 }
 
 

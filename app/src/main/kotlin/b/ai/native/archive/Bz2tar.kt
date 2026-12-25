@@ -18,32 +18,38 @@ import java.io.File
 
 object Bz2tar {
 
-        const val ERR_NATIVE = -9
+    const val ERR_NATIVE = -9
 
     private val ok: Boolean by lazy { runCatching { System.loadLibrary("baicodex") }.isSuccess }
 
-        fun available(): Boolean = ok
+    fun available(): Boolean = ok
 
-        fun extract(src: File, dstDir: File, names: Collection<String>): Int {
+    fun extract(src: File, dstDir: File, names: Collection<String>): Int {
         if (!ok) return ERR_NATIVE
         if (!src.isFile) return -1
         if (names.isEmpty()) return -1
         dstDir.mkdirs()
         val list = names.toTypedArray()
         return runCatching {
-            nativeExtract(src.absolutePath, dstDir.absolutePath.let { if (it.endsWith("/")) it else "$it/" }, list)
-        }.getOrDefault(ERR_NATIVE)
+                nativeExtract(
+                    src.absolutePath,
+                    dstDir.absolutePath.let { if (it.endsWith("/")) it else "$it/" },
+                    list,
+                )
+            }
+            .getOrDefault(ERR_NATIVE)
     }
 
-        fun describe(code: Int): String = when (code) {
-        0 -> "包是空的"
-        -1 -> "打不开模型包"
-        -2 -> "bz2 解压失败（包损坏或下载不全）"
-        -3 -> "tar 结构不对（不是 tar.bz2）"
-        -4 -> "写文件失败（存储空间不足？）"
-        ERR_NATIVE -> "native 库不可用"
-        else -> if (code < 0) "解压失败（$code）" else "解出 $code 个文件"
-    }
+    fun describe(code: Int): String =
+        when (code) {
+            0 -> "包是空的"
+            -1 -> "打不开模型包"
+            -2 -> "bz2 解压失败（包损坏或下载不全）"
+            -3 -> "tar 结构不对（不是 tar.bz2）"
+            -4 -> "写文件失败（存储空间不足？）"
+            ERR_NATIVE -> "native 库不可用"
+            else -> if (code < 0) "解压失败（$code）" else "解出 $code 个文件"
+        }
 
     private external fun nativeExtract(src: String, dstDir: String, names: Array<String>): Int
 }

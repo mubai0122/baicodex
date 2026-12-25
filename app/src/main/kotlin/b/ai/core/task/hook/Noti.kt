@@ -13,27 +13,23 @@
  */
 
 package b.ai.core.task.hook
-import b.ai.agent.run.PromptI18n
-import b.ai.core.data.io.Layout
-import b.ai.net.api.llm.text
 
-import b.ai.core.misc.time.Dates
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import org.json.JSONObject
+import b.ai.agent.run.PromptI18n
+import b.ai.core.data.io.Layout
+import b.ai.core.misc.time.Dates
 import java.io.File
 import java.util.Date
 import java.util.Locale
+import org.json.JSONObject
 
-/** 通知收录：按天落盘，留应用名 + 标题 + 正文（正文有上限），最多留 3 天 */
 object Noti {
     data class Row(val at: Long, val app: String, val title: String, val body: String = "")
 
-    /** 注入时的字符上限：条数不限时靠它兜底，防止一次请求被刷爆 */
     private const val CAP_CHARS = 8000
 
-    /** 单条标题 / 正文的长度上限：正文留够看要点，又不会把一条长群聊通知全塞进来 */
     private const val TITLE_CAP = 60
     private const val BODY_CAP = 800
 
@@ -44,32 +40,32 @@ object Noti {
 
     private fun file(c: Context, d: String = day()): File = File(dir(c), "n-$d.log")
 
-    /** 通知使用权是否已给：系统把已启用的监听器包名记在 Secure 表里 */
     fun allow(c: Context): Boolean = runCatching {
         Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners")
             ?.contains(c.packageName) == true
-    }.getOrDefault(false)
+    }
+        .getOrDefault(false)
 
     fun openPerm(c: Context) {
         runCatching {
             c.startActivity(
                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
-        }.onFailure {
-            runCatching {
-                c.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
         }
-    } //去通知使用权页
+            .onFailure {
+                runCatching {
+                    c.startActivity(
+                        Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
+    }
 
-    /** 进程内已记过的「应用|标题|发布时间」：通知使用权重连时系统会把通知栏里的存量通知回放一遍，靠它挡重复 */
     private val seen = HashSet<String>()
 
-    /** 这个时间戳算不算今天：回放的存量通知 postTime 往往是前几天的，不能算今天收到 */
     fun isToday(at: Long): Boolean = day(at) == day()
 
-    /** 记一条：自己发的、常驻的、标题正文都空的都不收；at 用通知本身的发布时间，不用记账时刻 */
     fun add(
         c: Context,
         pkg: String,
@@ -90,18 +86,17 @@ object Noti {
         val row = JSONObject().put("t", at).put("a", app).put("s", t).put("b", b)
         runCatching { file(c).appendText(row.toString() + "\n") }
         clean(c)
-    } //落一条
+    }
 
-    /** 只留今天和前两天，别把私有目录撑大 */
     private fun clean(c: Context) {
         val now = System.currentTimeMillis()
-        val keep = listOf(day(now), day(now - 86_400_000L), day(now - 172_800_000L))
-            .map { "n-$it.log" }
-            .toSet()
+        val keep =
+            listOf(day(now), day(now - 86_400_000L), day(now - 172_800_000L))
+                .map { "n-$it.log" }
+                .toSet()
         runCatching { dir(c).listFiles()?.forEach { f -> if (f.name !in keep) f.delete() } }
-    } //清理老文件
+    }
 
-    /** 今日通知，按时间正序；limit <= 0 表示不限 */
     fun today(c: Context, limit: Int): List<Row> {
         val f = file(c)
         if (!f.isFile) return emptyList()
@@ -109,22 +104,21 @@ object Noti {
             f.readLines().mapNotNull { line ->
                 if (line.isBlank()) return@mapNotNull null
                 val o = runCatching { JSONObject(line) }.getOrNull() ?: return@mapNotNull null
-                //老存档没有 "b"，默认空串
+
                 Row(o.optLong("t"), o.optString("a"), o.optString("s"), o.optString("b"))
             }
-        }.getOrDefault(emptyList())
+        }
+            .getOrDefault(emptyList())
         return if (limit > 0) all.takeLast(limit) else all
-    } //今日通知
+    }
 
     fun count(c: Context): Int = runCatching {
         file(c).takeIf { it.isFile }?.readLines()?.count { it.isNotBlank() } ?: 0
-    }.getOrDefault(0)
+    }
+        .getOrDefault(0)
 
-    /** 正文压成单行：换行、连续空白都折成一个空格，注入时不会把提示词撑成多行 */
-    private fun oneLine(s: String): String =
-        s.replace(Regex("\\s+"), " ").trim()
+    private fun oneLine(s: String): String = s.replace(Regex("\\s+"), " ").trim()
 
-    /** 拼成给模型看的一行：条数 + 若干条「应用·标题：正文」，超字符上限就截断并标注 */
     fun brief(c: Context, limit: Int): String {
         if (!allow(c)) return PromptI18n.pick("noti.noauth")
         val n = count(c)
@@ -133,20 +127,24 @@ object Noti {
         if (rows.isEmpty()) {
             return PromptI18n.render(
                 PromptI18n.pick("noti.count"),
-                mapOf("n" to n.toString())
+                mapOf("n" to n.toString()),
             )
         }
-        val head = PromptI18n.render(
-            PromptI18n.pick("noti.head"),
-            mapOf("n" to n.toString())
-        )
+        val head =
+            PromptI18n.render(
+                PromptI18n.pick("noti.head"),
+                mapOf("n" to n.toString()),
+            )
         val sb = StringBuilder(head)
         sb.append(
             if (limit > 0) {
-                PromptI18n.render(PromptI18n.pick("noti.recent"), mapOf("n" to rows.size.toString()))
+                PromptI18n.render(
+                    PromptI18n.pick("noti.recent"),
+                    mapOf("n" to rows.size.toString()),
+                )
             } else {
                 PromptI18n.pick("noti.all")
-            }
+            },
         )
         var cut = false
         var used = 0
@@ -165,5 +163,5 @@ object Noti {
         sb.append(picked.joinToString(PromptI18n.pick("sep.pipe")))
         if (cut) sb.append(PromptI18n.pick("noti.omitted"))
         return sb.toString()
-    } //拼注入口径
-} //通知收录
+    }
+}

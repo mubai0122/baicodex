@@ -18,23 +18,23 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import b.ai.core.misc.state.MainState
 import androidx.compose.runtime.setValue
 import b.ai.App
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.secret.Secret
-import kotlinx.coroutines.delay
-import org.json.JSONObject
+import b.ai.core.misc.state.MainState
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.delay
+import org.json.JSONObject
 
-
-private fun tx(id: Int, vararg args: Any): String = try {
-    App.self.getString(id, *args)
-} catch (e: Exception) {
-    ""
-}
+private fun tx(id: Int, vararg args: Any): String =
+    try {
+        App.self.getString(id, *args)
+    } catch (e: Exception) {
+        ""
+    }
 
 object VbaiAuth {
     const val APP_ID = "vbai-code"
@@ -50,47 +50,50 @@ object VbaiAuth {
     private const val K_BASE = "vbai_base"
     private const val START_GUARD_MS = 60_000L
 
-    @Volatile
-    private var lastStartAt = 0L
+    @Volatile private var lastStartAt = 0L
 
-        var stage by MainState("")
+    var stage by MainState("")
         private set
 
-        var msg by MainState("")
+    var msg by MainState("")
         private set
 
-        var verify by MainState("")
+    var verify by MainState("")
         private set
 
-        var left by mutableIntStateOf(0)
+    var left by mutableIntStateOf(0)
         private set
 
     var busy by MainState(false)
         private set
 
-        var user by MainState(Secret.get(K_USER))
+    var user by MainState(Secret.get(K_USER))
         private set
+
     var plan by MainState(Secret.get(K_PLAN))
         private set
+
     var balance by MainState(Secret.get(K_BAL))
         private set
+
     var masked by MainState(Secret.get(K_MASK))
         private set
 
-        val logged: Boolean get() = Secret.get(K_KEY).isNotBlank()
+    val logged: Boolean
+        get() = Secret.get(K_KEY).isNotBlank()
 
-        fun key(): String = Secret.get(K_KEY)
+    fun key(): String = Secret.get(K_KEY)
 
-        fun base(): String = Secret.get(K_BASE).ifBlank { BASE }
+    fun base(): String = Secret.get(K_BASE).ifBlank { BASE }
 
-        fun sync() {
+    fun sync() {
         user = Secret.get(K_USER)
         plan = Secret.get(K_PLAN)
         balance = Secret.get(K_BAL)
         masked = Secret.get(K_MASK)
     }
 
-        suspend fun login(): Boolean {
+    suspend fun login(): Boolean {
         if (occupied()) return false
         busy = true
         stage = "start"
@@ -122,7 +125,8 @@ object VbaiAuth {
                 delay(wait * 1000L)
                 if (!busy) return false
                 left = ((deadline - System.currentTimeMillis()) / 1000L).toInt().coerceAtLeast(0)
-                val r = post("/app/device/poll", JSONObject().put("app_id", APP_ID).put("code", code))
+                val r =
+                    post("/app/device/poll", JSONObject().put("app_id", APP_ID).put("code", code))
                 if (r == null) {
                     msg = tx(R.string.vb_s_retry, left)
                     continue
@@ -154,14 +158,14 @@ object VbaiAuth {
         }
     }
 
-        fun cancel() {
+    fun cancel() {
         if (busy) {
             busy = false
             msg = tx(R.string.vb_s_cancel)
         }
     }
 
-        fun logout() {
+    fun logout() {
         listOf(K_KEY, K_MASK, K_USER, K_PLAN, K_BAL, K_TOKEN, K_BASE).forEach { Secret.put(it, "") }
         user = ""
         plan = ""
@@ -173,7 +177,7 @@ object VbaiAuth {
         left = 0
     }
 
-        fun fillModel(): Boolean {
+    fun fillModel(): Boolean {
         val k = key()
         if (k.isBlank()) return false
         Cfg.baseUrl = base()
@@ -182,7 +186,7 @@ object VbaiAuth {
         return true
     }
 
-        private fun adopt(d: JSONObject) {
+    private fun adopt(d: JSONObject) {
         val app = d.optJSONObject("app")
         val us = d.optJSONObject("user")
         val ak = d.optJSONObject("api_key")
@@ -199,9 +203,9 @@ object VbaiAuth {
         if (app != null) android.util.Log.d("Vbai", "authorized by " + app.optString("name"))
     }
 
-        private fun fmtMoney(v: Double): String = String.format(java.util.Locale.US, "%.2f", v)
+    private fun fmtMoney(v: Double): String = String.format(java.util.Locale.US, "%.2f", v)
 
-        private fun occupied(): Boolean {
+    private fun occupied(): Boolean {
         val now = System.currentTimeMillis()
         if (busy) return true
         if (now - lastStartAt < START_GUARD_MS) {
@@ -213,43 +217,47 @@ object VbaiAuth {
         return false
     }
 
-        private fun openBrowser(url: String) {
+    private fun openBrowser(url: String) {
         if (url.isBlank()) return
         runCatching {
             App.self.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
     }
 
-    @Volatile
-    private var lastErr = ""
+    @Volatile private var lastErr = ""
 
-        private fun post(path: String, body: JSONObject): JSONObject? {
+    private fun post(path: String, body: JSONObject): JSONObject? {
         var conn: HttpURLConnection? = null
         return try {
-            conn = (URL(API + path).openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 12_000
-                readTimeout = 20_000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "Baicodex-Android")
-            }
+            conn =
+                (URL(API + path).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 12_000
+                    readTimeout = 20_000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("User-Agent", "Baicodex-Android")
+                }
             conn.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = conn.responseCode
             val txt = runCatching {
                 (if (code in 200..299) conn.inputStream else conn.errorStream)
-                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            }.getOrDefault("")
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    .orEmpty()
+            }
+                .getOrDefault("")
             val j = runCatching { JSONObject(txt) }.getOrNull()
             if (j == null) {
-                lastErr = when (code) {
-                    429 -> tx(R.string.vb_s_429)
-                    410 -> tx(R.string.vb_s_410)
-                    else -> tx(R.string.vb_s_http, code)
-                }
+                lastErr =
+                    when (code) {
+                        429 -> tx(R.string.vb_s_429)
+                        410 -> tx(R.string.vb_s_410)
+                        else -> tx(R.string.vb_s_http, code)
+                    }
                 null
             } else {
                 if (code !in 200..299 || !j.optBoolean("ok", false)) {

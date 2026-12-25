@@ -13,19 +13,7 @@
  */
 
 package b.ai.ui.screen.settings.ia
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
 
-import androidx.compose.ui.res.stringResource
-import b.ai.App
-import b.ai.R
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
@@ -46,22 +34,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.App
+import b.ai.R
+import b.ai.native.security.MiCrypto
 import b.ai.net.mi.MiAuth
 import b.ai.net.mi.MiConf
-import b.ai.native.security.MiCrypto
 import b.ai.net.mi.MiHome
 import b.ai.net.mi.MiStore
 import b.ai.ui.glass.GlassPerf
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.ChoiceRow
 import b.ai.ui.widget.Field
 import b.ai.ui.widget.GhostButton
+import b.ai.ui.widget.SeCard
 import b.ai.ui.widget.SectionTitle
 import b.ai.ui.widget.SelectField
 import b.ai.ui.widget.tap
@@ -69,15 +69,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 米家专区首页：三个入口 + 自检；子页内容在同文件下方 */
 fun LazyListScope.miHubSec() {
     item {
-        SeLinkCard(seChildren("ext_mi")) { GlassPerf.switched(); SeNav.push(it) }
+        SeLinkCard(seChildren("ext_mi")) {
+            GlassPerf.switched()
+            SeNav.push(it)
+        }
     }
     miStatusSec()
-} //米家专区首页
+}
 
-/** 能力自检：加解密是否算对、接入身份有没有注入，结果直接在页面上给，不靠日志猜 */
 internal fun LazyListScope.miStatusSec() {
     item {
         Spacer(Modifier.height(14.dp))
@@ -85,35 +86,48 @@ internal fun LazyListScope.miStatusSec() {
         SeCard {
             val cryptoOk = remember { MiCrypto.selfTest() }
             val clientId = remember { runCatching { MiConf.load().clientId }.getOrDefault("") }
-            //密钥算法：AES-128-CBC 与 MD5 都走 C 层 OpenSSL，自检拿标准向量对答案
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.tx_f182d08f), fontSize = 14.sp, color = TextPrimary)
                     Text(
-                        if (cryptoOk) stringResource(R.string.tx_c15c91c7) else stringResource(R.string.tx_2b822c64),
+                        stringResource(R.string.tx_f182d08f),
+                        fontSize = 14.sp,
+                        color = TextPrimary,
+                    )
+                    Text(
+                        if (cryptoOk) stringResource(R.string.tx_c15c91c7)
+                        else stringResource(R.string.tx_2b822c64),
                         fontSize = 11.sp,
-                        color = if (cryptoOk) OkGreen else DangerRed
+                        color = if (cryptoOk) OkGreen else DangerRed,
                     )
                 }
             }
             Spacer(Modifier.height(10.dp))
-            //接入身份：只报有没有，不把 client_id 明文打在界面上
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.tx_473954cb), fontSize = 14.sp, color = TextPrimary)
+                    Text(
+                        stringResource(R.string.tx_473954cb),
+                        fontSize = 14.sp,
+                        color = TextPrimary,
+                    )
                     Text(
                         if (clientId.isBlank()) stringResource(R.string.tx_07fa5f00)
-                        else stringResource(R.string.tx_59e9353c) + clientId.take(4) + stringResource(R.string.tx_a1451e0f) + clientId.length + App.self.getString(R.string.ia_mi_places),
+                        else
+                            stringResource(R.string.tx_59e9353c) +
+                                clientId.take(4) +
+                                stringResource(R.string.tx_a1451e0f) +
+                                clientId.length +
+                                App.self.getString(R.string.ia_mi_places),
                         fontSize = 11.sp,
-                        color = if (clientId.isBlank()) DangerRed else OkGreen
+                        color = if (clientId.isBlank()) DangerRed else OkGreen,
                     )
                 }
             }
         }
     }
-} //能力自检
+}
 
-/** 登录子页：授权链接丢给浏览器，回调里的 code 粘回来换 token */
 fun LazyListScope.miLoginSec() {
     item {
         SectionTitle(stringResource(R.string.tx_31ddf4f1), stringResource(R.string.tx_99bdc9ec))
@@ -128,17 +142,22 @@ fun LazyListScope.miLoginSec() {
         SeCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (logged) stringResource(R.string.tx_0b5961c7) else stringResource(R.string.tx_63e85df1), fontSize = 14.sp, color = TextPrimary)
+                    Text(
+                        if (logged) stringResource(R.string.tx_0b5961c7)
+                        else stringResource(R.string.tx_63e85df1),
+                        fontSize = 14.sp,
+                        color = TextPrimary,
+                    )
                     Text(
                         if (cid.isEmpty()) stringResource(R.string.tx_5ee6e604)
                         else stringResource(R.string.tx_69dcc11d) + redirect,
                         fontSize = 11.sp,
-                        color = if (cid.isEmpty()) DangerRed else TextSecondary
+                        color = if (cid.isEmpty()) DangerRed else TextSecondary,
                     )
                 }
             }
             Spacer(Modifier.height(10.dp))
-            //授权页交给系统浏览器：米家登录要过短信/滑块，WebView 里过不去
+
             GhostButton(stringResource(R.string.tx_f7552158), modifier = Modifier.height(38.dp)) {
                 val url = MiAuth.authUrl()
                 if (url.isEmpty()) {
@@ -146,8 +165,11 @@ fun LazyListScope.miLoginSec() {
                 } else {
                     val ok = runCatching {
                         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    }.isSuccess
-                    msg = if (ok) b.ai.App.self.getString(R.string.tx_8c8c9140) else b.ai.App.self.getString(R.string.tx_20c5f916)
+                    }
+                        .isSuccess
+                    msg =
+                        if (ok) b.ai.App.self.getString(R.string.tx_8c8c9140)
+                        else b.ai.App.self.getString(R.string.tx_20c5f916)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -156,10 +178,14 @@ fun LazyListScope.miLoginSec() {
                 value = code,
                 onValueChange = { code = it },
                 placeholder = stringResource(R.string.tx_2e3dda27),
-                secret = false
+                secret = false,
             )
             Spacer(Modifier.height(8.dp))
-            GhostButton(if (busy) stringResource(R.string.tx_0f7d8564) else stringResource(R.string.tx_e2df88e7), modifier = Modifier.height(38.dp)) {
+            GhostButton(
+                if (busy) stringResource(R.string.tx_0f7d8564)
+                else stringResource(R.string.tx_e2df88e7),
+                modifier = Modifier.height(38.dp),
+            ) {
                 if (busy) return@GhostButton
                 val c = code.trim()
                 if (c.isEmpty()) {
@@ -171,13 +197,18 @@ fun LazyListScope.miLoginSec() {
                     val t = withContext(Dispatchers.IO) { MiAuth.login(c) }
                     busy = false
                     logged = MiAuth.logged()
-                    msg = if (t != null) b.ai.App.self.getString(R.string.tx_792b0724) else b.ai.App.self.getString(R.string.tx_9aaf0ba9)
+                    msg =
+                        if (t != null) b.ai.App.self.getString(R.string.tx_792b0724)
+                        else b.ai.App.self.getString(R.string.tx_9aaf0ba9)
                     if (t != null) code = ""
                 }
             }
             if (logged) {
                 Spacer(Modifier.height(8.dp))
-                GhostButton(stringResource(R.string.tx_44efd179), modifier = Modifier.height(38.dp)) {
+                GhostButton(
+                    stringResource(R.string.tx_44efd179),
+                    modifier = Modifier.height(38.dp),
+                ) {
                     MiAuth.logout()
                     logged = false
                     msg = App.self.getString(R.string.ia_mi_signed_out)
@@ -185,18 +216,23 @@ fun LazyListScope.miLoginSec() {
             }
             if (msg.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text(msg, fontSize = 11.sp, color = if (logged || msg.startsWith(App.self.getString(R.string.ia_mi_signed_in))) OkGreen else TextSecondary)
+                Text(
+                    msg,
+                    fontSize = 11.sp,
+                    color =
+                        if (logged || msg.startsWith(App.self.getString(R.string.ia_mi_signed_in)))
+                            OkGreen
+                        else TextSecondary,
+                )
             }
         }
     }
-} //登录子页
+}
 
-/** 设备子页：同步云端清单、扫局域网回填 IP、手动补一台、读一个属性验证通道 */
 fun LazyListScope.miDevSec() {
     item { MiDevBody() }
-} //设备子页
+}
 
-/** 设备子页正文：清单 / 手动添加 / 属性读写；状态全在这里，LazyListScope 不是组合上下文放不了 remember */
 @Composable
 internal fun MiDevBody() {
     var tick by remember { mutableStateOf(0) }
@@ -222,36 +258,48 @@ internal fun MiDevBody() {
                 rows.forEachIndexed { i, r ->
                     if (i > 0) Spacer(Modifier.height(2.dp))
                     Row(
-                        Modifier
-                            .fillMaxWidth()
+                        Modifier.fillMaxWidth()
                             .tap { sel = if (sel == r.did) "" else r.did }
                             .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                r.name.ifBlank { App.self.getString(R.string.ia_mi_device) + r.did },
+                                r.name.ifBlank {
+                                    App.self.getString(R.string.ia_mi_device) + r.did
+                                },
                                 fontSize = 14.sp,
-                                color = TextPrimary
+                                color = TextPrimary,
                             )
                             Text(
-                                (r.model.ifBlank { App.self.getString(R.string.ia_mi_model_unknown) }) + " · " + r.ip.ifBlank { App.self.getString(R.string.ia_mi_ip_unknown) } +
-                                    " · " + if (r.online) stringResource(R.string.tx_68905cf3) else stringResource(R.string.tx_50d4a850),
+                                (r.model.ifBlank {
+                                    App.self.getString(R.string.ia_mi_model_unknown)
+                                }) +
+                                    " · " +
+                                    r.ip.ifBlank { App.self.getString(R.string.ia_mi_ip_unknown) } +
+                                    " · " +
+                                    if (r.online) stringResource(R.string.tx_68905cf3)
+                                    else stringResource(R.string.tx_50d4a850),
                                 fontSize = 10.sp,
-                                color = TextSecondary
+                                color = TextSecondary,
                             )
                         }
                         Text(
-                            if (MiStore.token(r.did).isEmpty()) stringResource(R.string.tx_a06cda21) else stringResource(R.string.tx_3c10b78c),
+                            if (MiStore.token(r.did).isEmpty()) stringResource(R.string.tx_a06cda21)
+                            else stringResource(R.string.tx_3c10b78c),
                             fontSize = 10.sp,
-                            color = if (MiStore.token(r.did).isEmpty()) DangerRed else OkGreen
+                            color = if (MiStore.token(r.did).isEmpty()) DangerRed else OkGreen,
                         )
                     }
                 }
             }
             Spacer(Modifier.height(10.dp))
             Row {
-                GhostButton(if (busy == "sync") stringResource(R.string.tx_c6a97bb0) else stringResource(R.string.tx_12d11a6b), modifier = Modifier.height(38.dp)) {
+                GhostButton(
+                    if (busy == "sync") stringResource(R.string.tx_c6a97bb0)
+                    else stringResource(R.string.tx_12d11a6b),
+                    modifier = Modifier.height(38.dp),
+                ) {
                     if (busy.isNotEmpty()) return@GhostButton
                     busy = "sync"
                     scope.launch {
@@ -261,7 +309,11 @@ internal fun MiDevBody() {
                     }
                 }
                 Spacer(Modifier.width(10.dp))
-                GhostButton(if (busy == "scan") stringResource(R.string.tx_68c15533) else stringResource(R.string.tx_f32ae05c), modifier = Modifier.height(38.dp)) {
+                GhostButton(
+                    if (busy == "scan") stringResource(R.string.tx_68c15533)
+                    else stringResource(R.string.tx_f32ae05c),
+                    modifier = Modifier.height(38.dp),
+                ) {
                     if (busy.isNotEmpty()) return@GhostButton
                     busy = "scan"
                     scope.launch {
@@ -280,13 +332,34 @@ internal fun MiDevBody() {
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_63edd678), stringResource(R.string.tx_1cdd6eaf))
         SeCard {
-            Field(label = "did", value = mDid, onValueChange = { mDid = it }, placeholder = stringResource(R.string.tx_86cd35c6))
+            Field(
+                label = "did",
+                value = mDid,
+                onValueChange = { mDid = it },
+                placeholder = stringResource(R.string.tx_86cd35c6),
+            )
             Spacer(Modifier.height(6.dp))
-            Field(label = "IP", value = mIp, onValueChange = { mIp = it }, placeholder = "192.168.1.23")
+            Field(
+                label = "IP",
+                value = mIp,
+                onValueChange = { mIp = it },
+                placeholder = "192.168.1.23",
+            )
             Spacer(Modifier.height(6.dp))
-            Field(label = "token", value = mTok, onValueChange = { mTok = it }, placeholder = stringResource(R.string.tx_eeb83a34), secret = true)
+            Field(
+                label = "token",
+                value = mTok,
+                onValueChange = { mTok = it },
+                placeholder = stringResource(R.string.tx_eeb83a34),
+                secret = true,
+            )
             Spacer(Modifier.height(6.dp))
-            Field(label = stringResource(R.string.tx_02c2d3ce), value = mName, onValueChange = { mName = it }, placeholder = stringResource(R.string.tx_448f42da))
+            Field(
+                label = stringResource(R.string.tx_02c2d3ce),
+                value = mName,
+                onValueChange = { mName = it },
+                placeholder = stringResource(R.string.tx_448f42da),
+            )
             Spacer(Modifier.height(8.dp))
             GhostButton(stringResource(R.string.tx_d82daace), modifier = Modifier.height(38.dp)) {
                 val err = MiHome.addManual(mDid.trim(), mIp.trim(), mTok.trim(), mName.trim())
@@ -300,18 +373,34 @@ internal fun MiDevBody() {
                 }
             }
         }
-        //选中一台设备才展开属性面板：没有 spec 就先按 siid/piid 手输，够验证通道通不通
+
         if (sel.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
-            SectionTitle(stringResource(R.string.tx_50e84fc2), stringResource(R.string.tx_1aed6ccf) + sel)
+            SectionTitle(
+                stringResource(R.string.tx_50e84fc2),
+                stringResource(R.string.tx_1aed6ccf) + sel,
+            )
             SeCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Field(label = "siid", value = siid, onValueChange = { siid = it }, placeholder = "2")
+                    Field(
+                        label = "siid",
+                        value = siid,
+                        onValueChange = { siid = it },
+                        placeholder = "2",
+                    )
                     Spacer(Modifier.width(10.dp))
-                    Field(label = "piid", value = piid, onValueChange = { piid = it }, placeholder = "1")
+                    Field(
+                        label = "piid",
+                        value = piid,
+                        onValueChange = { piid = it },
+                        placeholder = "1",
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
-                GhostButton(stringResource(R.string.tx_a72a9ed7), modifier = Modifier.height(38.dp)) {
+                GhostButton(
+                    stringResource(R.string.tx_a72a9ed7),
+                    modifier = Modifier.height(38.dp),
+                ) {
                     val s = siid.trim().toIntOrNull()
                     val p = piid.trim().toIntOrNull()
                     if (s == null || p == null) {
@@ -320,7 +409,9 @@ internal fun MiDevBody() {
                     }
                     scope.launch {
                         val v = withContext(Dispatchers.IO) { MiHome.read(sel, s, p) }
-                        readText = if (v == null) b.ai.App.self.getString(R.string.tx_f18fd725) else App.self.getString(R.string.ia_mi_current_value, v)
+                        readText =
+                            if (v == null) b.ai.App.self.getString(R.string.tx_f18fd725)
+                            else App.self.getString(R.string.ia_mi_current_value, v)
                     }
                 }
                 if (readText.isNotEmpty()) {
@@ -328,34 +419,42 @@ internal fun MiDevBody() {
                     Text(readText, fontSize = 11.sp, color = TextSecondary)
                 }
                 Spacer(Modifier.height(10.dp))
-                Field(label = stringResource(R.string.tx_b9fbdeb2), value = valueText, onValueChange = { valueText = it }, placeholder = "true / 30 / \"auto\"")
+                Field(
+                    label = stringResource(R.string.tx_b9fbdeb2),
+                    value = valueText,
+                    onValueChange = { valueText = it },
+                    placeholder = "true / 30 / \"auto\"",
+                )
                 Spacer(Modifier.height(8.dp))
-                GhostButton(stringResource(R.string.tx_96f68a9d), modifier = Modifier.height(38.dp)) {
+                GhostButton(
+                    stringResource(R.string.tx_96f68a9d),
+                    modifier = Modifier.height(38.dp),
+                ) {
                     val s = siid.trim().toIntOrNull()
                     val p = piid.trim().toIntOrNull()
                     if (s == null || p == null) {
                         readText = App.self.getString(R.string.ia_mi_need_number)
                         return@GhostButton
                     }
-                    val v: Any = valueText.trim().toBooleanStrictOrNull()
-                        ?: valueText.trim().toIntOrNull()
-                        ?: valueText.trim()
+                    val v: Any =
+                        valueText.trim().toBooleanStrictOrNull()
+                            ?: valueText.trim().toIntOrNull()
+                            ?: valueText.trim()
                     scope.launch {
                         val err = withContext(Dispatchers.IO) { MiHome.write(sel, s, p, v) }
-                        readText = if (err == null) b.ai.App.self.getString(R.string.tx_728c67c3) else err
+                        readText =
+                            if (err == null) b.ai.App.self.getString(R.string.tx_728c67c3) else err
                     }
                 }
             }
         }
     }
-} //设备子页
+}
 
-/** 通道子页：区域、局域网优先、超时与诊断 */
 fun LazyListScope.miChSec() {
     item { MiChBody() }
-} //通道子页
+}
 
-/** 通道子页正文：区域 / 局域网优先 / 超时 / 诊断，改完立刻写盘 */
 @Composable
 internal fun MiChBody() {
     var tick by remember { mutableStateOf(0) }
@@ -374,18 +473,23 @@ internal fun MiChBody() {
                 optionLabel = { it },
                 isSelected = { c.region == it },
                 onSelect = { r ->
-                    msg = MiConf.save(MiConf.Cfg(c.clientId, c.redirect, r, c.lanFirst, c.timeoutMs))
+                    msg =
+                        MiConf.save(MiConf.Cfg(c.clientId, c.redirect, r, c.lanFirst, c.timeoutMs))
                     if (msg.isEmpty()) msg = App.self.getString(R.string.ia_mi_region_changed, r)
                     tick++
-                }
+                },
             )
             Spacer(Modifier.height(8.dp))
             ChoiceRow(
                 stringResource(R.string.tx_8190cc38),
-                if (c.lanFirst) stringResource(R.string.tx_f745e83a) else stringResource(R.string.tx_84d198e1),
-                c.lanFirst
+                if (c.lanFirst) stringResource(R.string.tx_f745e83a)
+                else stringResource(R.string.tx_84d198e1),
+                c.lanFirst,
             ) {
-                msg = MiConf.save(MiConf.Cfg(c.clientId, c.redirect, c.region, !c.lanFirst, c.timeoutMs))
+                msg =
+                    MiConf.save(
+                        MiConf.Cfg(c.clientId, c.redirect, c.region, !c.lanFirst, c.timeoutMs),
+                    )
                 tick++
             }
             Spacer(Modifier.height(8.dp))
@@ -394,35 +498,45 @@ internal fun MiChBody() {
                 value = to,
                 onValueChange = { to = it },
                 placeholder = "4000",
-                secret = false
+                secret = false,
             )
             Spacer(Modifier.height(8.dp))
-            //超时不跟着每个按键写盘：填完点保存，顺便卡一下合理区间
+
             GhostButton(stringResource(R.string.tx_86d74002), modifier = Modifier.height(38.dp)) {
                 val n = to.trim().toIntOrNull()
-                msg = if (n == null || n !in 1000..20000) {
-                    App.self.getString(R.string.ia_mi_timeout_range)
-                } else {
-                    MiConf.save(MiConf.Cfg(c.clientId, c.redirect, c.region, c.lanFirst, n)).ifEmpty { App.self.getString(R.string.ia_mi_timeout_set, n) }
-                }
+                msg =
+                    if (n == null || n !in 1000..20000) {
+                        App.self.getString(R.string.ia_mi_timeout_range)
+                    } else {
+                        MiConf.save(MiConf.Cfg(c.clientId, c.redirect, c.region, c.lanFirst, n))
+                            .ifEmpty { App.self.getString(R.string.ia_mi_timeout_set, n) }
+                    }
             }
         }
         Spacer(Modifier.height(14.dp))
         SectionTitle(stringResource(R.string.tx_fd4bef54), stringResource(R.string.tx_957dc19a))
         SeCard {
             Text(
-                App.self.getString(R.string.ia_mi_login_state) + if (MiAuth.logged()) stringResource(R.string.tx_3c10b78c) else stringResource(R.string.tx_2a2bf781),
+                App.self.getString(R.string.ia_mi_login_state) +
+                    if (MiAuth.logged()) stringResource(R.string.tx_3c10b78c)
+                    else stringResource(R.string.tx_2a2bf781),
                 fontSize = 12.sp,
-                color = if (MiAuth.logged()) OkGreen else DangerRed
+                color = if (MiAuth.logged()) OkGreen else DangerRed,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                App.self.getString(R.string.ia_mi_identity) + if (c.clientId.isEmpty()) stringResource(R.string.tx_cded648b) else stringResource(R.string.tx_59e9353c) + c.clientId.take(4) + "…）",
+                App.self.getString(R.string.ia_mi_identity) +
+                    if (c.clientId.isEmpty()) stringResource(R.string.tx_cded648b)
+                    else stringResource(R.string.tx_59e9353c) + c.clientId.take(4) + "…）",
                 fontSize = 12.sp,
-                color = if (c.clientId.isEmpty()) DangerRed else OkGreen
+                color = if (c.clientId.isEmpty()) DangerRed else OkGreen,
             )
             Spacer(Modifier.height(10.dp))
-            GhostButton(if (busy) stringResource(R.string.tx_5349b266) else stringResource(R.string.tx_a20ab061), modifier = Modifier.height(38.dp)) {
+            GhostButton(
+                if (busy) stringResource(R.string.tx_5349b266)
+                else stringResource(R.string.tx_a20ab061),
+                modifier = Modifier.height(38.dp),
+            ) {
                 if (busy) return@GhostButton
                 busy = true
                 scope.launch {
@@ -436,4 +550,4 @@ internal fun MiChBody() {
             }
         }
     }
-} //通道子页
+}

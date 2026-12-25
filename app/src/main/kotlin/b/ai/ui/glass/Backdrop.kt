@@ -14,7 +14,6 @@
 
 package b.ai.ui.glass
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -30,86 +29,107 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import b.ai.ui.theme.DarkColors
 import b.ai.core.cfg.app.Cfg
+import b.ai.ui.theme.DarkColors
+import b.ai.ui.theme.ScrimBlack
+import androidx.compose.ui.platform.LocalDensity
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
-import b.ai.ui.theme.ScrimBlack
+import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
+import top.yukonga.miuix.kmp.blur.LayerBackdrop as MiuixLayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixBackdrop
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
-/** 弹窗卡片在窗口里的矩形，由 ScrimCard 上报（留给需要按卡片裁剪的效果用） */
 class CardSlot {
     var rect by mutableStateOf(Rect.Zero)
 }
 
 val LocalCardSlot = compositionLocalOf<CardSlot?> { null }
 
-/**
- * 页面级模糊：内容层交给 backdrop 采样，弹窗打开时整屏按同一份 backdrop 再画一遍并加模糊
- * （backdrop 的 blur 走 RenderEffect，低版本库内部退化），上面压遮罩，最后才是弹窗卡片。
- * 半径压到 10dp：全屏尺寸下每加一档半径都是实打实的 GPU 时间。
- */
+// Dialogs draw the same miuix blur as the input box, so they need a miuix layer backdrop that is
+// captured from the page behind the modal instead of the card backdrop used inside the page
+val LocalOverlayBackdrop = compositionLocalOf<MiuixBackdrop?> { null }
+
 @Composable
 fun BackdropHost(
     active: Boolean,
     scrim: Boolean = true,
     content: @Composable () -> Unit,
-    overlay: @Composable () -> Unit
+    overlay: @Composable () -> Unit,
 ) {
     val backdrop = rememberLayerBackdrop()
     val slot = remember { CardSlot() }
-    //真弹窗（带遮罩的）打开期间整页降档：全屏那一次离屏已经很贵，底下几十个卡片不许再各做一遍
-    //抽屉不算：它没有遮罩，压下去会把抽屉里的玻璃卡改成平涂，等于改了设计
+    val density = LocalDensity.current
+    // The dialog shell copies the input box blur, which samples a miuix backdrop of the page body
+    val overlayBackdrop: MiuixLayerBackdrop? =
+        if (isRuntimeShaderSupported())
+            rememberMiuixBackdrop {
+                drawPageBg(density)
+                drawContent()
+            }
+        else null
+
     val modal = active && scrim
     DisposableEffect(modal) {
         GlassPerf.dialog = modal
         onDispose { if (modal) GlassPerf.dialog = false }
     }
-    //模糊半径固定、只用 alpha 淡入：半径每帧变会让 RenderEffect 每帧重建，全屏尺寸下直接卡住
-    val fade by animateFloatAsState(
-        targetValue = if (active) 1f else 0f,
-        animationSpec = tween(180),
-        label = "backdropFade"
-    )
-    val scrimAlpha by animateFloatAsState(
-        targetValue = if (active && scrim) 1f else 0f,
-        animationSpec = tween(200),
-        label = "backdropScrim"
-    )
+
+    val fade by
+        animateFloatAsState(
+            targetValue = if (active) 1f else 0f,
+            animationSpec = tween(180),
+            label = "backdropFade",
+        )
+    val scrimAlpha by
+        animateFloatAsState(
+            targetValue = if (active && scrim) 1f else 0f,
+            animationSpec = tween(200),
+            label = "backdropScrim",
+        )
 
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) { content() }
+        Box(
+            Modifier.fillMaxSize()
+                .layerBackdrop(backdrop)
+                .then(
+                    // A null backdrop keeps the page untouched and the dialog falls back to a flat card
+                    if (overlayBackdrop == null) Modifier
+                    else Modifier.miuixLayerBackdrop(overlayBackdrop)
+                )
+        ) { content() }
 
-        //整屏模糊只给「带遮罩的真弹窗」用。抽屉不再做全屏模糊：抽屉动画期间整屏内容还在
-        //平移+缩放，全屏 RenderEffect 每帧重算一遍就是掉帧的主因，改成压一层半透明遮罩即可
-        //（抽屉的压暗层由 DrawerHost 自己那层 graphicsLayer alpha 承担，这里不重复叠）
-        //低版本没有 RenderEffect：这一层离屏画不出东西，只留下面的遮罩兜底
-        if (fade > 0.01f && modal && GlassPerf.device) {
+        // The full screen blur is only a stand in for the old card glass, the opaque dialogs now
+        // blur their own body so keeping both would blur twice and cost two passes
+        if (fade > 0.01f && modal && GlassPerf.device && overlayBackdrop == null) {
             Box(
-                Modifier
-                    .fillMaxSize()
+                Modifier.fillMaxSize()
                     .graphicsLayer { alpha = fade }
                     .drawBackdrop(
                         backdrop = backdrop,
                         shape = { RectangleShape },
-                        effects = { blur(Cfg.glassBlur.dp.toPx()) }
-                    )
+                        effects = { blur(Cfg.glassBlur.dp.toPx()) },
+                    ),
             )
         }
 
         if (scrimAlpha > 0f) {
-            //深色下遮罩压得更重，否则模糊层看着还是发亮
+
             val base = if (DarkColors) 0.45f else 0.26f
             Box(Modifier.fillMaxSize().background(ScrimBlack.copy(alpha = base * scrimAlpha)))
         }
 
-        CompositionLocalProvider(LocalCardSlot provides slot) {
+        CompositionLocalProvider(
+            LocalCardSlot provides slot,
+            LocalOverlayBackdrop provides overlayBackdrop,
+        ) {
             if (active) overlay()
         }
     }
-} //内容层采样 + 整屏真模糊 + 遮罩 + 全局弹窗层
+}

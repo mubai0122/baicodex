@@ -16,23 +16,25 @@ package b.ai.agent.tool
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Append the render_media definition to [arr].
- *
- * Split out of Tools.definitions() like the other domain files. The description is long on
- * purpose: a model that has never seen the op vocabulary has to be able to write a correct
- * script from this text alone, so the op list is inlined rather than documented elsewhere.
- */
 internal fun mediaSchema(arr: JSONArray) {
-    val props = JSONObject()
-        .put("format", str("png=单张图片 gif=动图 mp4=视频 wav=纯音轨，默认 png"))
-        .put("width", num("画布宽，默认 720，最大 4096"))
-        .put("height", num("画布高，默认 1280，最大 4096"))
-        .put("fps", num("gif/mp4 帧率，默认 12，1-60"))
-        .put("script", str("生成脚本：JS 代码（用 media.op 画）或 JSON op 数组字符串；与 ops 二选一。JS 里把 op 数组放在最后一行（ops;）会被自动执行，顶层不能写 return"))
-        .put("ops", JSONObject().put("type", "array").put("description", "JSON op 对象数组，直接执行，不需要 JS 引擎"))
-        .put("out", str("输出文件绝对路径；留空则落到当前工作区 media/ 下自动命名"))
-        .put("font", str("字体文件路径；留空用系统 /system/fonts/NotoSansCJK-Regular.ttc"))
+    val props =
+        JSONObject()
+            .put("format", str("png=单张图片 gif=动图 mp4=视频 wav=纯音轨，默认 png"))
+            .put("width", num("画布宽，默认 720，最大 4096"))
+            .put("height", num("画布高，默认 1280，最大 4096"))
+            .put("fps", num("gif/mp4 帧率，默认 12，1-60"))
+            .put(
+                "script",
+                str(
+                    "生成脚本：JS 代码（用 media.op 画）或 JSON op 数组字符串；与 ops 二选一。JS 里把 op 数组放在最后一行（ops;）会被自动执行，顶层不能写 return",
+                ),
+            )
+            .put(
+                "ops",
+                JSONObject().put("type", "array").put("description", "JSON op 对象数组，直接执行，不需要 JS 引擎"),
+            )
+            .put("out", str("输出文件绝对路径；留空则落到当前工作区 media/ 下自动命名"))
+            .put("font", str("字体文件路径；留空用系统 /system/fonts/NotoSansCJK-Regular.ttc"))
 
     arr.put(
         fn(
@@ -53,8 +55,10 @@ internal fun mediaSchema(arr: JSONArray) {
                 " 叠一个音，wave 可选 sine/square/saw/triangle/noise；" +
                 "echo{delay,feedback,wet}；master{peak} 归一化并软限幅。" +
                 "hz 可以给数字（440）或音名（\"A4\"）。mp4 会自动把音轨混进去。",
-            JSONObject().put("type", "object").put("properties", props)
-                .put("required", JSONArray().put("format"))
-        )
+            JSONObject()
+                .put("type", "object")
+                .put("properties", props)
+                .put("required", JSONArray().put("format")),
+        ),
     )
 }

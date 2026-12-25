@@ -13,14 +13,9 @@
  */
 
 package b.ai.ui.widget
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.screen.settings.kit.PolicyChip
-import b.ai.net.api.llm.text
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,20 +43,20 @@ import androidx.compose.ui.unit.sp
 import b.ai.App
 import b.ai.R
 import b.ai.core.cfg.io.Paths
-import b.ai.device.sys.probe.Router
 import b.ai.device.fs.Workspace
+import b.ai.device.sys.probe.Router
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.settings.kit.PolicyChip
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
-/** 目录选择器的数据层：快捷入口、一层列表、上级目录 */
 object WsPick {
     data class Ent(val name: String, val path: String, val dir: Boolean, val size: Long)
 
-    /** 快捷入口：默认工作区、应用目录、数据根、下载、文档、图片、SD 卡根 */
     fun roots(): List<Pair<Int, String>> {
         val ws = Workspace.path().ifBlank { Paths.base().absolutePath }
         return listOf(
@@ -71,30 +66,35 @@ object WsPick {
             R.string.wp_rt_dl to Router.normalize("/sdcard/Download"),
             R.string.wp_rt_doc to Router.normalize("/sdcard/Documents"),
             R.string.wp_rt_pic to Router.normalize("/sdcard/Pictures"),
-            R.string.wp_rt_sd to Router.normalize("/sdcard")
+            R.string.wp_rt_sd to Router.normalize("/sdcard"),
         )
-    } //快捷入口
+    }
 
-    /** 列一层：目录在前按名字排，隐藏项跳过，最多 400 条 */
     fun list(path: String): List<Ent> {
         val arr = runCatching { File(path).listFiles() }.getOrNull() ?: return emptyList()
         return arr.asSequence()
             .filter { !it.name.startsWith(".") }
             .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
             .take(400)
-            .map { Ent(it.name, it.absolutePath, it.isDirectory, if (it.isDirectory) 0L else it.length()) }
+            .map {
+                Ent(
+                    it.name,
+                    it.absolutePath,
+                    it.isDirectory,
+                    if (it.isDirectory) 0L else it.length(),
+                )
+            }
             .toList()
-    } //列一层
+    }
 
-    /** 上一级：到 SD 卡根或根目录就停，避免在文件系统里乱跑 */
     fun up(path: String): String? {
         val p = path.trimEnd('/')
-        if (p.isEmpty() || p == "/" || p == "/sdcard" || p == Router.normalize("/sdcard")) return null
+        if (p.isEmpty() || p == "/" || p == "/sdcard" || p == Router.normalize("/sdcard"))
+            return null
         return File(p).parentFile?.absolutePath
-    } //上一级
-} //目录选择数据层
+    }
+}
 
-/** 目录选择器：快捷入口 + 逐层浏览 + 选中当前目录（只读预览，不做增删改） */
 @Composable
 internal fun WsPickerBody(start: String, onCancel: () -> Unit, onPick: (String) -> Unit) {
     val ctx = LocalContext.current
@@ -103,7 +103,6 @@ internal fun WsPickerBody(start: String, onCancel: () -> Unit, onPick: (String) 
     var err by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
 
-    //listFiles 走 IO：公共目录上千个文件时不能卡 UI 线程
     LaunchedEffect(cur) {
         loading = true
         val r = withContext(Dispatchers.IO) { runCatching { WsPick.list(cur) } }
@@ -114,7 +113,9 @@ internal fun WsPickerBody(start: String, onCancel: () -> Unit, onPick: (String) 
 
     Text(
         stringResource(R.string.wp_pick_title),
-        fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary
+        fontSize = 16.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = TextPrimary,
     )
     Spacer(Modifier.height(8.dp))
     WsPick.roots().chunked(2).forEach { row ->
@@ -127,31 +128,33 @@ internal fun WsPickerBody(start: String, onCancel: () -> Unit, onPick: (String) 
     }
     Text(
         cur,
-        fontSize = 10.sp, color = TextSecondary, fontFamily = FontFamily.Monospace, maxLines = 2
+        fontSize = 10.sp,
+        color = TextSecondary,
+        fontFamily = FontFamily.Monospace,
+        maxLines = 2,
     )
     Spacer(Modifier.height(6.dp))
     Box(
-        Modifier
-            .fillMaxWidth()
+        Modifier.fillMaxWidth()
             .heightIn(max = 250.dp)
             .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
-            .padding(4.dp)
+            .padding(4.dp),
     ) {
         LazyColumn(Modifier.fillMaxWidth()) {
             WsPick.up(cur)?.let { up ->
                 item {
                     Row(
-                        Modifier
-                            .fillMaxWidth()
+                        Modifier.fillMaxWidth()
                             .tap { cur = up }
                             .padding(horizontal = 8.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("⌃", fontSize = 13.sp, color = TextSecondary)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(R.string.wp_pick_up),
-                            fontSize = 12.sp, color = TextPrimary
+                            fontSize = 12.sp,
+                            color = TextPrimary,
                         )
                     }
                 }
@@ -159,22 +162,25 @@ internal fun WsPickerBody(start: String, onCancel: () -> Unit, onPick: (String) 
             items(ents.size) { i ->
                 val e = ents[i]
                 Row(
-                    Modifier
-                        .fillMaxWidth()
+                    Modifier.fillMaxWidth()
                         .tap(enabled = e.dir) { cur = e.path }
                         .padding(horizontal = 8.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(if (e.dir) "▸" else "·", fontSize = 13.sp, color = TextSecondary)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         e.name,
-                        fontSize = 12.sp, color = TextPrimary, maxLines = 1,
-                        modifier = Modifier.weight(1f)
+                        fontSize = 12.sp,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
                     )
                     Text(
-                        if (e.dir) stringResource(R.string.wp_pick_dir) else Workspace.human(e.size),
-                        fontSize = 10.sp, color = TextSecondary
+                        if (e.dir) stringResource(R.string.wp_pick_dir)
+                        else Workspace.human(e.size),
+                        fontSize = 10.sp,
+                        color = TextSecondary,
                     )
                 }
             }
@@ -186,16 +192,19 @@ internal fun WsPickerBody(start: String, onCancel: () -> Unit, onPick: (String) 
                     err.isNotBlank() -> ctx.getString(R.string.wp_pick_err, err.take(60))
                     else -> stringResource(R.string.wp_pick_empty)
                 },
-                fontSize = 11.sp, color = TextSecondary,
-                modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                fontSize = 11.sp,
+                color = TextSecondary,
+                modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
             )
         }
     }
     Spacer(Modifier.height(10.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GhostButton(stringResource(R.string.wp_pick_cancel), modifier = Modifier.weight(1f)) { onCancel() }
+        GhostButton(stringResource(R.string.wp_pick_cancel), modifier = Modifier.weight(1f)) {
+            onCancel()
+        }
         PrimaryButton(stringResource(R.string.wp_pick_here), modifier = Modifier.weight(1f)) {
             onPick(Router.normalize(cur).trimEnd('/'))
         }
     }
-} //目录选择器
+}

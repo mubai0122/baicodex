@@ -17,14 +17,8 @@ package b.ai.agent.tool
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Append the LAN, A2A, Mijia and music tools definitions to [arr].
- *
- * Split out of Tools.definitions() so every domain keeps its own readable file. The
- * constant names are qualified as Tools.X because the tools object owns them.
- */
 internal fun ioTSchema(arr: JSONArray) {
-    //A2A：把一部分活派给外部智能体；本机也能当服务端被别的 agent 调用
+
     arr.put(
         fn(
             Tools.A2A,
@@ -42,12 +36,11 @@ internal fun ioTSchema(arr: JSONArray) {
                     .put("text", str("send 时派过去的任务内容，写清楚要什么结果"))
                     .put("task", str("get / cancel 用的任务 id"))
                     .put("context", str("tasks 时按上下文筛选，可空")),
-                "action"
-            )
-        )
+                "action",
+            ),
+        ),
     )
 
-    //局域网团队协作：扫到对面、配对、把活派给对面的模型
     arr.put(
         fn(
             Tools.LAN,
@@ -64,18 +57,25 @@ internal fun ioTSchema(arr: JSONArray) {
                 "- tasks：列对面最近的任务；cancel：取消，要 peer 与 task/任务 id",
             toolIn(
                 JSONObject()
-                    .put("action", str("status / serve / scan / pair / peers / unpair / card / assign / tasks / cancel"))
+                    .put(
+                        "action",
+                        str(
+                            "status / serve / scan / pair / peers / unpair / card / assign / tasks / cancel",
+                        ),
+                    )
                     .put("peer", str("对面设备：名字、设备号或 IP"))
                     .put("code", str("pair 时对方的 6 位配对码"))
                     .put("task", str("assign 派过去的任务内容"))
-                    .put("on", JSONObject().put("type", "boolean").put("description", "serve 时开关，默认 true"))
+                    .put(
+                        "on",
+                        JSONObject().put("type", "boolean").put("description", "serve 时开关，默认 true"),
+                    )
                     .put("port", num("serve 时监听端口，默认沿用设置里的协作端口")),
-                "action"
-            )
-        )
+                "action",
+            ),
+        ),
     )
 
-    //米家：台账在本地，控制走「局域网优先、云端兜底」
     arr.put(
         fn(
             Tools.MI_DEVICES,
@@ -90,9 +90,9 @@ internal fun ioTSchema(arr: JSONArray) {
                     .put("did", str("add 时的设备 did（纯数字）"))
                     .put("ip", str("add 时的设备局域网 IP"))
                     .put("token", str("add 时的设备 token，32 位十六进制"))
-                    .put("name", str("add 时的设备名，可空"))
-            )
-        )
+                    .put("name", str("add 时的设备名，可空")),
+            ),
+        ),
     )
 
     arr.put(
@@ -100,9 +100,9 @@ internal fun ioTSchema(arr: JSONArray) {
             Tools.MI_SCAN,
             "扫一遍局域网，把应答的米家设备 IP 回填台账并标记在线。设备不在同一网段、或没开局域网协议时会扫不到。",
             toolIn(
-                JSONObject().put("timeout", num("扫多少毫秒，默认 2500，上限 10000"))
-            )
-        )
+                JSONObject().put("timeout", num("扫多少毫秒，默认 2500，上限 10000")),
+            ),
+        ),
     )
 
     arr.put(
@@ -115,16 +115,16 @@ internal fun ioTSchema(arr: JSONArray) {
                     .put("name", str("设备名，记不住 did 时直接写名字，工具会去台账里找"))
                     .put("siid", num("服务 id"))
                     .put("piid", num("属性 id")),
-                "siid", "piid"
-            )
-        )
+                "siid",
+                "piid",
+            ),
+        ),
     )
 
     arr.put(
         fn(
             Tools.MI_WRITE,
-            "写米家设备的一个属性。value 会按内容自动转类型：true/false 转布尔、纯数字转整数、带小数点转小数，其余按字符串。" +
-                "这是会改变设备状态的写操作。",
+            "写米家设备的一个属性。value 会按内容自动转类型：true/false 转布尔、纯数字转整数、带小数点转小数，其余按字符串。" + "这是会改变设备状态的写操作。",
             toolIn(
                 JSONObject()
                     .put("did", str("设备 did（台账里的 id）"))
@@ -132,9 +132,11 @@ internal fun ioTSchema(arr: JSONArray) {
                     .put("siid", num("服务 id"))
                     .put("piid", num("属性 id"))
                     .put("value", str("要写入的值")),
-                "siid", "piid", "value"
-            )
-        )
+                "siid",
+                "piid",
+                "value",
+            ),
+        ),
     )
 
     arr.put(
@@ -148,12 +150,12 @@ internal fun ioTSchema(arr: JSONArray) {
                     .put("siid", num("服务 id"))
                     .put("aiid", num("动作 id"))
                     .put("args", str("动作参数，JSON 数组或逗号分隔，可空")),
-                "siid", "aiid"
-            )
-        )
+                "siid",
+                "aiid",
+            ),
+        ),
     )
 
-    //音乐：只解决「哪家优先、什么音质、登没登录、缓存多大」
     arr.put(
         fn(
             Tools.MUSIC_PLATS,
@@ -168,9 +170,9 @@ internal fun ioTSchema(arr: JSONArray) {
                     .put("action", str("list / enable / disable / quality / up，默认 list"))
                     .put("plat", str("平台：netease / qq / kuwo，也可以写中文名"))
                     .put("quality", str("音质档位，也可以写 320 / 无损 这种简写")),
-                "action"
-            )
-        )
+                "action",
+            ),
+        ),
     )
 
     arr.put(
@@ -192,16 +194,16 @@ internal fun ioTSchema(arr: JSONArray) {
                     .put("phone", str("sms / code 时的手机号"))
                     .put("code", str("code 时的短信验证码"))
                     .put("area", str("国家码，默认 86")),
-                "plat"
-            )
-        )
+                "plat",
+            ),
+        ),
     )
 
     arr.put(
         fn(
             Tools.MUSIC_CACHE,
             "音乐缓存目录（baicode/music）。action：size 只看占用 / clear（默认）真删并回显释放了多少。",
-            toolIn(JSONObject().put("action", str("size / clear，默认 clear")))
-        )
+            toolIn(JSONObject().put("action", str("size / clear，默认 clear"))),
+        ),
     )
 }

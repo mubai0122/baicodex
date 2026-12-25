@@ -19,13 +19,12 @@ import org.json.JSONObject
 
 object ToolPair {
 
-        private fun stubText(name: String): String {
+    private fun stubText(name: String): String {
         val who = if (name.isBlank()) "该工具" else "工具 $name"
-        return "工具结果缺失：$who 未返回执行结果（可能是中途中断、执行异常或结果未落库）。" +
-            "这不是用户取消，也不要臆测它的返回值；如需该结果请重新调用。"
+        return "工具结果缺失：$who 未返回执行结果（可能是中途中断、执行异常或结果未落库）。" + "这不是用户取消，也不要臆测它的返回值；如需该结果请重新调用。"
     }
 
-        fun fixChat(messages: JSONArray): Boolean {
+    fun fixChat(messages: JSONArray): Boolean {
         var changed = false
         val out = JSONArray()
         var i = 0
@@ -79,8 +78,10 @@ object ToolPair {
                 ids.forEach { (id, name) ->
                     if (kept.none { it.optString("tool_call_id").trim() == id }) {
                         out.put(
-                            JSONObject().put("role", "tool").put("tool_call_id", id)
-                                .put("content", stubText(name))
+                            JSONObject()
+                                .put("role", "tool")
+                                .put("tool_call_id", id)
+                                .put("content", stubText(name)),
                         )
                         changed = true
                     }
@@ -103,7 +104,7 @@ object ToolPair {
         return changed
     }
 
-        fun fixResponses(input: JSONArray): Boolean {
+    fun fixResponses(input: JSONArray): Boolean {
         var changed = false
         val blankCalls = ArrayList<JSONObject>()
         val blankOuts = ArrayList<JSONObject>()
@@ -123,7 +124,8 @@ object ToolPair {
                     }
                     callIds.add(cid)
                 }
-                "function_call_output" -> if (o.optString("call_id").trim().isEmpty()) blankOuts.add(o)
+                "function_call_output" ->
+                    if (o.optString("call_id").trim().isEmpty()) blankOuts.add(o)
             }
         }
         blankOuts.forEachIndexed { idx, o ->
@@ -160,8 +162,10 @@ object ToolPair {
                     val cid = o.optString("call_id").trim()
                     if (cid !in known && stubDone.add(cid)) {
                         out.put(
-                            JSONObject().put("type", "function_call_output").put("call_id", cid)
-                                .put("output", stubText(o.optString("name")))
+                            JSONObject()
+                                .put("type", "function_call_output")
+                                .put("call_id", cid)
+                                .put("output", stubText(o.optString("name"))),
                         )
                         changed = true
                     }
@@ -176,9 +180,11 @@ object ToolPair {
         return changed
     }
 
-        fun isPairError(text: String): Boolean {
+    fun isPairError(text: String): Boolean {
         val s = text.lowercase()
-        return s.contains("tool_call_id") || s.contains("tool_calls") ||
-            s.contains("function_call_output") || s.contains("tool messages")
+        return s.contains("tool_call_id") ||
+            s.contains("tool_calls") ||
+            s.contains("function_call_output") ||
+            s.contains("tool messages")
     }
 }

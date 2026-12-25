@@ -2,6 +2,22 @@
 
 # Baicodex
 
+<div align="center">
+
+![Platform](https://img.shields.io/badge/Platform-Android%207.1%20--%2018-brightgreen?style=for-the-badge&logo=android)
+![Language](https://img.shields.io/github/languages/top/mubai0122/baicodex?style=for-the-badge&logo=kotlin&logoColor=white)
+
+![Release](https://img.shields.io/github/v/release/mubai0122/baicodex?style=for-the-badge&color=blue)
+![Stars](https://img.shields.io/github/stars/mubai0122/baicodex?style=for-the-badge&logo=github)
+
+![Downloads](https://img.shields.io/github/downloads/mubai0122/baicodex/total?style=for-the-badge&logo=android)
+![Last Commit](https://img.shields.io/github/last-commit/mubai0122/baicodex?style=for-the-badge&color=brightgreen)
+
+![License](https://img.shields.io/github/license/mubai0122/baicodex?style=for-the-badge&color=green)
+![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge)
+
+</div>
+
 [简体中文](README.md) · [English](README.en.md) · [Русский](README.ru.md) · [繁體中文](README.zh-TW.md) · **日本語**
 
 **Android 向け Agent（エージェント）です。** ただのチャットではありません。「アプリを作ってビルドして」「このエラーを特定して」「スクリプトを書いて実行して」と言うだけで、画面を見て、手順を分解し、ツールを呼び出し、コードを書き、コンパイル・ビルドし、結果をあなたに返します。

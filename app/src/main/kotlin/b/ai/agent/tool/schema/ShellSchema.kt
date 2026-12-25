@@ -18,51 +18,47 @@ import b.ai.device.shell.local.Linux
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Append the Command execution and terminal tools definitions to [arr].
- *
- * Split out of Tools.definitions() so every domain keeps its own readable file. The
- * constant names are qualified as Tools.X because the tools object owns them.
- */
 internal fun shellSchema(arr: JSONArray) {
     arr.put(
         fn(
-            Tools.SHELL, "执行 shell 命令，返回 stdout 与 stderr 合并后的输出。解压、安装、逆向等都用它拼命令完成。",
+            Tools.SHELL,
+            "执行 shell 命令，返回 stdout 与 stderr 合并后的输出。解压、安装、逆向等都用它拼命令完成。",
             toolIn(
                 JSONObject()
                     .put("command", str("要执行的完整 shell 命令"))
                     .put(
-                        "session", str(
+                        "session",
+                        str(
                             "会话名。不填 = 一次性执行，跑完进程就退。填了就在常驻会话里跑：" +
-                                "同名会话共用 cwd 与环境变量（cd、export 跨调用保持），不同名各自独立，最多 6 个"
-                        )
+                                "同名会话共用 cwd 与环境变量（cd、export 跨调用保持），不同名各自独立，最多 6 个",
+                        ),
                     )
                     .put("path", str("本次命令的工作目录，如 /sdcard/Download。填了会先 cd 过去；不填用当前工作区"))
                     .put(
-                        "keys", str(
+                        "keys",
+                        str(
                             "功能键，配合 session 用，传了就不执行 command：" +
-                                "ctrl-c 打断会话里正在跑的命令、ctrl-d 写 EOF、enter 回车"
-                        )
+                                "ctrl-c 打断会话里正在跑的命令、ctrl-d 写 EOF、enter 回车",
+                        ),
                     )
                     .put("timeout", num("超时秒数，默认 120，范围 5-1800；跑构建、apt install 这类慢命令要给足"))
                     .put("env", str("额外环境变量，每行一个 K=V，拼成 export 前缀只对本次命令生效"))
                     .put("stdin", str("喂给命令的标准输入（回答 read / 交互脚本用），会先落临时文件再重定向进去")),
-                "command"
-            )
-        )
+                "command",
+            ),
+        ),
     )
 
-    //终端查看 / 输入：排障用。命令卡住、看不到进度时先 view 看回显，再 send 发键（如分页器 q）
     arr.put(
         fn(
             Tools.TERM_VIEW,
-            "查看某个终端会话最近的回显画面（最后若干行）。命令长时间没输出、怀疑卡住时先调用它看清当前状态，" +
-                "再决定发什么键或用 keys=ctrl-c 结束，避免盲目打断。",
+            "查看某个终端会话最近的回显画面（最后若干行）。命令长时间没输出、怀疑卡住时先调用它看清当前状态，" + "再决定发什么键或用 keys=ctrl-c 结束，避免盲目打断。",
             toolIn(
-                JSONObject().put("session", str("会话名，和 exec_shell 用的是同一套；不填=main"))
-                    .put("tail", num("返回最后多少行，默认 80，最多 800"))
-            )
-        )
+                JSONObject()
+                    .put("session", str("会话名，和 exec_shell 用的是同一套；不填=main"))
+                    .put("tail", num("返回最后多少行，默认 80，最多 800")),
+            ),
+        ),
     )
 
     arr.put(
@@ -71,30 +67,31 @@ internal fun shellSchema(arr: JSONArray) {
             "向终端会话的 stdin 写文本：回答 y/n 确认、给分页器（less/more）发 q、在 REPL 里敲内容等。" +
                 "配合 term_view 用：先 view 看画面，再 send 对应输入。",
             toolIn(
-                JSONObject().put("session", str("会话名，和 exec_shell 用的是同一套；不填=main"))
+                JSONObject()
+                    .put("session", str("会话名，和 exec_shell 用的是同一套；不填=main"))
                     .put("text", str("要写入的文本，例如 q、y、help"))
                     .put(
                         "enter",
-                        JSONObject().put("type", "boolean").put("description", "写完是否补一个回车，默认 false")
+                        JSONObject()
+                            .put("type", "boolean")
+                            .put("description", "写完是否补一个回车，默认 false"),
                     ),
-                "text"
-            )
-        )
+                "text",
+            ),
+        ),
     )
 
-    //内置 Linux：装好环境才下发，命令在 proot 里的 Ubuntu 跑
     if (Linux.installed()) {
         arr.put(
             fn(
                 Tools.LINUX,
                 "在应用自带的 Ubuntu 24.04（proot）里执行命令，返回输出。" +
                     "apt 装依赖、编译、跑脚本都用它；宿主 Android 的命令仍用 exec_shell。",
-                params("command" to str("要执行的 Ubuntu shell 命令"))
-            )
+                params("command" to str("要执行的 Ubuntu shell 命令")),
+            ),
         )
     }
 
-    //SSH：拆成一整组专用工具，模型不用再拿 exec 拼 ssh 命令；远端路径一律由工具侧做单引号转义
     arr.put(
         fn(
             Tools.SSH_CONNECT,
@@ -106,23 +103,27 @@ internal fun shellSchema(arr: JSONArray) {
                     .put("port", JSONObject().put("type", "integer").put("description", "端口，默认 22"))
                     .put("user", str("登录用户名"))
                     .put("pass", str("登录密码")),
-                "host", "user", "pass"
-            )
-        )
+                "host",
+                "user",
+                "pass",
+            ),
+        ),
     )
 
     arr.put(
         fn(
             Tools.SSH_LS,
-            "列出服务器上的目录：默认长格式（含隐藏文件、权限、大小）。想看多层结构就把 depth 设 2~4。" +
-                "远端路径由工具自己加引号，不用你手动转义。",
+            "列出服务器上的目录：默认长格式（含隐藏文件、权限、大小）。想看多层结构就把 depth 设 2~4。" + "远端路径由工具自己加引号，不用你手动转义。",
             toolIn(
                 JSONObject()
                     .put("path", str("远端目录，例如 /www/wwwroot"))
-                    .put("depth", JSONObject().put("type", "integer").put("description", "递归层数，默认 1 只列本层")),
-                "path"
-            )
-        )
+                    .put(
+                        "depth",
+                        JSONObject().put("type", "integer").put("description", "递归层数，默认 1 只列本层"),
+                    ),
+                "path",
+            ),
+        ),
     )
 
     arr.put(
@@ -132,10 +133,13 @@ internal fun shellSchema(arr: JSONArray) {
             toolIn(
                 JSONObject()
                     .put("path", str("远端文件路径"))
-                    .put("max_lines", JSONObject().put("type", "integer").put("description", "只返回前 N 行，0（默认）＝全文")),
-                "path"
-            )
-        )
+                    .put(
+                        "max_lines",
+                        JSONObject().put("type", "integer").put("description", "只返回前 N 行，0（默认）＝全文"),
+                    ),
+                "path",
+            ),
+        ),
     )
 
     arr.put(
@@ -143,12 +147,11 @@ internal fun shellSchema(arr: JSONArray) {
             Tools.SSH_WRITE,
             "把整段文本写到服务器上的文件（父目录自动创建，已存在则覆盖）。",
             toolIn(
-                JSONObject()
-                    .put("path", str("远端文件路径"))
-                    .put("content", str("要写入的完整文本，可以传空字符串建空文件")),
-                "path", "content"
-            )
-        )
+                JSONObject().put("path", str("远端文件路径")).put("content", str("要写入的完整文本，可以传空字符串建空文件")),
+                "path",
+                "content",
+            ),
+        ),
     )
 
     arr.put(
@@ -159,10 +162,13 @@ internal fun shellSchema(arr: JSONArray) {
             toolIn(
                 JSONObject()
                     .put("command", str("要执行的命令，例如 systemctl restart nginx 或 nginx -t"))
-                    .put("timeout", JSONObject().put("type", "integer").put("description", "超时秒数，默认 180")),
-                "command"
-            )
-        )
+                    .put(
+                        "timeout",
+                        JSONObject().put("type", "integer").put("description", "超时秒数，默认 180"),
+                    ),
+                "command",
+            ),
+        ),
     )
 
     arr.put(
@@ -174,10 +180,13 @@ internal fun shellSchema(arr: JSONArray) {
             toolIn(
                 JSONObject()
                     .put("command", str("远端命令，例如 df -h 或 ps aux | head -20"))
-                    .put("timeout", JSONObject().put("type", "integer").put("description", "超时秒数，默认 180")),
-                "command"
-            )
-        )
+                    .put(
+                        "timeout",
+                        JSONObject().put("type", "integer").put("description", "超时秒数，默认 180"),
+                    ),
+                "command",
+            ),
+        ),
     )
 
     arr.put(
@@ -188,9 +197,10 @@ internal fun shellSchema(arr: JSONArray) {
                 JSONObject()
                     .put("path", str("服务器上的文件路径"))
                     .put("local", str("本机绝对路径，例如 /sdcard/baicode/dl/x.tar.gz")),
-                "path", "local"
-            )
-        )
+                "path",
+                "local",
+            ),
+        ),
     )
 
     arr.put(
@@ -198,11 +208,10 @@ internal fun shellSchema(arr: JSONArray) {
             Tools.SSH_PUT,
             "把本机文件上传到服务器（远端父目录自动创建）。",
             toolIn(
-                JSONObject()
-                    .put("local", str("本机绝对路径"))
-                    .put("path", str("服务器上的目标路径")),
-                "local", "path"
-            )
-        )
+                JSONObject().put("local", str("本机绝对路径")).put("path", str("服务器上的目标路径")),
+                "local",
+                "path",
+            ),
+        ),
     )
 }

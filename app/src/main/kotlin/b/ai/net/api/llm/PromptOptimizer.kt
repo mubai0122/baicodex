@@ -15,32 +15,37 @@
 package b.ai.net.api.llm
 
 import b.ai.agent.run.PromptStore
+import b.ai.core.cfg.app.AgentMode
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.model.chat.FnModel
 import b.ai.core.plugin.skill.Providers
-import b.ai.core.cfg.app.AgentMode
 import org.json.JSONArray
 import org.json.JSONObject
 
 sealed interface OptResult {
     data class Ok(val text: String) : OptResult
+
     data object EmptyInput : OptResult
+
     data object TooLong : OptResult
+
     data object NoModel : OptResult
+
     data object EmptyOut : OptResult
+
     data class Failed(val reason: String) : OptResult
 }
 
 object PromptOptimizer {
-        const val MAX_IN = 4000
+    const val MAX_IN = 4000
 
-        private fun conn(): Array<String> = FnModel.conn(FnModel.PROMPT_OPT)
+    private fun conn(): Array<String> = FnModel.conn(FnModel.PROMPT_OPT)
 
-        suspend fun run(
+    suspend fun run(
         text: String,
         mode: AgentMode,
         attach: List<String> = emptyList(),
-        modeName: String = ""
+        modeName: String = "",
     ): OptResult {
         val src = text.trim()
         if (src.isEmpty()) return OptResult.EmptyInput
@@ -89,10 +94,11 @@ object PromptOptimizer {
             }
             append("原话：\n").append(src)
         }
-        val pay = JSONArray().apply {
-            put(JSONObject().put("role", "system").put("content", system))
-            put(JSONObject().put("role", "user").put("content", user))
-        }
+        val pay =
+            JSONArray().apply {
+                put(JSONObject().put("role", "system").put("content", system))
+                put(JSONObject().put("role", "user").put("content", user))
+            }
         val r = runCatching {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 LlmClient(m[0], m[1], Providers.byId(m[2]).auth, protocol = m[4])
@@ -107,20 +113,22 @@ object PromptOptimizer {
         return if (out.isBlank()) OptResult.EmptyOut else OptResult.Ok(out)
     }
 
-        private fun levelRule(level: String): String? = when (level) {
-        "brief" -> "极简。只保留动作与关键约束，一句话能说清就别写两句，去掉客套、背景铺垫和解释性从句。"
-        "full" -> "全面。目标、背景、约束、期望产出都写全，但不要展开成教程。"
-        "detail" -> "详细。在全面的基础上补出边界情况、失败处理与一个最小示例，允许比原话长。"
-        else -> null
-    }
+    private fun levelRule(level: String): String? =
+        when (level) {
+            "brief" -> "极简。只保留动作与关键约束，一句话能说清就别写两句，去掉客套、背景铺垫和解释性从句。"
+            "full" -> "全面。目标、背景、约束、期望产出都写全，但不要展开成教程。"
+            "detail" -> "详细。在全面的基础上补出边界情况、失败处理与一个最小示例，允许比原话长。"
+            else -> null
+        }
 
-        private fun toneRule(tone: String): String? = when (tone) {
-        "strict" -> "严谨。术语精确、条件完整、避免「大概/可能/尽量」这类模糊措辞，凡是约束都写成可判定的条件。"
-        "code" -> "代码。按工程需求写：改哪个文件或模块、期望行为、技术栈与风格约束、怎么验证改对了，不指定没提过的库与版本。"
-        "draw" -> "绘图。写清画面主体、构图与视角、风格、镜头与光线、配色，以及分辨率与画面比例；不写技术栈。"
-        "science" -> "科学。按学术表述写：变量与单位明确、步骤可复现、假设与结论分开，不给无依据的数值。"
-        else -> null
-    }
+    private fun toneRule(tone: String): String? =
+        when (tone) {
+            "strict" -> "严谨。术语精确、条件完整、避免「大概/可能/尽量」这类模糊措辞，凡是约束都写成可判定的条件。"
+            "code" -> "代码。按工程需求写：改哪个文件或模块、期望行为、技术栈与风格约束、怎么验证改对了，不指定没提过的库与版本。"
+            "draw" -> "绘图。写清画面主体、构图与视角、风格、镜头与光线、配色，以及分辨率与画面比例；不写技术栈。"
+            "science" -> "科学。按学术表述写：变量与单位明确、步骤可复现、假设与结论分开，不给无依据的数值。"
+            else -> null
+        }
 
-        fun label(): String = FnModel.label(FnModel.PROMPT_OPT)
+    fun label(): String = FnModel.label(FnModel.PROMPT_OPT)
 }

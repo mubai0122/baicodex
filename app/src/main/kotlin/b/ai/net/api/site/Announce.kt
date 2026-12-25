@@ -16,13 +16,18 @@ package b.ai.net.api.site
 
 import android.util.Log
 import b.ai.core.cfg.app.Bai
-import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONObject
+
 object Announce {
-    private val BASE: String get() = Bai.api("/api/announce")
+    private val BASE: String
+        get() = Bai.api("/api/announce")
+
     private const val TAG = "bai.announce"
-        data class Btn(val text: String, val url: String)
+
+    data class Btn(val text: String, val url: String)
+
     data class Item(
         val id: String,
         val title: String,
@@ -30,15 +35,17 @@ object Announce {
         val body: String,
         val buttons: List<Btn>,
         val date: String,
-        val always: Boolean
+        val always: Boolean,
     )
+
     fun check(): Item? {
-        val conn = (URL("$BASE/get.php").openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 8000
-            readTimeout = 8000
-            setRequestProperty("Accept", "application/json")
-        }
+        val conn =
+            (URL("$BASE/get.php").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8000
+                readTimeout = 8000
+                setRequestProperty("Accept", "application/json")
+            }
         try {
             if (conn.responseCode != 200) return null
             val text = conn.inputStream.bufferedReader().use { it.readText() }
@@ -55,7 +62,8 @@ object Announce {
                     val o = arr.optJSONObject(i) ?: continue
                     val t = o.optString("text").trim()
                     val u = o.optString("url").trim()
-                    if (t.isNotEmpty() && (u.startsWith("http://") || u.startsWith("https://"))) btns.add(Btn(t, u))
+                    if (t.isNotEmpty() && (u.startsWith("http://") || u.startsWith("https://")))
+                        btns.add(Btn(t, u))
                 }
             }
             return Item(
@@ -65,7 +73,7 @@ object Announce {
                 body = d.optString("body"),
                 buttons = btns,
                 date = d.optString("date").trim(),
-                always = d.optBoolean("always", false)
+                always = d.optBoolean("always", false),
             )
         } catch (e: Exception) {
             Log.w(TAG, "公告拉取失败: ${e.message}")

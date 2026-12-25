@@ -12,22 +12,15 @@
  * (at your option) any later version.
  */
 
-/**
- * ColorOS / realme UI clock.
- *
- * ColorOS uses com.coloros.alarmclock on China builds and com.android.deskclock
- * on global ones. The China build is the one that sometimes omits the standard
- * intent filter from its manifest.
- */
 package b.ai.device.sys.hw.alarm.oppo
 
 import b.ai.device.sys.hw.alarm.BaseAlarm
 
-/** ColorOS clock package names. */
 class OppoAlarm : BaseAlarm() {
-    override fun fallbackPackages(): List<String> = listOf(
-        "com.coloros.alarmclock",
-        "com.android.deskclock",
-        "com.oplus.alarmclock"
-    ) //vendor clocks
-} //oppo alarm
+    override fun fallbackPackages(): List<String> =
+        listOf(
+            "com.coloros.alarmclock",
+            "com.android.deskclock",
+            "com.oplus.alarmclock",
+        )
+}

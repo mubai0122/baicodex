@@ -12,13 +12,12 @@
  * (at your option) any later version.
  */
 
-
 package b.ai.net.search
 
-import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONObject
 
 object Serper {
     private const val ENDPOINT = "https://google.serper.dev/search"
@@ -28,7 +27,12 @@ object Serper {
         if (query.isBlank()) return "搜索词为空。"
         val n = maxResults.coerceIn(1, 20)
         val body = JSONObject().put("q", query).put("num", n).toString()
-        val raw = runCatching { post(body, key) }.getOrElse { return "搜索失败：${it.message}" }
+        val raw = runCatching {
+            post(body, key)
+        }
+            .getOrElse {
+                return "搜索失败：${it.message}"
+            }
         return render(raw, query)
     }
 
@@ -43,8 +47,10 @@ object Serper {
         return try {
             c.outputStream.use { it.write(body.toByteArray()) }
             val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)
-                ?.bufferedReader()?.use { it.readText() } ?: ""
+            val text =
+                (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use {
+                    it.readText()
+                } ?: ""
             if (code !in 200..299) throw IOException("HTTP $code: ${text.take(300)}")
             text
         } finally {
@@ -53,7 +59,12 @@ object Serper {
     }
 
     private fun render(raw: String, query: String): String {
-        val o = runCatching { JSONObject(raw) }.getOrElse { return "响应不是 JSON：${raw.take(300)}" }
+        val o = runCatching {
+            JSONObject(raw)
+        }
+            .getOrElse {
+                return "响应不是 JSON：${raw.take(300)}"
+            }
         val msg = o.optString("message", "")
         if (msg.isNotBlank() && o.optJSONArray("organic") == null) return "搜索失败：$msg"
         val arr = o.optJSONArray("organic")

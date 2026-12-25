@@ -21,7 +21,6 @@ data class FeatureExtractorConfig(
     var featureDim: Int,
 )
 
-
 data class ModelConfig(
     var encoderParam: String,
     var encoderBin: String,
@@ -31,12 +30,12 @@ data class ModelConfig(
     var joinerBin: String,
     var tokens: String,
     var numThreads: Int = 1,
-    var useGPU: Boolean = true, // If there is a GPU and useGPU true, we will use GPU
+    var useGPU: Boolean = true,
 )
 
 data class DecoderConfig(
-    var method: String = "modified_beam_search", // valid values: greedy_search, modified_beam_search
-    var numActivePaths: Int = 4, // used only by modified_beam_search
+    var method: String = "modified_beam_search",
+    var numActivePaths: Int = 4,
 )
 
 data class RecognizerConfig(
@@ -77,7 +76,9 @@ class SherpaNcnn(
     fun decode() = decode(ptr)
 
     fun inputFinished() = inputFinished(ptr)
+
     fun isEndpoint(): Boolean = isEndpoint(ptr)
+
     fun reset(recreate: Boolean = false) = reset(ptr, recreate = recreate)
 
     val text: String
@@ -93,12 +94,19 @@ class SherpaNcnn(
     ): Long
 
     private external fun delete(ptr: Long)
+
     private external fun acceptWaveform(ptr: Long, samples: FloatArray, sampleRate: Float)
+
     private external fun inputFinished(ptr: Long)
+
     private external fun isReady(ptr: Long): Boolean
+
     private external fun decode(ptr: Long)
+
     private external fun isEndpoint(ptr: Long): Boolean
+
     private external fun reset(ptr: Long, recreate: Boolean)
+
     private external fun getText(ptr: Long): String
 
     companion object {
@@ -110,7 +118,7 @@ class SherpaNcnn(
 
 fun getFeatureExtractorConfig(
     sampleRate: Float,
-    featureDim: Int
+    featureDim: Int,
 ): FeatureExtractorConfig {
     return FeatureExtractorConfig(
         sampleRate = sampleRate,
@@ -121,7 +129,6 @@ fun getFeatureExtractorConfig(
 fun getDecoderConfig(method: String, numActivePaths: Int): DecoderConfig {
     return DecoderConfig(method = method, numActivePaths = numActivePaths)
 }
-
 
 /*
 @param type

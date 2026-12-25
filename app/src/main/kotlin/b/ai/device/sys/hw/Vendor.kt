@@ -12,15 +12,6 @@
  * (at your option) any later version.
  */
 
-/**
- * Vendor identity for hardware routing.
- *
- * The ROM detection itself is shared with the island module, which already
- * probes the same Build fields. What this adds is the vendor capability query:
- * which capabilities need a vendor-specific path at all. A capability with no
- * override simply uses the base implementation, so adding a vendor means adding
- * a sub package and one branch here, never touching the shared logic.
- */
 package b.ai.device.sys.hw
 
 import android.os.Build
@@ -28,41 +19,44 @@ import b.ai.device.sys.island.Rom
 import b.ai.device.sys.island.Vendor as Island
 
 object Vendor {
-    /** Detected ROM, cached by the island module for the process lifetime. */
-    val rom: Rom get() = Island.rom
 
-    /** ROM build number, the only reliable way to tell MIUI 14 from HyperOS 1.0. */
+    val rom: Rom
+        get() = Island.rom
+
     val build: String by lazy {
-        (Build.DISPLAY + " " + runCatching { systemProp("ro.build.version.incremental") }.getOrDefault("")).trim()
-    } //rom build id
+        (Build.DISPLAY +
+                " " +
+                runCatching { systemProp("ro.build.version.incremental") }.getOrDefault(""))
+            .trim()
+    }
 
-    private fun systemProp(k: String): String =
-        runCatching { Class.forName("android.os.SystemProperties") }
-            .map { it.getMethod("get", String::class.java).invoke(null, k) as? String ?: "" }
-            .getOrDefault("")
+    private fun systemProp(k: String): String = runCatching {
+        Class.forName("android.os.SystemProperties")
+    }
+        .map { it.getMethod("get", String::class.java).invoke(null, k) as? String ?: "" }
+        .getOrDefault("")
 
-    val isMi: Boolean get() = rom == Rom.MI
+    val isMi: Boolean
+        get() = rom == Rom.MI
 
-    val isOppo: Boolean get() = rom == Rom.OPPO
+    val isOppo: Boolean
+        get() = rom == Rom.OPPO
 
-    val isVivo: Boolean get() = rom == Rom.VIVO
+    val isVivo: Boolean
+        get() = rom == Rom.VIVO
 
-    val isHuawei: Boolean get() = rom == Rom.HUAWEI
+    val isHuawei: Boolean
+        get() = rom == Rom.HUAWEI
 
-    val isHonor: Boolean get() = rom == Rom.HONOR
+    val isHonor: Boolean
+        get() = rom == Rom.HONOR
 
-    val isSamsung: Boolean get() = rom == Rom.SAMSUNG
+    val isSamsung: Boolean
+        get() = rom == Rom.SAMSUNG
 
-    /** True on AOSP / Pixel / anything not matched by the vendor table. */
-    val isPlain: Boolean get() = rom == Rom.PLAIN
+    val isPlain: Boolean
+        get() = rom == Rom.PLAIN
 
-    /**
-     * Whether this ROM is known to reject or roll back plain shell writes.
-     *
-     * HyperOS and ColorOS both ship a power keeper that re-applies screen and
-     * radio settings after a shell write, and both document that they treat
-     * settings writes from shell as advisory. Actions guarded by this flag must
-     * read the value back and report the rollback instead of claiming success.
-     */
-    val rollsBack: Boolean get() = isMi || isOppo || isVivo
-} //vendor
+    val rollsBack: Boolean
+        get() = isMi || isOppo || isVivo
+}

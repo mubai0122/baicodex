@@ -13,17 +13,16 @@
  */
 
 package b.ai.net.search
-import b.ai.net.api.llm.text
-import b.ai.agent.run.Agent
 
 import b.ai.core.misc.time.Dates
 import b.ai.core.place.rail.Stations
-import org.json.JSONObject
+import b.ai.net.api.llm.text
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Calendar
 import java.util.Locale
+import org.json.JSONObject
 
 data class Train(
     val code: String,
@@ -36,12 +35,13 @@ data class Train(
     val arrive: String,
     val duration: String,
     val seats: List<Pair<String, String>>,
-    val canBuy: Boolean
+    val canBuy: Boolean,
 )
 
 object Rail {
-    private const val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) " +
-        "Chrome/120.0.0.0 Mobile Safari/537.36"
+    private const val UA =
+        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/120.0.0.0 Mobile Safari/537.36"
     private const val BASE = "https://kyfw.12306.cn"
     private const val INIT = "$BASE/otn/leftTicket/init"
 
@@ -49,12 +49,22 @@ object Rail {
     private var queryPath = "otn/leftTicket/queryG"
     private var warmedAt = 0L
 
-        private val SEAT_COLS = listOf(
-        21 to "高级软卧", 23 to "软卧", 24 to "软座", 25 to "特等座", 26 to "无座",
-        28 to "硬卧", 29 to "硬座", 30 to "二等座", 31 to "一等座", 32 to "商务座", 33 to "动卧"
-    )
+    private val SEAT_COLS =
+        listOf(
+            21 to "高级软卧",
+            23 to "软卧",
+            24 to "软座",
+            25 to "特等座",
+            26 to "无座",
+            28 to "硬卧",
+            29 to "硬座",
+            30 to "二等座",
+            31 to "一等座",
+            32 to "商务座",
+            33 to "动卧",
+        )
 
-        fun run(
+    fun run(
         action: String,
         from: String,
         to: String,
@@ -63,30 +73,50 @@ object Rail {
         trainType: String?,
         sort: String?,
         limit: Int,
-        trainNo: String?
-    ): String = when (action.lowercase(Locale.ROOT)) {
-        "route" -> route(date, trainNo.orEmpty(), from, to)
-        "transfer" -> transfer(date, from, to, middle, trainType.orEmpty(), limit)
-        else -> tickets(date, from, to, trainType.orEmpty(), sort.orEmpty(), limit)
-    }
+        trainNo: String?,
+    ): String =
+        when (action.lowercase(Locale.ROOT)) {
+            "route" -> route(date, trainNo.orEmpty(), from, to)
+            "transfer" -> transfer(date, from, to, middle, trainType.orEmpty(), limit)
+            else -> tickets(date, from, to, trainType.orEmpty(), sort.orEmpty(), limit)
+        }
 
-    private fun tickets(date: String, from: String, to: String, types: String, sort: String, limit: Int): String {
+    private fun tickets(
+        date: String,
+        from: String,
+        to: String,
+        types: String,
+        sort: String,
+        limit: Int,
+    ): String {
         val d = normDate(date) ?: return "日期格式不对：$date（要 yyyy-MM-dd，且只能查未来 15 天内）"
         val f = Stations.resolve(from).firstOrNull() ?: return "找不到出发站：$from"
         val t = Stations.resolve(to).firstOrNull() ?: return "找不到到达站：$to"
-        val all = runCatching { query(d, f.code, t.code) }.getOrElse { return "查询失败：${it.message}" }
-        if (all.isEmpty()) return "$d ${f.name} → ${t.name}：没查到车次（可能超出发售期，或站名不对）"
-        val filtered = if (types.isBlank()) all else all.filter { types.uppercase().contains(it.code.first()) }
-        val sorted = when (sort) {
-            "arrive" -> filtered.sortedBy { it.arrive }
-            "duration" -> filtered.sortedBy { min(it.duration) }
-            else -> filtered.sortedBy { it.start }
+        val all = runCatching {
+            query(d, f.code, t.code)
         }
+            .getOrElse {
+                return "查询失败：${it.message}"
+            }
+        if (all.isEmpty()) return "$d ${f.name} → ${t.name}：没查到车次（可能超出发售期，或站名不对）"
+        val filtered =
+            if (types.isBlank()) all else all.filter { types.uppercase().contains(it.code.first()) }
+        val sorted =
+            when (sort) {
+                "arrive" -> filtered.sortedBy { it.arrive }
+                "duration" -> filtered.sortedBy { min(it.duration) }
+                else -> filtered.sortedBy { it.start }
+            }
         val n = limit.coerceIn(1, 40)
         val sb = StringBuilder()
         sb.append(d).append(" ").append(f.name).append(" → ").append(t.name)
         sb.append("：共 ").append(all.size).append(" 趟")
-        if (types.isNotBlank()) sb.append("，筛 ").append(types.uppercase()).append(" 后 ").append(filtered.size).append(" 趟")
+        if (types.isNotBlank())
+            sb.append("，筛 ")
+                .append(types.uppercase())
+                .append(" 后 ")
+                .append(filtered.size)
+                .append(" 趟")
         sb.append("，显示 ").append(minOf(n, sorted.size)).append(" 趟\n")
         sorted.take(n).forEachIndexed { i, tr -> sb.append(line(i + 1, tr)).append("\n") }
         sb.append("\n要查某趟经停站，用 action=route + 对应 train_no（上面 no= 后面的值）。")
@@ -99,62 +129,100 @@ object Rail {
         to: String,
         middle: String?,
         types: String,
-        limit: Int
+        limit: Int,
     ): String {
         val d = normDate(date) ?: return "日期格式不对：$date（要 yyyy-MM-dd）"
         val f = Stations.resolve(from).firstOrNull() ?: return "找不到出发站：$from"
         val t = Stations.resolve(to).firstOrNull() ?: return "找不到到达站：$to"
         if (middle.isNullOrBlank()) {
-            return "中转要指定中间城市（middle，例如「南京」「武汉」「郑州」）。" +
-                "不确定走哪中转时，先 action=tickets 查直达，再按线路挑一个大站。"
+            return "中转要指定中间城市（middle，例如「南京」「武汉」「郑州」）。" + "不确定走哪中转时，先 action=tickets 查直达，再按线路挑一个大站。"
         }
         val m = Stations.resolve(middle).firstOrNull() ?: return "找不到中转站：$middle"
-        val leg1 = runCatching { query(d, f.code, m.code) }.getOrElse { return "第一段查询失败：${it.message}" }
-        val leg2 = runCatching { query(d, m.code, t.code) }.getOrElse { return "第二段查询失败：${it.message}" }
+        val leg1 = runCatching {
+            query(d, f.code, m.code)
+        }
+            .getOrElse {
+                return "第一段查询失败：${it.message}"
+            }
+        val leg2 = runCatching {
+            query(d, m.code, t.code)
+        }
+            .getOrElse {
+                return "第二段查询失败：${it.message}"
+            }
         if (leg1.isEmpty() || leg2.isEmpty()) {
             return "$d ${f.name} → ${m.name} → ${t.name}：某一段没有车次（${leg1.size} / ${leg2.size}），换个中转城市试试"
         }
-        val a = if (types.isBlank()) leg1 else leg1.filter { types.uppercase().contains(it.code.first()) }
-        val b = if (types.isBlank()) leg2 else leg2.filter { types.uppercase().contains(it.code.first()) }
+        val a =
+            if (types.isBlank()) leg1
+            else leg1.filter { types.uppercase().contains(it.code.first()) }
+        val b =
+            if (types.isBlank()) leg2
+            else leg2.filter { types.uppercase().contains(it.code.first()) }
         data class Pair2(val one: Train, val two: Train, val gap: Int, val total: Int)
 
         val combos = ArrayList<Pair2>()
-        a.filter { it.canBuy }.forEach { one ->
-            val dep1 = min(one.start)
-            val arr1 = min(one.arrive)
-            if (dep1 < 0 || arr1 < 0) return@forEach
-            val arrReal = if (arr1 < dep1) arr1 + 1440 else arr1
-            b.filter { it.canBuy }.forEach { two ->
-                val dep2 = min(two.start)
-                val dur2 = min(two.duration)
-                if (dep2 < 0 || dur2 < 0) return@forEach
-                var depReal = dep2
-                while (depReal < arrReal) depReal += 1440
-                val gap = depReal - arrReal
-                val total = depReal + dur2 - dep1
-                if (gap in 30..360) combos.add(Pair2(one, two, gap, total))
+        a.filter { it.canBuy }
+            .forEach { one ->
+                val dep1 = min(one.start)
+                val arr1 = min(one.arrive)
+                if (dep1 < 0 || arr1 < 0) return@forEach
+                val arrReal = if (arr1 < dep1) arr1 + 1440 else arr1
+                b.filter { it.canBuy }
+                    .forEach { two ->
+                        val dep2 = min(two.start)
+                        val dur2 = min(two.duration)
+                        if (dep2 < 0 || dur2 < 0) return@forEach
+                        var depReal = dep2
+                        while (depReal < arrReal) depReal += 1440
+                        val gap = depReal - arrReal
+                        val total = depReal + dur2 - dep1
+                        if (gap in 30..360) combos.add(Pair2(one, two, gap, total))
+                    }
             }
-        }
         if (combos.isEmpty()) {
             return "$d ${f.name} → ${m.name} → ${t.name}：没有衔接≥30分钟的有票组合（${a.size} × ${b.size} 趟里）"
         }
         val n = limit.coerceIn(1, 20)
         val sb = StringBuilder()
         sb.append(d).append(" ").append(f.name).append(" → ").append(t.name)
-        sb.append(" 中转（经 ").append(m.name).append("）：有票组合 ").append(combos.size).append(" 组，按总耗时排前 ")
+        sb.append(" 中转（经 ")
+            .append(m.name)
+            .append("）：有票组合 ")
+            .append(combos.size)
+            .append(" 组，按总耗时排前 ")
         sb.append(minOf(n, combos.size)).append("\n")
-        combos.sortedBy { it.total }.take(n).forEachIndexed { i, c ->
-            sb.append(i + 1).append(") ").append(c.one.code).append(" ")
-            sb.append(c.one.fromName).append(c.one.start).append("→").append(c.one.toName).append(c.one.arrive)
-            sb.append("（").append(c.one.duration).append("）｜")
-            sb.append(c.two.code).append(" ")
-            sb.append(c.two.fromName).append(c.two.start).append("→").append(c.two.toName).append(c.two.arrive)
-            sb.append("（").append(c.two.duration).append("）｜")
-            sb.append("衔接 ").append(fmtGap(c.gap))
-            sb.append("｜总 ").append(fmtGap(c.total)).append("\n")
-            sb.append("   席别：").append(seatText(c.one.seats)).append(" ／ ").append(seatText(c.two.seats)).append("\n")
-            sb.append("   no=").append(c.one.trainNo).append(" , ").append(c.two.trainNo).append("\n")
-        }
+        combos
+            .sortedBy { it.total }
+            .take(n)
+            .forEachIndexed { i, c ->
+                sb.append(i + 1).append(") ").append(c.one.code).append(" ")
+                sb.append(c.one.fromName)
+                    .append(c.one.start)
+                    .append("→")
+                    .append(c.one.toName)
+                    .append(c.one.arrive)
+                sb.append("（").append(c.one.duration).append("）｜")
+                sb.append(c.two.code).append(" ")
+                sb.append(c.two.fromName)
+                    .append(c.two.start)
+                    .append("→")
+                    .append(c.two.toName)
+                    .append(c.two.arrive)
+                sb.append("（").append(c.two.duration).append("）｜")
+                sb.append("衔接 ").append(fmtGap(c.gap))
+                sb.append("｜总 ").append(fmtGap(c.total)).append("\n")
+                sb.append("   席别：")
+                    .append(seatText(c.one.seats))
+                    .append(" ／ ")
+                    .append(seatText(c.two.seats))
+                    .append("\n")
+                sb.append("   no=")
+                    .append(c.one.trainNo)
+                    .append(" , ")
+                    .append(c.two.trainNo)
+                    .append("\n")
+            }
         return sb.toString().trim()
     }
 
@@ -166,10 +234,21 @@ object Rail {
         }
         val f = Stations.resolve(from).firstOrNull() ?: return "找不到出发站：$from"
         val t = Stations.resolve(to).firstOrNull() ?: return "找不到到达站：$to"
-        val path = "otn/czxx/queryByTrainNo?train_no=$trainNo" +
-            "&from_station_telecode=${f.code}&to_station_telecode=${t.code}&depart_date=$d"
-        val text = runCatching { get(path, INIT) }.getOrElse { return "查询失败：${it.message}" }
-        val o = runCatching { JSONObject(text) }.getOrElse { return "响应不是 JSON：${text.take(200)}" }
+        val path =
+            "otn/czxx/queryByTrainNo?train_no=$trainNo" +
+                "&from_station_telecode=${f.code}&to_station_telecode=${t.code}&depart_date=$d"
+        val text = runCatching {
+            get(path, INIT)
+        }
+            .getOrElse {
+                return "查询失败：${it.message}"
+            }
+        val o = runCatching {
+            JSONObject(text)
+        }
+            .getOrElse {
+                return "响应不是 JSON：${text.take(200)}"
+            }
         val arr = o.optJSONObject("data")?.optJSONArray("data") ?: return "没查到经停站（train_no 或日期不对）"
         if (arr.length() == 0) return "没查到经停站（train_no 或日期不对）"
         val sb = StringBuilder()
@@ -188,7 +267,13 @@ object Rail {
 
     private fun line(i: Int, t: Train): String {
         val sb = StringBuilder()
-        sb.append(i).append(". ").append(t.code).append(" ").append(t.start).append("→").append(t.arrive)
+        sb.append(i)
+            .append(". ")
+            .append(t.code)
+            .append(" ")
+            .append(t.start)
+            .append("→")
+            .append(t.arrive)
         sb.append(" ").append(t.duration)
         sb.append(" ").append(t.fromName).append("→").append(t.toName)
         val s = seatText(t.seats)
@@ -208,7 +293,7 @@ object Rail {
         return if (h > 0) "${h}小时${mm}分" else "${mm}分"
     }
 
-        private fun min(hhmm: String): Int {
+    private fun min(hhmm: String): Int {
         val p = hhmm.split(":")
         if (p.size != 2) return -1
         val h = p[0].toIntOrNull() ?: return -1
@@ -218,7 +303,10 @@ object Rail {
     }
 
     private fun normDate(raw: String): String? {
-        val s = raw.trim().ifBlank { return null }
+        val s =
+            raw.trim().ifBlank {
+                return null
+            }
         val fmt = Dates.of("yyyy-MM-dd", Locale.ROOT)
         fmt.isLenient = false
         val date = runCatching { fmt.parse(s) }.getOrNull() ?: return null
@@ -234,7 +322,7 @@ object Rail {
         return fmt.format(date)
     }
 
-        private fun warm(force: Boolean) {
+    private fun warm(force: Boolean) {
         val now = System.currentTimeMillis()
         if (!force && cookies.isNotEmpty() && now - warmedAt < 5 * 60_000L) return
         val html = get("otn/leftTicket/init", null)
@@ -271,8 +359,8 @@ object Rail {
                     arrive = d[9],
                     duration = d[10],
                     seats = parseSeats(d),
-                    canBuy = d[11] == "Y"
-                )
+                    canBuy = d[11] == "Y",
+                ),
             )
         }
         if (arr.length() > 0 && out.isEmpty()) {
@@ -281,16 +369,18 @@ object Rail {
         return out
     }
 
-        private fun rawQuery(date: String, fromCode: String, toCode: String): JSONObject? {
+    private fun rawQuery(date: String, fromCode: String, toCode: String): JSONObject? {
         for (attempt in 0..1) {
             warm(attempt > 0)
-            val path = "$queryPath?leftTicketDTO.train_date=$date" +
-                "&leftTicketDTO.from_station=$fromCode" +
-                "&leftTicketDTO.to_station=$toCode&purpose_codes=ADULT"
+            val path =
+                "$queryPath?leftTicketDTO.train_date=$date" +
+                    "&leftTicketDTO.from_station=$fromCode" +
+                    "&leftTicketDTO.to_station=$toCode&purpose_codes=ADULT"
             val body = runCatching { get(path, INIT) }.getOrNull()
             if (body != null) {
                 val o = runCatching { JSONObject(body) }.getOrNull()
-                if (o != null && o.optInt("httpstatus") == 200 && o.optJSONObject("data") != null) return o
+                if (o != null && o.optInt("httpstatus") == 200 && o.optJSONObject("data") != null)
+                    return o
                 if (o == null) {
                     throw IOException("12306 查询失败：HTTP $lastStatus，响应不是 JSON（查询路径 $queryPath 可能失效）")
                 }
@@ -305,8 +395,10 @@ object Rail {
         return null
     }
 
-        private fun dec(s: String): String =
-        runCatching { java.net.URLDecoder.decode(s, "UTF-8") }.getOrDefault(s)
+    private fun dec(s: String): String = runCatching {
+        java.net.URLDecoder.decode(s, "UTF-8")
+    }
+        .getOrDefault(s)
 
     private fun parseSeats(f: List<String>): List<Pair<String, String>> {
         val out = ArrayList<Pair<String, String>>()
@@ -320,7 +412,7 @@ object Rail {
 
     @Volatile private var lastStatus = 0
 
-        private fun get(path: String, referer: String?): String {
+    private fun get(path: String, referer: String?): String {
         val url = if (path.startsWith("http")) path else "$BASE/$path"
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000
@@ -331,7 +423,10 @@ object Rail {
         c.setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9")
         if (referer != null) c.setRequestProperty("Referer", referer)
         if (cookies.isNotEmpty()) {
-            c.setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            c.setRequestProperty(
+                "Cookie",
+                cookies.entries.joinToString("; ") { "${it.key}=${it.value}" },
+            )
         }
         return try {
             lastStatus = c.responseCode
@@ -343,16 +438,17 @@ object Rail {
     }
 
     private fun readBody(c: HttpURLConnection): String {
-        val s = runCatching { c.inputStream }.getOrNull()
-            ?: runCatching { c.errorStream }.getOrNull()
-            ?: return ""
+        val s =
+            runCatching { c.inputStream }.getOrNull()
+                ?: runCatching { c.errorStream }.getOrNull()
+                ?: return ""
         return s.bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
 
     private fun grabCookies(c: HttpURLConnection) {
-        val values = c.headerFields.entries
-            .firstOrNull { it.key?.equals("Set-Cookie", true) == true }?.value
-            ?: return
+        val values =
+            c.headerFields.entries.firstOrNull { it.key?.equals("Set-Cookie", true) == true }?.value
+                ?: return
         values.forEach { raw ->
             val pair = raw.substringBefore(";").trim()
             val k = pair.substringBefore("=").trim()

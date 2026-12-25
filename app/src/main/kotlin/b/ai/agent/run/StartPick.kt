@@ -8,29 +8,18 @@
 
 package b.ai.agent.run
 
-/**
- * Launch-time session pick: which session the app should land on when it starts.
- * Kept free of Android types so the decision can be unit tested directly.
- */
 object StartPick {
-    /** Reopen the session the user last picked. */
     const val REMEMBER = 0
-    /** Land on the most recently updated session (the historical behaviour). */
     const val LATEST = 1
-    /** Open a fresh chat every launch. */
     const val NEW = 2
 
-    // Ordered exactly as they show up in the settings dropdown
     val ALL: List<Int> = listOf(REMEMBER, LATEST, NEW)
 
-    /** Clamp a stored value: anything unknown falls back to remember. */
     fun mode(raw: Int): Int = if (raw == REMEMBER || raw == LATEST || raw == NEW) raw else REMEMBER
 
-    /**
-     * Remembered session id to reopen, or null when there is nothing usable
-     * (not remember mode, empty id, or the session has been deleted since).
-     * @param alive checks whether a session id still exists in the database.
-     */
+    // Launch never lands on an archived or private chat, those always wait for an explicit entry
+    fun startable(archived: Boolean, priv: String): Boolean = !archived && priv.isEmpty()
+
     fun remembered(mode: Int, lastId: String, alive: (String) -> Boolean): String? {
         if (mode(mode) != REMEMBER) return null
         val id = lastId.trim()

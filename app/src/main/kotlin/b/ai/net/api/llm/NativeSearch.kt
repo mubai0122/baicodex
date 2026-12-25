@@ -12,65 +12,69 @@
  * (at your option) any later version.
  */
 
-
 package b.ai.net.api.llm
 
 import org.json.JSONArray
 import org.json.JSONObject
 
 object NativeSearch {
-        internal class Rule(
+    internal class Rule(
         val id: String,
         val keys: List<String>,
-        val apply: (JSONObject) -> Unit
+        val apply: (JSONObject) -> Unit,
     )
 
-        internal val RULES: List<Rule> = listOf(
-        Rule("deepseek", listOf("deepseek")) { b ->
-            addTool(b, JSONObject().put("type", "deepseek_web_search"))
-            addTool(b, JSONObject().put("type", "deepseek_read_url"))
-        },
-        Rule("moonshot", listOf("moonshot", "kimi")) { b ->
-            addTool(
-                b,
-                JSONObject()
-                    .put("type", "builtin_function")
-                    .put("function", JSONObject().put("name", "\$web_search"))
-            )
-        },
-        Rule("qwen", listOf("dashscope", "aliyuncs", "qwen")) { b ->
-            b.put("enable_search", true)
-        },
-        Rule("zhipu", listOf("zhipu", "bigmodel")) { b ->
-            addTool(
-                b,
-                JSONObject()
-                    .put("type", "web_search")
-                    .put("web_search", JSONObject().put("enable", true).put("search_result", true))
-            )
-        },
-        Rule("mimo", listOf("mimo", "xiaomimimo")) { b ->
-            addTool(
-                b,
-                JSONObject()
-                    .put("type", "web_search")
-                    .put("force_search", false)
-                    .put("max_keyword", 3)
-                    .put("limit", 5)
-            )
-            b.put("tool_choice", "auto")
-        },
-        Rule("openai", listOf("openai")) { b ->
-            b.put("web_search_options", JSONObject().put("search_context_size", "medium"))
-        }
-    )
+    internal val RULES: List<Rule> =
+        listOf(
+            Rule("deepseek", listOf("deepseek")) { b ->
+                addTool(b, JSONObject().put("type", "deepseek_web_search"))
+                addTool(b, JSONObject().put("type", "deepseek_read_url"))
+            },
+            Rule("moonshot", listOf("moonshot", "kimi")) { b ->
+                addTool(
+                    b,
+                    JSONObject()
+                        .put("type", "builtin_function")
+                        .put("function", JSONObject().put("name", "\$web_search")),
+                )
+            },
+            Rule("qwen", listOf("dashscope", "aliyuncs", "qwen")) { b ->
+                b.put("enable_search", true)
+            },
+            Rule("zhipu", listOf("zhipu", "bigmodel")) { b ->
+                addTool(
+                    b,
+                    JSONObject()
+                        .put("type", "web_search")
+                        .put(
+                            "web_search",
+                            JSONObject().put("enable", true).put("search_result", true),
+                        ),
+                )
+            },
+            Rule("mimo", listOf("mimo", "xiaomimimo")) { b ->
+                addTool(
+                    b,
+                    JSONObject()
+                        .put("type", "web_search")
+                        .put("force_search", false)
+                        .put("max_keyword", 3)
+                        .put("limit", 5),
+                )
+                b.put("tool_choice", "auto")
+            },
+            Rule("openai", listOf("openai")) { b ->
+                b.put("web_search_options", JSONObject().put("search_context_size", "medium"))
+            },
+        )
 
-        private val GATEWAYS = listOf("vbai", "baiccb.cn")
+    private val GATEWAYS = listOf("vbai", "baiccb.cn")
 
-    private fun isGateway(providerId: String, baseUrl: String): Boolean =
-        GATEWAYS.any { providerId.contains(it, true) || baseUrl.contains(it, true) }
+    private fun isGateway(providerId: String, baseUrl: String): Boolean = GATEWAYS.any {
+        providerId.contains(it, true) || baseUrl.contains(it, true)
+    }
 
-        internal fun ruleOf(providerId: String, baseUrl: String, model: String = ""): Rule? {
+    internal fun ruleOf(providerId: String, baseUrl: String, model: String = ""): Rule? {
         if (isGateway(providerId, baseUrl)) {
             return RULES.firstOrNull { r -> r.keys.any { model.contains(it, true) } }
                 ?: RULES.last { it.id == "openai" }
@@ -80,27 +84,31 @@ object NativeSearch {
         }
     }
 
-        fun supported(providerId: String, baseUrl: String, model: String = ""): Boolean =
-        isGateway(providerId, baseUrl) || ruleOf(providerId, baseUrl, model) != null || customDeclared()
+    fun supported(providerId: String, baseUrl: String, model: String = ""): Boolean =
+        isGateway(providerId, baseUrl) ||
+            ruleOf(providerId, baseUrl, model) != null ||
+            customDeclared()
 
-        fun on(providerId: String, baseUrl: String, model: String = ""): Boolean {
+    fun on(providerId: String, baseUrl: String, model: String = ""): Boolean {
         if (!b.ai.core.cfg.app.Cfg.nativeSearchOn) return false
         if (!supportByProfile()) return false
         return supported(providerId, baseUrl, model)
     }
 
-        private fun supportByProfile(): Boolean =
-        b.ai.core.data.profile.Profiles.list.firstOrNull { it.id == b.ai.core.cfg.app.Cfg.profileId }?.nativeSearch == true
+    private fun supportByProfile(): Boolean =
+        b.ai.core.data.profile.Profiles.list
+            .firstOrNull { it.id == b.ai.core.cfg.app.Cfg.profileId }
+            ?.nativeSearch == true
 
-        private fun customDeclared(): Boolean = b.ai.core.cfg.app.Cfg.nativeSearchTool.isNotBlank()
+    private fun customDeclared(): Boolean = b.ai.core.cfg.app.Cfg.nativeSearchTool.isNotBlank()
 
-        fun inject(body: JSONObject, providerId: String, baseUrl: String, model: String = "") {
+    fun inject(body: JSONObject, providerId: String, baseUrl: String, model: String = "") {
         if (!on(providerId, baseUrl, model)) return
         if (applyCustom(body)) return
         ruleOf(providerId, baseUrl, model)?.apply?.invoke(body)
     }
 
-        private fun applyCustom(body: JSONObject): Boolean {
+    private fun applyCustom(body: JSONObject): Boolean {
         val raw = b.ai.core.cfg.app.Cfg.nativeSearchTool.trim()
         if (raw.isBlank()) return false
         val o = runCatching { JSONObject(raw) }.getOrNull() ?: return false
@@ -119,27 +127,35 @@ object NativeSearch {
             addTool(body, o)
             touched = true
         }
-        o.optString("tool_choice").takeIf { it.isNotBlank() }?.let {
-            body.put("tool_choice", it)
-            touched = true
-        }
+        o.optString("tool_choice")
+            .takeIf { it.isNotBlank() }
+            ?.let {
+                body.put("tool_choice", it)
+                touched = true
+            }
         return touched
     }
 
-        private fun addTool(body: JSONObject, tool: JSONObject) {
+    private fun addTool(body: JSONObject, tool: JSONObject) {
         val arr = body.optJSONArray("tools") ?: JSONArray().also { body.put("tools", it) }
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             if (o.toString() == tool.toString()) return
-            val same = o.optString("type") == tool.optString("type") &&
-                o.optJSONObject("function")?.optString("name").orEmpty() ==
-                tool.optJSONObject("function")?.optString("name").orEmpty()
-            if (same && o.optJSONObject("web_search") == null && tool.optJSONObject("web_search") == null) return
+            val same =
+                o.optString("type") == tool.optString("type") &&
+                    o.optJSONObject("function")?.optString("name").orEmpty() ==
+                        tool.optJSONObject("function")?.optString("name").orEmpty()
+            if (
+                same &&
+                    o.optJSONObject("web_search") == null &&
+                    tool.optJSONObject("web_search") == null
+            )
+                return
         }
         arr.put(tool)
     }
 
-        fun withSources(content: String, msg: JSONObject): String {
+    fun withSources(content: String, msg: JSONObject): String {
         val out = LinkedHashMap<String, String>()
         collectAny(msg, out, 0)
         if (out.isEmpty()) return content
@@ -151,19 +167,28 @@ object NativeSearch {
         return sb.toString()
     }
 
-        private fun collectAny(o: Any?, out: MutableMap<String, String>, depth: Int) {
+    private fun collectAny(o: Any?, out: MutableMap<String, String>, depth: Int) {
         if (o == null || depth > 6) return
         when (o) {
             is JSONArray -> for (i in 0 until o.length()) collectAny(o.opt(i), out, depth + 1)
             is JSONObject -> {
                 val url = o.optString("url").ifBlank { o.optString("link") }
                 if (url.startsWith("http")) {
-                    val title = o.optString("title").ifBlank { o.optString("site_name") }
-                        .ifBlank { o.optString("source") }.ifBlank { url }
+                    val title =
+                        o.optString("title")
+                            .ifBlank { o.optString("site_name") }
+                            .ifBlank { o.optString("source") }
+                            .ifBlank { url }
                     if (!out.containsKey(url)) out[url] = title
                 }
                 o.keys().forEach { k ->
-                    if (k == "content" || k == "text" || k == "reasoning_content" || k == "reasoning") return@forEach
+                    if (
+                        k == "content" ||
+                            k == "text" ||
+                            k == "reasoning_content" ||
+                            k == "reasoning"
+                    )
+                        return@forEach
                     collectAny(o.opt(k), out, depth + 1)
                 }
             }

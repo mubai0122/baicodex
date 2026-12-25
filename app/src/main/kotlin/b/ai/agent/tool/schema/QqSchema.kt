@@ -17,12 +17,6 @@ package b.ai.agent.tool
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Append the QQ official bot tool definition to [arr].
- *
- * The bot credentials live in the settings page under extension tools, so the executor
- * only ever reads them through QqConf, never from tool arguments.
- */
 internal fun qqSchema(arr: JSONArray) {
     arr.put(
         fn(
@@ -38,14 +32,19 @@ internal fun qqSchema(arr: JSONArray) {
                 JSONObject()
                     .put("action", str("token（验证凭据）/ gateway（查网关）/ send（发消息，默认）"))
                     .put("kind", str("send 用：c2c 单聊 / group 群聊 / channel 子频道 / dms 频道私信"))
-                    .put("target", str("send 必填：目标 id，取决于 kind（openid / group_openid / channel_id / guild_id）"))
+                    .put(
+                        "target",
+                        str(
+                            "send 必填：目标 id，取决于 kind（openid / group_openid / channel_id / guild_id）",
+                        ),
+                    )
                     .put("content", str("send 必填：消息正文，纯文本或 Markdown 片段"))
                     .put("markdown", str("true 时用 msg_type=2 发送 Markdown，默认跟随设置页开关"))
                     .put("msg_id", str("被动回复时填原消息的消息 id，不填就是主动消息"))
                     .put("msg_seq", num("同一条被回复消息的第几次回复，1~5，默认 1"))
                     .put("sandbox", str("true 走沙箱环境，默认跟随设置页开关")),
-                "action"
-            )
-        )
+                "action",
+            ),
+        ),
     )
 }

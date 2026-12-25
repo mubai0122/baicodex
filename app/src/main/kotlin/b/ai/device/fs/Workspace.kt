@@ -13,16 +13,13 @@
  */
 
 package b.ai.device.fs
-import b.ai.device.sys.probe.Router
 
 import android.content.Context
-
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
-import b.ai.core.data.db.Repo
 import b.ai.core.cfg.io.Paths
-import org.json.JSONArray
-import org.json.JSONObject
+import b.ai.core.data.db.Repo
+import b.ai.device.sys.probe.Router
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -32,40 +29,50 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import org.json.JSONArray
+import org.json.JSONObject
 
 object Workspace {
-        const val INDEX = "workspace.json"
+    const val INDEX = "workspace.json"
 
     private const val MAX_FILES = 2000
     private const val MAX_DEPTH = 6
     private const val TREE_CHARS = 4000
     private const val TREE_TTL = 180_000L
-        private const val SCAN_TTL = 120_000L
-        private const val SCAN_PAR = 4
-        private const val ALL_TTL = 60_000L
-        private const val STAT_MAX_FILES = 20_000
+    private const val SCAN_TTL = 120_000L
+    private const val SCAN_PAR = 4
+    private const val ALL_TTL = 60_000L
+    private const val STAT_MAX_FILES = 20_000
 
-        private val SKIP = setOf(
-        ".git", ".gradle", "build", ".idea", "node_modules",
-        "__pycache__", ".cxx", "dist", ".kotlin"
-    )
+    private val SKIP =
+        setOf(
+            ".git",
+            ".gradle",
+            "build",
+            ".idea",
+            "node_modules",
+            "__pycache__",
+            ".cxx",
+            "dist",
+            ".kotlin",
+        )
 
     private fun sq(s: String) = "'" + s.replace("'", "'\\''") + "'"
 
-        @Volatile
+    @Volatile
     var sid: String? = null
         private set
 
-        fun attachSession(id: String?) {
+    fun attachSession(id: String?) {
         sid = id
         cachedTree = null
         cachedScan = null
         cachedAll = null
     }
 
-        private fun stored(): String = Cfg.sessionWorkspace.trim()
+    private fun stored(): String = Cfg.sessionWorkspace.trim()
 
-        fun defaultWs(): String {
+    fun defaultWs(): String {
         val cur = Cfg.defaultWorkspace.trim().trimEnd('/')
         if (cur.isNotEmpty() && File(cur).isDirectory) return cur
         val dir = Paths.defaultWorkspace()
@@ -73,15 +80,15 @@ object Workspace {
         return dir.absolutePath
     }
 
-        fun perSession(): Boolean = Cfg.autoBindWorkspace
+    fun perSession(): Boolean = Cfg.autoBindWorkspace
 
-        private fun usable(raw: String): String? {
+    private fun usable(raw: String): String? {
         val p = raw.trim().trimEnd('/')
         if (p.isEmpty()) return null
         return if (File(p).isDirectory) p else null
     }
 
-        private fun assign(): String {
+    private fun assign(): String {
         val id = sid ?: return ""
         val dir = Paths.newDir()
         Cfg.sessionWorkspace = dir.absolutePath
@@ -93,7 +100,7 @@ object Workspace {
         return dir.absolutePath
     }
 
-        fun path(): String {
+    fun path(): String {
         val cur = stored()
         if (cur.isNotEmpty()) return cur
         val claimed = claimOld()
@@ -101,7 +108,7 @@ object Workspace {
         return if (Cfg.autoBindWorkspace) "" else defaultWs()
     }
 
-        private fun claimOld(): String {
+    private fun claimOld(): String {
         if (Cfg.wsMigrated) return ""
         val old = Cfg.workspace.trim().trimEnd('/')
         if (old.isEmpty()) {
@@ -121,7 +128,7 @@ object Workspace {
         return hit
     }
 
-        fun newSessionWorkspace(): String {
+    fun newSessionWorkspace(): String {
         Cfg.sessionWorkspace = ""
         Cfg.sessionWsManual = false
         cachedTree = null
@@ -131,18 +138,18 @@ object Workspace {
         return assign()
     }
 
-        fun invalidate() {
+    fun invalidate() {
         cachedTree = null
         cachedScan = null
         cachedAll = null
     }
 
-        fun isAutoDir(p: String): Boolean {
+    fun isAutoDir(p: String): Boolean {
         val n = File(p.trimEnd('/')).name
         return HASH.matches(n) || n == Paths.WSDEF
     }
 
-        fun custom(): Boolean = Cfg.sessionWsManual && stored().isNotEmpty()
+    fun custom(): Boolean = Cfg.sessionWsManual && stored().isNotEmpty()
 
     fun bound(): Boolean = path().isNotEmpty()
 
@@ -152,12 +159,15 @@ object Workspace {
 
     fun exists(): Boolean = bound() && root().isDirectory
 
-    fun ensure(): Boolean = bound() && runCatching {
-        val f = root()
-        f.isDirectory || f.mkdirs()
-    }.getOrDefault(false)
+    fun ensure(): Boolean =
+        bound() &&
+            runCatching {
+                    val f = root()
+                    f.isDirectory || f.mkdirs()
+                }
+                .getOrDefault(false)
 
-        fun resolve(raw: String): String {
+    fun resolve(raw: String): String {
         val p = raw.trim().trim('"').trim('\'')
         if (p.startsWith("/")) return Router.normalize(p)
         val rel = p.removePrefix("./")
@@ -166,7 +176,7 @@ object Workspace {
         return Router.normalize(if (rel.isEmpty()) base else "$base/$rel")
     }
 
-        fun wrap(cmd: String): String {
+    fun wrap(cmd: String): String {
         if (cmd.isBlank()) return cmd
         if (!exists()) return cmd
         return "cd " + sq(path()) + " && " + cmd
@@ -174,11 +184,12 @@ object Workspace {
 
     data class Entry(val rel: String, val size: Long, val dir: Boolean, val mtime: Long)
 
-        fun scan(force: Boolean = false): List<Entry> {
+    fun scan(force: Boolean = false): List<Entry> {
         if (!ensure()) return emptyList()
         val key = root().absolutePath
         val now = System.currentTimeMillis()
-        if (!force) cachedScan?.let { if (it.first == key && now - it.second < SCAN_TTL) return it.third }
+        if (!force)
+            cachedScan?.let { if (it.first == key && now - it.second < SCAN_TTL) return it.third }
         val out = ArrayList<Entry>()
         val budget = AtomicInteger(MAX_FILES)
         runBlocking(Dispatchers.IO) { walkPar(root(), "", 1, out, budget, Semaphore(SCAN_PAR)) }
@@ -187,18 +198,19 @@ object Workspace {
         return list
     }
 
-        private suspend fun walkPar(
+    private suspend fun walkPar(
         dir: File,
         prefix: String,
         depth: Int,
         out: MutableList<Entry>,
         budget: AtomicInteger,
-        sem: Semaphore
+        sem: Semaphore,
     ) {
         if (depth > MAX_DEPTH || budget.get() <= 0) return
-        val kids = sem.withPermit {
-            runCatching { dir.listFiles()?.sortedBy { it.name.lowercase() } }.getOrNull()
-        } ?: return
+        val kids =
+            sem.withPermit {
+                runCatching { dir.listFiles()?.sortedBy { it.name.lowercase() } }.getOrNull()
+            } ?: return
         val subs = ArrayList<Triple<File, String, Int>>()
         for (f in kids) {
             if (budget.get() <= 0) break
@@ -219,7 +231,7 @@ object Workspace {
         }
     }
 
-        fun index(): Int {
+    fun index(): Int {
         val list = scan()
         if (list.isEmpty()) return 0
         val files = JSONArray()
@@ -233,16 +245,17 @@ object Workspace {
                 bytes += e.size
             }
         }
-        val o = JSONObject()
-            .put("root", path())
-            .put("name", name())
-            .put("scanned_at", System.currentTimeMillis() / 1000)
-            .put("files", files.length())
-            .put("dirs", dirs.length())
-            .put("bytes", bytes)
-            .put("skip_dirs", JSONArray(SKIP.toList()))
-            .put("file_list", files)
-            .put("dir_list", dirs)
+        val o =
+            JSONObject()
+                .put("root", path())
+                .put("name", name())
+                .put("scanned_at", System.currentTimeMillis() / 1000)
+                .put("files", files.length())
+                .put("dirs", dirs.length())
+                .put("bytes", bytes)
+                .put("skip_dirs", JSONArray(SKIP.toList()))
+                .put("file_list", files)
+                .put("dir_list", dirs)
         runCatching { File(path(), INDEX).writeText(o.toString(2)) }
         cachedTree = null
         cachedScan = null
@@ -250,27 +263,25 @@ object Workspace {
         return list.size
     }
 
-        fun warmIndex() {
+    fun warmIndex() {
         val p = stored()
         if (p.isEmpty()) return
         if (File(p, INDEX).isFile) return
         Thread {
             runCatching { index() }
-        }.start()
+        }
+            .start()
     }
 
-    @Volatile
-    private var cachedTree: Pair<Long, String>? = null
+    @Volatile private var cachedTree: Pair<Long, String>? = null
 
-        @Volatile
-    private var cachedScan: Triple<String, Long, List<Entry>>? = null
+    @Volatile private var cachedScan: Triple<String, Long, List<Entry>>? = null
 
-        @Volatile
-    private var cachedAll: Pair<Long, List<WsInfo>>? = null
+    @Volatile private var cachedAll: Pair<Long, List<WsInfo>>? = null
 
-        private val statCache = ConcurrentHashMap<String, Triple<Long, Int, Long>>()
+    private val statCache = ConcurrentHashMap<String, Triple<Long, Int, Long>>()
 
-        fun tree(): String {
+    fun tree(): String {
         if (!bound()) return ""
         val now = System.currentTimeMillis()
         cachedTree?.let { if (now - it.first < TREE_TTL) return it.second }
@@ -285,7 +296,8 @@ object Workspace {
 
     private fun walkTree(dir: File, prefix: String, depth: Int, sb: StringBuilder) {
         if (depth > 3 || sb.length > TREE_CHARS) return
-        val kids = runCatching { dir.listFiles()?.sortedBy { it.name.lowercase() } }.getOrNull() ?: return
+        val kids =
+            runCatching { dir.listFiles()?.sortedBy { it.name.lowercase() } }.getOrNull() ?: return
         kids.take(40).forEachIndexed { i, f ->
             if (sb.length > TREE_CHARS) return
             val last = i == kids.lastIndex || i == 39
@@ -302,13 +314,14 @@ object Workspace {
         }
     }
 
-    fun human(n: Long): String = when {
-        n >= 1L shl 20 -> String.format("%.1fM", n / 1048576.0)
-        n >= 1L shl 10 -> "${n / 1024}K"
-        else -> "${n}B"
-    }
+    fun human(n: Long): String =
+        when {
+            n >= 1L shl 20 -> String.format("%.1fM", n / 1048576.0)
+            n >= 1L shl 10 -> "${n / 1024}K"
+            else -> "${n}B"
+        }
 
-        fun bind(raw: String): Boolean {
+    fun bind(raw: String): Boolean {
         val abs = Router.normalize(raw.trim()).trimEnd('/')
         if (abs.isBlank() || abs == "/sdcard" || abs == Paths.base().absolutePath) return false
         val f = File(abs)
@@ -324,7 +337,7 @@ object Workspace {
         return true
     }
 
-        fun unbind() {
+    fun unbind() {
         Cfg.workspace = ""
         Cfg.sessionWorkspace = ""
         Cfg.sessionWsManual = false
@@ -334,41 +347,44 @@ object Workspace {
         cachedAll = null
     }
 
-        fun quickPicks(): List<Pair<String, String>> = listOf(
-        "当前工作区" to path().ifBlank { Paths.base().absolutePath },
-        "数据根" to Paths.base().absolutePath,
-        "下载" to Router.normalize("/sdcard/Download"),
-        "文档" to Router.normalize("/sdcard/Documents")
-    )
+    fun quickPicks(): List<Pair<String, String>> =
+        listOf(
+            "当前工作区" to path().ifBlank { Paths.base().absolutePath },
+            "数据根" to Paths.base().absolutePath,
+            "下载" to Router.normalize("/sdcard/Download"),
+            "文档" to Router.normalize("/sdcard/Documents"),
+        )
 
-        fun filesForMention(): List<String> =
-        scan().filter { !it.dir }.map { it.rel }.take(300)
+    fun filesForMention(): List<String> = scan().filter { !it.dir }.map { it.rel }.take(300)
 
-        private val HASH = Regex("^[0-9a-f]{4}(-[0-9a-f]{4}){5}$")
+    private val HASH = Regex("^[0-9a-f]{4}(-[0-9a-f]{4}){5}$")
 
-        data class WsInfo(
+    data class WsInfo(
         val path: String,
         val name: String,
         val files: Int,
         val bytes: Long,
         val sessions: List<String>,
         val current: Boolean,
-        val exists: Boolean
+        val exists: Boolean,
     ) {
-        val unbound: Boolean get() = sessions.isEmpty()
+        val unbound: Boolean
+            get() = sessions.isEmpty()
 
-                val isDefault: Boolean
+        val isDefault: Boolean
             get() = path == runCatching { Paths.defaultWorkspace().absolutePath }.getOrDefault("")
     }
 
-        fun legacyDirs(): List<File> = runCatching {
-        Paths.ensure().listFiles()
+    fun legacyDirs(): List<File> = runCatching {
+        Paths.ensure()
+            .listFiles()
             ?.filter { it.isDirectory && HASH.matches(it.name) }
             ?.sortedBy { it.lastModified() }
             .orEmpty()
-    }.getOrDefault(emptyList())
+    }
+        .getOrDefault(emptyList())
 
-        private fun stat(f: File): Pair<Int, Long> {
+    private fun stat(f: File): Pair<Int, Long> {
         val key = f.absolutePath
         val m = runCatching { f.lastModified() }.getOrDefault(0L)
         statCache[key]?.let { c -> if (c.first == m) return c.second to c.third }
@@ -398,23 +414,27 @@ object Workspace {
         return files to bytes
     }
 
-        private fun indexStat(f: File): Pair<Int, Long>? = runCatching {
+    private fun indexStat(f: File): Pair<Int, Long>? = runCatching {
         val idx = File(f, INDEX)
         if (!idx.isFile) {
             null
         } else {
-            val head = idx.inputStream().use { ins ->
-                val buf = ByteArray(1024)
-                val n = ins.read(buf)
-                if (n <= 0) "" else String(buf, 0, n, Charsets.UTF_8)
-            }
-            val files = Regex("\"files\"\\s*:\\s*(\\d+)").find(head)?.groupValues?.get(1)?.toIntOrNull()
-            val bytes = Regex("\"bytes\"\\s*:\\s*(\\d+)").find(head)?.groupValues?.get(1)?.toLongOrNull()
+            val head =
+                idx.inputStream().use { ins ->
+                    val buf = ByteArray(1024)
+                    val n = ins.read(buf)
+                    if (n <= 0) "" else String(buf, 0, n, Charsets.UTF_8)
+                }
+            val files =
+                Regex("\"files\"\\s*:\\s*(\\d+)").find(head)?.groupValues?.get(1)?.toIntOrNull()
+            val bytes =
+                Regex("\"bytes\"\\s*:\\s*(\\d+)").find(head)?.groupValues?.get(1)?.toLongOrNull()
             if (files == null || bytes == null) null else files to bytes
         }
-    }.getOrNull()
+    }
+        .getOrNull()
 
-        fun migrate(onStep: (Int, Int, String, Int, Long) -> Unit): String? {
+    fun migrate(onStep: (Int, Int, String, Int, Long) -> Unit): String? {
         val olds = legacyDirs()
         if (olds.isEmpty()) return "none"
         val root = Paths.workspaceRoot()
@@ -428,7 +448,8 @@ object Workspace {
                 val ok = runCatching {
                     src.copyRecursively(dst, overwrite = true)
                     src.deleteRecursively()
-                }.getOrDefault(false)
+                }
+                    .getOrDefault(false)
                 if (!ok) return "copy:${src.name}"
             }
             val nb = dst.absolutePath
@@ -444,13 +465,14 @@ object Workspace {
         return null
     }
 
-        fun listAll(force: Boolean = false): List<WsInfo> {
+    fun listAll(force: Boolean = false): List<WsInfo> {
         val now = System.currentTimeMillis()
         if (!force) cachedAll?.let { if (now - it.first < ALL_TTL) return it.second }
         val bind = runCatching { Repo.workspaceBindings() }.getOrDefault(emptyMap())
         val paths = LinkedHashSet<String>()
         runCatching {
-            Paths.workspaceRoot().listFiles()
+            Paths.workspaceRoot()
+                .listFiles()
                 ?.filter { it.isDirectory }
                 ?.forEach { paths.add(it.absolutePath) }
         }
@@ -459,31 +481,36 @@ object Workspace {
         val fixed = Cfg.workspace.trim().trimEnd('/')
         if (fixed.isNotEmpty()) paths.add(fixed)
         val cur = path()
-        val list = paths.map { p ->
-            val f = File(p)
-            val (files, bytes) = if (f.isDirectory) stat(f) else 0 to 0L
-            WsInfo(
-                path = p,
-                name = f.name,
-                files = files,
-                bytes = bytes,
-                sessions = bind[p].orEmpty(),
-                current = p == cur,
-                exists = f.isDirectory
-            )
-        }.sortedWith(
-            compareByDescending<WsInfo> { it.isDefault }
-                .thenByDescending { it.current }
-                .thenByDescending { it.files }
-        )
+        val list =
+            paths
+                .map { p ->
+                    val f = File(p)
+                    val (files, bytes) = if (f.isDirectory) stat(f) else 0 to 0L
+                    WsInfo(
+                        path = p,
+                        name = f.name,
+                        files = files,
+                        bytes = bytes,
+                        sessions = bind[p].orEmpty(),
+                        current = p == cur,
+                        exists = f.isDirectory,
+                    )
+                }
+                .sortedWith(
+                    compareByDescending<WsInfo> { it.isDefault }
+                        .thenByDescending { it.current }
+                        .thenByDescending { it.files },
+                )
         cachedAll = now to list
         return list
     }
 
-        fun delete(c: Context, path: String): String? {
+    fun delete(c: Context, path: String): String? {
         val abs = Router.normalize(path.trim()).trimEnd('/')
-        if (abs.isBlank() || abs == Paths.base().absolutePath) return c.getString(R.string.ws_del_root)
-        if (abs == Paths.defaultWorkspace().absolutePath) return c.getString(R.string.ws_del_default)
+        if (abs.isBlank() || abs == Paths.base().absolutePath)
+            return c.getString(R.string.ws_del_root)
+        if (abs == Paths.defaultWorkspace().absolutePath)
+            return c.getString(R.string.ws_del_default)
         val f = File(abs)
         if (!f.isDirectory) return c.getString(R.string.ws_del_gone)
         if (abs == this.path()) return c.getString(R.string.ws_del_inuse)
@@ -498,27 +525,30 @@ object Workspace {
         return null
     }
 
-        fun purgeUnused(c: Context, onStep: (Int, Int, String) -> Unit): Triple<Int, Long, Int> {
+    fun purgeUnused(c: Context, onStep: (Int, Int, String) -> Unit): Triple<Int, Long, Int> {
         val def = Paths.defaultWorkspace().absolutePath
         val base = Paths.base().absolutePath
         val cur = runCatching { path() }.getOrDefault("")
         val bindAll = runCatching { Repo.workspaceBindings() }.getOrDefault(emptyMap())
-        val batch = listAll(true).filter { it.unbound && !it.current && it.exists && it.path != def }
+        val batch =
+            listAll(true).filter { it.unbound && !it.current && it.exists && it.path != def }
         var ok = 0
         var bytes = 0L
         var bad = 0
         batch.forEachIndexed { i, w ->
             onStep(i + 1, batch.size, w.name)
             val abs = Router.normalize(w.path.trim()).trimEnd('/')
-            val err = when {
-                abs.isBlank() || abs == base -> c.getString(R.string.ws_del_root)
-                abs == def -> c.getString(R.string.ws_del_default)
-                abs == cur -> c.getString(R.string.ws_del_inuse)
-                bindAll.containsKey(abs) -> c.getString(R.string.ws_del_bound)
-                !File(abs).isDirectory -> c.getString(R.string.ws_del_gone)
-                !runCatching { File(abs).deleteRecursively() }.getOrDefault(false) -> c.getString(R.string.ws_del_fail)
-                else -> null
-            }
+            val err =
+                when {
+                    abs.isBlank() || abs == base -> c.getString(R.string.ws_del_root)
+                    abs == def -> c.getString(R.string.ws_del_default)
+                    abs == cur -> c.getString(R.string.ws_del_inuse)
+                    bindAll.containsKey(abs) -> c.getString(R.string.ws_del_bound)
+                    !File(abs).isDirectory -> c.getString(R.string.ws_del_gone)
+                    !runCatching { File(abs).deleteRecursively() }.getOrDefault(false) ->
+                        c.getString(R.string.ws_del_fail)
+                    else -> null
+                }
             if (err == null) {
                 ok++
                 bytes += w.bytes

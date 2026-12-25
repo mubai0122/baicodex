@@ -13,23 +13,14 @@
  */
 
 package b.ai.core.data.usage
+
+import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.db.Repo
 import b.ai.core.data.profile.Prices
-import b.ai.core.cfg.app.Cfg
-
+import java.util.Calendar
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Calendar
 
-/**
- * Aggregated usage models for the statistics screen.
- *
- * The ledger stores one row per request: tokens, latency, success flag, whether the attempt was
- * a retry, and the feature tag (chat / sub / title / sum / media). Everything here is derived
- * from that ledger, priced per model through [Prices].
- */
-
-/** One day of usage; cached is the part of prompt that hit the prompt cache */
 data class DayUse(
     val day: String,
     val prompt: Long,
@@ -41,19 +32,20 @@ data class DayUse(
     val fail: Int = 0,
     val retry: Int = 0,
     val msSum: Long = 0,
-    val firstSum: Long = 0
+    val firstSum: Long = 0,
 ) {
-    val total: Long get() = prompt + completion
-    // Rows that actually produced tokens; failed attempts stay in req so error rate has a base
-    val okCount: Int get() = (req - fail).coerceAtLeast(0)
-    // Cache hit rate of this day in 0..1
-    val hitRate: Float get() = if (prompt > 0) cached.toFloat() / prompt else 0f
+    val total: Long
+        get() = prompt + completion
+
+    val okCount: Int
+        get() = (req - fail).coerceAtLeast(0)
+
+    val hitRate: Float
+        get() = if (prompt > 0) cached.toFloat() / prompt else 0f
 }
 
-/** Active days and tokens of one month */
 data class MonthUse(val month: String, val activeDays: Int, val tokens: Long)
 
-/** One day folded by SQL; the extra counters come from the v2 health columns */
 data class RawDay(
     val day: String,
     val prompt: Long,
@@ -63,36 +55,34 @@ data class RawDay(
     val fail: Int = 0,
     val retry: Int = 0,
     val msSum: Long = 0,
-    val firstSum: Long = 0
+    val firstSum: Long = 0,
 ) {
-    val total: Long get() = prompt + completion
+    val total: Long
+        get() = prompt + completion
 }
 
-/** Model price: currency per million tokens; all three zero means tokens are counted but not priced */
 data class Price(val inP: Float = 0f, val outP: Float = 0f, val cacheP: Float = 0f) {
-    val on: Boolean get() = inP > 0f || outP > 0f || cacheP > 0f
+    val on: Boolean
+        get() = inP > 0f || outP > 0f || cacheP > 0f
 
-    /** Cost of one usage record; cached tokens are priced at the cache rate, never at input rate */
     fun cost(prompt: Long, cached: Long, completion: Long): Double {
         if (!on) return 0.0
         val c = cached.coerceIn(0L, prompt)
         return ((prompt - c) * inP + c * cacheP + completion * outP) / 1_000_000.0
-    } //折钱
+    }
 
-    /** Money saved by cache hits compared with paying the full input price */
     fun saved(cached: Long): Double {
         if (!on) return 0.0
         val d = inP - cacheP
         if (d <= 0f) return 0.0
         return cached * d / 1_000_000.0
-    } //缓存省下的钱
+    }
 
     companion object {
         fun now() = Price(Cfg.priceIn, Cfg.priceOut, Cfg.priceCache)
     }
 }
 
-/** All-time usage of one model, priced with its own rates */
 data class ModelUse(
     val name: String,
     val prompt: Long,
@@ -104,15 +94,21 @@ data class ModelUse(
     val fail: Int = 0,
     val retry: Int = 0,
     val msSum: Long = 0,
-    val firstSum: Long = 0
+    val firstSum: Long = 0,
 ) {
-    val total: Long get() = prompt + completion
-    val okCount: Int get() = (req - fail).coerceAtLeast(0)
-    val hitRate: Float get() = if (prompt > 0) cached.toFloat() / prompt else 0f
-    val avgMs: Long get() = if (okCount > 0) msSum / okCount else 0
+    val total: Long
+        get() = prompt + completion
+
+    val okCount: Int
+        get() = (req - fail).coerceAtLeast(0)
+
+    val hitRate: Float
+        get() = if (prompt > 0) cached.toFloat() / prompt else 0f
+
+    val avgMs: Long
+        get() = if (okCount > 0) msSum / okCount else 0
 }
 
-/** Raw day x model aggregate as returned by SQL */
 data class RawDayModel(
     val day: String,
     val model: String,
@@ -123,10 +119,9 @@ data class RawDayModel(
     val fail: Int = 0,
     val retry: Int = 0,
     val msSum: Long = 0,
-    val firstSum: Long = 0
+    val firstSum: Long = 0,
 )
 
-/** Day x model row already priced, used for the per-range model table */
 data class DayModelUse(
     val day: String,
     val model: String,
@@ -139,13 +134,15 @@ data class DayModelUse(
     val fail: Int = 0,
     val retry: Int = 0,
     val msSum: Long = 0,
-    val firstSum: Long = 0
+    val firstSum: Long = 0,
 ) {
-    val total: Long get() = prompt + completion
-    val okCount: Int get() = (req - fail).coerceAtLeast(0)
+    val total: Long
+        get() = prompt + completion
+
+    val okCount: Int
+        get() = (req - fail).coerceAtLeast(0)
 }
 
-/** Raw group-by row: key is the group dimension (provider / src / session id), model keeps the price */
 data class RawGroup(
     val key: String,
     val model: String,
@@ -156,16 +153,13 @@ data class RawGroup(
     val fail: Int = 0,
     val retry: Int = 0,
     val msSum: Long = 0,
-    val firstSum: Long = 0
+    val firstSum: Long = 0,
 )
 
-/** Raw hour-of-day row as returned by SQL */
 data class RawHour(val hour: Int, val req: Int, val tokens: Long)
 
-/** One hour-of-day bucket across all history */
 data class HourUse(val hour: Int, val req: Int, val tokens: Long)
 
-/** Usage attributed to one feature tag (chat / sub / title / sum / media) */
 data class SrcUse(
     val src: String,
     val req: Int,
@@ -173,13 +167,15 @@ data class SrcUse(
     val cached: Long,
     val completion: Long,
     val cost: Double = 0.0,
-    val saved: Double = 0.0
+    val saved: Double = 0.0,
 ) {
-    val total: Long get() = prompt + completion
-    val hitRate: Float get() = if (prompt > 0) cached.toFloat() / prompt else 0f
+    val total: Long
+        get() = prompt + completion
+
+    val hitRate: Float
+        get() = if (prompt > 0) cached.toFloat() / prompt else 0f
 }
 
-/** Usage attributed to one provider */
 data class ProviderUse(
     val provider: String,
     val req: Int,
@@ -187,13 +183,15 @@ data class ProviderUse(
     val cached: Long,
     val completion: Long,
     val cost: Double = 0.0,
-    val saved: Double = 0.0
+    val saved: Double = 0.0,
 ) {
-    val total: Long get() = prompt + completion
-    val hitRate: Float get() = if (prompt > 0) cached.toFloat() / prompt else 0f
+    val total: Long
+        get() = prompt + completion
+
+    val hitRate: Float
+        get() = if (prompt > 0) cached.toFloat() / prompt else 0f
 }
 
-/** Usage of one conversation */
 data class SessionUse(
     val sid: String,
     val title: String,
@@ -204,15 +202,14 @@ data class SessionUse(
     val cost: Double = 0.0,
     val fail: Int = 0,
     val retry: Int = 0,
-    val msSum: Long = 0
+    val msSum: Long = 0,
 ) {
-    val total: Long get() = prompt + completion
+    val total: Long
+        get() = prompt + completion
 }
 
-/** Failed-request count of one error code */
 data class ErrorUse(val code: Int, val count: Int)
 
-/** Snapshot of everything the statistics screen needs; loaded once on IO and rendered from memory */
 data class StatSnap(
     val totalPrompt: Long = 0,
     val totalCompletion: Long = 0,
@@ -239,29 +236,24 @@ data class StatSnap(
     val providers: List<ProviderUse> = emptyList(),
     val srcs: List<SrcUse> = emptyList(),
     val sessions: List<SessionUse> = emptyList(),
-    val errCodes: List<ErrorUse> = emptyList()
+    val errCodes: List<ErrorUse> = emptyList(),
 ) {
-    val total: Long get() = totalPrompt + totalCompletion
+    val total: Long
+        get() = totalPrompt + totalCompletion
 
-    /** Days with real usage in the last 180 days */
-    val activeDays: Int get() = days.count { it.total > 0 }
+    val activeDays: Int
+        get() = days.count { it.total > 0 }
 
-    /** Cost of one range of days */
     fun costOf(items: List<DayUse>): Double = items.sumOf { it.cost }
 
-    /** Money saved by cache hits inside one range */
     fun savedOf(items: List<DayUse>): Double = items.sumOf { it.saved }
 
-    /** Average request latency over recorded successful requests (0 when the ledger predates v2) */
-    val avgMs: Long get() = if (msCount > 0) msSum / msCount else 0
+    val avgMs: Long
+        get() = if (msCount > 0) msSum / msCount else 0
 
-    /** Average time to first token over recorded successful requests */
-    val avgFirst: Long get() = if (msCount > 0) firstSum / msCount else 0
+    val avgFirst: Long
+        get() = if (msCount > 0) firstSum / msCount else 0
 
-    /**
-     * Generation speed in tokens per second: completion tokens divided by the decode window
-     * (total latency minus wait for the first token). Zero when nothing was measured.
-     */
     val tokPerSec: Double
         get() {
             val decode = msSum - firstSum
@@ -269,42 +261,38 @@ data class StatSnap(
             return totalCompletion.toDouble() / (decode / 1000.0)
         }
 
-    /** Error rate over all attempts (0..1) */
-    val errRate: Float get() = if (totalReq > 0) totalFail.toFloat() / totalReq else 0f
+    val errRate: Float
+        get() = if (totalReq > 0) totalFail.toFloat() / totalReq else 0f
 
-    /** Retry rate: share of attempts that were retries (0..1) */
-    val retryRate: Float get() = if (totalReq > 0) totalRetry.toFloat() / totalReq else 0f
+    val retryRate: Float
+        get() = if (totalReq > 0) totalRetry.toFloat() / totalReq else 0f
 }
 
 object Stat {
-    /** Fold milliseconds into yyyy-MM-dd in the local timezone */
+
     private fun dayKey(ms: Long): String {
         val c = Calendar.getInstance()
         c.timeInMillis = ms
         val m = c.get(Calendar.MONTH) + 1
         val d = c.get(Calendar.DAY_OF_MONTH)
         return "${c.get(Calendar.YEAR)}-${if (m < 10) "0$m" else m}-${if (d < 10) "0$d" else d}"
-    } //yyyy-MM-dd
+    }
 
-    /** Fold milliseconds into yyyy-MM in the local timezone */
     private fun monKey(ms: Long): String {
         val c = Calendar.getInstance()
         c.timeInMillis = ms
         val m = c.get(Calendar.MONTH) + 1
         return "${c.get(Calendar.YEAR)}-${if (m < 10) "0$m" else m}"
-    } //yyyy-MM
+    }
 
-    /** Days in the current month, asked from the calendar so leap years are handled */
     fun monthLen(): Int = Calendar.getInstance().getActualMaximum(Calendar.DAY_OF_MONTH)
 
-    /** Day of month for now, used by the current-month forecast */
     fun todayOfMonth(): Int = Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
 
-    /** Aggregate the whole ledger; SQL folds the dates, this only prices each model */
     fun load(): StatSnap {
         val price = Price.now()
         val t = Repo.usageTotals()
-        // attempts / fails / retries / latency sample count / total ms / total first-token ms
+
         val h = Repo.usageHealth()
         val p95 = Repo.usageP95()
         val daily = Repo.usageDaily().associateBy { it.day }
@@ -322,9 +310,19 @@ object Stat {
             if (s > 0.0) daySaved[r.day] = (daySaved[r.day] ?: 0.0) + s
             dayModels.add(
                 DayModelUse(
-                    r.day, name, r.prompt, r.cached, r.completion, c, s,
-                    r.req, r.fail, r.retry, r.msSum, r.firstSum
-                )
+                    r.day,
+                    name,
+                    r.prompt,
+                    r.cached,
+                    r.completion,
+                    c,
+                    s,
+                    r.req,
+                    r.fail,
+                    r.retry,
+                    r.msSum,
+                    r.firstSum,
+                ),
             )
             val a = per.getOrPut(name) { DoubleArray(10) }
             a[0] += r.prompt.toDouble()
@@ -338,12 +336,24 @@ object Stat {
             a[8] += r.msSum.toDouble()
             a[9] += r.firstSum.toDouble()
         }
-        val models = per.map { (k, a) ->
-            ModelUse(
-                k, a[0].toLong(), a[1].toLong(), a[2].toLong(), a[3], a[4],
-                a[5].toInt(), a[6].toInt(), a[7].toInt(), a[8].toLong(), a[9].toLong()
-            )
-        }.filter { it.total > 0 }.sortedByDescending { it.total }
+        val models =
+            per.map { (k, a) ->
+                    ModelUse(
+                        k,
+                        a[0].toLong(),
+                        a[1].toLong(),
+                        a[2].toLong(),
+                        a[3],
+                        a[4],
+                        a[5].toInt(),
+                        a[6].toInt(),
+                        a[7].toInt(),
+                        a[8].toLong(),
+                        a[9].toLong(),
+                    )
+                }
+                .filter { it.total > 0 }
+                .sortedByDescending { it.total }
         val totalCost = models.sumOf { it.cost }
         val totalSaved = models.sumOf { it.saved }
 
@@ -353,7 +363,6 @@ object Stat {
         cal.set(Calendar.SECOND, 0)
         cal.set(Calendar.MILLISECOND, 0)
 
-        // Pad the last 180 days with zeros so the bar chart never has holes
         val days = ArrayList<DayUse>(180)
         for (i in 179 downTo 0) {
             val c = cal.clone() as Calendar
@@ -362,7 +371,6 @@ object Stat {
             days += toDayUse(k, daily[k], dayCost, daySaved)
         }
 
-        // Last six months: active days and tokens
         val months = ArrayList<MonthUse>(6)
         for (i in 5 downTo 0) {
             val c = cal.clone() as Calendar
@@ -380,7 +388,6 @@ object Stat {
             months += MonthUse(k, active, tk)
         }
 
-        // Current month laid out day by day for the grid
         val len = monthLen()
         val ck = monKey(System.currentTimeMillis())
         val monthDay = ArrayList<DayUse>(len)
@@ -395,7 +402,6 @@ object Stat {
         val hours = foldHours(Repo.usageHours())
         val errCodes = Repo.usageErrors().map { ErrorUse(it.first, it.second) }
 
-        // cached is clamped to prompt by the SQL MIN(cached,prompt)
         return StatSnap(
             totalPrompt = t[1],
             totalCompletion = t[3],
@@ -422,25 +428,32 @@ object Stat {
             providers = providers,
             srcs = srcs,
             sessions = sessions,
-            errCodes = errCodes
+            errCodes = errCodes,
         )
-    } //统计聚合
+    }
 
-    /** Build one day snapshot with the costs already priced per model */
     private fun toDayUse(
         day: String,
         raw: RawDay?,
         dayCost: Map<String, Double>,
-        daySaved: Map<String, Double>
+        daySaved: Map<String, Double>,
     ): DayUse =
         if (raw == null) DayUse(day, 0, 0)
-        else DayUse(
-            day, raw.prompt, raw.completion, raw.cached,
-            dayCost[day] ?: 0.0, daySaved[day] ?: 0.0,
-            raw.req, raw.fail, raw.retry, raw.msSum, raw.firstSum
-        ) //单日快照，费用按模型分别算好后累加
+        else
+            DayUse(
+                day,
+                raw.prompt,
+                raw.completion,
+                raw.cached,
+                dayCost[day] ?: 0.0,
+                daySaved[day] ?: 0.0,
+                raw.req,
+                raw.fail,
+                raw.retry,
+                raw.msSum,
+                raw.firstSum,
+            )
 
-    // Fold provider x model rows into per-provider totals, pricing each model with its own rates
     private fun foldProviders(rows: List<RawGroup>): List<ProviderUse> {
         val acc = LinkedHashMap<String, DoubleArray>()
         rows.forEach { g ->
@@ -454,11 +467,20 @@ object Stat {
             a[5] += p.saved(g.cached)
         }
         return acc.map { (k, a) ->
-            ProviderUse(k, a[0].toInt(), a[1].toLong(), a[2].toLong(), a[3].toLong(), a[4], a[5])
-        }.filter { it.total > 0 }.sortedByDescending { it.total }
-    } //按服务商
+                ProviderUse(
+                    k,
+                    a[0].toInt(),
+                    a[1].toLong(),
+                    a[2].toLong(),
+                    a[3].toLong(),
+                    a[4],
+                    a[5],
+                )
+            }
+            .filter { it.total > 0 }
+            .sortedByDescending { it.total }
+    }
 
-    // Fold source x model rows into per-feature totals
     private fun foldSrcs(rows: List<RawGroup>): List<SrcUse> {
         val acc = LinkedHashMap<String, DoubleArray>()
         rows.forEach { g ->
@@ -472,11 +494,12 @@ object Stat {
             a[5] += p.saved(g.cached)
         }
         return acc.map { (k, a) ->
-            SrcUse(k, a[0].toInt(), a[1].toLong(), a[2].toLong(), a[3].toLong(), a[4], a[5])
-        }.filter { it.total > 0 || it.req > 0 }.sortedByDescending { it.total }
-    } //按功能
+                SrcUse(k, a[0].toInt(), a[1].toLong(), a[2].toLong(), a[3].toLong(), a[4], a[5])
+            }
+            .filter { it.total > 0 || it.req > 0 }
+            .sortedByDescending { it.total }
+    }
 
-    // Fold session x model rows; titles come from the conversation table and may be missing
     private fun foldSessions(rows: List<RawGroup>): List<SessionUse> {
         val acc = LinkedHashMap<String, DoubleArray>()
         rows.forEach { g ->
@@ -492,28 +515,37 @@ object Stat {
             a[6] += g.retry.toDouble()
             a[7] += g.msSum.toDouble()
         }
-        val titles = runCatching { Repo.sessions().associate { it.id to it.title } }.getOrDefault(emptyMap())
+        val titles = runCatching {
+            Repo.sessions().associate { it.id to it.title }
+        }
+            .getOrDefault(emptyMap())
         return acc.map { (sid, a) ->
-            SessionUse(
-                sid, titles[sid].orEmpty(), a[0].toInt(), a[1].toLong(), a[2].toLong(),
-                a[3].toLong(), a[4], a[5].toInt(), a[6].toInt(), a[7].toLong()
-            )
-        }.filter { it.total > 0 }.sortedByDescending { it.total }.take(40)
-    } //按会话
+                SessionUse(
+                    sid,
+                    titles[sid].orEmpty(),
+                    a[0].toInt(),
+                    a[1].toLong(),
+                    a[2].toLong(),
+                    a[3].toLong(),
+                    a[4],
+                    a[5].toInt(),
+                    a[6].toInt(),
+                    a[7].toLong(),
+                )
+            }
+            .filter { it.total > 0 }
+            .sortedByDescending { it.total }
+            .take(40)
+    }
 
-    // Fill all 24 hours so the hour chart has a stable baseline
     private fun foldHours(rows: List<RawHour>): List<HourUse> {
         val map = rows.associateBy { it.hour }
         return (0 until 24).map { h ->
             val v = map[h]
             HourUse(h, v?.req ?: 0, v?.tokens ?: 0L)
         }
-    } //按小时
+    }
 
-    /**
-     * Aggregate day-model rows into per-model totals for one range of days.
-     * The range only filters the already-fetched rows, so switching range never re-queries the db.
-     */
     fun rangeModels(dm: List<DayModelUse>, days: List<DayUse>): List<ModelUse> {
         if (days.isEmpty()) return emptyList()
         val keep = days.mapTo(HashSet()) { it.day }
@@ -533,31 +565,36 @@ object Stat {
             a[9] += r.firstSum.toDouble()
         }
         return acc.map { (k, a) ->
-            ModelUse(
-                k, a[0].toLong(), a[1].toLong(), a[2].toLong(), a[3], a[4],
-                a[5].toInt(), a[6].toInt(), a[7].toInt(), a[8].toLong(), a[9].toLong()
-            )
-        }.filter { it.total > 0 }.sortedByDescending { it.total }
-    } //区间模型聚合
+                ModelUse(
+                    k,
+                    a[0].toLong(),
+                    a[1].toLong(),
+                    a[2].toLong(),
+                    a[3],
+                    a[4],
+                    a[5].toInt(),
+                    a[6].toInt(),
+                    a[7].toInt(),
+                    a[8].toLong(),
+                    a[9].toLong(),
+                )
+            }
+            .filter { it.total > 0 }
+            .sortedByDescending { it.total }
+    }
 
-    /**
-     * The equally long window that immediately precedes the shown one inside the 180-day list.
-     * Returns an empty list when the ledger does not reach back that far, so the UI can say
-     * there is nothing to compare instead of comparing against a partial window.
-     */
     fun prevDays(days: List<DayUse>, shown: List<DayUse>): List<DayUse> {
         if (shown.isEmpty()) return emptyList()
         val idx = days.indexOfFirst { it.day == shown.first().day }
         if (idx < shown.size) return emptyList()
         return days.subList(idx - shown.size, idx)
-    } //上一等长区间
+    }
 
-    /** Export one range plus its per-model rows as JSON for further processing */
     fun exportJson(
         snap: StatSnap,
         shown: List<DayUse>,
         models: List<ModelUse>,
-        now: Long = System.currentTimeMillis()
+        now: Long = System.currentTimeMillis(),
     ): String {
         val root = JSONObject()
         root.put("generatedAt", now)
@@ -590,7 +627,7 @@ object Stat {
                     .put("requests", d.req)
                     .put("fails", d.fail)
                     .put("retries", d.retry)
-                    .put("avgMs", if (d.okCount > 0) d.msSum / d.okCount else 0)
+                    .put("avgMs", if (d.okCount > 0) d.msSum / d.okCount else 0),
             )
         }
         root.put("daily", dayArr)
@@ -608,10 +645,10 @@ object Stat {
                     .put("fails", m.fail)
                     .put("retries", m.retry)
                     .put("avgMs", m.avgMs)
-                    .put("cacheHit", m.hitRate.toDouble())
+                    .put("cacheHit", m.hitRate.toDouble()),
             )
         }
         root.put("models", modelArr)
         return root.toString(2)
-    } //导出摘要
+    }
 }

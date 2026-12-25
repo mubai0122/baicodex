@@ -18,17 +18,19 @@ import android.os.Build
 import android.util.Log
 import b.ai.App
 import b.ai.core.cfg.app.Bai
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import org.json.JSONObject
 
 object Update {
-    private val BASE: String get() = Bai.api("/api/update")
+    private val BASE: String
+        get() = Bai.api("/api/update")
+
     private const val TAG = "bai.update"
 
-        data class Info(
+    data class Info(
         val latestVersion: String = "",
         val latestCode: Int = 0,
         val updateDate: String = "",
@@ -45,102 +47,116 @@ object Update {
         val forceUpdateRequired: Boolean = false,
         val downloadJumpUrl: String = "",
         val downloadDirectUrl: String = "",
-                val sha256: String = "",
-                val abis: List<AbiPkg> = emptyList()
+        val sha256: String = "",
+        val abis: List<AbiPkg> = emptyList(),
     )
 
-        fun Info.pickAbi(): AbiPkg? {
+    fun Info.pickAbi(): AbiPkg? {
         if (abis.isEmpty()) return null
         for (a in Build.SUPPORTED_ABIS) {
-            abis.firstOrNull { it.abi == a && it.url.isNotBlank() }?.let { return it }
+            abis
+                .firstOrNull { it.abi == a && it.url.isNotBlank() }
+                ?.let {
+                    return it
+                }
         }
         if (Build.SUPPORTED_ABIS.any { it == "armeabi" }) {
-            abis.firstOrNull { it.abi == "armeabi-v7a" && it.url.isNotBlank() }?.let { return it }
+            abis
+                .firstOrNull { it.abi == "armeabi-v7a" && it.url.isNotBlank() }
+                ?.let {
+                    return it
+                }
         }
         return null
     }
 
-        data class His(
+    data class His(
         val code: Int = 0,
         val version: String = "",
         val date: String = "",
         val title: String = "",
         val subtitle: String = "",
-        val content: String = ""
+        val content: String = "",
     )
 
-        data class AbiPkg(
+    data class AbiPkg(
         val abi: String = "",
         val name: String = "",
         val url: String = "",
         val sha256: String = "",
-        val size: Long = 0L
+        val size: Long = 0L,
     )
 
-        fun clientCode(): Int = runCatching {
+    fun clientCode(): Int = runCatching {
         val pi = App.self.packageManager.getPackageInfo(App.self.packageName, 0)
         if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode.toInt() else pi.versionCode
-    }.getOrDefault(0)
+    }
+        .getOrDefault(0)
 
-        fun clientVersion(): String = runCatching {
+    fun clientVersion(): String = runCatching {
         App.self.packageManager.getPackageInfo(App.self.packageName, 0).versionName ?: ""
-    }.getOrDefault("")
+    }
+        .getOrDefault("")
 
-        fun check(code: Int = clientCode()): Info {
+    fun check(code: Int = clientCode()): Info {
         val json = JSONObject(get("$BASE/get.php?code=$code"))
         if (json.optInt("code") != 200) error(json.optString("msg", "检查更新失败"))
         val d = json.optJSONObject("data") ?: error("返回缺少 data")
-        val info = Info(
-            latestVersion = d.optString("latestVersion"),
-            latestCode = d.optInt("latestCode"),
-            updateDate = d.optString("updateDate"),
-            updateEnabled = d.optBoolean("updateEnabled", true),
-            forceUpdate = d.optBoolean("forceUpdate", false),
-            minForceCode = d.optInt("minForceCode"),
-            version = d.optString("version"),
-            code = d.optInt("code"),
-            title = d.optString("title"),
-            subtitle = d.optString("subtitle"),
-            content = d.optString("content"),
-            clientCode = d.optInt("clientCode", code),
-            hasUpdate = d.optBoolean("hasUpdate", false),
-            forceUpdateRequired = d.optBoolean("forceUpdateRequired", false),
-            downloadJumpUrl = d.str("downloadJumpUrl"),
-            downloadDirectUrl = d.str("downloadDirectUrl"),
-            sha256 = d.str("sha256").lowercase(),
-            abis = d.optJSONObject("abis")?.let { o ->
-                val out = ArrayList<AbiPkg>(o.length())
-                o.keys().forEach { k ->
-                    val p = o.optJSONObject(k) ?: return@forEach
-                    out.add(
-                        AbiPkg(
-                            abi = k,
-                            name = p.str("name"),
-                            url = p.str("url"),
-                            sha256 = p.str("sha256").lowercase(),
-                            size = p.optLong("size", 0L)
-                        )
-                    )
-                }
-                out
-            }.orEmpty()
-        )
+        val info =
+            Info(
+                latestVersion = d.optString("latestVersion"),
+                latestCode = d.optInt("latestCode"),
+                updateDate = d.optString("updateDate"),
+                updateEnabled = d.optBoolean("updateEnabled", true),
+                forceUpdate = d.optBoolean("forceUpdate", false),
+                minForceCode = d.optInt("minForceCode"),
+                version = d.optString("version"),
+                code = d.optInt("code"),
+                title = d.optString("title"),
+                subtitle = d.optString("subtitle"),
+                content = d.optString("content"),
+                clientCode = d.optInt("clientCode", code),
+                hasUpdate = d.optBoolean("hasUpdate", false),
+                forceUpdateRequired = d.optBoolean("forceUpdateRequired", false),
+                downloadJumpUrl = d.str("downloadJumpUrl"),
+                downloadDirectUrl = d.str("downloadDirectUrl"),
+                sha256 = d.str("sha256").lowercase(),
+                abis =
+                    d.optJSONObject("abis")
+                        ?.let { o ->
+                            val out = ArrayList<AbiPkg>(o.length())
+                            o.keys().forEach { k ->
+                                val p = o.optJSONObject(k) ?: return@forEach
+                                out.add(
+                                    AbiPkg(
+                                        abi = k,
+                                        name = p.str("name"),
+                                        url = p.str("url"),
+                                        sha256 = p.str("sha256").lowercase(),
+                                        size = p.optLong("size", 0L),
+                                    ),
+                                )
+                            }
+                            out
+                        }
+                        .orEmpty(),
+            )
         Log.i(
             TAG,
             "检查更新 client=$code latest=${info.latestCode} hasUpdate=${info.hasUpdate} " +
                 "force=${info.forceUpdateRequired} enabled=${info.updateEnabled} " +
                 "direct=${info.downloadDirectUrl.isNotBlank()} jump=${info.downloadJumpUrl.isNotBlank()} " +
-                "abis=${info.abis.joinToString { it.abi }} pick=${info.pickAbi()?.abi ?: "-"}"
+                "abis=${info.abis.joinToString { it.abi }} pick=${info.pickAbi()?.abi ?: "-"}",
         )
         return info
     }
 
-        private fun JSONObject.str(key: String): String {
+    private fun JSONObject.str(key: String): String {
         val s = optString(key, "")
         return if (s == "null") "" else s
     }
 
-            fun sha256(f: File): String {
+    fun sha256(f: File): String {
         val md = MessageDigest.getInstance("SHA-256")
         f.inputStream().use { ins ->
             val buf = ByteArray(256 * 1024)
@@ -199,7 +215,7 @@ object Update {
         error("跳转次数过多")
     }
 
-        fun history(): List<His> {
+    fun history(): List<His> {
         val json = JSONObject(get("$BASE/History.php"))
         if (json.optInt("code") != 200) error(json.optString("msg", "读取更新历史失败"))
         val d = json.optJSONObject("data") ?: error("返回缺少 data")
@@ -214,8 +230,8 @@ object Update {
                     date = o.optString("date"),
                     title = o.optString("title"),
                     subtitle = o.optString("subtitle"),
-                    content = o.optString("content")
-                )
+                    content = o.optString("content"),
+                ),
             )
         }
         Log.i(TAG, "更新历史 ${out.size} 条")
@@ -229,8 +245,10 @@ object Update {
         c.requestMethod = "GET"
         return try {
             val http = c.responseCode
-            val text = (if (http in 200..299) c.inputStream else c.errorStream)
-                ?.bufferedReader()?.use { it.readText() } ?: ""
+            val text =
+                (if (http in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use {
+                    it.readText()
+                } ?: ""
             if (http !in 200..299) error("HTTP $http: ${text.take(200)}")
             text
         } finally {

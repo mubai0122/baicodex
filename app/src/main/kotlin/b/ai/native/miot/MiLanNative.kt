@@ -13,6 +13,7 @@
  */
 
 package b.ai.native.miot
+
 import android.util.Log
 
 object MiLanNative {
@@ -20,10 +21,19 @@ object MiLanNative {
     private val ok: Boolean by lazy { runCatching { System.loadLibrary("baicodex") }.isSuccess }
 
     private external fun nativeDiscover(timeoutMs: Int): String
-    private external fun nativeCall(ip: String, did: Long, tokenHex: String, stamp: Int, json: String, timeoutMs: Int): String?
+
+    private external fun nativeCall(
+        ip: String,
+        did: Long,
+        tokenHex: String,
+        stamp: Int,
+        json: String,
+        timeoutMs: Int,
+    ): String?
+
     private external fun nativeAlive(ip: String, did: Long, timeoutMs: Int): Long
 
-        fun discover(timeoutMs: Int): List<String> {
+    fun discover(timeoutMs: Int): List<String> {
         if (!ok) {
             Log.w(TAG, "native 未加载，局域网探测不可用")
             return emptyList()
@@ -32,16 +42,25 @@ object MiLanNative {
         return if (raw.isEmpty()) emptyList() else raw.lines().filter { it.isNotEmpty() }
     }
 
-        fun call(ip: String, did: Long, tokenHex: String, stamp: Int, json: String, timeoutMs: Int): Pair<Long, String>? {
+    fun call(
+        ip: String,
+        did: Long,
+        tokenHex: String,
+        stamp: Int,
+        json: String,
+        timeoutMs: Int,
+    ): Pair<Long, String>? {
         if (!ok) return null
-        val r = runCatching { nativeCall(ip, did, tokenHex, stamp, json, timeoutMs) }.getOrNull() ?: return null
+        val r =
+            runCatching { nativeCall(ip, did, tokenHex, stamp, json, timeoutMs) }.getOrNull()
+                ?: return null
         val at = r.indexOf('\n')
         if (at <= 0) return null
         val ts = r.substring(0, at).toLongOrNull() ?: return null
         return ts to r.substring(at + 1)
     }
 
-        fun alive(ip: String, did: Long, timeoutMs: Int): Long {
+    fun alive(ip: String, did: Long, timeoutMs: Int): Long {
         if (!ok) return 0L
         return runCatching { nativeAlive(ip, did, timeoutMs) }.getOrDefault(0L)
     }

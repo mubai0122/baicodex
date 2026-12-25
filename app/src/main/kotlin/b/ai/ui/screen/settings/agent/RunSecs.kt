@@ -54,23 +54,26 @@ internal fun LazyListScope.autoHistorySec() {
         SectionTitle(stringResource(R.string.se_run_hist), stringResource(R.string.se_run_hist_sub))
         SeCard { RunHistory() }
     }
-}//run history section
+}
 
 @Composable
 private fun RunHistory() {
     var rev by remember { mutableStateOf(0) }
     var openAt by remember { mutableStateOf(-1L) }
-    val rows = remember(rev) {
-        val tasks = Schedules.list.mapNotNull { s ->
-            Runs.list(Runs.TASK, s.id).firstOrNull()?.let {
-                s.prompt.replace("\n", " ").take(18) to it
-            }
+    val rows =
+        remember(rev) {
+            val tasks =
+                Schedules.list.mapNotNull { s ->
+                    Runs.list(Runs.TASK, s.id).firstOrNull()?.let {
+                        s.prompt.replace("\n", " ").take(18) to it
+                    }
+                }
+            val flows =
+                Flows.list.mapNotNull { f ->
+                    Runs.list(Runs.FLOW, f.id).firstOrNull()?.let { f.name to it }
+                }
+            (tasks + flows).sortedByDescending { it.second.at }.take(6)
         }
-        val flows = Flows.list.mapNotNull { f ->
-            Runs.list(Runs.FLOW, f.id).firstOrNull()?.let { f.name to it }
-        }
-        (tasks + flows).sortedByDescending { it.second.at }.take(6)
-    }
     if (rows.isEmpty()) {
         Text(stringResource(R.string.se_run_none), fontSize = 12.sp, color = TextSecondary)
         return
@@ -83,25 +86,33 @@ private fun RunHistory() {
         Column(
             Modifier.fillMaxWidth().tap {
                 openAt = if (open) -1L else run.at
-            }
+            },
         ) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        name + " · " + stringResource(if (run.ok) R.string.se_run_ok else R.string.se_run_fail),
+                        name +
+                            " · " +
+                            stringResource(
+                                if (run.ok) R.string.se_run_ok else R.string.se_run_fail,
+                            ),
                         fontSize = 13.sp,
-                        color = if (run.ok) TextPrimary else DangerRed
+                        color = if (run.ok) TextPrimary else DangerRed,
                     )
                     Text(
-                        Alarms.fmt(run.at) + (if (run.ok) "" else " · " + stringResource(R.string.se_run_fail)),
+                        Alarms.fmt(run.at) +
+                            (if (run.ok) "" else " · " + stringResource(R.string.se_run_fail)),
                         fontSize = 10.5.sp,
-                        color = TextSecondary
+                        color = TextSecondary,
                     )
                 }
                 Text(
                     stringResource(if (open) R.string.se_backup_hide else R.string.se_backup_show),
                     fontSize = 12.sp,
-                    color = AccentBlue
+                    color = AccentBlue,
                 )
             }
             FollowBlock(open) {
@@ -109,7 +120,7 @@ private fun RunHistory() {
                     run.text.trim().ifBlank { stringResource(R.string.se_run_none) },
                     fontSize = 11.sp,
                     color = TextSecondary,
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
         }
@@ -119,10 +130,12 @@ private fun RunHistory() {
         stringResource(R.string.se_run_clear),
         fontSize = 12.5.sp,
         color = if (rows.isEmpty()) TextSecondary else OkGreen,
-        modifier = Modifier.tap {
-            Schedules.list.forEach { Runs.clear(Runs.TASK, it.id) }
-            Flows.list.forEach { Runs.clear(Runs.FLOW, it.id) }
-            rev++
-        }.padding(vertical = 6.dp)
+        modifier =
+            Modifier.tap {
+                    Schedules.list.forEach { Runs.clear(Runs.TASK, it.id) }
+                    Flows.list.forEach { Runs.clear(Runs.FLOW, it.id) }
+                    rev++
+                }
+                .padding(vertical = 6.dp),
     )
-}//run history rows
+}

@@ -31,41 +31,42 @@ import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassMaterials
-import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
-/**
- * Panel surface for the chat @ and / candidate panels: the very same glass material as the
- * composer (thin glass + small edge stroke + regular shadow), so the panel reads as one surface
- * that grew out of the input box. Falls back to a flat card when no backdrop is wired or the
- * device has no runtime shader support.
- */
+// Dialogs pass ignorePerfGate because opening a modal sets GlassPerf.dialog and would otherwise
+// drop every panel back to the flat fallback exactly when the dialog is on screen
 @Composable
-fun Modifier.panelGlass(backdrop: Backdrop?, radius: Dp = 20.dp): Modifier {
+fun Modifier.panelGlass(
+    backdrop: Backdrop?,
+    radius: Dp = 20.dp,
+    ignorePerfGate: Boolean = false,
+): Modifier {
     val shape = remember(radius) { GlassShape(radius) }
-    val glassOn = backdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy
+    val perfOk = ignorePerfGate || GlassPerf.heavy
+    val glassOn = backdrop != null && isRuntimeShaderSupported() && perfOk
     if (glassOn) {
         return this.glassPanel(
             backdrop = backdrop!!,
             shape = shape,
             style = GlassDefaults.style(DarkColors),
             material = GlassMaterials.puredThinGlass(DarkColors),
-            stroke = GlassEdgeStrokes.forTheme(
-                isDark = DarkColors,
-                light = GlassEdgeStrokes.SmallLight,
-                dark = GlassEdgeStrokes.SmallDark
-            ),
+            stroke =
+                GlassEdgeStrokes.forTheme(
+                    isDark = DarkColors,
+                    light = GlassEdgeStrokes.SmallLight,
+                    dark = GlassEdgeStrokes.SmallDark,
+                ),
             shadow = GlassShadows.Regular,
             shading = false,
-            fallback = flatCard(radius)
+            fallback = flatCard(radius),
         )
     }
     return flatCard(radius)
-} //panel glass surface
+}
 
-/** Flat fallback used when glass is unavailable */
-private fun flatCard(radius: Dp): Modifier {
+internal fun flatCard(radius: Dp): Modifier {
     val shape = RoundedCornerShape(radius)
     return Modifier.clip(shape).background(SurfaceCard).border(1.dp, BorderGray, shape)
-} //flat fallback
+}

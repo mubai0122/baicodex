@@ -17,14 +17,6 @@ package b.ai.agent.tool
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Definition of the root module flashing tool.
- *
- * Everything the model needs in order to behave safely is stated in the description, because
- * the tool itself can only refuse: it can not undo a wrong module choice once the user reboots.
- * The three actions are one tool instead of three so the confirmation dialog shows the whole
- * intent in a single place, and so the model can not switch action without asking again.
- */
 internal fun modSchema(arr: JSONArray) {
     arr.put(
         fn(
@@ -39,25 +31,34 @@ internal fun modSchema(arr: JSONArray) {
                 "info 与 flash 都会报出兼容性提示：旧式 recovery 包、依赖 Zygisk 而当前管理器没有内置 Zygisk、ZygiskNext 装在 Magisk 上的冲突。" +
                 "这些是提示不是闸门，但必须转述给用户，由用户决定是否继续。" +
                 "刷入不成功会明确报失败并把管理器输出贴出来，绝不会有「假成功」；失败的残留会被自动清掉。",
-            JSONObject().put("type", "object").put(
-                "properties",
-                JSONObject()
-                    .put(
-                        "action",
-                        JSONObject().put("type", "string")
-                            .put("description", "info 只看、flash 刷入、cancel 撤销待生效")
-                            .put("enum", JSONArray().put("info").put("flash").put("cancel"))
-                    )
-                    .put("path", str("模块 zip 的路径、文件名或所在目录。留空 = 取默认下载目录里最新的 zip"))
-                    .put("id", str("cancel 时必填：要撤销的模块 id（info 会报出来）"))
-                    .put("reboot", JSONObject().put("type", "boolean")
-                        .put("description", "刷入成功后是否直接重启，默认 false：默认交给用户在弹窗里自己点"))
-                    .put(
-                        "timeout",
-                        JSONObject().put("type", "integer")
-                            .put("description", "安装器最长等待秒数，默认 300。大模块或慢存储可调大")
-                    )
-            ).put("required", JSONArray().put("action"))
-        )
+            JSONObject()
+                .put("type", "object")
+                .put(
+                    "properties",
+                    JSONObject()
+                        .put(
+                            "action",
+                            JSONObject()
+                                .put("type", "string")
+                                .put("description", "info 只看、flash 刷入、cancel 撤销待生效")
+                                .put("enum", JSONArray().put("info").put("flash").put("cancel")),
+                        )
+                        .put("path", str("模块 zip 的路径、文件名或所在目录。留空 = 取默认下载目录里最新的 zip"))
+                        .put("id", str("cancel 时必填：要撤销的模块 id（info 会报出来）"))
+                        .put(
+                            "reboot",
+                            JSONObject()
+                                .put("type", "boolean")
+                                .put("description", "刷入成功后是否直接重启，默认 false：默认交给用户在弹窗里自己点"),
+                        )
+                        .put(
+                            "timeout",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "安装器最长等待秒数，默认 300。大模块或慢存储可调大"),
+                        ),
+                )
+                .put("required", JSONArray().put("action")),
+        ),
     )
-} //模块刷入 schema
+}

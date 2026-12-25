@@ -106,7 +106,10 @@ class PreviewBaseUrlTest {
         assertEquals(404, res!!.statusCode)
         // A foreign host is not ours at all, the caller falls back to the default WebView behaviour
         assertNull(previewResponse("https://example.com/preview-secret.txt", base))
-        assertNull(previewResponse("https://preview.local/x.glb", null))
+        // An unknown path on our origin answers 404 instead of letting the WebView hit DNS
+        val unknown = previewResponse("https://preview.local/x.glb", null)
+        assertNotNull(unknown)
+        assertEquals(404, unknown!!.statusCode)
         secret.delete()
     }
 }

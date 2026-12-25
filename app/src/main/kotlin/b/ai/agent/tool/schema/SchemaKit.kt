@@ -25,25 +25,16 @@ import org.json.JSONObject
  * top level internal functions so a schema file can call them without a receiver.
  */
 
-/** One string property. */
 internal fun str(desc: String) = JSONObject().put("type", "string").put("description", desc)
 
-/** One integer property. */
 internal fun num(desc: String) = JSONObject().put("type", "integer").put("description", desc)
 
-/**
- * Build a parameter table with an explicit required list.
- *
- * Used where the required set is not simply every property, for example the SSH group where
- * each action needs a different subset.
- */
 internal fun toolIn(props: JSONObject, vararg required: String): JSONObject {
     val arr = JSONArray()
     required.forEach { arr.put(it) }
     return JSONObject().put("type", "object").put("properties", props).put("required", arr)
-} // Tool parameter table
+}
 
-/** Build a parameter table where every listed property is required. */
 internal fun params(vararg props: Pair<String, JSONObject>): JSONObject {
     val properties = JSONObject()
     val required = JSONArray()
@@ -51,12 +42,16 @@ internal fun params(vararg props: Pair<String, JSONObject>): JSONObject {
         properties.put(k, v)
         required.put(k)
     }
-    return JSONObject().put("type", "object").put("properties", properties).put("required", required)
+    return JSONObject()
+        .put("type", "object")
+        .put("properties", properties)
+        .put("required", required)
 }
 
-/** Wrap one parameter table into an OpenAI style function definition. */
 internal fun fn(name: String, desc: String, parameters: JSONObject): JSONObject =
-    JSONObject().put("type", "function").put(
-        "function",
-        JSONObject().put("name", name).put("description", desc).put("parameters", parameters)
-    )
+    JSONObject()
+        .put("type", "function")
+        .put(
+            "function",
+            JSONObject().put("name", name).put("description", desc).put("parameters", parameters),
+        )

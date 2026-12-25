@@ -15,9 +15,10 @@
 /**
  * Instrumented tests for the chat top bar drawer key sizing.
  *
- * The drawer key was shrunk to sixty percent of its former size: a 44dp glass circle, a 28dp
- * glyph and a 56dp touch box. The tests pin both the resulting numbers and the invariants that
- * keep the button usable (glyph still fits inside the circle, touch box still wider than it).
+ * The drawer key was shrunk to sixty percent of its former size and then raised to 130 percent of
+ * that: a 44dp glass circle, a 28dp glyph and a 56dp touch box at a 0.78 scale factor. The tests
+ * pin both the resulting numbers and the invariants that keep the button usable (glyph still fits
+ * inside the circle, touch box still wider than it).
  */
 
 package b.ai.ui.screen.chat.main
@@ -34,8 +35,9 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 class DrawerKeySizeTest {
 
     @Test
-    fun drawerKeyScaleIsSixtyPercent() {
-        assertEquals(0.6f, DrawerKeyScale, 1e-6f)
+    fun drawerKeyScaleIsSeventyEightPercent() {
+        // 0.6f raised by 130 percent
+        assertEquals(0.78f, DrawerKeyScale, 1e-6f)
     }
 
     @Test
@@ -45,18 +47,18 @@ class DrawerKeySizeTest {
     }
 
     @Test
-    fun circleShrinksFromFortyFourToTwentySixPointFourDp() {
-        assertEquals(26.4f, DrawerKeySize.value, 0.01f)
+    fun circleGrowsToThirtyFourPointThreeTwoDp() {
+        assertEquals(34.32f, DrawerKeySize.value, 0.01f)
     }
 
     @Test
-    fun glyphShrinksFromTwentyEightToSixteenPointEightDp() {
-        assertEquals(16.8f, DrawerKeyIconSize.value, 0.01f)
+    fun glyphGrowsToTwentyOnePointEightFourDp() {
+        assertEquals(21.84f, DrawerKeyIconSize.value, 0.01f)
     }
 
     @Test
-    fun touchBoxShrinksFromFiftySixToThirtyThreePointSixDp() {
-        assertEquals(33.6f, DrawerKeyHitSize.value, 0.01f)
+    fun touchBoxGrowsToFortyThreePointSixEightDp() {
+        assertEquals(43.68f, DrawerKeyHitSize.value, 0.01f)
     }
 
     @Test
@@ -76,6 +78,6 @@ class DrawerKeySizeTest {
         assertEquals(56f / 44f, (DrawerKeyHitSize.value) / (DrawerKeySize.value), 1e-3f)
         // And the scaled values stay inside a sane dp range for a top bar control
         assertTrue(DrawerKeyHitSize >= 24.dp)
-        assertTrue(DrawerKeyHitSize <= 40.dp)
+        assertTrue(DrawerKeyHitSize <= 48.dp)
     }
 }

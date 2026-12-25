@@ -16,9 +16,9 @@ package b.ai.net.mi
 
 import android.util.Log
 import b.ai.native.miot.MiLanNative
+import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.atomic.AtomicInteger
 
 object MiLan {
     private const val TAG = "bai.mi.lan"
@@ -26,7 +26,7 @@ object MiLan {
 
     private val seq = AtomicInteger((System.currentTimeMillis() % 100000).toInt())
 
-        class Dev(val did: Long, var ip: String, var tokenHex: String = "") {
+    class Dev(val did: Long, var ip: String, var tokenHex: String = "") {
         var model: String = ""
         var name: String = ""
         var online: Boolean = false
@@ -34,6 +34,7 @@ object MiLan {
 
         fun key(): String = did.toString()
     }
+
     fun discover(timeoutMs: Int = 2500): List<Dev> {
         val now = System.currentTimeMillis() / 1000
         val found = LinkedHashMap<Long, Dev>()
@@ -53,7 +54,7 @@ object MiLan {
         return found.values.toList()
     }
 
-        fun call(dev: Dev, method: String, params: Any?, timeoutMs: Int = 4000): JSONObject? {
+    fun call(dev: Dev, method: String, params: Any?, timeoutMs: Int = 4000): JSONObject? {
         if (dev.ip.isEmpty()) return null
         val id = seq.incrementAndGet()
         val msg = JSONObject().put("id", id).put("method", method)
@@ -79,23 +80,44 @@ object MiLan {
         return if (r.has("value")) r.opt("value") else null
     }
 
-        fun setProp(dev: Dev, siid: Int, piid: Int, value: Any, timeoutMs: Int = 4000): String? {
-        val one = JSONObject().put("did", dev.did.toString()).put("siid", siid).put("piid", piid).put("value", value)
-        val o = call(dev, "set_properties", JSONArray().put(one), timeoutMs) ?: return "设备没回包（离线 / token 不对 / 不在同一网段）"
-        val r = o.optJSONArray("result")?.optJSONObject(0) ?: o.optJSONObject("result") ?: return "回包格式不对"
+    fun setProp(dev: Dev, siid: Int, piid: Int, value: Any, timeoutMs: Int = 4000): String? {
+        val one =
+            JSONObject()
+                .put("did", dev.did.toString())
+                .put("siid", siid)
+                .put("piid", piid)
+                .put("value", value)
+        val o =
+            call(dev, "set_properties", JSONArray().put(one), timeoutMs)
+                ?: return "设备没回包（离线 / token 不对 / 不在同一网段）"
+        val r =
+            o.optJSONArray("result")?.optJSONObject(0)
+                ?: o.optJSONObject("result")
+                ?: return "回包格式不对"
         val code = r.optInt("code", -1)
         return if (code == 0) null else "设备拒绝，code=$code"
     }
 
-    fun action(dev: Dev, siid: Int, aiid: Int, args: List<Any> = emptyList(), timeoutMs: Int = 4000): JSONObject? {
+    fun action(
+        dev: Dev,
+        siid: Int,
+        aiid: Int,
+        args: List<Any> = emptyList(),
+        timeoutMs: Int = 4000,
+    ): JSONObject? {
         val arr = JSONArray()
         args.forEach { arr.put(it) }
-        val p = JSONObject().put("did", dev.did.toString()).put("siid", siid).put("aiid", aiid).put("in", arr)
+        val p =
+            JSONObject()
+                .put("did", dev.did.toString())
+                .put("siid", siid)
+                .put("aiid", aiid)
+                .put("in", arr)
         val o = call(dev, "action", p, timeoutMs) ?: return null
         return o.optJSONObject("result") ?: o
     }
 
-        fun alive(dev: Dev, timeoutMs: Int = 1200): Boolean {
+    fun alive(dev: Dev, timeoutMs: Int = 1200): Boolean {
         if (dev.ip.isEmpty()) return false
         val stamp = MiLanNative.alive(dev.ip, dev.did, timeoutMs)
         if (stamp <= 0L) return false

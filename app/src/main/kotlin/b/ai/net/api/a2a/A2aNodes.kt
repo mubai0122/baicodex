@@ -13,28 +13,29 @@
  */
 
 package b.ai.net.api.a2a
-import b.ai.core.misc.state.MainState
-import b.ai.native.security.Vault
 
 import android.content.Context
 import b.ai.core.cfg.io.Prefs
+import b.ai.core.misc.state.MainState
+import b.ai.native.security.Vault
+import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.UUID
 
 data class A2aNode(
     val id: String,
     val name: String,
     val url: String,
     val token: String = "",
-    val on: Boolean = true
+    val on: Boolean = true,
 )
 
 object A2aNodes {
     private val cache = MainState<List<A2aNode>>(emptyList())
     private var sp: Prefs? = null
 
-    val list: List<A2aNode> get() = cache.value
+    val list: List<A2aNode>
+        get() = cache.value
 
     fun init(c: Context) {
         if (sp != null) return
@@ -56,24 +57,33 @@ object A2aNodes {
     private fun parse(raw: String?): List<A2aNode> {
         if (raw.isNullOrBlank()) return emptyList()
         val arr = JSONArray(raw)
-        return (0 until arr.length()).map { i ->
-            val o = arr.optJSONObject(i) ?: JSONObject()
-            A2aNode(
-                id = o.optString("id"),
-                name = o.optString("name"),
-                url = o.optString("url"),
-                token = Vault.get("a2a_node_token_" + o.optString("id")).ifBlank { o.optString("token") },
-                on = o.optBoolean("on", true)
-            )
-        }.filter { it.id.isNotBlank() && it.url.isNotBlank() }
+        return (0 until arr.length())
+            .map { i ->
+                val o = arr.optJSONObject(i) ?: JSONObject()
+                A2aNode(
+                    id = o.optString("id"),
+                    name = o.optString("name"),
+                    url = o.optString("url"),
+                    token =
+                        Vault.get("a2a_node_token_" + o.optString("id")).ifBlank {
+                            o.optString("token")
+                        },
+                    on = o.optBoolean("on", true),
+                )
+            }
+            .filter { it.id.isNotBlank() && it.url.isNotBlank() }
     }
 
     private fun save() {
         val arr = JSONArray()
         cache.value.forEach { n ->
             arr.put(
-                JSONObject().put("id", n.id).put("name", n.name).put("url", n.url)
-                    .put("token", "").put("on", n.on)
+                JSONObject()
+                    .put("id", n.id)
+                    .put("name", n.name)
+                    .put("url", n.url)
+                    .put("token", "")
+                    .put("on", n.on),
             )
         }
         sp?.edit()?.putString("a2a_nodes", arr.toString())?.apply()
@@ -81,25 +91,28 @@ object A2aNodes {
 
     fun byId(id: String): A2aNode? = cache.value.firstOrNull { it.id == id }
 
-        fun find(key: String): A2aNode? {
+    fun find(key: String): A2aNode? {
         val k = norm(key)
         if (k.isBlank()) return null
         return cache.value.firstOrNull { it.id == key }
             ?: cache.value.firstOrNull { it.name.equals(key.trim(), true) }
             ?: cache.value.firstOrNull { norm(it.url).equals(k, true) }
-            ?: cache.value.firstOrNull { norm(it.url).contains(k, true) || k.contains(norm(it.url), true) }
+            ?: cache.value.firstOrNull {
+                norm(it.url).contains(k, true) || k.contains(norm(it.url), true)
+            }
     }
 
-        fun norm(url: String): String = url.trim().trimEnd('/')
+    fun norm(url: String): String = url.trim().trimEnd('/')
 
     fun add(name: String, url: String, token: String): A2aNode {
-        val n = A2aNode(
-            id = UUID.randomUUID().toString(),
-            name = name.trim().ifBlank { norm(url) },
-            url = norm(url),
-            token = token.trim(),
-            on = true
-        )
+        val n =
+            A2aNode(
+                id = UUID.randomUUID().toString(),
+                name = name.trim().ifBlank { norm(url) },
+                url = norm(url),
+                token = token.trim(),
+                on = true,
+            )
         Vault.put("a2a_node_token_${n.id}", n.token)
         cache.value = cache.value + n
         save()

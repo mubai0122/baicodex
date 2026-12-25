@@ -12,7 +12,6 @@
  * (at your option) any later version.
  */
 
-
 package b.ai.net.api.llm
 
 import b.ai.App
@@ -21,12 +20,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object CallGuard {
-        fun check(calls: JSONArray?, truncated: Boolean, why: String = ""): String? {
+    fun check(calls: JSONArray?, truncated: Boolean, why: String = ""): String? {
         val n = calls?.length() ?: 0
         if (truncated && n > 0) {
             return tx(R.string.cg_trunc_title) +
                 (if (why.isNotBlank()) tx(R.string.cg_trunc_why, why) else "") +
-                tx(R.string.cg_trunc_body, n) + "\n" +
+                tx(R.string.cg_trunc_body, n) +
+                "\n" +
                 tx(R.string.cg_trunc_hint)
         }
         if (calls == null) return null
@@ -42,14 +42,15 @@ object CallGuard {
         return null
     }
 
-        fun argsOk(args: String): Boolean = runCatching { JSONObject(args) }.isSuccess
+    fun argsOk(args: String): Boolean = runCatching { JSONObject(args) }.isSuccess
 
-        fun badArgsText(name: String, args: String): String =
+    fun badArgsText(name: String, args: String): String =
         tx(R.string.cg_bad_args, name, args.take(300))
 
-        private fun tx(id: Int, vararg args: Any): String = try {
-        App.self.getString(id, *args)
-    } catch (e: Exception) {
-        ""
-    }
+    private fun tx(id: Int, vararg args: Any): String =
+        try {
+            App.self.getString(id, *args)
+        } catch (e: Exception) {
+            ""
+        }
 }

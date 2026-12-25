@@ -13,22 +13,7 @@
  */
 
 package b.ai.ui.screen.settings.about
-import b.ai.ui.screen.settings.about.*
-import b.ai.ui.screen.settings.agent.*
-import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
-import b.ai.ui.screen.settings.perm.*
-import b.ai.ui.screen.settings.ui.*
-import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.widget.tap
-import b.ai.net.api.llm.text
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -50,24 +34,39 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import b.ai.net.api.llm.text
 import b.ai.net.api.site.Announce
+import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.glass.glassScrollState
+import b.ai.ui.glass.liquidBg
+import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.chat.*
+import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.kit.*
+import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.ui.*
 import b.ai.ui.theme.AccentBlue
+import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.theme.OnAccent
+import b.ai.ui.widget.tap
+
 object AnnounceUi {
     var cur by mutableStateOf<Announce.Item?>(null)
+
     fun close() {
         cur = null
     }
-} //关掉公告
+}
 
 @Composable
 fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
@@ -79,15 +78,12 @@ fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = TextPrimary,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
             Box(
-                Modifier
-                    .size(28.dp)
-                    .liquidBg(CircleShape, tint = SurfaceMuted)
-                    .tap { onClose() },
-                contentAlignment = Alignment.Center
+                Modifier.size(28.dp).liquidBg(CircleShape, tint = SurfaceMuted).tap { onClose() },
+                contentAlignment = Alignment.Center,
             ) {
                 Text("✕", fontSize = 13.sp, color = TextSecondary)
             }
@@ -104,26 +100,24 @@ fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
             Spacer(Modifier.height(10.dp))
         }
         if (item.body.isNotBlank()) {
-            val bodyMax = when {
-                item.buttons.size >= 3 -> 150.dp
-                item.buttons.size == 2 -> 200.dp
-                else -> 260.dp
-            }
+            val bodyMax =
+                when {
+                    item.buttons.size >= 3 -> 150.dp
+                    item.buttons.size == 2 -> 200.dp
+                    else -> 260.dp
+                }
             Column(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = bodyMax)
-                    .verticalScroll(glassScrollState())
+                Modifier.fillMaxWidth().heightIn(max = bodyMax).verticalScroll(glassScrollState()),
             ) {
                 Column(
-                    Modifier
-                        .fillMaxWidth()
+                    Modifier.fillMaxWidth()
                         .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
                     item.body.split("\n").forEachIndexed { i, ln ->
                         if (i > 0) Spacer(Modifier.height(if (ln.isBlank()) 6.dp else 4.dp))
-                        if (ln.isNotBlank()) Text(ln, fontSize = 13.sp, color = TextPrimary, lineHeight = 20.sp)
+                        if (ln.isNotBlank())
+                            Text(ln, fontSize = 13.sp, color = TextPrimary, lineHeight = 20.sp)
                     }
                 }
             }
@@ -132,12 +126,14 @@ fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             item.buttons.forEachIndexed { i, b ->
                 Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .liquidBg(RoundedCornerShape(12.dp), tint = if (i == 0) AccentBlue else SurfaceMuted)
+                    Modifier.fillMaxWidth()
+                        .liquidBg(
+                            RoundedCornerShape(12.dp),
+                            tint = if (i == 0) AccentBlue else SurfaceMuted,
+                        )
                         .tap { openUrl(ctx, b.url) }
                         .padding(horizontal = 12.dp, vertical = 11.dp),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         b.text,
@@ -145,7 +141,7 @@ fun AnnounceDialog(item: Announce.Item, onClose: () -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
-                        color = if (i == 0) OnAccent else TextPrimary
+                        color = if (i == 0) OnAccent else TextPrimary,
                     )
                 }
                 Spacer(Modifier.height(8.dp))

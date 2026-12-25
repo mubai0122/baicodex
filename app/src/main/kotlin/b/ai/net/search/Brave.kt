@@ -12,15 +12,14 @@
  * (at your option) any later version.
  */
 
-
 package b.ai.net.search
-import b.ai.net.api.llm.text
 
-import org.json.JSONObject
+import b.ai.net.api.llm.text
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import org.json.JSONObject
 
 object Brave {
     private const val ENDPOINT = "https://api.search.brave.com/res/v1/web/search"
@@ -29,9 +28,16 @@ object Brave {
         if (key.isBlank()) return "未配置 Brave API Key：请到 设置 → 扩展 → 搜索平台 里填写后再试。"
         if (query.isBlank()) return "搜索词为空。"
         val n = maxResults.coerceIn(1, 20)
-        val url = "$ENDPOINT?q=" + URLEncoder.encode(query, "UTF-8") +
-            "&count=$n&text_decorations=false&safesearch=moderate"
-        val raw = runCatching { get(url, key) }.getOrElse { return "搜索失败：${it.message}" }
+        val url =
+            "$ENDPOINT?q=" +
+                URLEncoder.encode(query, "UTF-8") +
+                "&count=$n&text_decorations=false&safesearch=moderate"
+        val raw = runCatching {
+            get(url, key)
+        }
+            .getOrElse {
+                return "搜索失败：${it.message}"
+            }
         return render(raw, query)
     }
 
@@ -47,10 +53,11 @@ object Brave {
             val code = c.responseCode
             val stream = if (code in 200..299) c.inputStream else c.errorStream
             val gz = c.contentEncoding?.contains("gzip", ignoreCase = true) == true
-            val text = stream?.let { s ->
-                if (gz) java.util.zip.GZIPInputStream(s).bufferedReader().use { it.readText() }
-                else s.bufferedReader().use { it.readText() }
-            } ?: ""
+            val text =
+                stream?.let { s ->
+                    if (gz) java.util.zip.GZIPInputStream(s).bufferedReader().use { it.readText() }
+                    else s.bufferedReader().use { it.readText() }
+                } ?: ""
             if (code !in 200..299) throw IOException("HTTP $code: ${text.take(300)}")
             text
         } finally {
@@ -59,7 +66,12 @@ object Brave {
     }
 
     private fun render(raw: String, query: String): String {
-        val o = runCatching { JSONObject(raw) }.getOrElse { return "响应不是 JSON：${raw.take(300)}" }
+        val o = runCatching {
+            JSONObject(raw)
+        }
+            .getOrElse {
+                return "响应不是 JSON：${raw.take(300)}"
+            }
         val arr = o.optJSONObject("web")?.optJSONArray("results")
         if (arr == null || arr.length() == 0) return "没搜到结果：$query"
         val sb = StringBuilder("结果（$query）：\n")

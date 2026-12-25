@@ -12,22 +12,15 @@
  * (at your option) any later version.
  */
 
-/**
- * HarmonyOS / EMUI clock, shared by Huawei and Honor.
- *
- * Huawei ships com.android.deskclock and keeps a private
- * com.huawei.deskclock alias on some builds. Honor after the split uses the same
- * deskclock package under the com.hihonor prefix on newer releases.
- */
 package b.ai.device.sys.hw.alarm.honor
 
 import b.ai.device.sys.hw.alarm.BaseAlarm
 
-/** Huawei and Honor clock package names. */
 class HonorAlarm : BaseAlarm() {
-    override fun fallbackPackages(): List<String> = listOf(
-        "com.android.deskclock",
-        "com.huawei.deskclock",
-        "com.hihonor.deskclock"
-    ) //vendor clocks
-} //honor alarm
+    override fun fallbackPackages(): List<String> =
+        listOf(
+            "com.android.deskclock",
+            "com.huawei.deskclock",
+            "com.hihonor.deskclock",
+        )
+}

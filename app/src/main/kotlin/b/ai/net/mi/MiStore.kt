@@ -21,7 +21,8 @@ import org.json.JSONObject
 
 object MiStore {
     private const val FILE = "miot.json"
-        class Row(
+
+    class Row(
         val did: String,
         var name: String,
         var model: String,
@@ -30,7 +31,7 @@ object MiStore {
         var online: Boolean,
         var homeId: String,
         var roomName: String,
-        var lastSeen: Long
+        var lastSeen: Long,
     )
 
     private fun tokKey(did: String) = "miot_tok_$did"
@@ -60,8 +61,8 @@ object MiStore {
                     online = o.optBoolean("online", false),
                     homeId = o.optString("homeId"),
                     roomName = o.optString("roomName"),
-                    lastSeen = o.optLong("lastSeen", 0L)
-                )
+                    lastSeen = o.optLong("lastSeen", 0L),
+                ),
             )
         }
         return out
@@ -80,13 +81,13 @@ object MiStore {
                     .put("online", r.online)
                     .put("homeId", r.homeId)
                     .put("roomName", r.roomName)
-                    .put("lastSeen", r.lastSeen)
+                    .put("lastSeen", r.lastSeen),
             )
         }
         return Store.write(FILE, arr.toString())
     }
 
-        fun merge(cloud: List<MiCloud.Dev>): MutableList<Row> {
+    fun merge(cloud: List<MiCloud.Dev>): MutableList<Row> {
         val rows = load()
         val byDid = LinkedHashMap<String, Row>()
         rows.forEach { byDid[it.did] = it }
@@ -94,7 +95,8 @@ object MiStore {
         for (d in cloud) {
             val old = byDid[d.did]
             if (old == null) {
-                val r = Row(d.did, d.name, d.model, d.urn, d.ip, d.online, d.homeId, d.roomName, now)
+                val r =
+                    Row(d.did, d.name, d.model, d.urn, d.ip, d.online, d.homeId, d.roomName, now)
                 rows.add(r)
                 byDid[d.did] = r
             } else {

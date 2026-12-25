@@ -12,20 +12,14 @@
  * (at your option) any later version.
  */
 
-/**
- * One UI clock.
- *
- * Samsung ships com.sec.android.app.clockpackage which implements the standard
- * alarm contract, so only the package name needs to be listed as a fallback.
- */
 package b.ai.device.sys.hw.alarm.samsung
 
 import b.ai.device.sys.hw.alarm.BaseAlarm
 
-/** One UI clock package name. */
 class SamsungAlarm : BaseAlarm() {
-    override fun fallbackPackages(): List<String> = listOf(
-        "com.sec.android.app.clockpackage",
-        "com.android.deskclock"
-    ) //vendor clocks
-} //samsung alarm
+    override fun fallbackPackages(): List<String> =
+        listOf(
+            "com.sec.android.app.clockpackage",
+            "com.android.deskclock",
+        )
+}

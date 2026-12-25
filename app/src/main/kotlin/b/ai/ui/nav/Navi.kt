@@ -21,20 +21,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import top.yukonga.miuix.kmp.nav.core.NavKey
 
-// 栈里只放 Rt，NavKey 只是 miuix 要求的标记接口
 @Stable
 class Navi internal constructor(val stack: SnapshotStateList<NavKey>) {
 
-    // 栈顶就是当前页
     val current: Rt
         get() = stack.lastOrNull() as? Rt ?: Rt.Chat
 
-    // 按 id 跳转：已在栈里就回退过去，同层替换，更深则入栈
     fun to(id: String) {
         val target = Rt.of(id)
         val cur = current
         if (cur == target) return
-        // 引导页是一次性的：进主界面后把它从栈里换掉，返回键不该退回引导
+
         if (cur is Rt.Setup) {
             stack[stack.lastIndex] = target
             return
@@ -50,7 +47,6 @@ class Navi internal constructor(val stack: SnapshotStateList<NavKey>) {
         }
     }
 
-    // 退一层，栈底不动
     fun back() {
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
     }

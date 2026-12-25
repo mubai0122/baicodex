@@ -32,9 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 
-/**
- * 全窗口顶层承载器状态：将页内弹层提升到根宿主，避免被顶栏、导航容器或侧栏裁剪或遮挡。
- */
 @Stable
 internal class TopLayerState {
     val entries = mutableStateListOf<TopLayerEntry>()
@@ -45,9 +42,6 @@ internal class TopLayerEntry {
     var content by mutableStateOf<@Composable BoxScope.() -> Unit>({})
 }
 
-/**
- * 将 [content] 提升到最近的 [TopLayerHost] 渲染；在独立测试等无顶层宿主的环境中回退为原地全尺寸容器。
- */
 @Composable
 internal fun TopLayer(content: @Composable BoxScope.() -> Unit) {
     val layer = LocalTopLayer.current
@@ -77,9 +71,10 @@ internal fun TopLayerHost(
     }
     Box(modifier = modifier.fillMaxSize()) {
         Box(
-            modifier = Modifier.onSizeChanged { size ->
-                currentOnActiveOverlayChanged(size.width > 0 && size.height > 0)
-            },
+            modifier =
+                Modifier.onSizeChanged { size ->
+                    currentOnActiveOverlayChanged(size.width > 0 && size.height > 0)
+                },
         ) {
             state.entries.forEach { entry ->
                 key(entry) { entry.content(this) }

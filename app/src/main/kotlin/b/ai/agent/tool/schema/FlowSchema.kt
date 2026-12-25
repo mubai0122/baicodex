@@ -18,33 +18,33 @@ import b.ai.agent.sub.AgentPresets
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Append the Workflow, refactor, version control and time tools definitions to [arr].
- *
- * Split out of Tools.definitions() so every domain keeps its own readable file. The
- * constant names are qualified as Tools.X because the tools object owns them.
- */
 internal fun flowSchema(arr: JSONArray) {
-    //分智能体：一次派多条互相独立的只读子任务并行跑，只有结论回主上下文，省主模型 token
-    val subItem = JSONObject().put("type", "object")
-        .put(
-            "properties", JSONObject()
-                .put("title", str("这条子任务的名字，2-8 字，汇总时用它分节"))
-                .put("task", str("交给分智能体的完整指令：做什么、在哪做、要什么格式的结论"))
-                .put(
-                    "priority",
-                    str("优先级 high / normal / low，默认 normal。high 先占并行槽；会写文件或执行命令的任务至少给 normal，关键步骤给 high")
-                )
-                .put(
-                    "agent",
-                    str(
-                        "可选：用哪个子智能体预设（填预设名字）。预设决定它可用的工具与额外要求，" +
-                            "不填则子智能体拿到跟你一样（除嵌套派活 / 提问 / 屏幕操作外）的全部工具。" +
-                            "可用预设：" + AgentPresets.catalog()
+
+    val subItem =
+        JSONObject()
+            .put("type", "object")
+            .put(
+                "properties",
+                JSONObject()
+                    .put("title", str("这条子任务的名字，2-8 字，汇总时用它分节"))
+                    .put("task", str("交给分智能体的完整指令：做什么、在哪做、要什么格式的结论"))
+                    .put(
+                        "priority",
+                        str(
+                            "优先级 high / normal / low，默认 normal。high 先占并行槽；会写文件或执行命令的任务至少给 normal，关键步骤给 high",
+                        ),
                     )
-                )
-        )
-        .put("required", JSONArray().put("title").put("task"))
+                    .put(
+                        "agent",
+                        str(
+                            "可选：用哪个子智能体预设（填预设名字）。预设决定它可用的工具与额外要求，" +
+                                "不填则子智能体拿到跟你一样（除嵌套派活 / 提问 / 屏幕操作外）的全部工具。" +
+                                "可用预设：" +
+                                AgentPresets.catalog(),
+                        ),
+                    ),
+            )
+            .put("required", JSONArray().put("title").put("task"))
     arr.put(
         fn(
             Tools.SUB,
@@ -52,29 +52,43 @@ internal fun flowSchema(arr: JSONArray) {
                 "它们同时跑，各自返回结论，最后一次给你合并后的结果。每条任务必须标 priority：high 先跑、low 最后跑。" +
                 "子智能体的工具权限和确认弹窗跟你完全一致，用户拒绝的那一步会如实回报。" +
                 "适合「同时推进几件互不依赖的事」；只有一件事时自己做更快。",
-            JSONObject().put("type", "object").put(
-                "properties", JSONObject()
-                    .put(
-                        "tasks",
-                        JSONObject().put("type", "array").put("items", subItem)
-                            .put("description", "子任务列表，2-4 条最好，最多 6 条")
-                    )
-            ).put("required", JSONArray().put("tasks"))
-        )
+            JSONObject()
+                .put("type", "object")
+                .put(
+                    "properties",
+                    JSONObject()
+                        .put(
+                            "tasks",
+                            JSONObject()
+                                .put("type", "array")
+                                .put("items", subItem)
+                                .put("description", "子任务列表，2-4 条最好，最多 6 条"),
+                        ),
+                )
+                .put("required", JSONArray().put("tasks")),
+        ),
     )
 
-    //工作流：多步串起来，能存盘、能定时、失败有退路
-    val stepItem = JSONObject().put("type", "object")
-        .put(
-            "properties", JSONObject()
-                .put("title", str("这一步的名字，2-8 字，报告里用它分节"))
-                .put("task", str("交给分智能体的完整指令：做什么、在哪做、要什么格式的结果。每步独立，拿不到上一步的结论"))
-                .put("retry", JSONObject().put("type", "integer").put("description", "失败后重试几次，默认 1，最多 3"))
-                .put("on_fail", str("stop / skip：重试用完还失败时，是停住整条流还是跳过继续，默认 stop"))
-        )
-        .put("required", JSONArray().put("task"))
-    val stepsProp = JSONObject().put("type", "array").put("items", stepItem)
-        .put("description", "步骤列表，按顺序执行，最多 12 步")
+    val stepItem =
+        JSONObject()
+            .put("type", "object")
+            .put(
+                "properties",
+                JSONObject()
+                    .put("title", str("这一步的名字，2-8 字，报告里用它分节"))
+                    .put("task", str("交给分智能体的完整指令：做什么、在哪做、要什么格式的结果。每步独立，拿不到上一步的结论"))
+                    .put(
+                        "retry",
+                        JSONObject().put("type", "integer").put("description", "失败后重试几次，默认 1，最多 3"),
+                    )
+                    .put("on_fail", str("stop / skip：重试用完还失败时，是停住整条流还是跳过继续，默认 stop")),
+            )
+            .put("required", JSONArray().put("task"))
+    val stepsProp =
+        JSONObject()
+            .put("type", "array")
+            .put("items", stepItem)
+            .put("description", "步骤列表，按顺序执行，最多 12 步")
     arr.put(
         fn(
             Tools.FLOW_RUN,
@@ -86,40 +100,47 @@ internal fun flowSchema(arr: JSONArray) {
                 JSONObject()
                     .put("flow_id", str("已保存工作流的 id（先用 flow_list 查）"))
                     .put("name", str("临时工作流的名字，不存盘时用"))
-                    .put("steps", stepsProp)
-            )
-        )
+                    .put("steps", stepsProp),
+            ),
+        ),
     )
 
     arr.put(
         fn(
             Tools.FLOW_SAVE,
-            "把一组步骤保存成工作流，以后能一键跑或定时跑。带上 at 就同时登记定时（到点自动执行）。" +
-                "传 id 就是覆盖已有的那条。",
+            "把一组步骤保存成工作流，以后能一键跑或定时跑。带上 at 就同时登记定时（到点自动执行）。" + "传 id 就是覆盖已有的那条。",
             toolIn(
                 JSONObject()
                     .put("id", str("要覆盖的工作流 id，留空表示新建"))
                     .put("name", str("工作流名字，2-12 字"))
                     .put("steps", stepsProp)
                     .put("at", str("定时时间，格式 2026-01-01 08:30 或 08:30（今天这个点）；不填就不绑定定时"))
-                    .put("daily", JSONObject().put("type", "boolean").put("description", "true 表示每天同一时间跑"))
+                    .put(
+                        "daily",
+                        JSONObject().put("type", "boolean").put("description", "true 表示每天同一时间跑"),
+                    )
                     .put(
                         "auto",
-                        JSONObject().put("type", "boolean")
-                            .put("description", "到点是否自动执行，默认 true；false 就只发通知提醒")
+                        JSONObject()
+                            .put("type", "boolean")
+                            .put("description", "到点是否自动执行，默认 true；false 就只发通知提醒"),
                     )
-                    .put("on", JSONObject().put("type", "boolean").put("description", "开关，默认 true")),
-                "name", "steps"
-            )
-        )
+                    .put(
+                        "on",
+                        JSONObject().put("type", "boolean").put("description", "开关，默认 true"),
+                    ),
+                "name",
+                "steps",
+            ),
+        ),
     )
 
     arr.put(
         fn(
             Tools.FLOW_LIST,
             "列出已保存的工作流：id、名字、步骤数、定时、上次跑的结果。要跑或要改之前先调它拿 id。",
-            JSONObject().put("type", "object").put("properties", JSONObject())
-        )
+            JSONObject().put("type", "object").put("properties", JSONObject()),
+        ),
     )
 
     arr.put(
@@ -129,27 +150,37 @@ internal fun flowSchema(arr: JSONArray) {
                 "并按「用户 / 助手 / 压缩摘要」给出条数统计。" +
                 "用户问「上次那个报错怎么解决的」「我之前说过什么」「你当时怎么答的」时先用它，别凭空回忆；" +
                 "role 可只查一方说的话，include_compressed 决定是否把上下文压缩摘要也算进来。",
-            JSONObject().put("type", "object").put(
-                "properties",
-                JSONObject()
-                    .put("query", str("关键词，尽量取原话里的名词或报错片段"))
-                    .put("session_id", str("只搜某个会话时填，留空搜全部会话"))
-                    .put(
-                        "role",
-                        JSONObject().put("type", "string")
-                            .put("enum", JSONArray().put("all").put("user").put("assistant"))
-                            .put("description", "只查某一方：user=我说的话，assistant=AI 说的话，all=都查（默认）")
-                    )
-                    .put(
-                        "include_compressed",
-                        JSONObject().put("type", "boolean")
-                            .put("description", "是否把上下文压缩摘要（role=summary）也算进结果，默认 false")
-                    )
-                    .put("limit", JSONObject().put("type", "integer").put("description", "最多返回多少条，默认 20，上限 50"))
-                    .put("at_from", str("只看这个时间之后的消息：yyyy-MM-dd HH:mm 或 10/13 位时间戳，留空不限"))
-                    .put("at_to", str("只看这个时间之前的消息，格式同上，留空不限"))
-            ).put("required", JSONArray().put("query"))
-        )
+            JSONObject()
+                .put("type", "object")
+                .put(
+                    "properties",
+                    JSONObject()
+                        .put("query", str("关键词，尽量取原话里的名词或报错片段"))
+                        .put("session_id", str("只搜某个会话时填，留空搜全部会话"))
+                        .put(
+                            "role",
+                            JSONObject()
+                                .put("type", "string")
+                                .put("enum", JSONArray().put("all").put("user").put("assistant"))
+                                .put("description", "只查某一方：user=我说的话，assistant=AI 说的话，all=都查（默认）"),
+                        )
+                        .put(
+                            "include_compressed",
+                            JSONObject()
+                                .put("type", "boolean")
+                                .put("description", "是否把上下文压缩摘要（role=summary）也算进结果，默认 false"),
+                        )
+                        .put(
+                            "limit",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "最多返回多少条，默认 20，上限 50"),
+                        )
+                        .put("at_from", str("只看这个时间之后的消息：yyyy-MM-dd HH:mm 或 10/13 位时间戳，留空不限"))
+                        .put("at_to", str("只看这个时间之前的消息，格式同上，留空不限")),
+                )
+                .put("required", JSONArray().put("query")),
+        ),
     )
 
     arr.put(
@@ -159,46 +190,64 @@ internal fun flowSchema(arr: JSONArray) {
                 "要弄清「当时到底怎么回事」就拿命中里的 id 调它。返回锚点前后各若干条，" +
                 "每条都带 id、说话人、时间与正文（工具消息带工具名与成败），" +
                 "可以再拿其中任意一条的 id 继续往前往后翻。",
-            JSONObject().put("type", "object").put(
-                "properties",
-                JSONObject()
-                    .put("message_id", num("锚点消息 id（chat_search 命中里的 id）"))
-                    .put("before", JSONObject().put("type", "integer").put("description", "往前读几条，默认 6，上限 30"))
-                    .put("after", JSONObject().put("type", "integer").put("description", "往后读几条，默认 6，上限 30"))
-                    .put(
-                        "max_chars",
-                        JSONObject().put("type", "integer")
-                            .put("description", "每条正文最多显示多少字，默认 1200，范围 120-6000")
-                    )
-            ).put("required", JSONArray().put("message_id"))
-        )
+            JSONObject()
+                .put("type", "object")
+                .put(
+                    "properties",
+                    JSONObject()
+                        .put("message_id", num("锚点消息 id（chat_search 命中里的 id）"))
+                        .put(
+                            "before",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "往前读几条，默认 6，上限 30"),
+                        )
+                        .put(
+                            "after",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "往后读几条，默认 6，上限 30"),
+                        )
+                        .put(
+                            "max_chars",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "每条正文最多显示多少字，默认 1200，范围 120-6000"),
+                        ),
+                )
+                .put("required", JSONArray().put("message_id")),
+        ),
     )
 
     arr.put(
         fn(
             Tools.FLOW_AUTO,
-            "按目标自动创建一条工作流：模型先把目标拆成可执行步骤，再自动补一条「自测与验收」步骤，" +
-                "保存后返回测试清单。只想存现成步骤就直接带 steps（会跳过自动拆解）。",
-            JSONObject().put("type", "object").put(
-                "properties",
-                JSONObject()
-                    .put("name", str("工作流名字，2-12 字，留空取目标前 12 字"))
-                    .put("goal", str("要达成的目标，写清产出与验收标准"))
-                    .put("steps", stepsProp)
-                    .put("at", str("可选：定时时间，格式 08:30 或 2026-01-01 08:30"))
-                    .put("daily", JSONObject().put("type", "boolean").put("description", "true 表示每天同一时间"))
-            ).put("required", JSONArray().put("name").put("goal"))
-        )
+            "按目标自动创建一条工作流：模型先把目标拆成可执行步骤，再自动补一条「自测与验收」步骤，" + "保存后返回测试清单。只想存现成步骤就直接带 steps（会跳过自动拆解）。",
+            JSONObject()
+                .put("type", "object")
+                .put(
+                    "properties",
+                    JSONObject()
+                        .put("name", str("工作流名字，2-12 字，留空取目标前 12 字"))
+                        .put("goal", str("要达成的目标，写清产出与验收标准"))
+                        .put("steps", stepsProp)
+                        .put("at", str("可选：定时时间，格式 08:30 或 2026-01-01 08:30"))
+                        .put(
+                            "daily",
+                            JSONObject().put("type", "boolean").put("description", "true 表示每天同一时间"),
+                        ),
+                )
+                .put("required", JSONArray().put("name").put("goal")),
+        ),
     )
 
-    //重构四件套：建索引 / 查谁引用我 / 查我依赖谁 / 出重构计划，落 .docs/ 里给后续轮次直接读
     arr.put(
         fn(
             Tools.REF_SCAN,
             "扫工作区建重构索引：在 .docs/ 下生成 function.txt（每个文件干什么）、imports.txt（依赖关系）、" +
                 "index.txt（规模与入口）。改完一批代码要重跑一次，后面查引用 / 查依赖都靠它。",
-            toolIn(JSONObject().put("ws", str("工作区根目录，留空=当前绑定的工作区")))
-        )
+            toolIn(JSONObject().put("ws", str("工作区根目录，留空=当前绑定的工作区"))),
+        ),
     )
 
     arr.put(
@@ -209,9 +258,9 @@ internal fun flowSchema(arr: JSONArray) {
                 JSONObject()
                     .put("ws", str("工作区根目录，留空=当前绑定工作区"))
                     .put("target", str("目标文件相对路径或文件名，如 Tools.kt")),
-                "target"
-            )
-        )
+                "target",
+            ),
+        ),
     )
 
     arr.put(
@@ -219,12 +268,10 @@ internal fun flowSchema(arr: JSONArray) {
             Tools.REF_DEPS,
             "查目标文件自己依赖了谁：列它的 import，凡是工作区里能找到的标出对应文件，顺着摸依赖链。",
             toolIn(
-                JSONObject()
-                    .put("ws", str("工作区根目录，留空=当前绑定工作区"))
-                    .put("file", str("目标文件相对路径或文件名")),
-                "file"
-            )
-        )
+                JSONObject().put("ws", str("工作区根目录，留空=当前绑定工作区")).put("file", str("目标文件相对路径或文件名")),
+                "file",
+            ),
+        ),
     )
 
     arr.put(
@@ -236,12 +283,11 @@ internal fun flowSchema(arr: JSONArray) {
                     .put("ws", str("工作区根目录，留空=当前绑定工作区"))
                     .put("mode", str("lang=换语言，arch=换架构"))
                     .put("note", str("补充说明，例如「Kotlin 迁 Rust 核心层」")),
-                "mode"
-            )
-        )
+                "mode",
+            ),
+        ),
     )
 
-    //git：版本控制，先试宿主 sh，没装 git 再退到内置 Ubuntu
     arr.put(
         fn(
             Tools.GIT,
@@ -254,12 +300,11 @@ internal fun flowSchema(arr: JSONArray) {
                     .put("action", str("status / diff / log / branch / add / commit，默认 status"))
                     .put("message", str("仅 commit：提交说明，写清这次改了什么"))
                     .put("limit", num("仅 log：最多几条，默认 20")),
-                "action"
-            )
-        )
+                "action",
+            ),
+        ),
     )
 
-    //choreography：开启综合计划模式后，模型用它把编排协议落到工作区里
     arr.put(
         fn(
             Tools.CHOREO,
@@ -267,11 +312,10 @@ internal fun flowSchema(arr: JSONArray) {
                 "调用后你会拿到 Plan.md / Task.md / Keypoints.md 的确切写法与状态档位，" +
                 "之后必须先把任务计划写进 Plan.md 再动手。目标复杂、需要跨多步推进时先调它；" +
                 "一句话能说完的事不要调。已有计划会原样保留，重复调用是继续而不是重置。",
-            toolIn(JSONObject())
-        )
+            toolIn(JSONObject()),
+        ),
     )
 
-    //todo：跨轮持久任务清单，避免每轮重新问「还剩哪些没做」
     arr.put(
         fn(
             Tools.TODO,
@@ -282,12 +326,11 @@ internal fun flowSchema(arr: JSONArray) {
                     .put("action", str("list / add / done / undone / del / clear，默认 list"))
                     .put("text", str("仅 add：要记的事，一句话说清"))
                     .put("id", str("done / undone / del：条目 id，先从 list 里拿")),
-                "action"
-            )
-        )
+                "action",
+            ),
+        ),
     )
 
-    //time：时间换算，模型最常犯的错就是自己算时间
     arr.put(
         fn(
             Tools.TIME,
@@ -299,12 +342,11 @@ internal fun flowSchema(arr: JSONArray) {
                     .put("action", str("now / parse / diff，默认 now"))
                     .put("value", str("parse / diff：日期（2026-01-01 08:30）或 10/13 位时间戳"))
                     .put("to", str("仅 diff：另一个时间")),
-                "action"
-            )
-        )
+                "action",
+            ),
+        ),
     )
 
-    //cron：定时任务，到点让 Agent 跑一段 prompt
     arr.put(
         fn(
             Tools.CRON,
@@ -316,15 +358,24 @@ internal fun flowSchema(arr: JSONArray) {
                     .put("action", str("list / add / del / on / off，默认 list"))
                     .put("prompt", str("仅 add：到点要执行什么"))
                     .put("at", str("仅 add：HH:mm 或 yyyy-MM-dd HH:mm"))
-                    .put("daily", JSONObject().put("type", "boolean").put("description", "true=每天同一时间，默认 false"))
-                    .put("auto", JSONObject().put("type", "boolean").put("description", "true=自动执行，false=只提醒，默认 true"))
+                    .put(
+                        "daily",
+                        JSONObject()
+                            .put("type", "boolean")
+                            .put("description", "true=每天同一时间，默认 false"),
+                    )
+                    .put(
+                        "auto",
+                        JSONObject()
+                            .put("type", "boolean")
+                            .put("description", "true=自动执行，false=只提醒，默认 true"),
+                    )
                     .put("id", str("del / on / off：任务 id，先从 list 里拿")),
-                "action"
-            )
-        )
+                "action",
+            ),
+        ),
     )
 
-    //diff：改前改后比对，给用户看改动时不用自己拼 diff
     arr.put(
         fn(
             Tools.DIFF,
@@ -335,8 +386,8 @@ internal fun flowSchema(arr: JSONArray) {
                     .put("a", str("左文本"))
                     .put("b", str("右文本"))
                     .put("file_a", str("左文件路径（优先于 a）"))
-                    .put("file_b", str("右文件路径（优先于 b）"))
-            )
-        )
+                    .put("file_b", str("右文件路径（优先于 b）")),
+            ),
+        ),
     )
 }
