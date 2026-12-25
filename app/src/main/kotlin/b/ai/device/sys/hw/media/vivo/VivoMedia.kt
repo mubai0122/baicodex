@@ -12,15 +12,8 @@
  * (at your option) any later version.
  */
 
-/**
- * OriginOS / Funtouch OS media adapter.
- *
- * Vivo follows the standard shell path, so the base command order is kept as is. Kept as a
- * separate file so a future OriginOS specific fix only touches this class.
- */
 package b.ai.device.sys.hw.media.vivo
 
 import b.ai.device.sys.hw.media.BaseMedia
 
-/** OriginOS / Funtouch media controller; currently identical to the base order. */
-class VivoMedia : BaseMedia() //vivo media
+class VivoMedia : BaseMedia()

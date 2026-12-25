@@ -12,16 +12,8 @@
  * (at your option) any later version.
  */
 
-/**
- * ColorOS media adapter.
- *
- * ColorOS injects playback keys through the standard shell path, so the base command order
- * already matches. The class exists so a ColorOS specific quirk discovered later lands in its
- * own file instead of piling vendor branches into [b.ai.device.sys.hw.media.BaseMedia].
- */
 package b.ai.device.sys.hw.media.oppo
 
 import b.ai.device.sys.hw.media.BaseMedia
 
-/** ColorOS media controller; currently identical to the base order. */
-class OppoMedia : BaseMedia() //oppo media
+class OppoMedia : BaseMedia()

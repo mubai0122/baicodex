@@ -12,15 +12,8 @@
  * (at your option) any later version.
  */
 
-/**
- * MagicOS / EMUI media adapter, shared by HONOR and Huawei devices.
- *
- * Both ROMs expose the standard shell path, so the base command order is kept. Vendor detection
- * tests HONOR before HUAWEI because several Honor builds still report a huawei brand string.
- */
 package b.ai.device.sys.hw.media.honor
 
 import b.ai.device.sys.hw.media.BaseMedia
 
-/** MagicOS / EMUI media controller; currently identical to the base order. */
-class HonorMedia : BaseMedia() //honor media
+class HonorMedia : BaseMedia()

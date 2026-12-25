@@ -12,15 +12,8 @@
  * (at your option) any later version.
  */
 
-/**
- * One UI media adapter.
- *
- * Samsung allows shell input injection by default and ships the media_session service, so the
- * base command order works unchanged. Separate file kept for a future One UI specific fix.
- */
 package b.ai.device.sys.hw.media.samsung
 
 import b.ai.device.sys.hw.media.BaseMedia
 
-/** One UI media controller; currently identical to the base order. */
-class SamsungMedia : BaseMedia() //samsung media
+class SamsungMedia : BaseMedia()

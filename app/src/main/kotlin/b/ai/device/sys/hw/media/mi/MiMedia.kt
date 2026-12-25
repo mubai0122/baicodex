@@ -12,22 +12,13 @@
  * (at your option) any later version.
  */
 
-/**
- * MIUI / HyperOS media adapter.
- *
- * HyperOS gates input injection behind the「USB 调试（安全设置）」developer switch: `input keyevent`
- * exits 0 while printing a SecurityException, so the base order (input first on API 30..32)
- * silently fails there. `cmd media_session dispatch` does not need that switch, hence the
- * session command goes first from Android 11 and input stays as the fallback only.
- */
 package b.ai.device.sys.hw.media.mi
 
 import android.os.Build
 import b.ai.device.sys.hw.media.BaseMedia
 import b.ai.device.sys.hw.media.miDispatchCommands
 
-/** MIUI / HyperOS media controller: session command first, input keyevent as fallback. */
 class MiMedia : BaseMedia() {
     override fun dispatchCommands(kind: String): List<String> =
         miDispatchCommands(kind, Build.VERSION.SDK_INT)
-} //mi media
+}

@@ -18,19 +18,11 @@ import b.ai.core.cfg.io.Store
 import b.ai.core.cfg.secret.Secret
 import org.json.JSONObject
 
-/**
- * QQ 官方机器人配置：省下 appId 与开关，appSecret 只进加密库。
- *
- * 配置落在 files/configs/qqbot.json，密钥走 Secret（Vault 加密），
- * 所以导出配置文件或误分享时不会把 clientSecret 带出去。
- */
 object QqConf {
     private const val FILE = "qqbot.json"
 
-    /** 密钥名，跨版本固定，改名等于让老用户重新填一次密钥 */
     const val KEY_SECRET = "qqbot_app_secret"
 
-    /** 一次配置快照；所有字段都有安全默认值，没配过也能 load 出来 */
     data class Cfg(
         val enabled: Boolean = false,
         val appId: String = "",
@@ -40,19 +32,19 @@ object QqConf {
         val c2cOn: Boolean = true,
         val groupOn: Boolean = true,
         val guildOn: Boolean = true,
-        val timeoutMs: Int = 15_000
+        val timeoutMs: Int = 15_000,
     )
 
-    @Volatile
-    private var cache: Cfg? = null
+    @Volatile private var cache: Cfg? = null
 
-    /** 读配置；坏了就退回默认值，不让设置页崩掉 */
     fun load(): Cfg {
-        cache?.let { return it }
+        cache?.let {
+            return it
+        }
         val raw = Store.read(FILE)
         val o = if (raw.isNullOrBlank()) null else runCatching { JSONObject(raw) }.getOrNull()
         var secret = Secret.get(KEY_SECRET).trim()
-        //老版本可能把密钥写进过明文 JSON，读到就搬进加密库并抹掉明文
+
         val legacy = o?.optString("appSecret")?.trim().orEmpty()
         if (secret.isEmpty() && legacy.isNotEmpty()) {
             secret = legacy
@@ -62,46 +54,47 @@ object QqConf {
                 Store.write(FILE, clean.toString())
             }
         }
-        val c = Cfg(
-            enabled = o?.optBoolean("enabled", false) ?: false,
-            appId = o?.optString("appId")?.trim().orEmpty(),
-            appSecret = secret,
-            sandbox = o?.optBoolean("sandbox", false) ?: false,
-            markdown = o?.optBoolean("markdown", false) ?: false,
-            c2cOn = o?.optBoolean("c2cOn", true) ?: true,
-            groupOn = o?.optBoolean("groupOn", true) ?: true,
-            guildOn = o?.optBoolean("guildOn", true) ?: true,
-            timeoutMs = o?.optInt("timeoutMs", 15_000) ?: 15_000
-        ).let { it.copy(timeoutMs = it.timeoutMs.coerceIn(3_000, 60_000)) }
+        val c =
+            Cfg(
+                    enabled = o?.optBoolean("enabled", false) ?: false,
+                    appId = o?.optString("appId")?.trim().orEmpty(),
+                    appSecret = secret,
+                    sandbox = o?.optBoolean("sandbox", false) ?: false,
+                    markdown = o?.optBoolean("markdown", false) ?: false,
+                    c2cOn = o?.optBoolean("c2cOn", true) ?: true,
+                    groupOn = o?.optBoolean("groupOn", true) ?: true,
+                    guildOn = o?.optBoolean("guildOn", true) ?: true,
+                    timeoutMs = o?.optInt("timeoutMs", 15_000) ?: 15_000,
+                )
+                .let { it.copy(timeoutMs = it.timeoutMs.coerceIn(3_000, 60_000)) }
         cache = c
         return c
     }
 
-    /** 写配置；返回空串表示成功，否则是给人看的失败原因 */
     fun save(c: Cfg): String {
         if (c.appId.isNotBlank() || c.appSecret.isNotBlank()) {
             val why = check(c.appId, c.appSecret)
             if (why.isNotEmpty()) return why
         }
         Secret.put(KEY_SECRET, c.appSecret.trim())
-        val o = JSONObject()
-            .put("enabled", c.enabled)
-            .put("appId", c.appId.trim())
-            .put("sandbox", c.sandbox)
-            .put("markdown", c.markdown)
-            .put("c2cOn", c.c2cOn)
-            .put("groupOn", c.groupOn)
-            .put("guildOn", c.guildOn)
-            .put("timeoutMs", c.timeoutMs.coerceIn(3_000, 60_000))
+        val o =
+            JSONObject()
+                .put("enabled", c.enabled)
+                .put("appId", c.appId.trim())
+                .put("sandbox", c.sandbox)
+                .put("markdown", c.markdown)
+                .put("c2cOn", c.c2cOn)
+                .put("groupOn", c.groupOn)
+                .put("guildOn", c.guildOn)
+                .put("timeoutMs", c.timeoutMs.coerceIn(3_000, 60_000))
         if (!Store.write(FILE, o.toString())) return "配置写不进磁盘"
         cache = null
         return ""
     }
 
-    /** 是否具备调接口的最小条件：填了 appId 与密钥并打开开关 */
-    fun ready(): Boolean = load().let { it.enabled && it.appId.isNotBlank() && it.appSecret.isNotBlank() }
+    fun ready(): Boolean =
+        load().let { it.enabled && it.appId.isNotBlank() && it.appSecret.isNotBlank() }
 
-    /** 校验 appId 与密钥格式，空串表示通过 */
     fun check(appId: String, appSecret: String): String {
         val id = appId.trim()
         if (id.isEmpty()) return "appId 没填：在 QQ 开放平台 → 机器人 → 开发设置里复制 AppID"
