@@ -78,6 +78,7 @@ import b.ai.device.sys.a11y.AutoA11y
 import b.ai.device.sys.alarm.Alarms
 import b.ai.device.sys.host.PetGrant
 import b.ai.net.api.github.GitHubLogin
+import b.ai.net.api.llm.ThinkLib
 import b.ai.net.api.site.Announce
 import b.ai.net.api.update.Update
 import b.ai.net.doc.Consent
@@ -131,6 +132,7 @@ import b.ai.ui.screen.settings.core.SettingsScreen
 import b.ai.ui.screen.settings.ia.LinuxTermScreen
 import b.ai.ui.screen.settings.ia.WorkspaceScreen
 import b.ai.ui.screen.settings.model.ModelDraft
+import b.ai.ui.screen.settings.model.ThinkLibDialog
 import b.ai.ui.screen.settings.perm.A11yAuto
 import b.ai.ui.screen.settings.perm.A11yAutoDialog
 import b.ai.ui.screen.settings.perm.A11ySetup
@@ -331,6 +333,7 @@ private fun Root() {
     }
     var joinOpen by remember { mutableStateOf(false) }
     var prefAsk by remember { mutableStateOf(false) }
+    var thinkLibOpen by remember { mutableStateOf(false) }
     var updChecked by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         Agent.ensureSession()
@@ -370,10 +373,21 @@ private fun Root() {
         if (upd != null || updHis != null || ann != null) return@LaunchedEffect
         prefAsk = true
     }
+    // One shot prompt for the thinking library, driven by the stored flag alone: it shows while
+    // that flag is still zero and only steps aside for a dialog that is already on screen
+    LaunchedEffect(updChecked, joinOpen, prefAsk, Cfg.onboarded, ann, upd, updHis, crashDir) {
+        if (!updChecked || halted || thinkLibOpen || !Cfg.onboarded) return@LaunchedEffect
+        if (joinOpen || prefAsk || PrefUi.wizard) return@LaunchedEffect
+        if (A11ySetup.open.value || A11yAuto.open.value) return@LaunchedEffect
+        if (ann != null || upd != null || updHis != null || crashDir != null) return@LaunchedEffect
+        if (!ThinkLib.pending()) return@LaunchedEffect
+        thinkLibOpen = true
+    }
     val active =
         halted ||
             joinOpen ||
             prefAsk ||
+            thinkLibOpen ||
             PrefUi.wizard ||
             Rate.ask ||
             GhUi.mode.isNotEmpty() ||
@@ -813,6 +827,17 @@ private fun Root() {
                                     prefAsk = false
                                     PrefUi.open()
                                 },
+                            )
+                        thinkLibOpen ->
+                            ThinkLibDialog(
+                                onLater = { _ ->
+                                    ThinkLib.ack()
+                                    thinkLibOpen = false
+                                },
+                                // The dialog shows its own progress and result, so the swap happens
+                                // there and only the count comes back
+                                onUpdate = { ThinkLib.apply() },
+                                onFinish = { thinkLibOpen = false },
                             )
                         joinOpen ->
                             JoinGroupDialog { never ->

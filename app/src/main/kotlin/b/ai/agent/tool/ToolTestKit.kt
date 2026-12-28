@@ -179,6 +179,35 @@ internal object ToolTestKit {
                 args = { JSONObject().put("action", "torch_state") },
             ),
         )
+        add(
+            ToolTestCase(
+                Tools.PLAN_FIND,
+                ToolTestGroup.BASE,
+                args = { JSONObject().put("keyword", "") },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.PLAN_CREATE,
+                ToolTestGroup.BASE,
+                skipRes = R.string.se_tt_skip_danger,
+            ),
+        )
+        // Status and close mutate stored plans, so they stay on static skip like the memory writes
+        add(
+            ToolTestCase(
+                Tools.PLAN_STATUS,
+                ToolTestGroup.BASE,
+                skipRes = R.string.se_tt_skip_danger,
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.PLAN_CLOSE,
+                ToolTestGroup.BASE,
+                skipRes = R.string.se_tt_skip_danger,
+            ),
+        )
         add(ToolTestCase(Tools.MEMORY, ToolTestGroup.BASE, skipRes = R.string.se_tt_skip_danger))
         add(
             ToolTestCase(

@@ -15,10 +15,13 @@
 package b.ai.core.model.chat
 
 import b.ai.core.cfg.app.Cfg
+import b.ai.net.api.llm.ThinkAuto
 import b.ai.net.api.llm.ThinkCaps
 import b.ai.net.api.llm.ThinkRules
-
 object Thinking {
+    // Models whose family exposes the 24 hour persistent reason mode
+    fun persistent(model: String): Boolean = model.isNotBlank() && ThinkAuto.persistent(model)
+
 
     private val NOT_THINK =
         listOf(

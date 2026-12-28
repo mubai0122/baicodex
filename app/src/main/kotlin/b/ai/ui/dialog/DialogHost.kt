@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -60,6 +61,7 @@ import b.ai.App
 import b.ai.R
 import b.ai.agent.run.Agent
 import b.ai.agent.run.PendingTool
+import b.ai.agent.tool.ToolRisk
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.perm.Perms
@@ -149,6 +151,58 @@ fun ScrimCard(onDismiss: (() -> Unit)? = null, content: @Composable ColumnScope.
                     }
                     // Dialogs use the same miuix blur as the input box, and the perf gate is
                     // skipped because a modal always sets GlassPerf.dialog
+                    .panelGlass(backdrop, cardCorner, ignorePerfGate = true)
+                    .padding(18.dp),
+            content = content,
+        )
+    }
+}
+
+// Picker cards take about four fifths of the screen, so neither side touches the screen edge
+internal fun pickCardWidth(screenWidth: Dp): Dp =
+    minOf(screenWidth * 0.8f, 360.dp)
+        .coerceAtLeast(220.dp)
+        // A very narrow screen still keeps a small inset, the card never grows past it
+        .coerceAtMost(screenWidth - 16.dp)
+
+@Composable
+fun PickCard(onDismiss: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val slot = LocalCardSlot.current
+    val backdrop = LocalOverlayBackdrop.current
+    val maxW = pickCardWidth(LocalConfiguration.current.screenWidthDp.dp)
+    var shown by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { shown = true }
+    val t by
+        animateFloatAsState(
+            targetValue = if (shown) 1f else 0f,
+            animationSpec = tween(180),
+            label = "pickCardIn",
+        )
+
+    val scale by
+        animateFloatAsState(
+            targetValue = if (shown) 1f else 0.88f,
+            animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
+            label = "pickCardScale",
+        )
+    Box(
+        Modifier.fillMaxSize().tap(enabled = onDismiss != null) { onDismiss?.invoke() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier =
+                Modifier.widthIn(max = maxW)
+                    .fillMaxWidth()
+                    .heightIn(max = 560.dp)
+                    .tap {}
+                    .onGloballyPositioned { slot?.rect = it.boundsInWindow() }
+                    .graphicsLayer {
+                        alpha = t
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    // Same blur as the modal cards, the perf gate is skipped for the same reason
                     .panelGlass(backdrop, cardCorner, ignorePerfGate = true)
                     .padding(18.dp),
             content = content,
@@ -246,10 +300,11 @@ fun ToolConfirmDialog(p: PendingTool) {
             )
             Spacer(Modifier.width(8.dp))
             Tag(stringResource(p.route.labelRes))
-            if (p.highRisk) {
-                Spacer(Modifier.width(6.dp))
-                Tag(stringResource(R.string.dh_high), WarnAmber, WarnAmberSoft)
-            }
+            Spacer(Modifier.width(6.dp))
+            // The single extreme tool gets a red badge, every other tool a warning badge
+            if (p.risk == ToolRisk.EXTREME)
+                Tag(stringResource(R.string.dh_extreme), DangerRed, DangerRedSoft)
+            else Tag(stringResource(R.string.dh_high), WarnAmber, WarnAmberSoft)
         }
         Spacer(Modifier.height(4.dp))
         Text(name, fontSize = 11.sp, color = TextSecondary, fontFamily = FontFamily.Monospace)
@@ -269,14 +324,14 @@ fun ToolConfirmDialog(p: PendingTool) {
                 fontFamily = FontFamily.Monospace,
             )
         }
-        if (p.highRisk) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.dh_high_msg),
-                fontSize = 11.sp,
-                color = DangerRed,
-            )
-        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(
+                if (p.risk == ToolRisk.EXTREME) R.string.dh_extreme_msg else R.string.dh_high_msg
+            ),
+            fontSize = 11.sp,
+            color = DangerRed,
+        )
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!p.alwaysAsk) {

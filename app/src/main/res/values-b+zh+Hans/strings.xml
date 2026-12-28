@@ -1600,4 +1600,16 @@
     <string name="se_card_style_none_d">消息与工具调用不显示卡片背景，内容贴边排列；头像按头像开关显示</string>
     <string name="se_no_avatar">不使用双方头像</string>
     <string name="se_no_avatar_d">消息列表里同时隐藏你的头像和 AI 头像；选中「不使用聊天卡片」时会自动勾上本项</string>
+    <string name="plan_rail_title">Plan 计划栏</string>
+    <string name="plan_rail_empty">还没有计划</string>
+    <string name="plan_rail_pending">待完成</string>
+    <string name="plan_rail_doing">进行中</string>
+    <string name="plan_rail_done">已完成</string>
+    <string name="plan_rail_drop_hint">松手隐藏 Plan 卡片</string>
+    <string name="plan_rail_hide_copied">已隐藏，已复制 /plan true</string>
+    <string name="plan_rail_hide_hint">已隐藏，输入 /plan true 可重新开启</string>
+    <string name="plan_rail_shown">Plan 侧栏已开启</string>
+    <string name="plan_rail_no_sid">当前没有可用的会话</string>
+    <string name="think_persistent">持续推理</string>
+    <string name="think_persistent_hint">持久模式最长可连续工作 24 小时，必须省略 reasoning.effort，不能与固定档位同时使用</string>
 </resources>

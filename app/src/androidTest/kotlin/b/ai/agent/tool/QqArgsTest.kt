@@ -25,6 +25,7 @@ import b.ai.core.cfg.app.AgentMode
 import b.ai.net.qq.QqConf
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -88,7 +89,9 @@ class QqArgsTest {
     fun toolIsRegisteredAndGuarded() {
         assertTrue(Tools.all.contains(Tools.QQ_BOT))
         assertEquals("QQ 机器人", Tools.label(Tools.QQ_BOT))
-        assertTrue(Tools.isHighRisk(Tools.QQ_BOT))
+        // High risk, but not the extreme root module flash: a stored allow still applies
+        assertEquals(ToolRisk.HIGH, Tools.risk(Tools.QQ_BOT))
+        assertFalse(Tools.alwaysConfirm(Tools.QQ_BOT))
         val before = Tools.modeSrc
         try {
             Tools.modeSrc = { AgentMode.PLAN }

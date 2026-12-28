@@ -19,6 +19,7 @@
 package b.ai.ui.screen.chat.main
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TopBarLabelTest {
@@ -45,6 +46,36 @@ class TopBarLabelTest {
     @Test
     fun surroundingSpacesAreTrimmed() {
         assertEquals("deepseek", shortModelLabel("  deepseek-flash "))
+    }
+
+    // The ellipsis threshold doubles the old pixel bound, so a name this long survives whole
+    @Test
+    fun modelNameAtTheThresholdKeepsEveryCharacter() {
+        val name = "a".repeat(ModelNameMaxChars)
+        assertEquals(name, clipModelName(name))
+    }
+
+    // One character past the threshold is cut and marked with the ellipsis glyph
+    @Test
+    fun modelNamePastTheThresholdIsCut() {
+        val name = "b".repeat(ModelNameMaxChars + 5)
+        val out = clipModelName(name)
+        assertEquals(ModelNameMaxChars + 1, out.length)
+        assertTrue(out.endsWith("…"))
+        assertEquals("b".repeat(ModelNameMaxChars), out.dropLast(1))
+    }
+
+    // Surrounding spaces never count towards the character budget
+    @Test
+    fun modelNameIsTrimmedBeforeMeasuring() {
+        val name = "  " + "c".repeat(ModelNameMaxChars) + "  "
+        assertEquals("c".repeat(ModelNameMaxChars), clipModelName(name))
+    }
+
+    // The doubled width constant must stay twice the original name slot width
+    @Test
+    fun modelNameWidthIsDoubled() {
+        assertEquals(216f, ModelNameMaxWidth.value)
     }
 
     @Test

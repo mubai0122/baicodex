@@ -122,6 +122,8 @@
     <string name="dh_trunc">\n…（共 %1$d 字元）</string>
     <string name="dh_high">高風險</string>
     <string name="dh_high_msg">高風險操作：請確認指令/路徑沒有手滑（刪庫、覆蓋系統檔案無法復原）。</string>
+    <string name="dh_extreme">極高危</string>
+    <string name="dh_extreme_msg">極高危操作：root 模組刷入會改寫系統分區，每次呼叫都必須重新確認，且無法永久同意。</string>
     <string name="dh_deny_forever">永久拒絕</string>
     <string name="dh_deny">拒絕</string>
     <string name="dh_allow_forever">永久同意</string>
@@ -165,6 +167,7 @@
     <string name="ms_save">儲存到目前設定</string>
     <string name="ms_saved_to">寫回「%1$s」</string>
     <string name="ms_add">新增設定</string>
+    <string name="ms_add_short">新增</string>
     <string name="ms_add_sub">複製目前設定再改，適合同廠商加第二個模型</string>
     <string name="ms_add_provider">新增供應商</string>
     <string name="ms_add_provider_sub">選完廠商再填 Key，然後勾選要用的模型</string>
@@ -381,6 +384,7 @@
     <string name="md_diag_fail">匯出失敗</string>
     <string name="th_image">圖</string>
     <string name="th_long">長圖</string>
+    <string name="th_count">%1$d 張</string>
     <string name="ch_title">新增內容</string>
     <string name="ch_sub">選一類放進輸入區，模型按路徑自己讀</string>
     <string name="ch_img">圖片</string>
@@ -946,7 +950,10 @@
     <string name="se2_ktok">約 %1$dk token</string>
     <string name="ms_ctx_total">上下文視窗</string>
     <string name="ms_ctx_total_tip">這條設定自己的上下文視窗；選「預設」則跟隨設定裡的全局值。DeepSeek 1M、多數模型 128k</string>
-    <string name="se2_ctx_own">目前設定單獨指定了視窗，改這裡的全局值不生效；要改就到模型編輯頁改「上下文視窗」</string>
+    <string name="se2_ctx_own">目前設定在模型編輯頁單獨指定了上下文視窗，這裡的全局值不生效；要改就編輯該設定的「上下文視窗」</string>
+    <string name="se_ctx_max">最大上下文視窗</string>
+    <string name="se_ctx_max_tip">開啟最大模式時用它取代預設視窗；關閉後立即回到預設視窗</string>
+    <string name="se_ctx_eff">目前生效視窗 %1$s</string>
     <string name="se_hub">生態與專區</string>
     <string name="se_hub_sub">米家、音樂、局域網互聯、檔案沙箱的入口都在這裡</string>
     <string name="se_hub_soon">專區正在逐個接入，接好一個上線一個</string>
@@ -1039,7 +1046,7 @@
     <string name="se2_skill_len">%1$d 字</string>
     <string name="se2_bind_fmt"> · 綁 %1$s</string>
     <string name="se2_risk_high">高危 · %1$s</string>
-    <string name="se2_risk_normal">一般 · %1$s</string>
+    <string name="se2_risk_extreme">極高危 · %1$s</string>
     <string name="vo_no_service">系統沒有可用的語音辨識服務</string>
     <string name="vo_init_fail">語音辨識初始化失敗</string>
     <string name="vo_start_fail">啟動語音辨識失敗</string>
@@ -2672,7 +2679,7 @@
     <string name="se_pg_model_cfg" formatted="false">模型設定</string>
     <string name="se_pg_model_cfg_sub" formatted="false">模型、目前設定、能力、深度思考</string>
     <string name="se_pg_chat_ctx" formatted="false">上下文與壓縮</string>
-    <string name="se_pg_chat_ctx_sub" formatted="false">視窗、壓縮門檻與用量</string>
+    <string name="se_pg_chat_ctx_sub" formatted="false">壓縮門檻、觸發方式與用量</string>
     <string name="se_pg_chat_inject" formatted="false">注入</string>
     <string name="se_pg_chat_inject_sub" formatted="false">上下文注入與回覆資訊</string>
     <string name="se_pg_chat_session" formatted="false">對話與匯出</string>
@@ -3667,6 +3674,9 @@
     <string name="mdl_auto_think">自動判定：%1$s → %2$s</string>
     <string name="mdl_auto_none">%1$s：協定預設欄位</string>
     <string name="mdl_no_value">未填值</string>
+    <string name="mdl_cap_vision">視覺</string>
+    <string name="mdl_cap_tool">工具</string>
+    <string name="mdl_cap_reason">推理</string>
     <string name="mdl_kind_enum">列舉</string>
     <string name="mdl_local_gguf"> · 本機 GGUF</string>
     <string name="mdl_file_at">檔案在 %1$s，可以用檔案管理員直接放進來</string>
@@ -3704,6 +3714,24 @@
     <string name="mdl_probe_image">
 圖片輪：</string>
     <string name="mdl_probe_text_body">測試測試</string>
+    <string name="mp_title">測試連通性</string>
+    <string name="mp_confirm">測試連通性會實際發送請求，可能消耗少量大模型額度，是否繼續？</string>
+    <string name="mp_pick">勾選要測的項目，建議項目跟著這條設定已開啟的能力</string>
+    <string name="mp_round_text">文字輪</string>
+    <string name="mp_round_tool">工具呼叫</string>
+    <string name="mp_round_param">參數與推理</string>
+    <string name="mp_round_vision">多模態圖片</string>
+    <string name="mp_st_wait">等待中</string>
+    <string name="mp_st_send">發送中</string>
+    <string name="mp_st_gen">生成中</string>
+    <string name="mp_st_ok">通過</string>
+    <string name="mp_st_fail">失敗</string>
+    <string name="mp_st_skip">略過</string>
+    <string name="mp_start">開始測試</string>
+    <string name="mp_again">再測一次</string>
+    <string name="mp_copy">複製結果</string>
+    <string name="mp_rec">建議</string>
+    <string name="mp_idle">還沒開始，點「開始測試」跑一輪</string>
     <string name="ia_lan_accept"> 接活</string>
     <string name="ia_lan_listening">已監聽</string>
     <string name="ia_lan_stopped">已停止接活</string>
@@ -4345,6 +4373,9 @@
     <string name="priv_mode_mem">永不儲存</string>
     <string name="priv_chat_on">隱私會話已開啟，離開後不會留在會話庫</string>
     <string name="priv_chat_off">已離開隱私會話</string>
+    <string name="priv_temp_enter">進入臨時會話</string>
+    <string name="priv_temp_exit">退出臨時會話</string>
+    <string name="priv_temp_sub">這裡是臨時會話，將不會儲存到會話列表。你可以點擊右上角圖示切換到正常的標準會話。不走會話加密流程</string>
     <string name="priv_mem_note">永不儲存：本對話只存在於記憶體，App 結束即消失</string>
     <string name="priv_temp_note">暫時儲存：本對話寫入資料庫，下次啟動自動清除</string>
     <string name="priv_vault_note">加密儲存：本對話寫入資料庫，需要密碼才能開啟</string>
@@ -4435,4 +4466,66 @@
     <string name="arch_pw_done">歸檔密碼已設置</string>
     <string name="arch_pw_off">已關閉歸檔密碼</string>
     <string name="arch_pw_set_first">先設置六位歸檔密碼</string>
+    <string name="plan_rail_title">Plan 計畫欄</string>
+    <string name="plan_rail_empty">還沒有計畫</string>
+    <string name="plan_rail_pending">待完成</string>
+    <string name="plan_rail_doing">進行中</string>
+    <string name="plan_rail_done">已完成</string>
+    <string name="plan_rail_drop_hint">鬆手隱藏 Plan 卡片</string>
+    <string name="plan_rail_hide_copied">已隱藏，已複製 /plan true</string>
+    <string name="plan_rail_hide_hint">已隱藏，輸入 /plan true 可重新開啟</string>
+    <string name="plan_rail_shown">Plan 側欄已開啟</string>
+    <string name="plan_rail_no_sid">目前沒有可用的工作階段</string>
+    <string name="think_persistent">持續推理</string>
+    <string name="think_persistent_hint">持久模式最長可連續工作 24 小時，必須省略 reasoning.effort，不能與固定檔位同時使用</string>
+    <string name="pm_profile">模型設定</string>
+    <string name="ob_t_lang">介面語言</string>
+    <string name="ob_t_look">外觀與個人化</string>
+    <string name="ob_t_mode">工作方式</string>
+    <string name="ob_t_perm">權限檢查</string>
+    <string name="ob_t_grant">授權與保活</string>
+    <string name="ob_t_flow">工作流程</string>
+    <string name="ob_t_env">執行環境</string>
+    <string name="ob_t_model">模型設定</string>
+    <string name="ob_t_tos">使用者條款</string>
+    <string name="ob_look_sub">先選語言、主題與字體，再把三個極簡開關調成自己習慣的樣子；隨時能在設定 → 個人化裡改。</string>
+    <string name="ob_look_min">極簡外觀</string>
+    <string name="ob_step_fmt">%1$d / %2$d</string>
+    <string name="se_ctx_win_t">上下文視窗</string>
+    <string name="se_ctx_win_d">模型能容納的上下文長度；上下文壓縮依它換算預算</string>
+    <string name="oa_step1">1. 用瀏覽器開啟 %1$s 登入頁，登入後瀏覽器會跳到回呼位址</string>
+    <string name="oa_open">開啟登入頁</string>
+    <string name="oa_copy">複製連結</string>
+    <string name="oa_step2">2. 把瀏覽器最後停留的整段位址貼到下方</string>
+    <string name="oa_paste">回呼位址</string>
+    <string name="oa_paste_hint">http://localhost:1455/auth/callback?code=...</string>
+    <string name="oa_title_in">已登入帳號</string>
+    <string name="oa_title_out">未登入</string>
+    <string name="oa_title_out_sub">點一下即可用 ChatGPT 或 Claude 帳號登入</string>
+    <string name="oa_login">去登入</string>
+    <string name="oa_relogin">重新登入</string>
+    <string name="oa_logged">已登入，可直接對話</string>
+    <string name="oa_logout">登出</string>
+    <string name="oa_submit">送出</string>
+    <string name="oa_busy">登入中…</string>
+    <string name="oa_failed">登入失敗，請重試</string>
+    <string name="qb_title">配額</string>
+    <string name="qb_sub">訂閱即時限額</string>
+    <string name="qb_plan">方案 %1$s</string>
+    <string name="qb_credits">剩餘重置次數 %1$d</string>
+    <string name="qb_loading">讀取中…</string>
+    <string name="qb_used">已用 %1$d%%</string>
+    <string name="qb_reset">%1$s 後重置</string>
+    <string name="qb_reset_none">暫無重置時間</string>
+    <string name="qb_win_h5">5 小時視窗</string>
+    <string name="qb_win_d7">7 天視窗</string>
+    <string name="qb_win_rolling">滾動視窗</string>
+    <string name="qb_win_weekly">每週視窗</string>
+    <string name="qb_win_monthly">每月視窗</string>
+    <string name="qb_win_other">其他視窗</string>
+    <string name="qb_fail_login">未登入帳號，先在上面登入</string>
+    <string name="qb_fail_rate">查詢過於頻繁，稍後再試</string>
+    <string name="qb_fail_none">介面未回傳配額資訊</string>
+    <string name="qb_fail_net">網路不可用，稍後重試</string>
+    <string name="qb_fail_http">此帳號暫不支援查詢配額</string>
 </resources>

@@ -160,30 +160,41 @@ internal fun LazyListScope.uiLookSec() {
                 Cfg.seNewCharge = it
             }
 
-            if (Cfg.seNewCharge) {
-                SeDivider()
-                Row(
-                    Modifier.fillMaxWidth().tap { sePage("ui_charge")?.let { SeNav.push(it) } },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.se_charge_cfg_t),
-                            fontSize = 14.sp,
-                            color = TextPrimary,
-                        )
-                        Text(
-                            stringResource(R.string.se_charge_cfg_sub),
-                            fontSize = 11.sp,
-                            color = TextSecondary,
+            // The slider config row folds away with the same motion as the other expandable rows
+            AnimatedVisibility(
+                visible = chargeCfgRowVisible(Cfg.seNewCharge),
+                enter =
+                    fadeIn(tween(FoldEnterFadeMs)) +
+                        expandVertically(tween(FoldEnterExpandMs), expandFrom = Alignment.Top),
+                exit =
+                    fadeOut(tween(FoldExitFadeMs)) +
+                        shrinkVertically(tween(FoldExitShrinkMs), shrinkTowards = Alignment.Top),
+            ) {
+                Column {
+                    SeDivider()
+                    Row(
+                        Modifier.fillMaxWidth().tap { sePage("ui_charge")?.let { SeNav.push(it) } },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.se_charge_cfg_t),
+                                fontSize = 14.sp,
+                                color = TextPrimary,
+                            )
+                            Text(
+                                stringResource(R.string.se_charge_cfg_sub),
+                                fontSize = 11.sp,
+                                color = TextSecondary,
+                            )
+                        }
+                        Icon(
+                            Icons.Filled.ChevronRight,
+                            contentDescription = null,
+                            tint = TextSecondary,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
-                    Icon(
-                        Icons.Filled.ChevronRight,
-                        contentDescription = null,
-                        tint = TextSecondary,
-                        modifier = Modifier.size(18.dp),
-                    )
                 }
             }
             SeDivider()
@@ -618,10 +629,11 @@ internal fun LazyListScope.uiLookSec() {
             AnimatedVisibility(
                 visible = Cfg.scrollJumpOn,
                 enter =
-                    fadeIn(tween(180)) + expandVertically(tween(220), expandFrom = Alignment.Top),
+                    fadeIn(tween(FoldEnterFadeMs)) +
+                        expandVertically(tween(FoldEnterExpandMs), expandFrom = Alignment.Top),
                 exit =
-                    fadeOut(tween(80)) +
-                        shrinkVertically(tween(160), shrinkTowards = Alignment.Top),
+                    fadeOut(tween(FoldExitFadeMs)) +
+                        shrinkVertically(tween(FoldExitShrinkMs), shrinkTowards = Alignment.Top),
             ) {
                 Column {
                     Spacer(Modifier.height(8.dp))
@@ -653,11 +665,11 @@ internal fun LazyListScope.uiLookSec() {
                     AnimatedVisibility(
                         visible = Cfg.scrollJumpClip,
                         enter =
-                            fadeIn(tween(180)) +
-                                expandVertically(tween(220), expandFrom = Alignment.Top),
+                            fadeIn(tween(FoldEnterFadeMs)) +
+                                expandVertically(tween(FoldEnterExpandMs), expandFrom = Alignment.Top),
                         exit =
-                            fadeOut(tween(80)) +
-                                shrinkVertically(tween(160), shrinkTowards = Alignment.Top),
+                            fadeOut(tween(FoldExitFadeMs)) +
+                                shrinkVertically(tween(FoldExitShrinkMs), shrinkTowards = Alignment.Top),
                     ) {
                         Column {
                             Spacer(Modifier.height(8.dp))

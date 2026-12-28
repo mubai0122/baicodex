@@ -40,43 +40,47 @@ class PermPolicyTest {
 
     @Test
     fun followKeepsClassicChain() {
-        assertEquals(allow, PermPolicy.decision(PermQuick.FOLLOW, "allow", alwaysConfirm = false, highRisk = false))
-        // A stored allow never rides past an always confirm tool
-        assertEquals(ask, PermPolicy.decision(PermQuick.FOLLOW, "allow", alwaysConfirm = true, highRisk = true))
-        assertEquals(deny, PermPolicy.decision(PermQuick.FOLLOW, "deny", alwaysConfirm = false, highRisk = true))
-        assertEquals(ask, PermPolicy.decision(PermQuick.FOLLOW, "ask", alwaysConfirm = false, highRisk = true))
+        assertEquals(allow, PermPolicy.decision(PermQuick.FOLLOW, "allow", alwaysConfirm = false))
+        // A stored allow never rides past the extreme tool
+        assertEquals(ask, PermPolicy.decision(PermQuick.FOLLOW, "allow", alwaysConfirm = true))
+        assertEquals(deny, PermPolicy.decision(PermQuick.FOLLOW, "deny", alwaysConfirm = false))
+        assertEquals(ask, PermPolicy.decision(PermQuick.FOLLOW, "ask", alwaysConfirm = false))
     }
 
     @Test
     fun askAllAsksEveryCall() {
         listOf("allow", "ask", "deny").forEach { policy ->
-            assertEquals(ask, PermPolicy.decision(PermQuick.ASK_ALL, policy, alwaysConfirm = false, highRisk = false))
+            assertEquals(ask, PermPolicy.decision(PermQuick.ASK_ALL, policy, alwaysConfirm = false))
         }
-        assertEquals(ask, PermPolicy.decision(PermQuick.ASK_ALL, "allow", alwaysConfirm = true, highRisk = true))
+        assertEquals(ask, PermPolicy.decision(PermQuick.ASK_ALL, "allow", alwaysConfirm = true))
     }
 
     @Test
-    fun openAllowsButStillGatesHighRisk() {
-        assertEquals(allow, PermPolicy.decision(PermQuick.OPEN, "ask", alwaysConfirm = false, highRisk = false))
-        assertEquals(allow, PermPolicy.decision(PermQuick.OPEN, "deny", alwaysConfirm = false, highRisk = false))
-        assertEquals(ask, PermPolicy.decision(PermQuick.OPEN, "allow", alwaysConfirm = false, highRisk = true))
-        assertEquals(ask, PermPolicy.decision(PermQuick.OPEN, "allow", alwaysConfirm = true, highRisk = false))
+    fun openAllowsButStillGatesTheExtremeTool() {
+        // Every tool is high risk, so only the extreme one may interrupt the open mode
+        assertEquals(allow, PermPolicy.decision(PermQuick.OPEN, "ask", alwaysConfirm = false))
+        assertEquals(allow, PermPolicy.decision(PermQuick.OPEN, "deny", alwaysConfirm = false))
+        assertEquals(ask, PermPolicy.decision(PermQuick.OPEN, "allow", alwaysConfirm = true))
     }
 
     @Test
     fun denyBlocksEverything() {
         listOf("allow", "ask", "deny").forEach { policy ->
-            assertEquals(deny, PermPolicy.decision(PermQuick.DENY, policy, alwaysConfirm = false, highRisk = false))
+            assertEquals(deny, PermPolicy.decision(PermQuick.DENY, policy, alwaysConfirm = false))
         }
-        assertEquals(deny, PermPolicy.decision(PermQuick.DENY, "allow", alwaysConfirm = true, highRisk = true))
+        assertEquals(deny, PermPolicy.decision(PermQuick.DENY, "allow", alwaysConfirm = true))
     }
 
     @Test
-    fun quickModesGrantNoPermanentAnswer() {
-        assertEquals(true, PermPolicy.alwaysAsk(PermQuick.ASK_ALL, alwaysConfirm = false, highRisk = false))
-        assertEquals(true, PermPolicy.alwaysAsk(PermQuick.OPEN, alwaysConfirm = false, highRisk = true))
-        assertEquals(false, PermPolicy.alwaysAsk(PermQuick.OPEN, alwaysConfirm = false, highRisk = false))
-        assertEquals(false, PermPolicy.alwaysAsk(PermQuick.FOLLOW, alwaysConfirm = false, highRisk = true))
-        assertEquals(true, PermPolicy.alwaysAsk(PermQuick.FOLLOW, alwaysConfirm = true, highRisk = true))
+    fun onlyTheExtremeToolOrAskAllHidesThePermanentAnswer() {
+        // ask_all never memorises an answer, whatever the tool
+        assertEquals(true, PermPolicy.alwaysAsk(PermQuick.ASK_ALL, alwaysConfirm = false))
+        assertEquals(true, PermPolicy.alwaysAsk(PermQuick.ASK_ALL, alwaysConfirm = true))
+        // open and follow hide the permanent buttons only for the extreme tool
+        assertEquals(false, PermPolicy.alwaysAsk(PermQuick.OPEN, alwaysConfirm = false))
+        assertEquals(true, PermPolicy.alwaysAsk(PermQuick.OPEN, alwaysConfirm = true))
+        assertEquals(false, PermPolicy.alwaysAsk(PermQuick.FOLLOW, alwaysConfirm = false))
+        assertEquals(true, PermPolicy.alwaysAsk(PermQuick.FOLLOW, alwaysConfirm = true))
+        assertEquals(false, PermPolicy.alwaysAsk(PermQuick.DENY, alwaysConfirm = false))
     }
 }

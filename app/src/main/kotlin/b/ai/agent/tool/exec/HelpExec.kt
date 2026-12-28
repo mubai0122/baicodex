@@ -144,8 +144,9 @@ private fun render(e: HelpEntry, detail: Boolean): String = buildString {
     if (Tools.TIMEOUT_KEY in keys) {
         append("\n\n另可带 ").append(Tools.TIMEOUT_KEY).append("（integer）：本次调用允许的最长秒数，不填跟随设置。")
     }
-    if (Tools.isHighRisk(e.name)) append("\n\n这是高危工具：调用会弹确认，用户不同意就不执行。")
-    if (Tools.alwaysConfirm(e.name)) append("\n每次调用都必须重新确认，之前设过的「允许」对它无效。")
+    if (Tools.risk(e.name) == ToolRisk.EXTREME)
+        append("\n\n这是极高危工具：每次调用都必须重新确认，之前设过的「允许」对它无效。")
+    else append("\n\n这是高危工具：调用会按当前权限设置决定是否弹确认，用户不同意就不执行。")
     if (!Tools.allowed(e.name)) append("\n当前模式下它不可用。")
 }
 

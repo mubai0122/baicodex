@@ -171,7 +171,7 @@ internal data class SettingEntry(
 
 internal val PageHints =
     mapOf(
-        "model_cfg" to "提供商 APIKey 模型 能力 深度思考 切换 provider api key model capability thinking switch",
+        "model_cfg" to "提供商 APIKey 模型 能力 上下文窗口 窗口 最大模式 深度思考 切换 provider api key model capability context window max mode thinking switch",
         "model_param" to "温度 top_p token 参数 思考强度 temperature top_p token params thinking effort",
         "model_think" to
             "思考 思考规则 深度思考 reasoning 模型名匹配 下发字段 强度 预算 规则引擎 think thinking reasoning model match field effort budget rules",
@@ -185,7 +185,7 @@ internal val PageHints =
             "TTS 朗读 音色 语速 语音识别 STT 麦克风 tts speak voice rate speech recognition stt microphone",
         "model_mem" to "记忆 长期记忆 偏好 自动整理 memory long term preference auto organize",
         "model_local" to "GGUF 本地模型 离线 量化 推理 gguf local model offline quant inference",
-        "chat_ctx" to "上下文 轮数 压缩 摘要 用量 context rounds compaction summary usage",
+        "chat_ctx" to "上下文压缩 压缩 轮数 摘要 总结 用量 compaction summary rounds usage",
         "chat_prompt" to
             "提示词优化 四芒星 模型 保留原语言 优化方向 prompt optimize wand model keep language direction",
         "chat_inout" to

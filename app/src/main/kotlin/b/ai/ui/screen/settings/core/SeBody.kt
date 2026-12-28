@@ -77,6 +77,9 @@ internal fun SeBody(host: SeHost, page: SePage?) {
     val isTop = SeNav.stack.lastOrNull() === (page ?: SeHome)
     LaunchedEffect(isTop) { if (isTop) host.pageScroll = scroll }
 
+    // The model editor is opened on demand, so leaving its page folds it back
+    LaunchedEffect(page?.id) { if (page?.id != "model_cfg") ModelEditUi.close() }
+
     LaunchedEffect(page?.id, host.tab, host.locateSeq) {
         GlassPerf.switched()
         scroll.scrollToItem(0)

@@ -96,10 +96,16 @@ class ThinkAutoTest {
     // DeepSeek takes the picked tier on reasoning_effort while the toggle stays on thinking.type
     @Test
     fun deepSeekPickedTierWritesReasoningEffort() {
+        assertEquals(5, ThinkAuto.rule("deepseek-chat")?.levelList()?.size)
+
         val body = JSONObject()
-        assertTrue(ThinkRules.apply(body, "deepseek-chat", true, 2))
+        assertTrue(ThinkRules.apply(body, "deepseek-chat", true, 3))
         assertEquals("high", body.optString("reasoning_effort"))
         assertNull(body.optJSONObject("thinking"))
+
+        val top = JSONObject()
+        assertTrue(ThinkRules.apply(top, "deepseek-chat", true, 5))
+        assertEquals("max", top.optString("reasoning_effort"))
 
         val off = JSONObject()
         assertTrue(ThinkRules.apply(off, "deepseek-chat", false, 2))
@@ -110,13 +116,16 @@ class ThinkAutoTest {
     // Claude exposes five tiers and a picked tier lands on reasoning_effort
     @Test
     fun claudePickedTierWritesReasoningEffort() {
-        val rule = ThinkAuto.rule("claude-sonnet-4-5")!!
+        val rule = ThinkAuto.rule("claude-opus-5-5")!!
         assertEquals(5, rule.levelList().size)
 
         val body = JSONObject()
-        assertTrue(ThinkRules.apply(body, "claude-sonnet-4-5", true, 5))
+        assertTrue(ThinkRules.apply(body, "claude-opus-5-5", true, 5))
         assertEquals("max", body.optString("reasoning_effort"))
         assertNull(body.optJSONObject("thinking"))
+
+        // Claude 4.5 stops one tier below max
+        assertEquals(3, ThinkAuto.rule("claude-sonnet-4-5")?.levelList()?.size)
     }
 
     // The closed state of the GPT-5 line follows the lowest tier the version still accepts

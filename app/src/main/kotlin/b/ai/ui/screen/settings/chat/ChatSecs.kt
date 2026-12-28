@@ -102,6 +102,12 @@ private fun ctxModeLabel(mode: Int): String =
         },
     )
 
+// Shared with the model config page now that the window belongs to the model category
+internal val CTX_WIN_CHOICES = listOf(32_000, 64_000, 128_000, 256_000, 512_000, 1_000_000)
+
+// 200k is the default of the max window, so it has to be selectable
+internal val CTX_MAX_CHOICES = listOf(64_000, 128_000, 200_000, 256_000, 512_000, 1_000_000)
+
 internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
     item {
         SectionTitle(stringResource(R.string.se_090), stringResource(R.string.se_091))
@@ -137,19 +143,6 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
                     enabled = Cfg.ctxAuto,
                     colors = SeSwitchDefaults.colors(checkedTrackColor = AccentBlue),
                 )
-            }
-            Spacer(Modifier.height(8.dp))
-            SelectField(
-                stringResource(R.string.se_094),
-                if (Cfg.ctxTotal >= 1_000_000) "1M" else "${Cfg.ctxTotal / 1000}k",
-                listOf(32_000, 64_000, 128_000, 256_000, 512_000, 1_000_000),
-                optionLabel = { if (it >= 1_000_000) "1M" else "${it / 1000}k" },
-                isSelected = { Cfg.ctxTotal == it },
-                onSelect = { Cfg.ctxTotal = it },
-            )
-            if (Cfg.profCtxTotal > 0) {
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.se2_ctx_own), fontSize = 11.sp, color = TextSecondary)
             }
             Spacer(Modifier.height(10.dp))
             GlassSlider(

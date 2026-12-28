@@ -17,6 +17,7 @@ package b.ai.ui.screen.misc
 import android.Manifest
 import android.app.Activity
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
@@ -54,6 +55,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,14 +87,23 @@ import b.ai.net.api.llm.text
 import b.ai.net.doc.Consent
 import b.ai.ui.dialog.Overlay
 import b.ai.ui.dialog.ScrimCard
+import b.ai.core.media.wall.TintPick
+import b.ai.ui.glass.LocalPanelBackdrop
+import b.ai.ui.glass.LocalPanelShadow
+import b.ai.ui.glass.capturePanelBackdrop
+import b.ai.ui.glass.pageBg
+import b.ai.ui.glass.rememberPanelBackdrop
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.screen.pref.PrefUi
 import b.ai.ui.screen.settings.model.MirrorPickerDialog
+import b.ai.ui.screen.settings.kit.CapSwitch
+import b.ai.ui.screen.settings.ui.FontPresets
 import b.ai.ui.screen.settings.model.ModelSetupPanel
 import b.ai.ui.screen.settings.perm.A11yPermCard
 import b.ai.ui.screen.settings.perm.PermList
 import b.ai.ui.theme.AccentBlue
+import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
@@ -105,6 +116,11 @@ import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.IcTick
 import b.ai.ui.widget.PrimaryButton
 import b.ai.ui.widget.tap
+import b.ai.ui.widget.SelectField
+import b.ai.ui.widget.ShatterText
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box as BgBox
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
@@ -115,7 +131,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun OnboardingScreen(onDone: () -> Unit) {
 
-    var step by remember { mutableIntStateOf(Cfg.onboardStep.coerceIn(0, DONE)) }
+    var step by remember { mutableIntStateOf(ObFlow.clamp(Cfg.onboardStep)) }
 
     BackHandler(enabled = step >= 1) { step-- }
     var tick by remember { mutableIntStateOf(0) }
@@ -136,7 +152,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
     LaunchedEffect(PrefUi.backToSetup) {
         if (!PrefUi.backToSetup) return@LaunchedEffect
         PrefUi.backToSetup = false
-        if (step == 6) step = 7
+        if (step == ObFlow.MODEL) step = ObFlow.TOS
     }
 
     LaunchedEffect(tick) {
@@ -144,7 +160,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
     }
 
     LaunchedEffect(step, tick) {
-        if (step != 2) return@LaunchedEffect
+        if (step != ObFlow.MODE) return@LaunchedEffect
         modeMsg = null
         modeOk = false
         when (Cfg.workMode) {
@@ -190,172 +206,202 @@ fun OnboardingScreen(onDone: () -> Unit) {
         }
     }
 
-    Column(
-        Modifier.fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 18.dp)
-            .verticalScroll(glassScrollState()),
+    val backdrop = rememberPanelBackdrop()
+    val progress by
+        animateFloatAsState(
+            targetValue = ObFlow.percent(step),
+            animationSpec = tween(220),
+            label = "obProgress",
+        )
+
+    // The whole flow shares one captured page layer so every card blurs like the chat input box
+    // The onboarding cards sit flat on the page, so the panel shadow stays off for the whole flow
+    CompositionLocalProvider(
+        LocalPanelBackdrop provides backdrop,
+        LocalPanelShadow provides false,
     ) {
-        Spacer(Modifier.height(28.dp))
-        Text("Baicodex", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-        Text(stringResource(R.string.ob_sub), fontSize = 12.sp, color = TextSecondary)
-        Spacer(Modifier.height(20.dp))
+        Box(Modifier.fillMaxSize().background(BgGray)) {
+            Column(
+                Modifier.fillMaxSize()
+                    .pageBg()
+                    .capturePanelBackdrop(backdrop)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = 18.dp)
+                    .verticalScroll(glassScrollState()),
+            ) {
+                Spacer(Modifier.height(26.dp))
+                Text("Baicodex", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(stringResource(R.string.ob_sub), fontSize = 12.sp, color = TextSecondary)
+                Spacer(Modifier.height(18.dp))
 
-        if (step < DONE) {
-            Text(
-                stringResource(
-                    when (step) {
-                        0 -> R.string.ob_step_lang
-                        1 -> R.string.ob_step1
-                        2 -> R.string.ob_step2
-                        3 -> R.string.ob_step_grant
-                        4 -> R.string.ob_step3
-                        5 -> R.string.ob_step4
-                        6 -> R.string.ob_step5
-                        else -> R.string.ob_step_tos
+                if (ObFlow.inFlow(step)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(ObFlow.titleRes(step)),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            stringResource(R.string.ob_step_fmt, step + 1, ObFlow.STEPS),
+                            fontSize = 11.sp,
+                            color = TextSecondary,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        Modifier.fillMaxWidth()
+                            .height(4.dp)
+                            .liquidBg(RoundedCornerShape(2.dp), tint = SurfaceMuted, gate = 0.dp),
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth(progress.coerceIn(0.03f, 1f))
+                                .height(4.dp)
+                                .liquidBg(RoundedCornerShape(2.dp), tint = AccentBlue, gate = 0.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                }
+
+                AnimatedContent(
+                    targetState = step,
+                    transitionSpec = {
+                        val fwd = targetState >= initialState
+                        (slideInHorizontally(
+                                animationSpec = spring(dampingRatio = 0.88f, stiffness = 420f),
+                                initialOffsetX = { w -> if (fwd) w else -w },
+                            ) + fadeIn(tween(160)))
+                            .togetherWith(
+                                slideOutHorizontally(
+                                    animationSpec = tween(200),
+                                    targetOffsetX = { w -> if (fwd) -w else w },
+                                ) + fadeOut(tween(140)),
+                            )
                     },
-                ),
-                fontSize = 13.sp,
-                color = TextSecondary,
-            )
-            Spacer(Modifier.height(10.dp))
-        }
+                    label = "obStep",
+                ) { s ->
+                    Box(Modifier.fillMaxWidth()) {
+                        when (s) {
+                            ObFlow.LANG -> StepLang()
+                            ObFlow.LOOK -> StepLook()
+                            ObFlow.MODE -> StepMode()
+                            ObFlow.PERM ->
+                                StepPermission(
+                                    zwSupport = zwSupport,
+                                    modeMsg = modeMsg,
+                                    modeOk = modeOk,
+                                    onRecheck = {
+                                        Router.reset()
+                                        tick++
+                                    },
+                                    onRequestShizuku = {
+                                        shizMsg = null
+                                        Shiz.ask { r ->
+                                            when (r) {
+                                                Shiz.Perm.GRANTED -> {
+                                                    modeOk = true
+                                                    modeMsg = ctx.getString(R.string.ob_shizuku_ok)
+                                                }
 
-        AnimatedContent(
-            targetState = step,
-            transitionSpec = {
-                val fwd = targetState >= initialState
-                (slideInHorizontally(
-                        animationSpec = spring(dampingRatio = 0.88f, stiffness = 420f),
-                        initialOffsetX = { w -> if (fwd) w else -w },
-                    ) + fadeIn(tween(160)))
-                    .togetherWith(
-                        slideOutHorizontally(
-                            animationSpec = tween(200),
-                            targetOffsetX = { w -> if (fwd) -w else w },
-                        ) + fadeOut(tween(140)),
-                    )
-            },
-            label = "obStep",
-        ) { s ->
-            Box(Modifier.fillMaxWidth()) {
-                when (s) {
-                    0 -> StepLang()
-                    1 -> StepMode()
-                    2 ->
-                        StepPermission(
-                            zwSupport = zwSupport,
-                            modeMsg = modeMsg,
-                            modeOk = modeOk,
-                            onRecheck = {
-                                Router.reset()
-                                tick++
-                            },
-                            onRequestShizuku = {
-                                shizMsg = null
-                                Shiz.ask { r ->
-                                    when (r) {
-                                        Shiz.Perm.GRANTED -> {
-                                            modeOk = true
-                                            modeMsg = ctx.getString(R.string.ob_shizuku_ok)
+                                                Shiz.Perm.NEVER_ASK ->
+                                                    shizMsg = ctx.getString(R.string.shiz_manual)
+                                                Shiz.Perm.NO_SERVICE ->
+                                                    shizMsg = ctx.getString(R.string.shiz_no_service)
+                                                Shiz.Perm.ERROR ->
+                                                    shizMsg = ctx.getString(R.string.shiz_timeout)
+                                                else -> shizMsg = ctx.getString(R.string.ob_shizuku_deny)
+                                            }
                                         }
+                                    },
+                                    shizMsg = shizMsg,
+                                    onOpenShizuku = { Shiz.openManager(ctx) },
+                                )
+                            ObFlow.GRANT -> StepGrant()
+                            ObFlow.FLOW -> StepWorkflow()
+                            ObFlow.ENV -> StepEnv()
+                            ObFlow.MODEL ->
+                                Column {
+                                    CardBox { ModelSetupPanel() }
+                                    Spacer(Modifier.height(12.dp))
 
-                                        Shiz.Perm.NEVER_ASK ->
-                                            shizMsg = ctx.getString(R.string.shiz_manual)
-                                        Shiz.Perm.NO_SERVICE ->
-                                            shizMsg = ctx.getString(R.string.shiz_no_service)
-                                        Shiz.Perm.ERROR ->
-                                            shizMsg = ctx.getString(R.string.shiz_timeout)
-                                        else -> shizMsg = ctx.getString(R.string.ob_shizuku_deny)
+                                    Row(
+                                        Modifier.fillMaxWidth().tap { Cfg.noRate = !Cfg.noRate },
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(
+                                            Modifier.size(15.dp)
+                                                .liquidBg(
+                                                    RoundedCornerShape(5.dp),
+                                                    tint =
+                                                        if (Cfg.noRate) AccentBlue else SurfaceMuted,
+                                                ),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            if (Cfg.noRate) IcTick(Color.White, 9.dp)
+                                        }
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            stringResource(R.string.rate_off),
+                                            fontSize = 10.sp,
+                                            color = TextSecondary,
+                                        )
                                     }
                                 }
-                            },
-                            shizMsg = shizMsg,
-                            onOpenShizuku = { Shiz.openManager(ctx) },
-                        )
-                    3 -> StepGrant()
-                    4 -> StepWorkflow()
-                    5 -> StepEnv()
-                    6 ->
-                        Column {
-                            CardBox { ModelSetupPanel() }
-                            Spacer(Modifier.height(12.dp))
-
-                            Row(
-                                Modifier.fillMaxWidth().tap { Cfg.noRate = !Cfg.noRate },
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    Modifier.size(15.dp)
-                                        .liquidBg(
-                                            RoundedCornerShape(5.dp),
-                                            tint = if (Cfg.noRate) AccentBlue else SurfaceMuted,
-                                        ),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    if (Cfg.noRate) IcTick(Color.White, 9.dp)
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    stringResource(R.string.rate_off),
-                                    fontSize = 10.sp,
-                                    color = TextSecondary,
-                                )
-                            }
+                            ObFlow.TOS -> TosBody(tosOk, { tosOk = it }, Modifier.height(320.dp))
+                            else -> StepDone()
                         }
-                    7 -> TosBody(tosOk, { tosOk = it }, Modifier.height(320.dp))
-                    else -> StepDone()
+                    }
                 }
+
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (step > ObFlow.LANG) {
+                        GhostButton(stringResource(R.string.ob_prev)) { step-- }
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    if (step == ObFlow.ENV) {
+                        GhostButton(stringResource(R.string.ob_skip)) { step = ObFlow.MODEL }
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    if (step < ObFlow.TOS) {
+                        CircleArrowButton(
+                            enabled = ObFlow.canNext(step, Cfg.ready),
+                            desc = stringResource(R.string.ob_next),
+                        ) {
+                            if (
+                                ObFlow.opensPref(step, Cfg.ready, Cfg.prefDone, Cfg.prefNever)
+                            ) {
+                                PrefUi.openFromSetup()
+                            } else step++
+                        }
+                    } else if (step == ObFlow.TOS) {
+                        PrimaryButton(
+                            text = stringResource(R.string.tos_agree),
+                            enabled = tosOk,
+                        ) {
+                            Cfg.tosAgreed = Tos.version()
+                            Consent.reportIfNeeded()
+                            step++
+                        }
+                    } else {
+                        PrimaryButton(
+                            text = stringResource(R.string.ob_done_btn),
+                            enabled = true,
+                        ) {
+                            Cfg.onboardStep = 0
+                            Cfg.onboarded = true
+                            onDone()
+                        }
+                    }
+                }
+                Spacer(Modifier.height(28.dp))
             }
         }
-
-        Spacer(Modifier.height(18.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (step > 0) {
-                GhostButton(stringResource(R.string.ob_prev)) { step-- }
-                Spacer(Modifier.width(10.dp))
-            }
-            if (step == 6) {
-
-                GhostButton(stringResource(R.string.ob_skip)) { step = 7 }
-                Spacer(Modifier.width(10.dp))
-            }
-            if (step < 7) {
-
-                CircleArrowButton(
-                    enabled = step < 6 || Cfg.ready,
-                    desc = stringResource(R.string.ob_next),
-                ) {
-                    if (step == 6 && Cfg.ready && !Cfg.prefDone && !Cfg.prefNever) {
-                        PrefUi.openFromSetup()
-                    } else step++
-                }
-            } else if (step == 7) {
-
-                PrimaryButton(
-                    text = stringResource(R.string.tos_agree),
-                    enabled = tosOk,
-                ) {
-                    Cfg.tosAgreed = Tos.version()
-                    Consent.reportIfNeeded()
-                    step++
-                }
-            } else {
-                PrimaryButton(
-                    text = stringResource(R.string.ob_done_btn),
-                    enabled = true,
-                ) {
-                    Cfg.onboardStep = 0
-                    Cfg.onboarded = true
-                    onDone()
-                }
-            }
-        }
-        Spacer(Modifier.height(28.dp))
     }
 }
 
@@ -408,6 +454,128 @@ private fun StepMode() {
         WorkMode.entries.forEach { m ->
             ChoiceRow(stringResource(m.labelRes), stringResource(m.descRes), Cfg.workMode == m) {
                 Cfg.workMode = m
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepLook() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    Column {
+        Text(
+            stringResource(R.string.ob_look_sub),
+            fontSize = 12.sp,
+            color = TextSecondary,
+        )
+        Spacer(Modifier.height(12.dp))
+        CardBox {
+            CapSwitch(
+                stringResource(R.string.tx_walltint_t),
+                if (Cfg.wallTint) stringResource(R.string.tx_walltint_on)
+                else stringResource(R.string.tx_walltint_off),
+                Cfg.wallTint,
+            ) { on ->
+                Cfg.wallTint = on
+                if (on) {
+                    // Picking the seed right away makes the rest of the flow show the real tint
+                    scope.launch {
+                        val seed = withContext(Dispatchers.IO) { TintPick.refresh(ctx) }
+                        if (seed == 0) {
+                            Cfg.wallTint = false
+                            Toast.makeText(ctx, R.string.tx_walltint_fail, Toast.LENGTH_SHORT)
+                                .show()
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        CardBox {
+            SelectField(
+                label = stringResource(R.string.se_030),
+                value =
+                    when (Cfg.darkTheme) {
+                        1 -> stringResource(R.string.se_188)
+                        2 -> stringResource(R.string.se_189)
+                        else -> stringResource(R.string.se_187)
+                    },
+                options = listOf(0, 1, 2),
+                optionLabel = {
+                    when (it) {
+                        1 -> stringResource(R.string.se_188)
+                        2 -> stringResource(R.string.se_189)
+                        else -> stringResource(R.string.se_187)
+                    }
+                },
+                isSelected = { Cfg.darkTheme == it },
+                onSelect = { Cfg.darkTheme = it },
+            )
+            Spacer(Modifier.height(8.dp))
+            SelectField(
+                label = stringResource(R.string.se_032),
+                value =
+                    FontPresets.firstOrNull { kotlin.math.abs(Cfg.fontScale - it.second) < 0.01f }
+                        ?.let { stringResource(it.first) } ?: stringResource(R.string.se_164),
+                options = FontPresets.map { it.second },
+                optionLabel = { v -> stringResource(FontPresets.first { it.second == v }.first) },
+                isSelected = { kotlin.math.abs(Cfg.fontScale - it) < 0.01f },
+                onSelect = { Cfg.fontScale = it },
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.ob_look_min),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = TextPrimary,
+        )
+        Spacer(Modifier.height(8.dp))
+        CardBox {
+            CapSwitch(
+                stringResource(R.string.se_min_bar),
+                stringResource(R.string.se_min_bar_d),
+                Cfg.uiMinimalBar,
+            ) {
+                Cfg.uiMinimalBar = it
+            }
+            Spacer(Modifier.height(8.dp))
+            CapSwitch(
+                stringResource(R.string.se_min_input),
+                stringResource(R.string.se_min_input_d),
+                Cfg.uiMinimalInput,
+            ) {
+                Cfg.uiMinimalInput = it
+            }
+            Spacer(Modifier.height(8.dp))
+            CapSwitch(
+                stringResource(R.string.se_min_home),
+                stringResource(R.string.se_min_home_d),
+                Cfg.uiMinimalHome,
+            ) {
+                Cfg.uiMinimalHome = it
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.se_min_note), fontSize = 10.sp, color = TextSecondary)
+        }
+        Spacer(Modifier.height(12.dp))
+        CardBox {
+            CapSwitch(
+                stringResource(R.string.se_171),
+                stringResource(R.string.se_172),
+                Cfg.showAvatar,
+            ) { on ->
+                Cfg.avatarOn = on
+                Cfg.noAvatar = !on
+            }
+            Spacer(Modifier.height(8.dp))
+            CapSwitch(
+                stringResource(R.string.se_haptic_switch),
+                stringResource(R.string.se_haptic_switch_d),
+                Cfg.hapticSwitch,
+            ) {
+                Cfg.hapticSwitch = it
             }
         }
     }
@@ -601,23 +769,31 @@ private fun StepEnv() {
     }
 }
 
-private const val DONE = 8
-
 @Composable
 private fun StepDone() {
+    // A fresh seed per entry, so coming back to this step reshuffles the burst
+    val replay = remember { Random.nextLong() }
+
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(18.dp))
-        Text(
-            stringResource(R.string.ob_done_title),
+        ShatterText(
+            text = stringResource(R.string.ob_done_title),
             fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
             color = TextPrimary,
+            fontWeight = FontWeight.Bold,
+            replayKey = replay,
         )
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.ob_done_sub), fontSize = 13.sp, color = TextSecondary)
+        ShatterText(
+            text = stringResource(R.string.ob_done_sub),
+            fontSize = 13.sp,
+            color = TextSecondary,
+            startDelayMs = 260,
+            replayKey = replay,
+        )
         Fireworks(Modifier.fillMaxWidth().height(320.dp))
     }
 }

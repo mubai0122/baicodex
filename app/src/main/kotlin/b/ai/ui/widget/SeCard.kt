@@ -14,6 +14,7 @@
 
 package b.ai.ui.widget
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,8 @@ import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceCard
 import b.ai.ui.theme.cardFace
+import b.ai.ui.glass.LocalPanelBackdrop
+import b.ai.ui.glass.panelGlass
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -41,6 +44,17 @@ fun SeCard(
 ) {
 
     val corner = Cfg.cardCorner.coerceIn(0, 32).dp
+
+    // A page that captured a panel backdrop upgrades every card to the input box glass
+    val backdrop = LocalPanelBackdrop.current
+    if (backdrop != null) {
+        Column(
+            modifier =
+                modifier.fillMaxWidth().panelGlass(backdrop, corner).padding(insideMargin),
+            content = content,
+        )
+        return
+    }
 
     val face = cardFace(SurfaceCard)
     Card(

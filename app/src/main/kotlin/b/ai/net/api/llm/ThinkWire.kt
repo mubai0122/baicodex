@@ -68,6 +68,12 @@ internal object ThinkWire {
 
     fun forced(base: String, model: String): Boolean = forcedKeys[key(base, model)] == true
 
+    // Persistent reason mode: the endpoint owns the budget, so every thinking field has to go
+    // away instead of carrying a tier. Anything already placed on the body is dropped as well.
+    fun omit(body: JSONObject) {
+        FIELDS.forEach { body.remove(it) }
+    }
+
     fun observe(base: String, model: String, think: Boolean, reply: JSONObject) {
         if (think) return
         val k = key(base, model)
@@ -90,7 +96,13 @@ internal object ThinkWire {
         lowest: String = NONE,
         openRouter: Boolean = false,
         caps: ThinkCaps.Caps? = null,
+        persistent: Boolean = false,
     ): Boolean {
+        // Persistent mode carries no tier at all, so no rule and no default may write one
+        if (persistent) {
+            omit(body)
+            return true
+        }
         if (openRouter) return applyOpenRouter(body, think, effort, forced, lowest, caps)
         if (ThinkRules.apply(body, model, think, level)) return true
         if (!allowDefault) return false
@@ -113,7 +125,13 @@ internal object ThinkWire {
         lowest: String = NONE,
         openRouter: Boolean = false,
         caps: ThinkCaps.Caps? = null,
+        persistent: Boolean = false,
     ) {
+        // Persistent mode on the responses protocol also omits the reasoning object entirely
+        if (persistent) {
+            omit(body)
+            return
+        }
         if (openRouter) {
             applyOpenRouter(body, think, effort, forced, lowest, caps)
             return

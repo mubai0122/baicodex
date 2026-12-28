@@ -12,6 +12,12 @@
  * (at your option) any later version.
  */
 
+/**
+ * Quick permission gate: turns the active quick mode plus the stored per tool policy
+ * into one verdict per tool call, and decides whether the confirm dialog may offer
+ * a permanent answer.
+ */
+
 package b.ai.agent.tool
 
 enum class PermQuick(val key: String) {
@@ -35,16 +41,17 @@ object PermPolicy {
         ASK,
     }
 
+    // Every tool is high risk, so the level only matters through alwaysConfirm:
+    // a high risk tool still follows the stored policy, an extreme one asks every call
     fun decision(
         quick: PermQuick,
         policy: String,
         alwaysConfirm: Boolean,
-        highRisk: Boolean,
     ): Decision =
         when (quick) {
             PermQuick.DENY -> Decision.DENY
             PermQuick.ASK_ALL -> Decision.ASK
-            PermQuick.OPEN -> if (highRisk || alwaysConfirm) Decision.ASK else Decision.ALLOW
+            PermQuick.OPEN -> if (alwaysConfirm) Decision.ASK else Decision.ALLOW
             PermQuick.FOLLOW ->
                 when {
                     policy == "deny" -> Decision.DENY
@@ -53,10 +60,7 @@ object PermPolicy {
                 }
         }
 
-    fun alwaysAsk(quick: PermQuick, alwaysConfirm: Boolean, highRisk: Boolean): Boolean =
-        when (quick) {
-            PermQuick.ASK_ALL -> true
-            PermQuick.OPEN -> highRisk || alwaysConfirm
-            else -> alwaysConfirm
-        }
+    // Only an extreme tool, or a mode that never remembers an answer, hides the permanent buttons
+    fun alwaysAsk(quick: PermQuick, alwaysConfirm: Boolean): Boolean =
+        quick == PermQuick.ASK_ALL || alwaysConfirm
 }

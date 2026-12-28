@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,9 +56,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -69,7 +72,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import b.ai.R
-import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.dialog.PickCard
 import b.ai.ui.glass.LocalOverlayBackdrop
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.glass.panelGlass
@@ -82,6 +85,7 @@ import kotlinx.coroutines.launch
 
 internal class PickItem(val label: String, val selected: Boolean, val onPick: () -> Unit)
 
+// Picker entry point passed down so tabs do not each carry an extra callback parameter
 internal val LocalPicker =
     staticCompositionLocalOf<(String, List<PickItem>) -> Unit> { { _, _ -> } }
 
@@ -140,6 +144,10 @@ internal fun SelectRow(
     }
 }
 
+// Menu width follows the screen so a dropdown never spans the whole width
+internal fun selectMenuWidth(screenWidth: Dp): Dp =
+    (screenWidth * 0.5f).coerceAtMost(300.dp).coerceAtLeast(140.dp).coerceAtMost(screenWidth - 24.dp)
+
 @Composable
 internal fun <T> SelectField(
     label: String,
@@ -158,7 +166,9 @@ internal fun <T> SelectField(
     val labels = ArrayList<String>(options.size)
     for (o in options) labels.add(optionLabel(o))
 
-    val menuW = 216.dp
+    // The menu keeps a fixed share of the screen instead of a hard coded width
+    val cfg = LocalConfiguration.current
+    val menuW = selectMenuWidth(cfg.screenWidthDp.dp)
     val den = LocalDensity.current
     val gapPx = with(den) { 4.dp.roundToPx() }
     val padPx = with(den) { 8.dp.roundToPx() }
@@ -211,34 +221,39 @@ internal fun <T> SelectField(
                                 transformOrigin = TransformOrigin(1f, 0f),
                             ),
                 ) {
-                    // The dropdown floats over the page, so it blurs against the overlay backdrop
-                    Column(
-                        Modifier.width(menuW)
-                            .heightIn(max = 320.dp)
-                            .panelGlass(LocalOverlayBackdrop.current, 12.dp, ignorePerfGate = true)
-                            .verticalScroll(glassScrollState())
-                            .padding(vertical = 4.dp),
-                    ) {
-                        options.forEachIndexed { i, o ->
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .tap { close { onSelect(o) } }
-                                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    labels[i],
-                                    fontSize = 12.5.sp,
-                                    color = if (isSelected(o)) AccentBlue else TextPrimary,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (isSelected(o)) {
-                                    Icon(
-                                        Icons.Filled.Check,
-                                        contentDescription = null,
-                                        tint = AccentBlue,
-                                        modifier = Modifier.size(14.dp),
+                    // The dropdown floats over the page, so it blurs against the overlay backdrop.
+                    // The width lives on an outer Box because panelGlass brings a layout node whose
+                    // own measure ends up spanning the whole popup window, overriding any width that
+                    // is chained after it
+                    Box(Modifier.requiredWidth(menuW)) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .panelGlass(LocalOverlayBackdrop.current, 12.dp, ignorePerfGate = true)
+                                .heightIn(max = 320.dp)
+                                .verticalScroll(glassScrollState())
+                                .padding(vertical = 4.dp),
+                        ) {
+                            options.forEachIndexed { i, o ->
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .tap { close { onSelect(o) } }
+                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        labels[i],
+                                        fontSize = 12.5.sp,
+                                        color = if (isSelected(o)) AccentBlue else TextPrimary,
+                                        modifier = Modifier.weight(1f),
                                     )
+                                    if (isSelected(o)) {
+                                        Icon(
+                                            Icons.Filled.Check,
+                                            contentDescription = null,
+                                            tint = AccentBlue,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -251,7 +266,8 @@ internal fun <T> SelectField(
 
 @Composable
 internal fun PickSheet(title: String, items: List<PickItem>, onClose: () -> Unit) {
-    ScrimCard(onDismiss = onClose) {
+    // Picker cards use the narrow shell so the list never touches the screen edges
+    PickCard(onDismiss = onClose) {
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
         Spacer(Modifier.height(6.dp))
         Column(

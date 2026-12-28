@@ -15,38 +15,44 @@
 /**
  * Glyph and tap rule of the top bar overflow key.
  *
- * A brand new chat with no message yet shows the message glyph instead of the overflow dots.
- * Tapping it turns the chat private, and the glyph becomes the privacy shield. Once a chat has
- * messages, or once privacy is on, the key is no longer the plain menu: the rule is plain data so
- * the contract can be asserted without composing.
+ * A brand new chat with no message yet shows the chat bubble instead of the overflow dots.
+ * Tapping it enters a temporary chat right away, with no picker and no encryption step, and the
+ * glyph becomes the privacy shield. Once a chat has messages, or once it is temporary, the key is
+ * no longer the plain menu: the rule is plain data so the contract can be asserted without
+ * composing.
  */
 package b.ai.ui.screen.chat.main
+
+import b.ai.core.model.chat.PrivMode
 
 /** What the top bar right key draws */
 internal enum class TopBarGlyph {
     /** Three dots: opens the overflow menu */
     More,
 
-    /** Message bubble: a fresh chat that can still be turned private */
-    Sms,
+    /** Chat bubble: a fresh chat that can still be turned temporary */
+    Chat,
 
-    /** Privacy shield: the chat is private, tapping leaves privacy */
+    /** Privacy shield: the chat is temporary, tapping leaves for a normal chat */
     Priv,
 }
 
 /**
- * Pick the glyph for the top bar key. Privacy wins over emptiness: a private chat keeps the shield
- * even while it is still empty, so the state never looks like a plain new chat.
+ * Pick the glyph for the top bar key. Privacy wins over emptiness: a temporary chat keeps the
+ * shield even while it is still empty, so the state never looks like a plain new chat.
  */
 internal fun topBarGlyph(emptyChat: Boolean, privOn: Boolean): TopBarGlyph =
     when {
         privOn -> TopBarGlyph.Priv
-        emptyChat -> TopBarGlyph.Sms
+        emptyChat -> TopBarGlyph.Chat
         else -> TopBarGlyph.More
     }
 
-/** Only the plain dots key open the menu; the other two flip the privacy of the chat */
+/** Only the plain dots key open the menu; the other two flip the chat between normal and temporary */
 internal fun topBarKeyOpensMenu(glyph: TopBarGlyph): Boolean = glyph == TopBarGlyph.More
 
-/** A glyph can be flipped to privacy only from a fresh empty chat */
+/** A glyph can be flipped to a temporary chat only from a fresh empty chat */
 internal fun topBarKeyTogglesPriv(glyph: TopBarGlyph): Boolean = glyph != TopBarGlyph.More
+
+/** The temporary notice sits under the title only while the chat really is a temporary one */
+internal fun topBarShowsTempNote(mode: PrivMode): Boolean = mode == PrivMode.TEMP

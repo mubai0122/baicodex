@@ -17,6 +17,7 @@ package b.ai.ui.widget
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Delete
@@ -87,29 +88,15 @@ fun IcClose(color: Color, side: Dp = 16.dp, stroke: Dp = 1.8.dp) {
     }
 }
 
+// Back arrow comes from the material icon set, the hand drawn path read wrong at small sizes
 @Composable
-fun IcBack(color: Color, side: Dp = 18.dp, stroke: Dp = 1.9.dp) {
-    Canvas(Modifier.size(side)) {
-        val w = stroke.toPx()
-        val r = size.minDimension / 2 - w
-        val cx = size.width / 2
-        val cy = size.height / 2
-        drawLine(color, Offset(cx - r * 0.6f, cy), Offset(cx + r, cy), w, StrokeCap.Round)
-        drawLine(
-            color,
-            Offset(cx - r * 0.6f, cy),
-            Offset(cx + r * 0.3f, cy - r * 0.62f),
-            w,
-            StrokeCap.Round,
-        )
-        drawLine(
-            color,
-            Offset(cx - r * 0.6f, cy),
-            Offset(cx + r * 0.3f, cy + r * 0.62f),
-            w,
-            StrokeCap.Round,
-        )
-    }
+fun IcBack(color: Color, side: Dp = 18.dp) {
+    Icon(
+        Icons.AutoMirrored.Filled.ArrowBack,
+        contentDescription = null,
+        tint = color,
+        modifier = Modifier.size(side),
+    )
 }
 
 @Composable
@@ -1317,39 +1304,30 @@ fun IcMoreDots(color: Color, side: Dp = 18.dp, dot: Dp = 2.2.dp) {
 }
 
 @Composable
-fun IcSms(color: Color, side: Dp = 17.dp, stroke: Dp = 1.6.dp) {
+fun IcChat(color: Color, side: Dp = 17.dp) {
+    // Traced from chat.SVG: a 24 unit grid scaled to the requested side, the white plate is dropped
+    // so the glyph stays a pure tint on the glass button
     Canvas(Modifier.size(side)) {
-        val w = stroke.toPx()
-        val bodyH = size.height * 0.56f
+        val u = size.minDimension / 24f
+        val body = u * 2.2f
         drawRoundRect(
             color,
-            topLeft = Offset(w, size.height * 0.14f),
-            size = androidx.compose.ui.geometry.Size(size.width - w * 2, bodyH),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width * 0.22f),
-            style = Stroke(w),
+            topLeft = Offset(u * 4f, u * 5f),
+            size = Size(u * 16f, u * 11f),
+            cornerRadius = CornerRadius(u * 4.5f, u * 4.5f),
+            style = Stroke(body),
         )
-        drawLine(
-            color,
-            Offset(size.width * 0.34f, size.height * 0.7f),
-            Offset(size.width * 0.26f, size.height * 0.88f),
-            w,
-            StrokeCap.Round,
-        )
-        drawLine(
-            color,
-            Offset(size.width * 0.26f, size.height * 0.88f),
-            Offset(size.width * 0.5f, size.height * 0.7f),
-            w,
-            StrokeCap.Round,
-        )
-        listOf(0.42f, 0.6f).forEach { y ->
-            drawLine(
-                color,
-                Offset(size.width * 0.26f, size.height * y),
-                Offset(size.width * 0.74f, size.height * y),
-                w,
-                StrokeCap.Round,
-            )
+        // Small tail on the lower left, a closed filled triangle per the source path
+        val tail = Path().apply {
+            moveTo(u * 8.5f, u * 16f)
+            lineTo(u * 7f, u * 19.5f)
+            lineTo(u * 11.5f, u * 16f)
+            close()
         }
+        drawPath(tail, color)
+        drawPath(tail, color, style = Stroke(u * 1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        // Two rounded text lines inside the bubble
+        drawLine(color, Offset(u * 8f, u * 9.5f), Offset(u * 16f, u * 9.5f), body, StrokeCap.Round)
+        drawLine(color, Offset(u * 8f, u * 12.5f), Offset(u * 13.5f, u * 12.5f), body, StrokeCap.Round)
     }
-} // message bubble with text lines
+} // chat bubble traced from chat.SVG

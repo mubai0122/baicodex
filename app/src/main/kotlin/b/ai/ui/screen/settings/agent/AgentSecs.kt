@@ -58,6 +58,7 @@ import b.ai.agent.flow.Flows
 import b.ai.agent.persona.Persona
 import b.ai.agent.persona.Personas
 import b.ai.agent.run.Agent
+import b.ai.agent.tool.ToolRisk
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Bai
 import b.ai.core.cfg.app.Cfg
@@ -781,9 +782,11 @@ internal fun LazyListScope.extToolSec() {
             (if (more) tools else tools.take(TOOL_PAGE)).forEach { tool ->
                 val own = Cfg.policy(tool)
                 val pol = Cfg.policyEff(tool)
+                // Every tool is high risk, only the root module flash is extreme
                 val risk =
-                    if (Tools.isHighRisk(tool)) stringResource(R.string.se2_risk_high, tool)
-                    else stringResource(R.string.se2_risk_normal, tool)
+                    if (Tools.risk(tool) == ToolRisk.EXTREME)
+                        stringResource(R.string.se2_risk_extreme, tool)
+                    else stringResource(R.string.se2_risk_high, tool)
                 SelectField(
                     Tools.label(tool),
                     when (pol) {

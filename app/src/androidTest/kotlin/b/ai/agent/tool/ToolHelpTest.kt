@@ -59,8 +59,8 @@ class ToolHelpTest {
     fun helpIsRegistered() {
         assertTrue(Tools.HELP in Tools.all)
         assertEquals("查工具用法", Tools.label(Tools.HELP))
-        // Reading definitions changes nothing, so it is never high risk and never re-confirmed
-        assertFalse(Tools.isHighRisk(Tools.HELP))
+        // Reading definitions changes nothing, but every tool is high risk and never extreme
+        assertEquals(ToolRisk.HIGH, Tools.risk(Tools.HELP))
         assertFalse(Tools.alwaysConfirm(Tools.HELP))
     }
 
@@ -158,13 +158,14 @@ class ToolHelpTest {
         assertTrue(r.text.contains("\"name\":\"" + Tools.READ + "\""))
     }
 
-    // A high risk tool has to say so, and one that always confirms has to say that too
+    // A high risk tool has to say so, and the one extreme tool has to say it asks every call
     @Test
     fun riskWarningIsReported() {
         assertTrue(help(Tools.DELETE).text.contains("高危"))
         // Module flashing has no manager on every device, so only assert when it is present
         if (Tools.MOD in Tools.all) {
             val t = help(Tools.MOD).text
+            assertTrue("missing extreme risk warning", t.contains("极高危"))
             assertTrue("missing per call confirmation warning", t.contains("每次调用都必须重新确认"))
         }
     }

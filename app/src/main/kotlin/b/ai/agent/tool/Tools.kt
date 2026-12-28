@@ -71,6 +71,10 @@ object Tools {
     const val REF_PLAN = "refactor_plan"
     const val GIT = "git"
     const val TODO = "todo"
+    const val PLAN_CREATE = "plan_create"
+    const val PLAN_FIND = "plan_find"
+    const val PLAN_STATUS = "plan_status"
+    const val PLAN_CLOSE = "plan_close"
     const val TIME = "time"
     const val FX = "fx_rate"
     const val WORLD_TIME = "world_time"
@@ -182,6 +186,10 @@ object Tools {
                     REF_PLAN,
                     GIT,
                     TODO,
+                    PLAN_CREATE,
+                    PLAN_FIND,
+                    PLAN_STATUS,
+                    PLAN_CLOSE,
                     TIME,
                     CRON,
                     DIFF,
@@ -358,6 +366,10 @@ object Tools {
             REF_PLAN -> "重构·出计划"
             GIT -> "git 版本控制"
             TODO -> "任务清单"
+            PLAN_CREATE -> "建计划"
+            PLAN_FIND -> "查计划"
+            PLAN_STATUS -> "改计划状态"
+            PLAN_CLOSE -> "关闭计划"
             TIME -> "时间换算"
             FX -> "汇率换算"
             WORLD_TIME -> "时间获取"
@@ -382,33 +394,14 @@ object Tools {
         return "MCP·" + t.server + "·" + t.name
     }
 
-    fun isHighRisk(name: String): Boolean = isHighRisk(name, null)
+    // Risk of one tool call
+    // Every tool can write a file, drive the shell or reach the network, so all of them are
+    // at least HIGH and the dialog always warns. Only the root module flash writes into the
+    // system partition, so it is the single EXTREME tool
+    fun risk(name: String): ToolRisk = if (name == MOD) ToolRisk.EXTREME else ToolRisk.HIGH
 
-    fun isHighRisk(name: String, args: JSONObject?): Boolean {
-        if (name == DEVICE) {
-            return b.ai.device.sys.hw.Hw.highRisk(args?.optString("action").orEmpty())
-        }
-        if (name == DELETE || name == SHELL || name == LINUX || name == JS) return true
-        if (name == MOD) return true
-        if (name == SSH_SUDO || name == SSH_EXEC || name == SSH_WRITE || name == SSH_PUT)
-            return true
-        if (name == MI_WRITE || name == MI_ACTION || name == MUSIC_CACHE) return true
-        if (name == GIT || name == CRON || name == TODO) return true
-        if (name == BACKUP) return true
-        if (name == PROJ) return true
-
-        if (name == QQ_BOT) return true
-        if (Js.has(name)) return true
-        if (!name.startsWith(MCP)) return false
-        val t = Mcp.findTool(name) ?: return true
-        val n = t.name.lowercase()
-        return HIGH_WORDS.any { n.contains(it) }
-    }
-
-    internal val HIGH_WORDS =
-        listOf("run", "shell", "exec", "cmd", "command", "terminal", "install", "kill")
-
-    fun alwaysConfirm(name: String): Boolean = name == MOD
+    // Extreme tools ignore a stored allow and ask again on every single call
+    fun alwaysConfirm(name: String): Boolean = risk(name) == ToolRisk.EXTREME
 
     fun definitions(): JSONArray {
         val arr = JSONArray()
@@ -417,6 +410,7 @@ object Tools {
         netSchema(arr)
         dataSchema(arr)
         flowSchema(arr)
+        planSchema(arr)
         lookupSchema(arr)
         qqSchema(arr)
         model3dSchema(arr)
@@ -647,6 +641,10 @@ object Tools {
             CHAT_SEARCH -> chatSearch(args)
             CHAT_CONTEXT -> chatContext(args)
             FLOW_LIST -> flowList()
+            PLAN_CREATE -> planCreate(args).governed()
+            PLAN_FIND -> planFind(args).governed()
+            PLAN_STATUS -> planStatus(args).governed()
+            PLAN_CLOSE -> planClose(args).governed()
             A2A -> a2a(args).governed()
             LAN -> lanTool(args).governed()
             MI_DEVICES -> miDevices(args).governed()

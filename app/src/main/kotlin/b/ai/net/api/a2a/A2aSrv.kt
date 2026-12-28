@@ -19,6 +19,7 @@ import b.ai.agent.sub.SubOut
 import b.ai.agent.sub.SubTask
 import b.ai.agent.tool.PermPolicy
 import b.ai.agent.tool.PermQuick
+import b.ai.agent.tool.ToolRisk
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Cfg
 import b.ai.net.api.llm.text
@@ -311,11 +312,11 @@ object A2aSrv {
         t.job = scope.launch {
             val r = runCatching {
                 SubAgents.runOne(SubTask("A2A", text)) { name, args, _ ->
+                    // A remote task never answers a dialog, so only a silent allow may run
                     PermPolicy.decision(
                         PermQuick.FOLLOW,
                         Cfg.policyEff(name),
-                        Tools.alwaysConfirm(name),
-                        Tools.isHighRisk(name, args),
+                        Tools.risk(name) == ToolRisk.EXTREME,
                     ) == PermPolicy.Decision.ALLOW
                 }
             }

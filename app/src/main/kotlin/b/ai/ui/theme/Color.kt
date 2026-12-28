@@ -181,13 +181,10 @@ val OkGreenSoft: Color
 
 val OnAccent: Color
     get() = Color.White
-// Cached-input slice of the budget visual, deliberately paler than the fresh input slice
 val CtxSegCache: Color
     get() = if (DarkColors) Color(0xFF6E9BB5) else Color(0xFF8FBFD4)
-// Output slice of the budget visual, distinct from both input slices
 val CtxSegOutput: Color
     get() = if (DarkColors) Color(0xFFB4A2FF) else Color(0xFF8A79E0)
-// Cache write slice, a warmer tone so a write-heavy turn never reads as cached input
 val CtxSegWrite: Color
     get() = if (DarkColors) Color(0xFF8FBF8F) else Color(0xFF6FA86F)
 
@@ -215,12 +212,10 @@ val StatBarPink: Color
     get() = Color(0xFFFFB3CC)
 val CodeBlockBg: Color
     get() = Color(0xFFF3F4F6)
-// Opaque argb tone of the light code card, an inline preview WebView paints in this tone
 val CodeBlockBgArgb: Int
     get() = 0xFFF3F4F6.toInt()
 val MdPreviewBg: Color
     get() = Color(0xFFF7F8FA)
-// Opaque argb tone of the light preview surface, a WebView background must never be transparent
 val MdPreviewBgArgb: Int
     get() = 0xFFF7F8FA.toInt()
 val MdScrim: Color
@@ -298,19 +293,15 @@ val IconGradOrange: Color
     get() = Color(0xFFFF9A62)
 val CodeBgDark: Color
     get() = Color(0xFF23272F)
-// Opaque argb tone of the dark code card, an inline preview WebView paints in this tone
 val CodeBgDarkArgb: Int
     get() = 0xFF23272F.toInt()
 val MdPreviewBgDark: Color
     get() = Color(0xFF141518)
-// Opaque argb tone of the dark preview surface, mirrors MdPreviewBgDark for WebView backgrounds
 val MdPreviewBgDarkArgb: Int
     get() = 0xFF141518.toInt()
-// Stage colour shared with the 3d viewer page, the WebView must stay opaque in this tone
 val GlbStageBgArgb: Int
     get() = 0xFF10131A.toInt()
 
-// Tones the 3d preview may pick as its canvas background, the first entry is the default
 val GlbBgPresets: List<Int>
     get() =
         listOf(

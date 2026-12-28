@@ -122,6 +122,8 @@
     <string name="dh_trunc">\n…（全 %1$d 文字）</string>
     <string name="dh_high">高リスク</string>
     <string name="dh_high_msg">高リスク操作：コマンド/パスを間違えていないか確認してください（DB 削除やシステムファイル上書きは元に戻せません）。</string>
+    <string name="dh_extreme">極高リスク</string>
+    <string name="dh_extreme_msg">極高リスク操作：root モジュールの書き込みはシステムパーティションを書き換えるため、毎回確認が必要で永続設定はできません。</string>
     <string name="dh_deny_forever">常に拒否</string>
     <string name="dh_deny">拒否</string>
     <string name="dh_allow_forever">常に許可</string>
@@ -165,6 +167,7 @@
     <string name="ms_save">現在の設定に保存</string>
     <string name="ms_saved_to">「%1$s」に書き戻す</string>
     <string name="ms_add">設定を追加</string>
+    <string name="ms_add_short">追加</string>
     <string name="ms_add_sub">現在の設定を複製して変更。同じプロバイダーの 2 つ目のモデル向け</string>
     <string name="ms_add_provider">プロバイダーを追加</string>
     <string name="ms_add_provider_sub">プロバイダーを選び Key を入れたら、使うモデルにチェックを入れます</string>
@@ -381,6 +384,7 @@
     <string name="md_diag_fail">書き出しに失敗</string>
     <string name="th_image">画像</string>
     <string name="th_long">長い画像</string>
+    <string name="th_count">%1$d 枚</string>
     <string name="ch_title">コンテンツを追加</string>
     <string name="ch_sub">種類を選ぶと入力欄に入り、モデルがパスから読みます</string>
     <string name="ch_img">画像</string>
@@ -946,7 +950,10 @@
     <string name="se2_ktok">約 %1$dk token</string>
     <string name="ms_ctx_total">コンテキストウィンドウ</string>
     <string name="ms_ctx_total_tip">この設定専用のコンテキストウィンドウ。「デフォルト」なら設定画面のグローバル値に従います。DeepSeek 1M、多くのモデルは 128k</string>
-    <string name="se2_ctx_own">この設定が独自のウィンドウを指定しているため、ここのグローバル値は効きません。変更はモデル編集画面の「コンテキストウィンドウ」で</string>
+    <string name="se2_ctx_own">この設定はモデル編集画面でコンテキストウィンドウを独自に指定しているため、ここのグローバル値は効きません。その設定の「コンテキストウィンドウ」を編集してください</string>
+    <string name="se_ctx_max">最大コンテキストウィンドウ</string>
+    <string name="se_ctx_max_tip">最大モード中は既定のウィンドウの代わりに使われ、オフにするとすぐ既定値に戻ります</string>
+    <string name="se_ctx_eff">現在有効なウィンドウ %1$s</string>
     <string name="se_hub">エコシステム</string>
     <string name="se_hub_sub">Mi Home、音楽、LAN 連携、ファイルサンドボックスの入口</string>
     <string name="se_hub_soon">各連携を順次対応中です</string>
@@ -1039,7 +1046,7 @@
     <string name="se2_skill_len">%1$d 文字</string>
     <string name="se2_bind_fmt"> · %1$s にバインド</string>
     <string name="se2_risk_high">高リスク · %1$s</string>
-    <string name="se2_risk_normal">通常 · %1$s</string>
+    <string name="se2_risk_extreme">極高リスク · %1$s</string>
     <string name="vo_no_service">利用可能な音声認識サービスがありません</string>
     <string name="vo_init_fail">音声認識の初期化に失敗しました</string>
     <string name="vo_start_fail">音声認識を開始できませんでした</string>
@@ -2671,7 +2678,7 @@
     <string name="se_pg_model_cfg" formatted="false">モデル設定</string>
     <string name="se_pg_model_cfg_sub" formatted="false">モデル、現在の構成、能力、深い思考</string>
     <string name="se_pg_chat_ctx" formatted="false">コンテキストと圧縮</string>
-    <string name="se_pg_chat_ctx_sub" formatted="false">ウィンドウ、圧縮しきい値、使用量</string>
+    <string name="se_pg_chat_ctx_sub" formatted="false">圧縮しきい値、トリガー、使用量</string>
     <string name="se_pg_chat_inject" formatted="false">注入</string>
     <string name="se_pg_chat_inject_sub" formatted="false">コンテキスト注入と返信情報</string>
     <string name="se_pg_chat_session" formatted="false">会話と書き出し</string>
@@ -3666,6 +3673,9 @@
     <string name="mdl_auto_think">自動判定：%1$s → %2$s</string>
     <string name="mdl_auto_none">%1$s：プロトコル既定の項目</string>
     <string name="mdl_no_value">値なし</string>
+    <string name="mdl_cap_vision">画像</string>
+    <string name="mdl_cap_tool">ツール</string>
+    <string name="mdl_cap_reason">推論</string>
     <string name="mdl_kind_enum">列挙</string>
     <string name="mdl_local_gguf"> · ローカル GGUF</string>
     <string name="mdl_file_at">ファイルは %1$s にあります。ファイルマネージャーで直接置けます</string>
@@ -3703,6 +3713,24 @@
     <string name="mdl_probe_image">
 画像試行：</string>
     <string name="mdl_probe_text_body">テストテスト</string>
+    <string name="mp_title">接続テスト</string>
+    <string name="mp_confirm">接続テストは実際にリクエストを送るため、モデルの利用枠を少し消費する場合があります。続けますか？</string>
+    <string name="mp_pick">実行する項目を選択（おすすめはこの設定で有効な能力に従います）</string>
+    <string name="mp_round_text">テキスト試行</string>
+    <string name="mp_round_tool">ツール呼び出し</string>
+    <string name="mp_round_param">パラメータと推論</string>
+    <string name="mp_round_vision">マルチモーダル画像</string>
+    <string name="mp_st_wait">待機中</string>
+    <string name="mp_st_send">送信中</string>
+    <string name="mp_st_gen">生成中</string>
+    <string name="mp_st_ok">成功</string>
+    <string name="mp_st_fail">失敗</string>
+    <string name="mp_st_skip">スキップ</string>
+    <string name="mp_start">テスト開始</string>
+    <string name="mp_again">もう一度</string>
+    <string name="mp_copy">結果をコピー</string>
+    <string name="mp_rec">おすすめ</string>
+    <string name="mp_idle">まだ実行していません。「テスト開始」を押してください</string>
     <string name="ia_lan_accept"> 受付</string>
     <string name="ia_lan_listening">待ち受け中</string>
     <string name="ia_lan_stopped">受付を停止しました</string>
@@ -4344,6 +4372,9 @@
     <string name="priv_mode_mem">保存しない</string>
     <string name="priv_chat_on">プライベート会話がオン：会話一覧には残りません</string>
     <string name="priv_chat_off">プライベート会話を終了しました</string>
+    <string name="priv_temp_enter">一時会話を開始</string>
+    <string name="priv_temp_exit">一時会話を終了</string>
+    <string name="priv_temp_sub">ここは一時会話です。会話一覧には保存されません。右上のアイコンをタップすると通常の標準会話に切り替えられます。会話の暗号化フローは通りません。</string>
     <string name="priv_mem_note">保存しない：この会話はメモリのみで、アプリ終了時に消えます</string>
     <string name="priv_temp_note">一時保存：データベースに書き込み、次回起動時に削除します</string>
     <string name="priv_vault_note">暗号化保存：データベースに書き込み、パスワードで開きます</string>
@@ -4434,4 +4465,66 @@
     <string name="arch_pw_done">アーカイブのパスワードを設定しました</string>
     <string name="arch_pw_off">アーカイブのパスワードをオフにしました</string>
     <string name="arch_pw_set_first">先に 6 桁のアーカイブのパスワードを設定してください</string>
+    <string name="plan_rail_title">Plan パネル</string>
+    <string name="plan_rail_empty">プランはまだありません</string>
+    <string name="plan_rail_pending">未着手</string>
+    <string name="plan_rail_doing">進行中</string>
+    <string name="plan_rail_done">完了</string>
+    <string name="plan_rail_drop_hint">指を離すと Plan カードを非表示</string>
+    <string name="plan_rail_hide_copied">非表示にしました。/plan true をコピー</string>
+    <string name="plan_rail_hide_hint">非表示にしました。/plan true で再表示</string>
+    <string name="plan_rail_shown">Plan パネルを表示しました</string>
+    <string name="plan_rail_no_sid">有効なセッションがありません</string>
+    <string name="think_persistent">持続推論</string>
+    <string name="think_persistent_hint">持続モードは最大 24 時間連続して動作し、reasoning.effort を省略する必要があり、固定段階とは併用できません</string>
+    <string name="pm_profile">モデル設定</string>
+    <string name="ob_t_lang">表示言語</string>
+    <string name="ob_t_look">外観とカスタマイズ</string>
+    <string name="ob_t_mode">動作モード</string>
+    <string name="ob_t_perm">権限の確認</string>
+    <string name="ob_t_grant">権限とバックグラウンド</string>
+    <string name="ob_t_flow">ワークフロー</string>
+    <string name="ob_t_env">実行環境</string>
+    <string name="ob_t_model">モデルの設定</string>
+    <string name="ob_t_tos">利用規約</string>
+    <string name="ob_look_sub">言語・テーマ・文字サイズを選んでから、3 つのミニマルスイッチを好みに合わせて設定してください。設定 → カスタマイズ からいつでも変更できます。</string>
+    <string name="ob_look_min">ミニマル外観</string>
+    <string name="ob_step_fmt">%1$d / %2$d</string>
+    <string name="se_ctx_win_t">コンテキストウィンドウ</string>
+    <string name="se_ctx_win_d">モデルが受け取れるコンテキスト長。圧縮はこれを基準に予算を算出します</string>
+    <string name="oa_step1">1. ブラウザで %1$s のログインページを開くと、ログイン後にコールバック先へ遷移します</string>
+    <string name="oa_open">ログインページを開く</string>
+    <string name="oa_copy">リンクをコピー</string>
+    <string name="oa_step2">2. ブラウザが最後に表示したアドレスをそのまま下へ貼り付けます</string>
+    <string name="oa_paste">コールバックアドレス</string>
+    <string name="oa_paste_hint">http://localhost:1455/auth/callback?code=...</string>
+    <string name="oa_title_in">ログイン済みアカウント</string>
+    <string name="oa_title_out">未ログイン</string>
+    <string name="oa_title_out_sub">タップして ChatGPT または Claude アカウントでログイン</string>
+    <string name="oa_login">ログインする</string>
+    <string name="oa_relogin">再ログイン</string>
+    <string name="oa_logged">ログイン済み、そのまま会話できます</string>
+    <string name="oa_logout">ログアウト</string>
+    <string name="oa_submit">送信</string>
+    <string name="oa_busy">ログイン中…</string>
+    <string name="oa_failed">ログインに失敗しました。再試行してください</string>
+    <string name="qb_title">クォータ</string>
+    <string name="qb_sub">サブスクのリアルタイム上限</string>
+    <string name="qb_plan">プラン %1$s</string>
+    <string name="qb_credits">残りのリセット %1$d</string>
+    <string name="qb_loading">取得中…</string>
+    <string name="qb_used">使用済み %1$d%%</string>
+    <string name="qb_reset">あと %1$s でリセット</string>
+    <string name="qb_reset_none">リセット時刻なし</string>
+    <string name="qb_win_h5">5 時間ウィンドウ</string>
+    <string name="qb_win_d7">7 日ウィンドウ</string>
+    <string name="qb_win_rolling">ローリングウィンドウ</string>
+    <string name="qb_win_weekly">週間ウィンドウ</string>
+    <string name="qb_win_monthly">月間ウィンドウ</string>
+    <string name="qb_win_other">その他のウィンドウ</string>
+    <string name="qb_fail_login">アカウント未ログイン。上でログインしてください</string>
+    <string name="qb_fail_rate">取得が多すぎます。後で再試行してください</string>
+    <string name="qb_fail_none">エンドポイントがクォータ情報を返しませんでした</string>
+    <string name="qb_fail_net">ネットワークが利用できません。後で再試行してください</string>
+    <string name="qb_fail_http">このアカウントはクォータを取得できません</string>
 </resources>

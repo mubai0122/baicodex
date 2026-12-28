@@ -28,8 +28,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -47,25 +50,74 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.core.media.img.Images
+import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.ScrimBlack
 
+// Full screen image viewer state. Empty list means the viewer is closed.
 object ImgView {
-    val path = mutableStateOf<String?>(null)
+    val paths = mutableStateOf<List<String>>(emptyList())
+    val start = mutableStateOf(0)
 
+    // Opens one image, used by single picture bubbles
     fun open(p: String) {
-        path.value = p
+        paths.value = listOf(p)
+        start.value = 0
+    }
+
+    // Opens the whole message group at the tapped index so the viewer can swipe through
+    fun open(list: List<String>, index: Int) {
+        if (list.isEmpty()) return
+        paths.value = list
+        start.value = index.coerceIn(0, list.lastIndex)
     }
 
     fun close() {
-        path.value = null
+        paths.value = emptyList()
+        start.value = 0
     }
 }
 
+// Single picture viewer kept for callers that already hold one path
 @Composable
 fun ImgViewerDialog(path: String, onClose: () -> Unit) {
+    BackHandler { onClose() }
+    Box(Modifier.fillMaxSize().background(ScrimBlack)) {
+        ZoomStage(path, onTapClose = onClose)
+        ViewerClose(onClose)
+    }
+}
 
+// Swipeable viewer for a message with several pictures
+@Composable
+fun ImgPagerDialog(paths: List<String>, start: Int, onClose: () -> Unit) {
+    if (paths.isEmpty()) return
+    val state = rememberPagerState(initialPage = start.coerceIn(0, paths.lastIndex)) { paths.size }
+    BackHandler { onClose() }
+    Box(Modifier.fillMaxSize().background(ScrimBlack)) {
+        HorizontalPager(state = state, modifier = Modifier.fillMaxSize()) { page ->
+            ZoomStage(paths[page], onTapClose = null)
+        }
+        ViewerClose(onClose)
+
+        // Page counter stays out of the way of the hands and of the close button
+        if (paths.size > 1) {
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)) {
+                Text(
+                    "${state.currentPage + 1} / ${paths.size}",
+                    fontSize = 12.sp,
+                    color = OnAccent.copy(alpha = 0.85f),
+                )
+            }
+        }
+    }
+}
+
+// Zoom and pan surface shared by the single and the paged viewer
+@Composable
+private fun ZoomStage(path: String, onTapClose: (() -> Unit)?) {
     val bmp = remember(path) { Images.view(path) }
 
     var scale by remember(path) { mutableFloatStateOf(1f) }
@@ -73,10 +125,8 @@ fun ImgViewerDialog(path: String, onClose: () -> Unit) {
     var offY by remember(path) { mutableFloatStateOf(0f) }
     var box by remember { mutableStateOf(IntSize.Zero) }
 
-    BackHandler { onClose() }
     Box(
         Modifier.fillMaxSize()
-            .background(ScrimBlack)
             .onSizeChanged { box = it }
             .pointerInput(path, box) {
                 awaitEachGesture {
@@ -87,7 +137,11 @@ fun ImgViewerDialog(path: String, onClose: () -> Unit) {
                         val e = awaitPointerEvent()
                         val zoom = e.calculateZoom()
                         val pan = e.calculatePan()
-                        if (zoom != 1f || pan.getDistance() > 2f) {
+
+                        // Only take the drag once the picture is zoomed, otherwise the pager keeps the swipe
+                        val pinch = zoom != 1f
+                        val drag = scale > 1f && pan.getDistance() > 2f
+                        if (pinch || drag) {
                             moved = true
                             val ns = (scale * zoom).coerceIn(1f, 6f)
                             val k = ns / scale
@@ -107,7 +161,8 @@ fun ImgViewerDialog(path: String, onClose: () -> Unit) {
                         if (e.changes.none { it.pressed }) break
                     }
 
-                    if (!moved) onClose()
+                    // A plain tap only closes when there is no pager to swipe through
+                    if (!moved && scale <= 1f) onTapClose?.invoke()
                 }
             },
     ) {
@@ -125,8 +180,17 @@ fun ImgViewerDialog(path: String, onClose: () -> Unit) {
                     },
             )
         }
+    }
+}
 
-        Row(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp)) {
+// Top right round close button shared by both viewers
+@Composable
+private fun ViewerClose(onClose: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopEnd,
+    ) {
+        Row(Modifier.statusBarsPadding().padding(8.dp)) {
             Box(Modifier.size(48.dp).tap { onClose() }, contentAlignment = Alignment.Center) {
                 CircleIconBox(
                     Icons.Filled.Close,

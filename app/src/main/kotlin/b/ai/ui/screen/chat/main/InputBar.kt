@@ -154,6 +154,22 @@ import top.yukonga.miuix.kmp.squircle.squircleSurface
 
 internal fun inputCornerRadius(minimal: Boolean): Dp = if (minimal) 20.dp else 24.dp
 
+// Same character threshold as the top bar model slot, the pill used to depend on its own width
+internal const val ModelPillMaxChars = 40
+
+internal fun clipModelPill(name: String, max: Int = ModelPillMaxChars): String {
+    val t = name.trim()
+    return if (t.length <= max) t else t.take(max) + "…"
+}
+
+// Width the overlaid action row takes from the right of the text field, one entry per visible button
+internal fun inputEndReserve(expand: Boolean, optimize: Boolean): Dp {
+    var w = 64
+    if (expand) w += 24
+    if (optimize) w += 36
+    return (w + 6).dp
+}
+
 @Composable
 internal fun inputSurface(glassBackdrop: Backdrop?): Modifier {
     val minimal = Cfg.uiMinimalInput
@@ -513,6 +529,7 @@ internal fun InputBar(
 
             val glassBox = inputSurface(glassBackdrop)
             val boxPadStart = if (minimal) 18.dp else 10.dp
+            val showExpand = Cfg.fullInputOn && input.length > Cfg.fullInputTh
             val boxPadV = if (minimal) 4.dp else 6.dp
             Box(
                 Modifier.fillMaxWidth()
@@ -539,7 +556,7 @@ internal fun InputBar(
                     Column(Modifier.weight(1f)) {
                         Box(
                             Modifier.fillMaxWidth()
-                                .padding(end = if (input.length > 15) 128.dp else 96.dp)
+                                .padding(end = inputEndReserve(showExpand, Cfg.promptOptOn))
                                 .defaultMinSize(minHeight = 40.dp)
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                         ) {
@@ -605,32 +622,40 @@ internal fun InputBar(
                         }
                         Spacer(Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Row(
-                                Modifier.weight(1f, fill = false)
-                                    .widthIn(max = 340.dp)
-                                    .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
-                                    .glassPopupAnchor(modelAnchor, cornerRadius = 12.dp)
-                                    .onGloballyPositioned {
-                                        val r = it.boundsInRoot()
-                                        rModel = r
-                                        modelTop = r.top
-                                        modelBottom = r.bottom
-                                    }
-                                    .tap { showModel = true }
-                                    .padding(start = 16.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    modelLabel,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
+                            // The free width is owned by this box, not by the pill: a weighted pill
+                            // next to a weighted spacer would split the row in half and ellipsis the
+                            // name at about fifteen characters whatever the threshold says
+                            Box(Modifier.weight(1f)) {
+                                Row(
+                                    Modifier.widthIn(max = 340.dp)
+                                        .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted)
+                                        .glassPopupAnchor(modelAnchor, cornerRadius = 12.dp)
+                                        .onGloballyPositioned {
+                                            val r = it.boundsInRoot()
+                                            rModel = r
+                                            modelTop = r.top
+                                            modelBottom = r.bottom
+                                        }
+                                        .tap { showModel = true }
+                                        .padding(
+                                            start = 16.dp,
+                                            end = 14.dp,
+                                            top = 4.dp,
+                                            bottom = 4.dp,
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        clipModelPill(modelLabel),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false),
+                                    )
+                                }
                             }
-                            Spacer(Modifier.weight(1f))
                             Spacer(Modifier.width(6.dp))
 
                             if (ringOnInputBar(minimal, Cfg.uiMinimalBar)) {
@@ -694,7 +719,7 @@ internal fun InputBar(
                             modifier = Modifier.size(20.dp).glassPopupAnchorContent(attachAnchor),
                         )
                     }
-                    if (Cfg.fullInputOn && input.length > Cfg.fullInputTh) {
+                    if (showExpand) {
                         Box(
                             Modifier.size(24.dp).tap { onExpand() },
                             contentAlignment = Alignment.Center,
@@ -878,7 +903,12 @@ internal fun InputBar(
                         ),
                     onMeasured = { modelPopupH = it.height },
                     anchorContent = {
-                        Text(modelLabel, fontSize = 12.sp, color = TextSecondary, maxLines = 1)
+                        Text(
+                            clipModelPill(modelLabel),
+                            fontSize = 12.sp,
+                            color = TextSecondary,
+                            maxLines = 1,
+                        )
                     },
                 ) {
                     if (showModel)

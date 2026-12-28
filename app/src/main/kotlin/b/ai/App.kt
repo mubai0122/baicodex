@@ -160,12 +160,19 @@ class App : Application() {
                     runCatching { Personas.init(self) }
                     runCatching { Schedules.init(self) }
                     runCatching { Flows.init(self) }
+                    runCatching { b.ai.agent.plan.Plans.init(self) }
                     runCatching { b.ai.agent.sub.AgentPresets.init(self) }
                     runCatching { b.ai.net.api.a2a.A2aNodes.init(self) }
                     runCatching { b.ai.core.data.profile.Prices.init(self) }
                     runCatching { Triggers.init(self) }
                     runCatching { Mcp.init(self) }
                     runCatching { b.ai.core.cfg.seed.Seeds.apply() }
+                    // The tint follows the wallpaper by default, so a fresh install needs its seed
+                    runCatching {
+                        if (Cfg.wallTint && Cfg.wallTintSeed == 0) {
+                            b.ai.core.media.wall.TintPick.refresh(self)
+                        }
+                    }
                     if (Cfg.a2aOn) runCatching { A2aSrv.start(Cfg.a2aPort) }
                     runCatching {
                         val want = LinkedHashMap<String, String>()

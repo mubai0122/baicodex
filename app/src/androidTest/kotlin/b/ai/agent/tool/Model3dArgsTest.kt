@@ -169,7 +169,7 @@ class Model3dArgsTest {
     fun toolIsRegisteredAndGuarded() {
         assertTrue(Tools.all.contains(Tools.MODEL3D))
         assertEquals("3D 建模", Tools.label(Tools.MODEL3D))
-        assertTrue("model3d is ordinary risk, not high risk", !Tools.isHighRisk(Tools.MODEL3D))
+        assertEquals("model3d is high risk, not the extreme module flash", ToolRisk.HIGH, Tools.risk(Tools.MODEL3D))
         assertTrue("model3d may reuse an earlier allow", !Tools.alwaysConfirm(Tools.MODEL3D))
         val before = Tools.modeSrc
         try {

@@ -58,9 +58,11 @@ class LookupToolTest {
 
     @Test
     fun bothAreLowRiskAndAllowedEverywhere() {
-        assertFalse("a read only lookup must not be high risk", Tools.isHighRisk(Tools.FX))
-        assertFalse("a read only lookup must not be high risk", Tools.isHighRisk(Tools.WORLD_TIME))
+        // Every tool is high risk, and none of these read only lookups is extreme
+        assertEquals(ToolRisk.HIGH, Tools.risk(Tools.FX))
+        assertEquals(ToolRisk.HIGH, Tools.risk(Tools.WORLD_TIME))
         assertFalse("no forced re-confirmation for a read only lookup", Tools.alwaysConfirm(Tools.FX))
+        assertFalse("no forced re-confirmation for a read only lookup", Tools.alwaysConfirm(Tools.WORLD_TIME))
         val before = Tools.modeSrc
         try {
             Tools.modeSrc = { AgentMode.PLAN }

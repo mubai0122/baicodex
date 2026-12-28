@@ -57,6 +57,13 @@ object Repo {
         if (statHelper == null) statHelper = StatDb(c)
     }
 
+    // Test seam: point the repository at a throwaway helper and hand back the previous one
+    internal fun swapHelperForTest(h: Db?): Db? {
+        val prev = helper
+        helper = h
+        return prev
+    }
+
     fun adoptUsage() {
         val h = statHelper ?: return
         runCatching { h.adopt(w()) }
@@ -831,8 +838,33 @@ object Repo {
         return n
     }
 
+    /**
+     * Delete exactly one message of the branch. Its children are re-parented to the grandparent so
+     * the remaining history keeps a connected path from head to root.
+     */
     fun deleteMessage(sessionId: String, id: Long) {
-        deleteFrom(sessionId, id)
+        memMsgs[sessionId]?.let { list ->
+            val at = list.indexOfFirst { it.id == id }
+            if (at < 0) return
+            val parent = list.removeAt(at).parentId
+            for (i in at until list.size) {
+                if (list[i].parentId == id) list.set(i, list[i].copy(parentId = parent))
+            }
+            return
+        }
+        val parent = parentOf(id)
+        // fixHead walks parentOf on the live row, so a deleted head must be re-pointed before it goes
+        val headWas = headOf(sessionId) == id
+        // Re-parent before the delete so children never point at a row that is about to vanish
+        w().update(
+            "message",
+            ContentValues().apply { put("parent_id", parent) },
+            "session_id=? AND CAST(IFNULL(parent_id,0) AS INTEGER)=CAST(? AS INTEGER)",
+            arrayOf(sessionId, id.toString()),
+        )
+        w().delete("message", "_id=? AND session_id=?", arrayOf(id.toString(), sessionId))
+        if (headWas) setHead(sessionId, parent) else fixHead(sessionId)
+        touch(sessionId)
     }
 
     fun switchTo(sessionId: String, msgId: Long) {
@@ -964,7 +996,8 @@ object Repo {
 
     fun append(sessionId: String, m: ChatMsg): ChatMsg {
         memMsgs[sessionId]?.let { list ->
-            val id = list.size + 1L
+            // Ids stay monotonic after a middle row is dropped, so a later append never reuses one
+            val id = (list.maxOfOrNull { it.id } ?: 0L) + 1L
             val parent = if (m.parentId > 0L) m.parentId else list.lastOrNull()?.id ?: 0L
             val saved = m.copy(id = id, parentId = parent)
             list.add(saved)

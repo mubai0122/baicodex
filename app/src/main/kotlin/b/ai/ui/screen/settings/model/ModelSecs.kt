@@ -59,8 +59,10 @@ import b.ai.App
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.profile.Profiles
+import b.ai.core.model.quota.Quota
 import b.ai.net.api.llm.ThinkAuto
 import b.ai.net.api.llm.ThinkRules
+import b.ai.ui.dialog.HostInOverlay
 import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.glass.liquidBg
@@ -86,6 +88,7 @@ import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.IcChevron
 import b.ai.ui.widget.IcTrash
 import b.ai.ui.widget.SeCard
+import b.ai.ui.widget.SeDivider
 import b.ai.ui.widget.SeSwitch
 import b.ai.ui.widget.SeSwitchDefaults
 import b.ai.ui.widget.SectionTitle
@@ -97,10 +100,13 @@ internal fun LazyListScope.modelCfgSec(onOpenMemory: () -> Unit) {
         SectionTitle(stringResource(R.string.se_007), stringResource(R.string.se_064))
         ProfileList()
     }
-    item {
-        Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_009))
-        SeCard { ModelSetupPanel() }
+    // The editor mounts on demand so the page opens on the list alone
+    if (ModelEditUi.open) {
+        item {
+            Spacer(Modifier.height(14.dp))
+            SectionTitle(stringResource(panelTitleRes(ModelEditUi.fresh)))
+            SeCard { ModelSetupPanel(closable = true) }
+        }
     }
     item {
         Spacer(Modifier.height(14.dp))
@@ -187,6 +193,11 @@ internal fun LazyListScope.modelCfgSec(onOpenMemory: () -> Unit) {
                 Cfg.modelCreative = it
                 Profiles.capture()
             }
+            // The sub items only unfold when the switch is on, so the card stays short
+            if (Cfg.modelCreative) {
+                Spacer(Modifier.height(8.dp))
+                CreativeParamsBlock(showTitle = false)
+            }
             Spacer(Modifier.height(8.dp))
 
             CapSwitch(
@@ -197,6 +208,10 @@ internal fun LazyListScope.modelCfgSec(onOpenMemory: () -> Unit) {
             ) {
                 Cfg.modelRepeat = it
                 Profiles.capture()
+            }
+            if (Cfg.modelRepeat) {
+                Spacer(Modifier.height(8.dp))
+                RepeatParamsBlock(showTitle = false)
             }
             Spacer(Modifier.height(10.dp))
 
@@ -291,6 +306,57 @@ internal fun LazyListScope.modelCfgSec(onOpenMemory: () -> Unit) {
             }
         }
     }
+    // The subscription vendors publish live rate limit numbers, the card sits below the caps
+    if (Quota.supports(Cfg.providerId)) {
+        item {
+            Spacer(Modifier.height(14.dp))
+            SectionTitle(stringResource(R.string.qb_title), stringResource(R.string.qb_sub))
+            SeCard { QuotaBlock() }
+        }
+    }
+}
+
+// The parameter page edits one profile at a time, so the picker sits at the top of the card
+@Composable
+private fun ParamModelPicker() {
+    var open by remember { mutableStateOf(false) }
+    val cur = Profiles.selected
+    val label = cur?.label ?: App.self.getString(R.string.mdl_no_model)
+    // Endpoint name follows the same rule as the config list capsule
+    val prov =
+        cur?.let {
+            providerNameOf(it.baseUrl, it.providerId, b.ai.core.plugin.skill.Providers.builtin)
+        }.orEmpty()
+    Row(
+        Modifier.fillMaxWidth()
+            .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted, gate = 0.dp)
+            .tap { open = true }
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, fontSize = 14.sp, color = TextPrimary, maxLines = 1)
+            if (prov.isNotBlank()) {
+                Text(prov, fontSize = 10.sp, color = TextSecondary, maxLines = 1)
+            }
+        }
+        Text(stringResource(R.string.ms_pick), fontSize = 11.sp, color = AccentBlue)
+    }
+    // Provider first, then that provider's configs, so the list never flattens every config
+    HostInOverlay(open) {
+        if (open)
+            ProfilePickDialog(
+                currentId = cur?.id,
+                allowNew = false,
+                onPick = { p ->
+                    open = false
+                    Profiles.capture()
+                    Profiles.select(p.id)
+                },
+                onNew = { open = false },
+                onClose = { open = false },
+            )
+    }
 }
 
 internal fun LazyListScope.modelParamSec() {
@@ -298,6 +364,11 @@ internal fun LazyListScope.modelParamSec() {
         val ctxP = LocalContext.current
         SectionTitle(stringResource(R.string.se_013), stringResource(R.string.se_075))
         SeCard {
+            // Sampling parameters live on the profile, so the page needs a model selector first
+            ParamModelPicker()
+            Spacer(Modifier.height(8.dp))
+            SeDivider()
+            Spacer(Modifier.height(10.dp))
             if (Cfg.modelReasoning || Cfg.think) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -325,7 +396,8 @@ internal fun LazyListScope.modelParamSec() {
                     )
                 }
 
-                if (Cfg.think) {
+                // The fixed ladder stays hidden while persistent mode owns the budget
+                if (Cfg.think && !Cfg.thinkPersistent) {
                     Spacer(Modifier.height(8.dp))
 
                     val thinkTbl =
@@ -355,12 +427,33 @@ internal fun LazyListScope.modelParamSec() {
                         )
                     }
                 }
+                // Persistent reason mode only exists on the families that publish it, and it
+                // replaces the fixed ladder instead of joining it
+                if (b.ai.core.model.chat.Thinking.persistent(Cfg.model)) {
+                    Spacer(Modifier.height(8.dp))
+                    CapSwitch(
+                        stringResource(R.string.think_persistent),
+                        stringResource(R.string.think_persistent_hint),
+                        Cfg.thinkPersistent,
+                    ) { on ->
+                        Cfg.thinkPersistent = on
+                        if (on) {
+                            Cfg.think = true
+                            // Native search carries its own reasoning switch, so it has to yield
+                            if (Cfg.nativeSearchOn) Cfg.nativeSearchOn = false
+                        }
+                        Profiles.capture()
+                    }
+                }
             }
             Spacer(Modifier.height(10.dp))
             CapSwitch(
                 stringResource(R.string.se_080),
-                if (Cfg.maxMode) stringResource(R.string.se_081)
-                else stringResource(R.string.se_082),
+                if (Cfg.maxMode) {
+                    stringResource(R.string.se_081) +
+                        " · " +
+                        stringResource(R.string.se_ctx_eff, Cfg.ctxWinText(Cfg.ctxWin))
+                } else stringResource(R.string.se_082),
                 Cfg.maxMode,
             ) {
                 Cfg.maxMode = it
@@ -390,130 +483,20 @@ internal fun LazyListScope.modelParamSec() {
             }
             Spacer(Modifier.height(8.dp))
 
-            if (!Cfg.modelCreative) {
-                Text(
-                    stringResource(R.string.tx_5c1e0a75),
-                    fontSize = 10.sp,
-                    color = TextSecondary,
-                )
-                Spacer(Modifier.height(4.dp))
-            }
-            SelectField(
-                stringResource(R.string.se_083),
-                if (Cfg.temperature < 0f) stringResource(R.string.se_084)
-                else Cfg.temperature.toString(),
-                listOf(-1f, 0f, 0.3f, 0.7f, 1f, 1.3f),
-                optionLabel = { if (it < 0f) stringResource(R.string.se_084) else it.toString() },
-                isSelected = { kotlin.math.abs(Cfg.temperature - it) < 0.01f },
-                onSelect = { Cfg.temperature = it },
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.se_085),
-                fontSize = 10.sp,
-                color = TextSecondary,
-            )
+            CreativeParamsBlock()
             Spacer(Modifier.height(10.dp))
 
-            Text(stringResource(R.string.tx_c71ac55d), fontSize = 12.sp, color = TextSecondary)
-            Spacer(Modifier.height(4.dp))
-
-            SelectField(
-                stringResource(R.string.pm_top_p),
-                value =
-                    if (Cfg.topP < 0f) stringResource(R.string.tx_18c63459)
-                    else String.format("%.2f", Cfg.topP),
-                desc = stringResource(R.string.pm_top_p_key),
-                options = listOf(-1f, 0.5f, 0.7f, 0.8f, 0.9f, 0.95f, 1f),
-                optionLabel = {
-                    if (it < 0f) stringResource(R.string.tx_9559ce64) else String.format("%.2f", it)
-                },
-                isSelected = { kotlin.math.abs(Cfg.topP - it) < 0.001f },
-                onSelect = { Cfg.topP = it },
-            )
-            SelectField(
-                stringResource(R.string.pm_top_k),
-                value =
-                    if (Cfg.topK <= 0) stringResource(R.string.tx_18c63459)
-                    else Cfg.topK.toString(),
-                desc = stringResource(R.string.pm_top_k_key),
-                options = listOf(0, 20, 40, 60, 80, 100),
-                optionLabel = {
-                    if (it <= 0) stringResource(R.string.tx_9559ce64) else it.toString()
-                },
-                isSelected = { Cfg.topK == it },
-                onSelect = { Cfg.topK = it },
-            )
-            Text(
-                stringResource(R.string.tx_42c4c7c5),
-                fontSize = 10.sp,
-                color = TextSecondary,
-            )
-            Spacer(Modifier.height(10.dp))
-
-            Text(stringResource(R.string.tx_69c6c8f3), fontSize = 12.sp, color = TextSecondary)
-            Spacer(Modifier.height(4.dp))
-
-            if (!Cfg.modelRepeat) {
-                Text(
-                    stringResource(R.string.tx_5c1e0a76),
-                    fontSize = 10.sp,
-                    color = TextSecondary,
-                )
-                Spacer(Modifier.height(4.dp))
-            }
-            SelectField(
-                stringResource(R.string.pm_presence),
-                value =
-                    if (Cfg.presencePenalty < 0f) stringResource(R.string.tx_18c63459)
-                    else String.format("%.1f", Cfg.presencePenalty),
-                desc = stringResource(R.string.pm_presence_key),
-                options = listOf(-1f, 0f, 0.3f, 0.5f, 1f, 1.5f, 2f),
-                optionLabel = {
-                    if (it < 0f) stringResource(R.string.tx_9559ce64) else String.format("%.1f", it)
-                },
-                isSelected = { kotlin.math.abs(Cfg.presencePenalty - it) < 0.001f },
-                onSelect = { Cfg.presencePenalty = it },
-            )
-            SelectField(
-                stringResource(R.string.pm_frequency),
-                value =
-                    if (Cfg.frequencyPenalty < 0f) stringResource(R.string.tx_18c63459)
-                    else String.format("%.1f", Cfg.frequencyPenalty),
-                desc = stringResource(R.string.pm_frequency_key),
-                options = listOf(-1f, 0f, 0.3f, 0.5f, 1f, 1.5f, 2f),
-                optionLabel = {
-                    if (it < 0f) stringResource(R.string.tx_9559ce64) else String.format("%.1f", it)
-                },
-                isSelected = { kotlin.math.abs(Cfg.frequencyPenalty - it) < 0.001f },
-                onSelect = { Cfg.frequencyPenalty = it },
-            )
-            SelectField(
-                stringResource(R.string.pm_repeat),
-                value =
-                    if (Cfg.repeatPenalty <= 0f) stringResource(R.string.tx_18c63459)
-                    else String.format("%.2f", Cfg.repeatPenalty),
-                desc = stringResource(R.string.pm_repeat_key),
-                options = listOf(0f, 1f, 1.05f, 1.1f, 1.15f, 1.2f, 1.3f),
-                optionLabel = {
-                    if (it <= 0f) stringResource(R.string.tx_9559ce64)
-                    else String.format("%.2f", it)
-                },
-                isSelected = { kotlin.math.abs(Cfg.repeatPenalty - it) < 0.001f },
-                onSelect = { Cfg.repeatPenalty = it },
-            )
-            Text(
-                stringResource(R.string.tx_c93d4306),
-                fontSize = 10.sp,
-                color = TextSecondary,
-            )
+            RepeatParamsBlock()
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.se_086), fontSize = 11.sp, color = TextSecondary)
             Spacer(Modifier.height(4.dp))
             Field(
                 label = stringResource(R.string.se_087),
                 value = Cfg.extraParams,
-                onValueChange = { Cfg.extraParams = it },
+                onValueChange = {
+                    Cfg.extraParams = it
+                    Profiles.capture()
+                },
                 placeholder = """{"enable_thinking":true}""",
                 secret = false,
                 singleLine = false,

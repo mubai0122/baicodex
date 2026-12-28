@@ -59,8 +59,8 @@ class ChatContextToolTest {
         assertTrue("chat_context missing from Tools.all", Tools.CHAT_CONTEXT in Tools.all)
         assertEquals("chat_context", Tools.CHAT_CONTEXT)
         assertTrue("label must not fall back to the raw name", Tools.label(Tools.CHAT_CONTEXT) != Tools.CHAT_CONTEXT)
-        // Reading history is not an action, so it never asks for confirmation
-        assertFalse(Tools.isHighRisk(Tools.CHAT_CONTEXT))
+        // Every tool is high risk, and reading history is never the extreme module flash
+        assertEquals(ToolRisk.HIGH, Tools.risk(Tools.CHAT_CONTEXT))
         assertFalse(Tools.alwaysConfirm(Tools.CHAT_CONTEXT))
     }
 

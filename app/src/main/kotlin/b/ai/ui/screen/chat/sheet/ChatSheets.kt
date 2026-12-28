@@ -293,12 +293,26 @@ internal fun ChatCfgSheet(onClose: () -> Unit) {
                 Cfg.profThinkLevels,
                 Cfg.profThinkLevelsJson,
             )
-        if (thinkTable.showable) {
+// Persistent mode replaces the whole tier row, because it sends no effort at all
+        if (Cfg.thinkPersistent) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PolicyChip(stringResource(R.string.think_persistent), true) {
+                    Cfg.thinkPersistent = false
+                }
+            }
+        } else if (thinkTable.showable) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 thinkTable.labels.forEachIndexed { i, v ->
                     PolicyChip(v, Cfg.thinkEffort.equals(v, true)) {
                         Cfg.thinkEffort = v
                         Cfg.thinkLevel = i + 1
+                    }
+                }
+                // Only the families that publish persistent mode get the extra chip
+                if (b.ai.core.model.chat.Thinking.persistent(Cfg.model)) {
+                    PolicyChip(stringResource(R.string.think_persistent), false) {
+                        Cfg.thinkPersistent = true
+                        Cfg.think = true
                     }
                 }
             }

@@ -21,8 +21,14 @@ object NativeSearch {
     internal class Rule(
         val id: String,
         val keys: List<String>,
+        // Protocol the rule writes for, empty when it works on both chat and responses
+        val protocol: String = "",
         val apply: (JSONObject) -> Unit,
     )
+
+    const val CHAT = "chat"
+
+    const val RESPONSES = "responses"
 
     internal val RULES: List<Rule> =
         listOf(
@@ -63,8 +69,24 @@ object NativeSearch {
                 )
                 b.put("tool_choice", "auto")
             },
-            Rule("openai", listOf("openai")) { b ->
+// OpenAI takes web search on chat through a top level options object
+            Rule("openai", listOf("openai"), CHAT) { b ->
                 b.put("web_search_options", JSONObject().put("search_context_size", "medium"))
+            },
+            // On responses the same capability is a flat server side tool
+            Rule("openai-responses", listOf("openai"), RESPONSES) { b ->
+                addTool(b, JSONObject().put("type", "web_search"))
+            },
+            // Volcengine Ark exposes doubao search on both shapes with different field names
+            Rule("doubao", listOf("doubao", "volces", "volcengine"), CHAT) { b ->
+                b.put("web_search_options", JSONObject())
+            },
+            Rule("doubao-responses", listOf("doubao", "volces", "volcengine"), RESPONSES) { b ->
+                addTool(b, JSONObject().put("type", "web_search"))
+            },
+            // xAI moved web search to a tool on the responses endpoint, chat has no live search
+            Rule("xai", listOf("x.ai", "xai", "grok"), RESPONSES) { b ->
+                addTool(b, JSONObject().put("type", "web_search"))
             },
         )
 
@@ -74,25 +96,45 @@ object NativeSearch {
         providerId.contains(it, true) || baseUrl.contains(it, true)
     }
 
-    internal fun ruleOf(providerId: String, baseUrl: String, model: String = ""): Rule? {
+// Rules that claim this venue, gateway traffic matches on the model name instead of the host
+    private fun candidates(providerId: String, baseUrl: String, model: String): List<Rule> {
         if (isGateway(providerId, baseUrl)) {
-            return RULES.firstOrNull { r -> r.keys.any { model.contains(it, true) } }
-                ?: RULES.last { it.id == "openai" }
+            val byModel = RULES.filter { r -> r.keys.any { model.contains(it, true) } }
+            if (byModel.isNotEmpty()) return byModel
+            return RULES.filter { it.id.startsWith("openai") }
         }
-        return RULES.firstOrNull { r ->
+        return RULES.filter { r ->
             r.keys.any { k -> providerId.contains(k, true) || baseUrl.contains(k, true) }
         }
     }
 
+    // A rule without a protocol works everywhere, otherwise it only serves its own shape
+    private fun holds(r: Rule, protocol: String): Boolean =
+        r.protocol.isBlank() || r.protocol == protocol
+
+    internal fun ruleOf(
+        providerId: String,
+        baseUrl: String,
+        model: String = "",
+        protocol: String = CHAT,
+    ): Rule? = candidates(providerId, baseUrl, model).firstOrNull { holds(it, protocol) }
+
+    // Capability check: a venue counts as searchable when either protocol has a rule for it
     fun supported(providerId: String, baseUrl: String, model: String = ""): Boolean =
         isGateway(providerId, baseUrl) ||
-            ruleOf(providerId, baseUrl, model) != null ||
+            ruleOf(providerId, baseUrl, model, CHAT) != null ||
+            ruleOf(providerId, baseUrl, model, RESPONSES) != null ||
             customDeclared()
 
-    fun on(providerId: String, baseUrl: String, model: String = ""): Boolean {
+    fun on(
+        providerId: String,
+        baseUrl: String,
+        model: String = "",
+        protocol: String = CHAT,
+    ): Boolean {
         if (!b.ai.core.cfg.app.Cfg.nativeSearchOn) return false
         if (!supportByProfile()) return false
-        return supported(providerId, baseUrl, model)
+        return ruleOf(providerId, baseUrl, model, protocol) != null || customDeclared()
     }
 
     private fun supportByProfile(): Boolean =
@@ -102,10 +144,16 @@ object NativeSearch {
 
     private fun customDeclared(): Boolean = b.ai.core.cfg.app.Cfg.nativeSearchTool.isNotBlank()
 
-    fun inject(body: JSONObject, providerId: String, baseUrl: String, model: String = "") {
-        if (!on(providerId, baseUrl, model)) return
+    fun inject(
+        body: JSONObject,
+        providerId: String,
+        baseUrl: String,
+        model: String = "",
+        protocol: String = CHAT,
+    ) {
+        if (!on(providerId, baseUrl, model, protocol)) return
         if (applyCustom(body)) return
-        ruleOf(providerId, baseUrl, model)?.apply?.invoke(body)
+        ruleOf(providerId, baseUrl, model, protocol)?.apply?.invoke(body)
     }
 
     private fun applyCustom(body: JSONObject): Boolean {

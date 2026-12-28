@@ -25,11 +25,14 @@ import b.ai.agent.flow.FlowRunner
 import b.ai.agent.flow.Flows
 import b.ai.agent.memory.Memory
 import b.ai.agent.persona.Personas
+import b.ai.agent.plan.PlanNotice
+import b.ai.agent.plan.Plans
 import b.ai.agent.sub.SubAgents
 import b.ai.agent.sub.SubTask
 import b.ai.agent.tool.PermPolicy
 import b.ai.agent.tool.PermQuick
 import b.ai.agent.tool.ToolOutcome
+import b.ai.agent.tool.ToolRisk
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.AgentMode
 import b.ai.core.cfg.app.Cfg
@@ -128,7 +131,7 @@ data class PendingTool(
     val call: ToolCall,
     val args: JSONObject,
     val route: Route,
-    val highRisk: Boolean,
+    val risk: ToolRisk,
     val deferred: CompletableDeferred<Boolean>,
     val alwaysAsk: Boolean = false,
 )
@@ -453,8 +456,30 @@ object Agent {
         curRun?.answerPlan(v)
     }
 
+    // /plan true and /plan false never reach the model, they only flip the rail visibility.
+    // Typed before the cold start picked a chat they wait for that pick instead of being sent
+    // as an ordinary message, which is what made the command look dead right after a launch.
+    private fun planCmd(text: String): Boolean {
+        val show = PlanNotice.parse(text) ?: return false
+        val id = sessionId
+        if (id != null) {
+            PlanNotice.apply(host, show, id)
+            return true
+        }
+        scope.launch {
+            val s = withContext(Dispatchers.IO) { pickStartSession() }
+            sessionId = s.id
+            rememberPick(s.id)
+            adopt(s)
+            bindRun(s.id)
+            PlanNotice.apply(host, show, s.id)
+        }
+        return true
+    }
+
     fun send(raw: String, images: List<String> = emptyList(), files: List<String> = emptyList()) {
         val text = raw
+        if (planCmd(text)) return
         val id = sessionId
         if (id != null) {
             runOf(id).send(text, images, files)
@@ -476,6 +501,8 @@ object Agent {
         images: List<String> = emptyList(),
         files: List<String> = emptyList(),
     ) {
+        // The queue path reaches the model on a later tick, so it has to be filtered here too
+        if (planCmd(raw)) return
         curRun?.enqueue(raw, images, files)
     }
 
@@ -499,6 +526,8 @@ object Agent {
         images: List<String> = emptyList(),
         files: List<String> = emptyList(),
     ) {
+        // Editing a message into a plan command must not rewrite history either
+        if (planCmd(text)) return
         curRun?.editResend(msgId, text, images, files)
     }
 
@@ -741,10 +770,12 @@ object Agent {
     }
 
     /**
-     * Flip the chat on screen between a normal chat and a private one. Turning privacy on only
-     * works while the chat is still empty, so nothing already stored silently changes status.
-     * The three write-through modes are chosen in a dialog first.
-     * Turning it off starts a fresh normal chat and leaves the private row to its own fate.
+     * Flip the chat on screen between a normal chat and a temporary one. The top bar key enters
+     * the temporary mode right away: no mode picker and no encryption step, the row is tagged as
+     * temporary and purged on the next start, so it never lands in the session library.
+     * Turning it on only works while the chat is still empty, so nothing already stored silently
+     * changes status. Turning it off starts a fresh normal chat and leaves the temporary row to
+     * its own fate.
      */
     fun togglePriv() {
         val sid = sessionId ?: return
@@ -755,7 +786,7 @@ object Agent {
             }
             val count = withContext(Dispatchers.IO) { Repo.stats(sid).first }
             if (count > 0) return@launch
-            privPickFor = sid
+            applyPriv(sid, PrivMode.TEMP, null, 0)
         }
     }
 
@@ -1307,7 +1338,9 @@ object Agent {
                             model.isNotBlank() &&
                             (keys.isNotEmpty() ||
                                 apiKey.isNotBlank() ||
-                                auth == b.ai.core.model.chat.AuthStyle.NONE)
+                                auth == b.ai.core.model.chat.AuthStyle.NONE ||
+                                // A subscription vendor carries no key, its token lives in the vault
+                                Providers.needsLogin(providerId))
                     }
         }
 
@@ -1436,10 +1469,12 @@ object Agent {
         private suspend fun <T> inCtx(block: suspend () -> T): T {
             if (withTimeoutOrNull(CTX_LOCK_WAIT_MS) { ctxGate.lock() } == null) {
                 Tools.modeSrc = { myMode }
+                Plans.sidSrc = { sid }
                 try {
                     return block()
                 } finally {
                     Tools.modeSrc = { Cfg.agentMode }
+                    Plans.sidSrc = { curSid() }
                 }
             }
             val pSid = Workspace.sid
@@ -1450,9 +1485,12 @@ object Agent {
             try {
                 applyCtx()
                 Tools.modeSrc = { myMode }
+                // Plan tools must see the session of this run, not whichever chat sits on screen
+                Plans.sidSrc = { sid }
                 return block()
             } finally {
                 Tools.modeSrc = { Cfg.agentMode }
+                Plans.sidSrc = { curSid() }
                 Workspace.attachSession(pSid)
                 Cfg.sessionWorkspace = pWs
                 Cfg.sessionWsManual = pManual
@@ -2989,9 +3027,9 @@ object Agent {
             callId: String,
         ): Boolean {
             val quick = PermQuick.of(myPerm)
-            val always = Tools.alwaysConfirm(name)
-            val high = Tools.isHighRisk(name, args)
-            when (PermPolicy.decision(quick, Cfg.policyEff(name), always, high)) {
+            val risk = Tools.risk(name)
+            val always = risk == ToolRisk.EXTREME
+            when (PermPolicy.decision(quick, Cfg.policyEff(name), always)) {
                 PermPolicy.Decision.ALLOW -> return true
                 PermPolicy.Decision.DENY -> return false
                 PermPolicy.Decision.ASK -> {}
@@ -3003,9 +3041,9 @@ object Agent {
                         ToolCall(callId, name, args.toString()),
                         args,
                         routeOf(name, args),
-                        high,
+                        risk,
                         d,
-                        PermPolicy.alwaysAsk(quick, always, high),
+                        PermPolicy.alwaysAsk(quick, always),
                     )
                 status = host.getString(R.string.ag_sub_ask, Tools.label(name))
                 busySince = System.currentTimeMillis()
@@ -3019,15 +3057,15 @@ object Agent {
 
         private suspend fun decide(c: ToolCall): Boolean {
             val quick = PermQuick.of(myPerm)
-            val always = Tools.alwaysConfirm(c.name)
+            val risk = Tools.risk(c.name)
+            val always = risk == ToolRisk.EXTREME
             val p = Cfg.policyEff(c.name)
             if (quick == PermQuick.FOLLOW) {
                 if (p == "allow" && !always) return true
                 if (p == "deny") return false
             }
             val args = parseArgs(c) ?: return false
-            val high = Tools.isHighRisk(c.name, args)
-            when (PermPolicy.decision(quick, p, always, high)) {
+            when (PermPolicy.decision(quick, p, always)) {
                 PermPolicy.Decision.ALLOW -> return true
                 PermPolicy.Decision.DENY -> return false
                 PermPolicy.Decision.ASK -> {}
@@ -3035,7 +3073,7 @@ object Agent {
             val route = routeOf(c.name, args)
             val d = CompletableDeferred<Boolean>()
             pending =
-                PendingTool(c, args, route, high, d, PermPolicy.alwaysAsk(quick, always, high))
+                PendingTool(c, args, route, risk, d, PermPolicy.alwaysAsk(quick, always))
             return d.await()
         }
 

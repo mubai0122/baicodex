@@ -112,6 +112,7 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.widget.BrandIcon
 import b.ai.ui.widget.IcClose
+import b.ai.ui.widget.IcInfo
 import b.ai.ui.widget.ModelLabel
 import b.ai.ui.widget.tap
 import kotlin.math.roundToInt
@@ -343,6 +344,8 @@ internal fun CfgPanelBody() {
                 val forced = !Cfg.think && b.ai.net.api.llm.ThinkWire.forced(Cfg.baseUrl, Cfg.model)
                 Text(
                     when {
+                        // Persistent mode drops every effort field, so no tier is worth printing
+                        Cfg.think && Cfg.thinkPersistent -> stringResource(R.string.think_persistent)
                         Cfg.think -> "reasoning_effort=${Cfg.thinkEffort}"
                         forced -> stringResource(R.string.think_forced)
                         else -> stringResource(R.string.ip_think_off)
@@ -377,17 +380,28 @@ internal fun CfgPanelBody() {
                 Cfg.thinkLevel = li + 1
             }
         }
-        if (table.showable) {
+        // Persistent mode owns the budget, so the fixed ladder is replaced by its own hint
+        if (Cfg.thinkPersistent) {
+            Text(
+                stringResource(R.string.think_persistent_hint),
+                fontSize = 10.sp,
+                color = TextSecondary,
+            )
+            Spacer(Modifier.height(6.dp))
+        } else if (table.showable) {
             val onPickLevel: (Int) -> Unit = { v ->
                 val i = v.coerceIn(0, effortLevels.lastIndex)
                 Cfg.thinkEffort = effortLevels[i]
                 Cfg.thinkLevel = i + 1
             }
             if (Cfg.seNewCharge) {
+                val fastSupported = b.ai.net.api.llm.fastTierSupported(Cfg.model)
                 CodexChargeSlider(
                     levels = effortLevels,
                     index = li,
                     enabled = Cfg.think,
+                    fastOn = Cfg.fastTier && fastSupported,
+                    onFastToggle = if (fastSupported) ({ Cfg.fastTier = !Cfg.fastTier }) else null,
                     onIndex = onPickLevel,
                 )
             } else {
@@ -398,6 +412,8 @@ internal fun CfgPanelBody() {
                     onIndex = onPickLevel,
                 )
             }
+            // The slider used to sit flush against the native search row underneath it
+            Spacer(Modifier.height(10.dp))
         } else {
             Text(stringResource(R.string.think_no_level), fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.height(6.dp))
@@ -500,37 +516,83 @@ internal fun ModelPanelBody(onClose: () -> Unit, onOpenSettings: () -> Unit) {
         if (one == null) {
             SheetHead(stringResource(R.string.ip_model), onClose)
             if (Cfg.uiMinimalInput) {
-                val modes =
-                    listOf(
-                        b.ai.core.cfg.app.AgentMode.STANDARD,
-                        b.ai.core.cfg.app.AgentMode.PLAN,
-                        b.ai.core.cfg.app.AgentMode.CODE,
-                        b.ai.core.cfg.app.AgentMode.MINIMAL,
-                        b.ai.core.cfg.app.AgentMode.CREATOR,
-                        b.ai.core.cfg.app.AgentMode.NONE,
-                    )
-                val idx = modes.indexOf(Cfg.agentMode).coerceAtLeast(0)
+                val modes = ModeSeg.ORDER
+                val idx = ModeSeg.indexOf(Cfg.agentMode)
+                // Only the no injection slot owns the explanation line, folded by default
+                var tipOn by remember { mutableStateOf(false) }
                 val hf = LocalHapticFeedback.current
                 var trackPx by remember { mutableStateOf(0) }
                 val segPx = if (trackPx <= 0) 0f else trackPx / modes.size.toFloat()
-                val tx by
-                    animateFloatAsState(
-                        targetValue = segPx * idx,
-                        animationSpec =
+                // The thumb follows the finger while dragging and springs to the slot afterwards
+                val thumb = remember { Animatable(0f) }
+                val thumbScope = rememberCoroutineScope()
+                var dragging by remember { mutableStateOf(false) }
+                LaunchedEffect(idx, segPx) {
+                    if (!dragging && segPx > 0f)
+                        thumb.animateTo(
+                            segPx * idx,
                             spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
-                        label = "modeThumb",
-                    )
+                        )
+                }
+                // One haptic per slot change, shared by the tap path and the drag path
+                fun pick(slot: Int) {
+                    if (slot == ModeSeg.indexOf(Cfg.agentMode)) return
+                    hf.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    b.ai.agent.run.Agent.setAgentMode(modes[slot])
+                }
                 Box(
                     Modifier.fillMaxWidth()
                         .padding(bottom = 6.dp)
                         .height(32.dp)
                         .onSizeChanged { trackPx = it.width }
+                        .pointerInput(trackPx) {
+                            if (trackPx <= 0) return@pointerInput
+                            val seg = trackPx / modes.size.toFloat()
+                            val maxX = (trackPx - seg).coerceAtLeast(0f)
+                            detectHorizontalDragGestures(
+                                onDragStart = { off ->
+                                    dragging = true
+                                    thumbScope.launch { thumb.snapTo((off.x - seg / 2f).coerceIn(0f, maxX)) }
+                                    pick(ModeSeg.indexAt(off.x, trackPx))
+                                },
+                                onDragEnd = {
+                                    dragging = false
+                                    thumbScope.launch {
+                                        thumb.animateTo(
+                                            seg * ModeSeg.indexOf(Cfg.agentMode),
+                                            spring(
+                                                dampingRatio = 0.78f,
+                                                stiffness = Spring.StiffnessMediumLow,
+                                            ),
+                                        )
+                                    }
+                                },
+                                onDragCancel = {
+                                    dragging = false
+                                    thumbScope.launch {
+                                        thumb.animateTo(
+                                            seg * ModeSeg.indexOf(Cfg.agentMode),
+                                            spring(
+                                                dampingRatio = 0.78f,
+                                                stiffness = Spring.StiffnessMediumLow,
+                                            ),
+                                        )
+                                    }
+                                },
+                            ) { change, _ ->
+                                change.consume()
+                                thumbScope.launch {
+                                    thumb.snapTo((change.position.x - seg / 2f).coerceIn(0f, maxX))
+                                }
+                                pick(ModeSeg.indexAt(change.position.x, trackPx))
+                            }
+                        }
                         .liquidBg(RoundedCornerShape(10.dp), tint = SurfaceMuted),
                 ) {
                     if (segPx > 0f) {
                         val thumbW = with(LocalDensity.current) { segPx.toDp() }
                         Box(
-                            Modifier.offset { IntOffset(tx.roundToInt(), 0) }
+                            Modifier.offset { IntOffset(thumb.value.roundToInt(), 0) }
                                 .width(thumbW)
                                 .height(32.dp)
                                 .padding(2.dp)
@@ -541,12 +603,7 @@ internal fun ModelPanelBody(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                         modes.forEachIndexed { i, m ->
                             val on = i == idx
                             Box(
-                                Modifier.weight(1f).fillMaxHeight().tap {
-                                    if (!on) {
-                                        hf.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        b.ai.agent.run.Agent.setAgentMode(m)
-                                    }
-                                },
+                                Modifier.weight(1f).fillMaxHeight().tap { pick(i) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -556,9 +613,35 @@ internal fun ModelPanelBody(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                                     color = if (on) AccentBlue else TextSecondary,
                                     maxLines = 1,
                                 )
+                                if (ModeSeg.hasInfo(m)) {
+                                    // The glyph sits in the top right corner of its own slot and the
+                                    // hit box is exactly the glyph, it must not cover the label or
+                                    // the neighbouring slot
+                                    Box(
+                                        Modifier.align(Alignment.TopEnd)
+                                            .padding(ModeSeg.INFO_INSET)
+                                            .size(ModeSeg.INFO_HIT)
+                                            .tap { tipOn = !tipOn },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        IcInfo(
+                                            TextSecondary,
+                                            side = ModeSeg.INFO_SIDE,
+                                            stroke = ModeSeg.INFO_STROKE,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+                }
+                if (ModeSeg.tipVisible(tipOn)) {
+                    Text(
+                        stringResource(R.string.mode_none_tip),
+                        fontSize = 10.sp,
+                        color = TextSecondary,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    )
                 }
             }
             if (Profiles.list.isEmpty()) {

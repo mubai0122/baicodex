@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.ui.widget.IcShield
-import b.ai.ui.widget.IcSms
+import b.ai.ui.widget.IcChat
 import b.ai.agent.persona.Personas
 import b.ai.agent.run.Agent
 import b.ai.core.cfg.app.Cfg
@@ -119,9 +119,21 @@ internal val DrawerKeyIconSize = 28.dp * DrawerKeyScale
 
 internal val DrawerKeyHitSize = 56.dp * DrawerKeyScale
 
+// The name slot used to ellipsis on its width alone, about twenty characters at 10sp
+internal const val ModelNameMaxChars = 40
+
+// Doubled width so the character threshold above is what actually decides the cut
+internal val ModelNameMaxWidth = 108.dp * 2
+
 internal fun shortModelLabel(model: String): String {
-    val head = model.substringBefore('-').trim()
+    val head = model.substringBefore("-").trim()
     return if (head.isEmpty()) model.trim() else head
+}
+
+// Explicit ellipsis threshold so the visible length no longer depends on the pixel width
+internal fun clipModelName(model: String, max: Int = ModelNameMaxChars): String {
+    val t = model.trim()
+    return if (t.length <= max) t else t.take(max) + "…"
 }
 
 internal fun ringOnInputBar(minimalInput: Boolean, minimalBar: Boolean): Boolean =
@@ -165,6 +177,7 @@ internal fun TopBar(
     backdrop: Backdrop? = null,
     emptyChat: Boolean = false,
     privOn: Boolean = false,
+    tempNote: Boolean = false,
     onTogglePriv: () -> Unit = {},
 ) {
     var rightW by remember { mutableIntStateOf(0) }
@@ -195,8 +208,8 @@ internal fun TopBar(
                 contentDescription =
                     when (glyph) {
                         TopBarGlyph.More -> stringResource(R.string.top_menu_more)
-                        TopBarGlyph.Sms -> stringResource(R.string.priv_chat_on)
-                        TopBarGlyph.Priv -> stringResource(R.string.priv_chat_off)
+                        TopBarGlyph.Chat -> stringResource(R.string.priv_temp_enter)
+                        TopBarGlyph.Priv -> stringResource(R.string.priv_temp_exit)
                     },
                 backdrop = backdrop,
                 glyph = glyph,
@@ -239,6 +252,19 @@ internal fun TopBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 180.dp),
             )
+            // The temporary notice sits between the title and the persona chip row
+            if (tempNote) {
+                Text(
+                    stringResource(R.string.priv_temp_sub),
+                    fontSize = 9.sp,
+                    lineHeight = 11.sp,
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 210.dp),
+                )
+            }
             run {
                 Spacer(Modifier.height(2.dp))
                 val role = Personas.current()
@@ -288,12 +314,15 @@ internal fun TopBar(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             if (Cfg.model.isBlank()) stringResource(R.string.ms_no_model)
-                            else if (minimal) shortModelLabel(Cfg.model) else Cfg.model,
+                            else
+                                clipModelName(
+                                    if (minimal) shortModelLabel(Cfg.model) else Cfg.model
+                                ),
                             fontSize = 10.sp,
                             color = TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 108.dp),
+                            modifier = Modifier.widthIn(max = ModelNameMaxWidth),
                         )
                     }
 
@@ -348,7 +377,7 @@ private fun TopBarGlassButton(
                         modifier = Modifier.size(iconSize),
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
-                TopBarGlyph.Sms -> IcSms(MiuixTheme.colorScheme.onSurface, iconSize)
+                TopBarGlyph.Chat -> IcChat(MiuixTheme.colorScheme.onSurface, iconSize)
                 TopBarGlyph.Priv -> IcShield(MiuixTheme.colorScheme.onSurface, iconSize)
             }
         }

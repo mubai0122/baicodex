@@ -46,7 +46,7 @@ import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.device.shell.local.LinuxMirror
 import b.ai.ui.dialog.HostInOverlay
-import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.dialog.PickCard
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.screen.settings.about.*
 import b.ai.ui.screen.settings.agent.*
@@ -103,7 +103,8 @@ fun MirrorPickerDialog(onDismiss: () -> Unit) {
     val byId = probes.associateBy { it.node.id }
 
     HostInOverlay(active = true) {
-        ScrimCard(onDismiss = onDismiss) {
+        // Mirror picker follows the narrow picker shell as well
+        PickCard(onDismiss = onDismiss) {
             Text(
                 stringResource(R.string.tx_1f8dd094),
                 fontSize = 16.sp,

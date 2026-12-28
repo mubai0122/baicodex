@@ -46,6 +46,10 @@ object Brands {
 
     private const val FAIL_KEEP = 60L * 60 * 1000
 
+    // Provider id to the vendored svg under assets/brands, only the coding tool vendors ship one
+    internal val BUNDLED: Map<String, String> =
+        mapOf("codex" to "codex", "claudecode" to "claudecode", "opencode" to "opencode")
+
     private val OFFICIAL =
         listOf(
             "deepseek.com" to "deepseek",
@@ -185,6 +189,10 @@ object Brands {
     }
 
     private fun fetch(id: String, baseUrl: String, name: String = "", hint: String = ""): Bitmap? {
+        // Bundled marks win over the network, so an offline install still shows the brand icon
+        bundled(id)?.let {
+            return it
+        }
         val own = domain(baseUrl)
         val brand = own?.let { official(it) }
         if (own == null) return siteIcon(baseUrl)
@@ -209,6 +217,16 @@ object Brands {
             return it
         }
         return siteIcon(baseUrl)
+    }
+
+    // Vendored marks for the coding tool vendors, kept in assets so they never depend on the network
+    private fun bundled(id: String): Bitmap? {
+        val slug = BUNDLED[id] ?: return null
+        val ctx = b.ai.App.self
+        val bytes =
+            runCatching { ctx.assets.open("brands/$slug.svg").use { it.readBytes() } }.getOrNull()
+                ?: return null
+        return svgBitmap(bytes)
     }
 
     private fun lobehub(slug: String): Bitmap? {

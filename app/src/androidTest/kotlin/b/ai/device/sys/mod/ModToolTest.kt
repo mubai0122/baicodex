@@ -25,6 +25,7 @@
 package b.ai.device.sys.mod
 
 import androidx.test.core.app.ApplicationProvider
+import b.ai.agent.tool.ToolRisk
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.AgentMode
 import b.ai.core.cfg.app.Cfg
@@ -89,8 +90,9 @@ class ModToolTest {
     fun toolIsRegisteredAsHighRisk() {
         assertTrue(Tools.MOD in Tools.all || !Mod.available())
         assertEquals("刷入模块", Tools.label(Tools.MOD))
-        assertTrue(Tools.isHighRisk(Tools.MOD))
-        assertTrue(Tools.isHighRisk(Tools.MOD, JSONObject().put("action", "info")))
+        // The root module flash is the single extreme risk tool
+        assertEquals(ToolRisk.EXTREME, Tools.risk(Tools.MOD))
+        assertTrue(Tools.alwaysConfirm(Tools.MOD))
     }
 
     // Plan mode must never reach a flash, because a module only swaps in at boot

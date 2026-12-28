@@ -76,6 +76,8 @@ import b.ai.core.media.img.Avatar
 import b.ai.net.api.llm.text
 import b.ai.ui.glass.LiquidCard
 import b.ai.ui.glass.LocalCardBackdrop
+import b.ai.ui.glass.LocalPanelBackdrop
+import b.ai.ui.glass.panelGlass
 import b.ai.ui.glass.liquidBg
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
@@ -135,6 +137,16 @@ fun Modifier.tapLong(onClick: () -> Unit, onLong: () -> Unit): Modifier = compos
 
 @Composable
 fun CardBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    // A page level panel backdrop wins so plain pages keep the solid card face
+    val panel = LocalPanelBackdrop.current
+    if (panel != null) {
+        val corner = Cfg.cardCorner.coerceIn(0, 32).dp
+        Column(
+            modifier = modifier.fillMaxWidth().panelGlass(panel, corner).padding(16.dp),
+            content = content,
+        )
+        return
+    }
     val backdrop = LocalCardBackdrop.current
 
     val latest by rememberUpdatedState(content)

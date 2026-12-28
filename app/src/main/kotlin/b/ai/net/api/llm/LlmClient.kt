@@ -19,6 +19,7 @@ import b.ai.core.cfg.app.Cfg
 import b.ai.core.llm.LocalEngine
 import b.ai.core.model.chat.AuthStyle
 import b.ai.native.llm.Llama
+import java.io.BufferedReader
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -46,6 +47,9 @@ class LlmClient(
 
         const val PROTO_RESPONSES = "responses"
 
+        // Anthropic messages, used by the claude code subscription vendor
+        const val PROTO_ANTHROPIC = "anthropic"
+
         private val THINK_KEYS =
             setOf(
                 "thinking",
@@ -58,7 +62,12 @@ class LlmClient(
 
         fun protocolOf(v: String): String {
             val s = v.trim().lowercase()
-            return if (s.startsWith("resp")) PROTO_RESPONSES else PROTO_CHAT
+            return when {
+                s.startsWith("resp") -> PROTO_RESPONSES
+                s.startsWith("anth") || s.startsWith("claude") || s.startsWith("messages") ->
+                    PROTO_ANTHROPIC
+                else -> PROTO_CHAT
+            }
         }
     }
 
@@ -69,6 +78,14 @@ class LlmClient(
     private val isResp: Boolean
         get() = proto == PROTO_RESPONSES
 
+    // Anthropic messages shape, its own body and stream readers live in AnthropicWire
+    private val isAnth: Boolean
+        get() = proto == PROTO_ANTHROPIC
+
+    // The codex vendor keeps no key in the profile, the vault token is resolved per request
+    private val liveKey: String
+        get() = VendorAuth.keyFor(base, apiKey)
+
     private val isOpenRouter: Boolean
         get() = ThinkCaps.isOpenRouter(base)
 
@@ -78,6 +95,7 @@ class LlmClient(
         var b = u.trim().trimEnd('/')
         if (b.endsWith("/chat/completions")) b = b.removeSuffix("/chat/completions").trimEnd('/')
         if (b.endsWith("/responses")) b = b.removeSuffix("/responses").trimEnd('/')
+        if (b.endsWith("/messages")) b = b.removeSuffix("/messages").trimEnd('/')
         return b
     }
 
@@ -95,11 +113,18 @@ class LlmClient(
         c.requestMethod = "POST"
         c.doOutput = true
         c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-        when (auth) {
-            AuthStyle.BEARER -> c.setRequestProperty("Authorization", "Bearer $apiKey")
-            AuthStyle.X_API_KEY -> c.setRequestProperty("api-key", apiKey)
-            AuthStyle.NONE -> Unit
+        val key = liveKey
+        if (VendorAuth.isAnthropic(base) && !VendorAuth.isClaudeOAuth(base, key)) {
+            // A plain anthropic api key only authenticates on its own header, never on bearer
+            c.setRequestProperty("x-api-key", key)
+        } else {
+            when (auth) {
+                AuthStyle.BEARER -> c.setRequestProperty("Authorization", "Bearer $key")
+                AuthStyle.X_API_KEY -> c.setRequestProperty("api-key", key)
+                AuthStyle.NONE -> Unit
+            }
         }
+        VendorAuth.apply(c, base, key)
         return c
     }
 
@@ -141,7 +166,13 @@ class LlmClient(
             val defs = tools ?: b.ai.agent.tool.Tools.definitions()
             if (defs.length() > 0) body.put("tools", defs).put("tool_choice", "auto")
         }
-        NativeSearch.inject(body, Cfg.providerId, Cfg.baseUrl, model)
+        NativeSearch.inject(
+            body,
+            Cfg.providerId,
+            Cfg.baseUrl,
+            model,
+            NativeSearch.CHAT,
+        )
         if (Cfg.modelCreative) temperature?.let { body.put("temperature", it) }
         val maxTok = if (Cfg.maxMode) maxOf(Cfg.maxTokens, MAX_CAP) else Cfg.maxTokens
         if (maxTok > 0) body.put("max_tokens", maxTok)
@@ -150,6 +181,7 @@ class LlmClient(
                 Cfg.providerId,
                 Cfg.baseUrl,
                 model,
+                NativeSearch.CHAT,
             )
 
         if (!strip && !searchOn) {
@@ -178,6 +210,7 @@ class LlmClient(
                 lowest,
                 isOpenRouter,
                 ThinkCaps.resolved(Cfg.baseUrl, model),
+                Cfg.thinkPersistent,
             )
         }
         if (Cfg.modelCreative) {
@@ -200,13 +233,16 @@ class LlmClient(
                 .getOrNull()
                 ?.let { extra ->
                     extra.keys().forEach { k ->
-                        if ((!think || strip) && THINK_KEYS.contains(k)) return@forEach
+                        // Persistent mode also refuses a tier injected by hand, the body stays clean
+                        val drop = !think || strip || Cfg.thinkPersistent
+                        if (drop && THINK_KEYS.contains(k)) return@forEach
                         body.put(k, extra.get(k))
                     }
                 }
         }
         runCatching { body.optJSONArray("messages")?.let { ToolPair.fixChat(it) } }
         orExtras(body, model)
+        FastTier.apply(body, model)
         return body
     }
 
@@ -382,6 +418,53 @@ class LlmClient(
 
     private fun mapUsage(u: JSONObject?): JSONObject? = UsageParse.map(u)
 
+    // Anthropic body: system blocks first, then the translated turn array, then the tool set
+    private fun anthropicBody(
+        model: String,
+        messages: JSONArray,
+        temperature: Double?,
+        think: Boolean,
+        extraParams: String?,
+        tools: JSONArray?,
+        stream: Boolean,
+    ): JSONObject {
+        val (msgs, sysText) = AnthropicWire.messages(messages)
+        val oauth = VendorAuth.isClaudeOAuth(base, liveKey)
+        val body = JSONObject().put("model", model).put("messages", msgs)
+        val sys = AnthropicWire.system(sysText, oauth)
+        if (sys.length() > 0) body.put("system", sys)
+        val maxTok = if (Cfg.maxMode) maxOf(Cfg.maxTokens, MAX_CAP) else Cfg.maxTokens
+        body.put("max_tokens", if (maxTok > 0) maxTok else AnthropicWire.DEFAULT_MAX)
+        if (Cfg.modelToolCall) {
+            val defs = AnthropicWire.tools(tools ?: Tools.definitions())
+            if (defs.length() > 0) {
+                body.put("tools", defs)
+                body.put("tool_choice", JSONObject().put("type", "auto"))
+            }
+        }
+        if (Cfg.modelCreative) temperature?.let { body.put("temperature", it) }
+        // Extended thinking needs a budget and forbids a custom temperature on this api
+        if (think && Cfg.modelReasoning) {
+            body.remove("temperature")
+            if (Cfg.topP >= 0f) body.put("top_p", Cfg.topP.toDouble())
+            body.put(
+                "thinking",
+                JSONObject()
+                    .put("type", "enabled")
+                    .put("budget_tokens", minOf(4096, body.optInt("max_tokens", 4096))),
+            )
+        }
+        if (!extraParams.isNullOrBlank()) {
+            runCatching { JSONObject(extraParams) }
+                .getOrNull()
+                ?.let { extra ->
+                    extra.keys().forEach { k -> body.put(k, extra.get(k)) }
+                }
+        }
+        if (stream) body.put("stream", true)
+        return body
+    }
+
     private fun responsesBody(
         model: String,
         messages: JSONArray,
@@ -401,6 +484,14 @@ class LlmClient(
             val defs = flatTools(tools ?: Tools.definitions())
             if (defs.length() > 0) body.put("tools", defs).put("tool_choice", "auto")
         }
+        // Search on the responses shape is a flat server side tool appended to the same array
+        NativeSearch.inject(
+            body,
+            Cfg.providerId,
+            Cfg.baseUrl,
+            model,
+            NativeSearch.RESPONSES,
+        )
         if (Cfg.modelCreative) temperature?.let { body.put("temperature", it) }
         val maxTok = if (Cfg.maxMode) maxOf(Cfg.maxTokens, MAX_CAP) else Cfg.maxTokens
         if (maxTok > 0) body.put("max_output_tokens", maxTok)
@@ -427,6 +518,7 @@ class LlmClient(
                 lowest,
                 isOpenRouter,
                 ThinkCaps.resolved(Cfg.baseUrl, model),
+                Cfg.thinkPersistent,
             )
         }
         if (Cfg.modelCreative && Cfg.topP >= 0f) body.put("top_p", Cfg.topP.toDouble())
@@ -436,13 +528,28 @@ class LlmClient(
                 .getOrNull()
                 ?.let { extra ->
                     extra.keys().forEach { k ->
-                        if ((!think || strip) && THINK_KEYS.contains(k)) return@forEach
+                        // Persistent mode also refuses a tier injected by hand, the body stays clean
+                        val drop = !think || strip || Cfg.thinkPersistent
+                        if (drop && THINK_KEYS.contains(k)) return@forEach
                         body.put(k, extra.get(k))
                     }
                 }
         }
         orExtras(body, model)
+        FastTier.apply(body, model)
+        if (VendorAuth.isCodex(base)) codexShape(body)
         return body
+    }
+
+    // The codex backend is streaming only, refuses stored replies and rejects sampling limits
+    private fun codexShape(body: JSONObject) {
+        body.put("store", false)
+        body.put("stream", true)
+        body.remove("temperature")
+        body.remove("top_p")
+        body.remove("max_output_tokens")
+        body.remove("max_tokens")
+        if (body.text("instructions").isBlank()) body.put("instructions", "You are a helpful assistant.")
     }
 
     private fun respMessage(raw: String): JSONObject {
@@ -531,40 +638,69 @@ class LlmClient(
         var strip = ThinkWire.skip(key)
         while (true) {
             val body =
-                if (isResp) {
-                    responsesBody(
-                        model,
-                        messages,
-                        temperature,
-                        think,
-                        thinkEffort,
-                        extraParams,
-                        tools,
-                        false,
-                        strip,
-                    )
-                } else {
-                    bodyOf(
-                        model,
-                        messages,
-                        temperature,
-                        think,
-                        thinkEffort,
-                        extraParams,
-                        tools,
-                        strip,
-                    )
+                when {
+                    isAnth ->
+                        anthropicBody(
+                            model,
+                            messages,
+                            temperature,
+                            think,
+                            extraParams,
+                            tools,
+                            false,
+                        )
+                    isResp ->
+                        responsesBody(
+                            model,
+                            messages,
+                            temperature,
+                            think,
+                            thinkEffort,
+                            extraParams,
+                            tools,
+                            false,
+                            strip,
+                        )
+                    else ->
+                        bodyOf(
+                            model,
+                            messages,
+                            temperature,
+                            think,
+                            thinkEffort,
+                            extraParams,
+                            tools,
+                            strip,
+                        )
+                }
+            val path =
+                when {
+                    isAnth -> "/messages"
+                    isResp -> "/responses"
+                    else -> "/chat/completions"
                 }
             try {
-                val raw =
-                    exec(conn(if (isResp) "/responses" else "/chat/completions"), body.toString())
-                val msg = if (isResp) respMessage(raw) else messageOf(raw)
+                val raw = exec(conn(path), body.toString())
+                // The codex backend is streaming only, so a plain call folds the stream back
+                val msg =
+                    when {
+                        isAnth -> AnthropicWire.read(raw)
+                        isResp && VendorAuth.isCodex(base) && raw.contains("event:") ->
+                            respStreamOf(
+                                java.io.BufferedReader(java.io.StringReader(raw)),
+                                { false },
+                                { _, _ -> },
+                            )
+                        isResp -> respMessage(raw)
+                        else -> messageOf(raw)
+                    }
 
                 ThinkWire.observe(base, model, think, msg)
                 noteTier(model, body)
                 return msg
             } catch (e: LlmException) {
-
+                // A venue that refuses the fast tier is retried once with a clean body
+                if (FastTier.noteReject(e.message.orEmpty(), body, model)) continue
                 if (strip || !ThinkWire.rejectedBy(e.message.orEmpty(), body)) throw e
                 ThinkWire.reject(key)
                 strip = true
@@ -589,7 +725,12 @@ class LlmClient(
             return LocalEngine.stream(messages, temperature, shouldStop, onDelta)
         if (base.isBlank()) noBase()
         capsFor(model)
-        val path = if (isResp) "/responses" else "/chat/completions"
+        val path =
+            when {
+                isAnth -> "/messages"
+                isResp -> "/responses"
+                else -> "/chat/completions"
+            }
         val key = ThinkWire.key(base, model)
         var strip = ThinkWire.skip(key)
         while (true) {
@@ -599,20 +740,19 @@ class LlmClient(
                     setRequestProperty("Cache-Control", "no-cache")
                 }
             val body =
-                if (isResp) {
-                    responsesBody(
-                        model,
-                        messages,
-                        temperature,
-                        think,
-                        thinkEffort,
-                        extraParams,
-                        tools,
-                        true,
-                        strip,
-                    )
-                } else {
-                    bodyOf(
+                when {
+                    isAnth ->
+                        anthropicBody(
+                            model,
+                            messages,
+                            temperature,
+                            think,
+                            extraParams,
+                            tools,
+                            true,
+                        )
+                    isResp ->
+                        responsesBody(
                             model,
                             messages,
                             temperature,
@@ -620,12 +760,24 @@ class LlmClient(
                             thinkEffort,
                             extraParams,
                             tools,
+                            true,
                             strip,
                         )
-                        .put("stream", true)
+                    else ->
+                        bodyOf(
+                                model,
+                                messages,
+                                temperature,
+                                think,
+                                thinkEffort,
+                                extraParams,
+                                tools,
+                                strip,
+                            )
+                            .put("stream", true)
                 }
 
-            if (!isResp && !isOpenRouter && Cfg.providerId == "openai") {
+            if (!isResp && !isAnth && !isOpenRouter && Cfg.providerId == "openai") {
                 body.put("stream_options", JSONObject().put("include_usage", true))
             }
             try {
@@ -639,17 +791,31 @@ class LlmClient(
                 val out =
                     if (!ctype.contains("event-stream", true)) {
                         val raw = c.inputStream.bufferedReader().use { it.readText() }
-                        if (isResp) respMessage(raw) else messageOf(raw)
-                    } else if (isResp) {
-                        respStream(c, shouldStop, onDelta, onTool, onToolArgs)
+                        when {
+                            isAnth -> AnthropicWire.read(raw)
+                            isResp -> respMessage(raw)
+                            else -> messageOf(raw)
+                        }
                     } else {
-                        chatStreamOf(c, shouldStop, onDelta, onTool, onToolArgs)
+                        when {
+                            isAnth ->
+                                AnthropicStream.read(
+                                    c.inputStream.bufferedReader(),
+                                    shouldStop,
+                                    onDelta,
+                                    onTool,
+                                    onToolArgs,
+                                )
+                            isResp -> respStream(c, shouldStop, onDelta, onTool, onToolArgs)
+                            else -> chatStreamOf(c, shouldStop, onDelta, onTool, onToolArgs)
+                        }
                     }
                 ThinkWire.observe(base, model, think, out)
                 noteTier(model, body)
                 return out
             } catch (e: LlmException) {
-
+                // A venue that refuses the fast tier is retried once with a clean body
+                if (FastTier.noteReject(e.message.orEmpty(), body, model)) continue
                 if (strip || !ThinkWire.rejectedBy(e.message.orEmpty(), body)) throw e
                 ThinkWire.reject(key)
                 strip = true
@@ -750,6 +916,16 @@ class LlmClient(
         onDelta: (String, String) -> Unit,
         onTool: ((String, String) -> Unit)? = null,
         onToolArgs: ((String, Int) -> Unit)? = null,
+    ): JSONObject =
+        respStreamOf(c.inputStream.bufferedReader(), shouldStop, onDelta, onTool, onToolArgs)
+
+    // Same reader over any buffered stream, the codex vendor answers a plain call with sse too
+    private fun respStreamOf(
+        r: BufferedReader,
+        shouldStop: () -> Boolean,
+        onDelta: (String, String) -> Unit,
+        onTool: ((String, String) -> Unit)? = null,
+        onToolArgs: ((String, Int) -> Unit)? = null,
     ): JSONObject {
         val content = StringBuilder()
         val reason = StringBuilder()
@@ -758,7 +934,7 @@ class LlmClient(
         var finalObj: JSONObject? = null
         var truncated = false
         var evName = ""
-        c.inputStream.bufferedReader().use { r ->
+        run {
             while (true) {
                 if (shouldStop()) throw CancellationException("已停止")
                 val line = r.readLine() ?: break

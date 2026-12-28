@@ -21,6 +21,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -31,7 +32,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,10 +89,12 @@ import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.ScrimBlack
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextSecondary
+import b.ai.ui.widget.tap
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val EnergyStart = 1f / 3f
@@ -111,6 +116,41 @@ internal const val ChargeTapInstant = "instant"
 internal data class ChargePalette(val start: Color, val mid: Color, val end: Color, val ink: Color)
 
 internal val DefaultChargePalette = ChargePalette(ChargeStart, ChargeMid, ChargeEnd, ChargeInk)
+
+// The 2x usage tier pushes the star sweep at twice the speed and deepens the star ink
+internal const val FastChargeBoost = 2f
+
+internal fun chargeClockBoost(fast: Boolean): Float = if (fast) FastChargeBoost else 1f
+
+internal fun chargeStarColor(fast: Boolean, palette: ChargePalette): Color =
+    if (fast) lerp(palette.ink, ScrimBlack, 0.35f) else OnAccent
+
+// The fast bolt stays gray while off and borrows the charge palette hues while on
+internal fun fastBoltGradient(on: Boolean, palette: ChargePalette): List<Color> =
+    if (on) listOf(palette.start, palette.mid, palette.ink)
+    else listOf(TextSecondary, TextSecondary, TextSecondary)
+
+// Soft capsule behind the active bolt so the on state reads at a glance
+internal fun fastBoltPill(on: Boolean, palette: ChargePalette): Color =
+    if (on) palette.ink.copy(alpha = 0.16f) else Color.Transparent
+
+// The short usage hint shown after a tap uses the same themed ink as the bolt
+internal fun fastBoltHintColor(on: Boolean, palette: ChargePalette): Color =
+    if (on) palette.ink else TextSecondary
+
+internal const val FastBoltFlashMs = 900L
+
+// Bolt silhouette of the inline fast toggle, drawn into the given box
+internal fun fastBoltPath(w: Float, h: Float): Path =
+    Path().apply {
+        moveTo(w * 0.58f, 0f)
+        lineTo(w * 0.10f, h * 0.58f)
+        lineTo(w * 0.44f, h * 0.58f)
+        lineTo(w * 0.34f, h)
+        lineTo(w * 0.90f, h * 0.40f)
+        lineTo(w * 0.56f, h * 0.40f)
+        close()
+    }
 
 internal fun chargePaletteOf(name: String): ChargePalette =
     when (name) {
@@ -198,6 +238,8 @@ internal fun CodexChargeSlider(
     index: Int,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    fastOn: Boolean = false,
+    onFastToggle: (() -> Unit)? = null,
     onIndex: (Int) -> Unit,
 ) {
     val count = levels.size.coerceAtLeast(2)
@@ -232,13 +274,16 @@ internal fun CodexChargeSlider(
 
     var clock by remember { mutableFloatStateOf(0f) }
     val liveRatio = rememberUpdatedState(ratio)
+    val liveFast = rememberUpdatedState(fastOn)
     LaunchedEffect(Unit) {
         var last = 0L
         while (true) {
             withFrameNanos { now ->
                 if (last != 0L) {
                     val dt = (now - last) / 1_000_000_000f
-                    clock += dt * chargeSpeed(liveRatio.value) / StarSweepSeconds
+                    // The 2x tier sweeps the stars faster, the live flag keeps the old frames smooth
+                    clock += dt * chargeSpeed(liveRatio.value) * chargeClockBoost(liveFast.value) /
+                        StarSweepSeconds
                 }
                 last = now
             }
@@ -296,6 +341,11 @@ internal fun CodexChargeSlider(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.ip_strength), fontSize = 10.sp, color = TextSecondary)
             Spacer(Modifier.weight(1f))
+            // The bolt lives inline with the effort label, the way the Codex composer nests it in the picker
+            if (onFastToggle != null) {
+                FastInlineBolt(on = fastOn, enabled = enabled, palette = palette, onClick = onFastToggle)
+                Spacer(Modifier.width(6.dp))
+            }
             Text(
                 levels[(ratio * span).roundToInt().coerceIn(0, count - 1)].uppercase(),
                 fontSize = 10.sp,
@@ -374,6 +424,7 @@ internal fun CodexChargeSlider(
                     meteorOn = Cfg.chargeMeteor,
                     depthOn = Cfg.chargeDepth,
                     twinkleOn = Cfg.chargeTwinkle,
+                    fast = fastOn,
                 )
             }
             Box(
@@ -384,6 +435,50 @@ internal fun CodexChargeSlider(
                     .size(knobDp)
                     .background(OnAccent, CircleShape),
             )
+        }
+    }
+}
+
+// Inline bolt that mirrors the Codex composer toggle: gray when off, themed gradient when on
+@Composable
+private fun FastInlineBolt(
+    on: Boolean,
+    enabled: Boolean,
+    palette: ChargePalette,
+    onClick: () -> Unit,
+) {
+    var flash by remember { mutableStateOf(false) }
+    LaunchedEffect(flash) {
+        if (flash) {
+            delay(FastBoltFlashMs)
+            flash = false
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // Reserved slot so the usage hint never shifts the effort label
+        Text(
+            "×2",
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            color = fastBoltHintColor(on, palette),
+            modifier = Modifier.width(16.dp).alpha(if (flash) 1f else 0f),
+        )
+        Box(
+            Modifier.size(22.dp)
+                .alpha(if (enabled) 1f else 0.4f)
+                .background(fastBoltPill(on, palette), RoundedCornerShape(7.dp))
+                .tap(enabled = enabled) {
+                    flash = true
+                    onClick()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(width = 11.dp, height = 15.dp)) {
+                val path = fastBoltPath(size.width, size.height)
+                val colors = fastBoltGradient(on, palette)
+                // A live gradient brush is what separates the active tier from the plain gray bolt
+                if (on) drawPath(path, Brush.linearGradient(colors)) else drawPath(path, colors.last())
+            }
         }
     }
 }
@@ -404,6 +499,7 @@ private fun DrawScope.drawCodexCharge(
     meteorOn: Boolean,
     depthOn: Boolean,
     twinkleOn: Boolean,
+    fast: Boolean = false,
 ) {
     val h = size.height
     val w = size.width
@@ -470,6 +566,8 @@ private fun DrawScope.drawCodexCharge(
     }
 
     val visible = chargeStarVisible(p)
+    // The 2x tier swaps the white star ink for a deeper tone so the sweep reads stronger
+    val starInk = chargeStarColor(fast, palette)
     for (i in 0 until visible) {
         val phase = chargeStarPhase(i)
         val frac = (clock + phase) % 1f
@@ -486,8 +584,8 @@ private fun DrawScope.drawCodexCharge(
         val edge = (frac / 0.08f).coerceAtMost(1f) * ((1f - frac) / 0.08f).coerceAtMost(1f)
         drawChargeStar(
             center = Offset(x.coerceIn(0f, fillW), y),
-            radius = 1.5.dp.toPx() * bright * scale,
-            color = OnAccent.copy(alpha = bright.coerceIn(0f, 1f) * edge),
+            radius = 1.5.dp.toPx() * bright * scale * (if (fast) 1.15f else 1f),
+            color = starInk.copy(alpha = (bright * (if (fast) 1.15f else 1f)).coerceIn(0f, 1f) * edge),
             shape = shape,
         )
     }
@@ -501,7 +599,7 @@ private fun DrawScope.drawCodexCharge(
                 val y = r * 0.7f + (h - r * 1.4f) * chargeStarHash01(k, 113)
                 val len = 7.dp.toPx()
                 drawLine(
-                    color = OnAccent.copy(alpha = (1f - f) * 0.9f),
+                    color = starInk.copy(alpha = (1f - f) * 0.9f),
                     start = Offset((x + len).coerceAtMost(fillW), y),
                     end = Offset(x, y),
                     strokeWidth = 1.4.dp.toPx(),

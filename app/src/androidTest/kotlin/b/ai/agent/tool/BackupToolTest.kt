@@ -60,7 +60,9 @@ class BackupToolTest {
     fun toolIsRegistered() {
         assertTrue("backup missing from Tools.all", Tools.all.contains(Tools.BACKUP))
         assertEquals("backup", Tools.BACKUP)
-        assertTrue("backup overwrites files, so it is high risk", Tools.isHighRisk(Tools.BACKUP))
+        // Every tool is high risk, and only the root module flash is extreme
+        assertEquals(ToolRisk.HIGH, Tools.risk(Tools.BACKUP))
+        assertFalse("backup may reuse a stored allow", Tools.alwaysConfirm(Tools.BACKUP))
         assertTrue("label must not fall back to the raw name", Tools.label(Tools.BACKUP) != Tools.BACKUP)
     }
 

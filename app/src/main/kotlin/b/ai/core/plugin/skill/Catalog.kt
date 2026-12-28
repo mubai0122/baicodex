@@ -21,8 +21,22 @@ import b.ai.core.model.chat.Provider
 object Providers {
 
     const val LOCAL = "local"
-
     const val DEEPSEEK = "deepseek"
+    const val CODEX = "codex"
+    const val CLAUDE_CODE = "claudecode"
+    const val OPENCODE = "opencode"
+
+    val oauth: Set<String> = setOf(CODEX, CLAUDE_CODE)
+
+    // The protocol a vendor speaks, blank means the caller keeps the global default
+    fun defaultProtocol(id: String): String =
+        when (id) {
+            CODEX -> "responses"
+            CLAUDE_CODE -> "anthropic"
+            else -> ""
+        }
+
+    fun needsLogin(id: String): Boolean = id in oauth
 
     val builtin: List<Provider> =
         listOf(
@@ -36,6 +50,9 @@ object Providers {
             Provider("groq", "Groq", "https://api.groq.com/openai/v1"),
             Provider("together", "Together", "https://api.together.xyz/v1"),
             Provider("mimo", "小米 MiMo", "https://api.xiaomimimo.com/v1"),
+            Provider(CODEX, "Codex", "https://chatgpt.com/backend-api/codex"),
+            Provider(CLAUDE_CODE, "Claude Code", "https://api.anthropic.com/v1"),
+            Provider(OPENCODE, "OpenCode", "https://opencode.ai/zen/v1"),
             Provider(LOCAL, "本地模型", "", AuthStyle.NONE),
             Provider("custom", "自定义", "", AuthStyle.BEARER, custom = true),
         )
@@ -48,6 +65,7 @@ object Providers {
                 "推荐" to listOf("deepseek", "moonshot", "mimo"),
                 "OpenAI 官方" to listOf("openai"),
                 "国内兼容" to listOf("dashscope", "zhipu", "siliconflow"),
+                "编程工具" to listOf(CODEX, CLAUDE_CODE, OPENCODE),
                 "聚合大模型" to listOf("openrouter", "together", "groq"),
                 "本地推理" to listOf(LOCAL),
                 "自定义" to listOf("custom"),

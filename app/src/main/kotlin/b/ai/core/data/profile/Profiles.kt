@@ -46,6 +46,14 @@ data class ModelProfile(
     val rateOn: Boolean = false,
     val rpm: Int = 0,
     val tpm: Int = 0,
+    // Sampling parameters belong to the profile, not to the app, so each model keeps its own
+    val temperature: Float = -1f,
+    val topP: Float = -1f,
+    val topK: Int = 0,
+    val presence: Float = -9f,
+    val frequency: Float = -9f,
+    val repeat: Float = 0f,
+    val extraParams: String = "",
 ) {
     val autoLabel: String
         get() = Profiles.autoLabel(providerId, model)
@@ -176,6 +184,13 @@ object Profiles {
             repeatCtl = Cfg.modelRepeat,
             maxTokens = Cfg.maxTokens,
             protocol = Cfg.modelProtocol,
+            temperature = Cfg.temperature,
+            topP = Cfg.topP,
+            topK = Cfg.topK,
+            presence = Cfg.presencePenalty,
+            frequency = Cfg.frequencyPenalty,
+            repeat = Cfg.repeatPenalty,
+            extraParams = Cfg.extraParams,
         )
 
     private fun parse(raw: String): List<ModelProfile> {
@@ -220,6 +235,14 @@ object Profiles {
                 rateOn = o.optBoolean("rateOn", false),
                 rpm = o.optInt("rpm", 0).coerceAtLeast(0),
                 tpm = o.optInt("tpm", 0).coerceAtLeast(0),
+                // Missing keys keep the sentinel defaults, so old files upgrade without changes
+                temperature = o.optDouble("temperature", -1.0).toFloat(),
+                topP = o.optDouble("topP", -1.0).toFloat(),
+                topK = o.optInt("topK", 0),
+                presence = o.optDouble("presence", -9.0).toFloat(),
+                frequency = o.optDouble("frequency", -9.0).toFloat(),
+                repeat = o.optDouble("repeat", 0.0).toFloat(),
+                extraParams = o.optString("extraParams", ""),
             )
         }
     }
@@ -257,7 +280,14 @@ object Profiles {
                     .put("protocol", p.protocol)
                     .put("rateOn", p.rateOn)
                     .put("rpm", p.rpm)
-                    .put("tpm", p.tpm),
+                    .put("tpm", p.tpm)
+                    .put("temperature", p.temperature.toDouble())
+                    .put("topP", p.topP.toDouble())
+                    .put("topK", p.topK)
+                    .put("presence", p.presence.toDouble())
+                    .put("frequency", p.frequency.toDouble())
+                    .put("repeat", p.repeat.toDouble())
+                    .put("extraParams", p.extraParams),
             )
         }
         val json = arr.toString(2)
@@ -342,6 +372,15 @@ object Profiles {
         Cfg.profRateOn = p.rateOn
         Cfg.profRpm = p.rpm
         Cfg.profTpm = p.tpm
+
+        // Sampling parameters travel with the profile so each model keeps its own values
+        Cfg.temperature = p.temperature
+        Cfg.topP = p.topP
+        Cfg.topK = p.topK
+        Cfg.presencePenalty = p.presence
+        Cfg.frequencyPenalty = p.frequency
+        Cfg.repeatPenalty = p.repeat
+        Cfg.extraParams = p.extraParams
     }
 
     fun autoLabel(providerId: String, model: String): String {
@@ -359,6 +398,15 @@ object Profiles {
 
             "mimo",
             "xiaomimimo" -> true
+
+            // Volcengine Ark serves doubao search on both the chat and responses shapes
+            "doubao",
+            "volcengine",
+            "volces" -> true
+
+            // xAI exposes web search as a tool on the responses endpoint
+            "xai",
+            "grok" -> true
 
             "vbai" -> true
             else -> false
@@ -398,6 +446,13 @@ object Profiles {
                 rateOn = Cfg.profRateOn,
                 rpm = Cfg.profRpm.coerceAtLeast(0),
                 tpm = Cfg.profTpm.coerceAtLeast(0),
+                temperature = Cfg.temperature,
+                topP = Cfg.topP,
+                topK = Cfg.topK,
+                presence = Cfg.presencePenalty,
+                frequency = Cfg.frequencyPenalty,
+                repeat = Cfg.repeatPenalty,
+                extraParams = Cfg.extraParams,
             )
         upsert(p)
     }
@@ -444,6 +499,13 @@ object Profiles {
                 rateOn = cur?.rateOn ?: false,
                 rpm = cur?.rpm ?: 0,
                 tpm = cur?.tpm ?: 0,
+                temperature = cur?.temperature ?: Cfg.temperature,
+                topP = cur?.topP ?: Cfg.topP,
+                topK = cur?.topK ?: Cfg.topK,
+                presence = cur?.presence ?: Cfg.presencePenalty,
+                frequency = cur?.frequency ?: Cfg.frequencyPenalty,
+                repeat = cur?.repeat ?: Cfg.repeatPenalty,
+                extraParams = cur?.extraParams ?: Cfg.extraParams,
             )
         upsert(p.copy(name = ""))
 
@@ -452,27 +514,41 @@ object Profiles {
         return id
     }
 
-    fun add(): String {
+    fun add(): String = addFor("custom", "")
+
+    // Creates a profile pre-filled with the picked provider, so the selector can jump straight in
+    fun addFor(providerId: String, baseUrl: String): String {
         val id = "p${System.currentTimeMillis()}"
         upsert(
             ModelProfile(
                 id = id,
                 name = "",
-                providerId = "custom",
-                baseUrl = "",
+                providerId = providerId,
+                baseUrl = baseUrl,
                 apiKey = "",
                 model = "",
                 models = emptyList(),
                 vision = Cfg.modelVision,
                 toolCall = Cfg.modelToolCall,
                 reasoning = Cfg.modelReasoning,
-                nativeSearch = Cfg.modelNativeSearch,
+                nativeSearch = supportsNativeSearch(providerId),
                 creative = Cfg.modelCreative,
                 repeatCtl = Cfg.modelRepeat,
                 maxTokens = 0,
                 ctxTotal = 0,
                 custom = false,
-                protocol = Cfg.modelProtocol,
+                // A coding tool vendor pins its own wire shape, everything else follows the default
+                protocol =
+                    Providers.defaultProtocol(providerId).takeIf { it.isNotBlank() }
+                        ?: Cfg.modelProtocol,
+                // A brand new profile starts from the neutral defaults, not from the last profile
+                temperature = -1f,
+                topP = -1f,
+                topK = 0,
+                presence = -9f,
+                frequency = -9f,
+                repeat = 0f,
+                extraParams = "",
             ),
         )
         Cfg.setProfileKey(id, "")

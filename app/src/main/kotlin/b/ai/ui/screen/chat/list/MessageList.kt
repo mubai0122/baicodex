@@ -47,6 +47,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -323,7 +324,6 @@ internal fun MessageItem(
     onFix: (String) -> Unit = {},
     showAvatar: Boolean = true,
 ) {
-    val ctx = LocalContext.current
     val thinkLatestId = remember(Agent.messages) { latestReasonId(Agent.messages) }
     when (m.role) {
         "user" -> UserMsg(m, onLongPress = onLongPress)
@@ -336,10 +336,7 @@ internal fun MessageItem(
             val mt = m.meta
             AiBubbleFrame(
                 showAvatar = showAvatar,
-                onBubbleLongPress = {
-                    if (m.content.isNotBlank()) copyText(ctx, m.content)
-                    onLongPress(m)
-                },
+                onBubbleLongPress = { MsgLongPress.fire(m, onLongPress) },
                 trailing =
                     if (mt != null && Cfg.waifuMode && (Cfg.showUsage || Cfg.showMeta)) {
                         {
@@ -576,13 +573,9 @@ internal fun mergeMeta(list: List<MsgMeta>): MsgMeta {
 
 @Composable
 internal fun RoundAiBody(m: ChatMsg, onLongPress: (ChatMsg) -> Unit, onFix: (String) -> Unit) {
-    val ctx = LocalContext.current
     val thinkLatestId = remember(Agent.messages) { latestReasonId(Agent.messages) }
     Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp).longPress {
-            if (m.content.isNotBlank()) copyText(ctx, m.content)
-            onLongPress(m)
-        },
+        Modifier.fillMaxWidth().padding(top = 8.dp).longPress { MsgLongPress.fire(m, onLongPress) },
     ) {
         if (m.reasoning.isNotBlank()) ThinkBlock(m, onCard = true, latest = thinkLatestId == m.id)
 
@@ -676,10 +669,7 @@ internal fun UserMsg(
                     else if (onCard) Modifier.background(CardQuote, bubbleShape())
                     else Modifier.baiCardBg(bubbleShape(), tint = AccentBlueSoft),
                 )
-                .longPress {
-                    if (m.content.isNotBlank()) copyText(ctx, m.content)
-                    onLongPress(m)
-                }
+                .longPress { MsgLongPress.fire(m, onLongPress) }
                 .padding(
                     horizontal =
                         (if (Cfg.chatCardStyle == 2) 0.dp else bubblePadH()) + Cfg.globalIndent.dp,
@@ -687,13 +677,13 @@ internal fun UserMsg(
                 ),
         ) {
             Column {
-                if (m.images.isNotEmpty()) {
-
+                // A single picture keeps the old spot above the text, a group drops to the bottom
+                if (m.images.size == 1) {
                     ImgFull(
                         images = m.images,
                         maxWidth = 240.dp,
                         maxHeight = 340.dp,
-                        onOpen = { ImgView.open(it) },
+                        onOpen = { list, i -> ImgView.open(list, i) },
                     )
                     Spacer(Modifier.height(6.dp))
                 }
@@ -741,6 +731,17 @@ internal fun UserMsg(
                     color = TextPrimary,
                     fontFamily = LocalUserFont.current,
                 )
+                // The group follows the text, spans the bubble width and parks bottom end
+                if (m.images.size > 1) {
+                    Spacer(Modifier.height(6.dp))
+                    ImgFull(
+                        images = m.images,
+                        maxWidth = 240.dp,
+                        maxHeight = 340.dp,
+                        stretch = true,
+                        onOpen = { list, i -> ImgView.open(list, i) },
+                    )
+                }
             }
         }
         if (Cfg.showAvatar) {
@@ -803,6 +804,13 @@ internal fun latestReasonId(msgs: List<ChatMsg>): Long? =
 @Composable
 internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false, latest: Boolean = true) {
     var open by remember(m.id) { mutableStateOf(false) }
+
+    // Publish the expanded state so the chat screen can arm the idle scroll to the bottom
+    LaunchedEffect(m.id, open) { ThinkOpen.set(m.id, open) }
+
+    // A block scrolled away or dropped must not keep the flag alive
+    DisposableEffect(m.id) { onDispose { ThinkOpen.set(m.id, false) } }
+
     Column(
         Modifier.fillMaxWidth()
             .padding(bottom = if (Cfg.chatCardStyle == 2) 12.dp else 8.dp)

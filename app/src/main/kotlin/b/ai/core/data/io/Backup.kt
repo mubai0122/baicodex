@@ -30,7 +30,13 @@ object Backup {
     private const val RESTORE = "restore"
     private const val CFG_JSON = "bai_cfg.json"
     private const val CFG_XML = "bai_cfg.xml"
-
+    // External trees that never enter a backup: local models, logs and crash dumps are huge
+    // and carry no state the user cannot regenerate
+    private val EXT_SKIP = setOf("models", "logs", "crash", "crashlog")
+    // Private trees that live beside the workspace and are skipped for the same reason
+    private val USER_SKIP = setOf("linux")
+    // Private trees staged under the restore dir and copied over the live dirs on apply
+    private val TREES = listOf("img", "petstore", "kernel", "user", "statistics")
     private fun dbFile(ctx: Context) = ctx.getDatabasePath("bai.db")
 
     private fun statFile(ctx: Context) = ctx.getDatabasePath("bai_stat.db")
@@ -63,6 +69,20 @@ object Backup {
                 z.closeEntry()
                 onLog("+ $name ${f.length() / 1024}K")
             }
+            // Depth first walk of one tree, top level names in skipTop stay out of the archive
+            fun walk(root: File, prefix: String, skipTop: Set<String>) {
+                root.listFiles()?.sortedBy { it.name }?.forEach { f ->
+                    if (f.isDirectory) {
+                        if (f.parentFile == root && f.name in skipTop) {
+                            onLog("- skip $prefix${f.name}/")
+                            return@forEach
+                        }
+                        walk(f, "$prefix${f.name}/", emptySet())
+                    } else if (f.isFile) {
+                        put("$prefix${f.name}", f)
+                    }
+                }
+            }
             put("bai.db", dbFile(ctx))
             put("bai_stat.db", statFile(ctx))
             prefsDir(ctx)
@@ -70,13 +90,14 @@ object Backup {
                 ?.filter { it.isFile && it.name.endsWith(".json") }
                 ?.sortedBy { it.name }
                 ?.forEach { put("prefs/" + it.name, it) }
-            Paths.base()
-                .listFiles()
-                ?.filter { it.isFile }
-                ?.sortedBy { it.name }
-                ?.forEach {
-                    put("baicode/" + it.name, it)
-                }
+            // External root carries both files and trees, models, logs and crash dumps are skipped
+            walk(Paths.base(), "baicode/", EXT_SKIP)
+            // Private trees owned by the app, walked whole so nested state comes along
+            walk(Layout.dir(ctx, Layout.IMG), "img/", setOf("avatars"))
+            walk(File(ctx.filesDir, "petstore"), "petstore/", emptySet())
+            walk(Layout.dir(ctx, Layout.KERNEL), "kernel/", emptySet())
+            walk(Layout.dir(ctx, Layout.USER), "user/", USER_SKIP)
+            walk(Layout.dir(ctx, Layout.STAT), "statistics/", emptySet())
             Layout.dir(ctx, Layout.AVATAR)
                 .listFiles()
                 ?.filter { it.isFile }
@@ -187,6 +208,13 @@ object Backup {
                                 f.outputStream().use { z.copyTo(it) }
                                 onLog("+ $name")
                             }
+                            // App owned trees are staged whole and swapped in by applyPending
+                            TREES.any { name.startsWith("$it/") } -> {
+                                val f = File(dir, name)
+                                f.parentFile?.mkdirs()
+                                f.outputStream().use { z.copyTo(it) }
+                                onLog("+ $name")
+                            }
                             name.startsWith("vault/") -> {
                                 val f = File(dir, name)
                                 f.parentFile?.mkdirs()
@@ -256,6 +284,30 @@ object Backup {
             Prefs.reset()
             runCatching { pdir.deleteRecursively() }
             changed = true
+        }
+        // App owned trees merge onto the live directories: a missing entry never wipes what the
+        // device already has, which keeps the skipped linux tree alive across a restore
+        val targets =
+            listOf(
+                "img" to Layout.dir(ctx, Layout.IMG),
+                "petstore" to File(ctx.filesDir, "petstore"),
+                "kernel" to Layout.dir(ctx, Layout.KERNEL),
+                "user" to Layout.dir(ctx, Layout.USER),
+                "statistics" to Layout.dir(ctx, Layout.STAT),
+            )
+        targets.forEach { (name, live) ->
+            val staged = File(restoreDir(ctx), name)
+            if (staged.isDirectory) {
+                runCatching {
+                    staged.listFiles()?.forEach { f ->
+                        val dst = File(live, f.name)
+                        if (f.isDirectory) f.copyRecursively(dst, overwrite = true)
+                        else f.copyTo(dst, overwrite = true)
+                    }
+                }
+                runCatching { staged.deleteRecursively() }
+                changed = true
+            }
         }
         val pv = File(restoreDir(ctx), "vault")
         if (pv.isDirectory) {

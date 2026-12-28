@@ -41,7 +41,11 @@ object Cfg {
     const val CTX_STYLE_COUNT = 1
     const val RETRY_NET = 0
 
+    // The theme colour follows the wallpaper unless the user turns the tint switch off
+    const val WALL_TINT_DEFAULT = true
+
     const val KEY_ROTATE_DEFAULT = false
+    const val INPUT_LINES_DEFAULT = 2
     val KEY_FREEZE_CHOICES: List<Int> = listOf(10, 30, 60, 300, 600, 1440)
     val RETRY_ALL: List<Int> =
         listOf(
@@ -198,6 +202,13 @@ object Cfg {
                 val mode = if (on) 3 else 0
                 mem("waifu_split", 3).value = mode
                 put("waifu_split", mode)
+            }
+        }
+        runCatching {
+            // Existing profiles may still carry the old off value, force the three switches once
+            MinimalDefaults.applyOnce(migMinimal) { k, v ->
+                mem(k, v).value = v
+                put(k, v)
             }
         }
         mem("ssh_host", "").value = Vault.get("host", Vault.SSH)
@@ -545,6 +556,13 @@ object Cfg {
             put("mig_clean", v)
         }
 
+    var migMinimal: Boolean
+        get() = mem(MinimalDefaults.KEY_MARKER, false).value
+        set(v) {
+            mem(MinimalDefaults.KEY_MARKER, false).value = v
+            put(MinimalDefaults.KEY_MARKER, v)
+        }
+
     var tosSent: Int
         get() = mem("tos_sent", 0).value
         set(v) {
@@ -780,6 +798,27 @@ object Cfg {
             mem("ctx_style", CTX_STYLE_RING).value = n
             put("ctx_style", n)
         }
+    // Rail anchor of every chat session, one line per session in the shape sid|side|y
+    var planRailAnchors: String
+        get() = mem("plan_rail_anchors", "").value
+        set(v) {
+            mem("plan_rail_anchors", "").value = v
+            put("plan_rail_anchors", v)
+        }
+    // Chat sessions whose plan rail was hidden on purpose, newline separated ids
+    var planHiddenSids: String
+        get() = mem("plan_hidden_sids", "").value
+        set(v) {
+            mem("plan_hidden_sids", "").value = v
+            put("plan_hidden_sids", v)
+        }
+    // Set once the hide toast has copied the reopen command into the clipboard, first time only
+    var planRailCopyDone: Boolean
+        get() = mem("plan_rail_copy_done", false).value
+        set(v) {
+            mem("plan_rail_copy_done", false).value = v
+            put("plan_rail_copy_done", v)
+        }
     var summaryPrompt: String
         get() = mem("summary_prompt", "").value
         set(v) {
@@ -891,11 +930,28 @@ object Cfg {
             put("think_level", n)
         }
 
+    // Persistent reason mode: the model runs its own budget instead of a fixed effort tier, so
+    // every thinking field is omitted from the request body. Mutually exclusive with a fixed tier.
+    var thinkPersistent: Boolean
+        get() = mem("think_persistent", false).value
+        set(v) {
+            mem("think_persistent", false).value = v
+            put("think_persistent", v)
+        }
     var thinkRules: String
         get() = mem("think_rules", "").value
         set(v) {
             mem("think_rules", "").value = v
             put("think_rules", v)
+        }
+
+    // Single flag of the thinking library prompt: 0 while the build still has to ask, 1 once the
+    // user picked update or later, whatever the answer was
+    var thinkLibAck: Int
+        get() = mem("think_lib_ack", 0).value
+        set(v) {
+            mem("think_lib_ack", 0).value = v
+            put("think_lib_ack", v)
         }
 
     var promptOptOn: Boolean
@@ -1411,9 +1467,9 @@ object Cfg {
         }
 
     var inputLines: Int
-        get() = mem("input_lines", 5).value
+        get() = mem("input_lines", INPUT_LINES_DEFAULT).value
         set(v) {
-            mem("input_lines", 5).value = v
+            mem("input_lines", INPUT_LINES_DEFAULT).value = v
             put("input_lines", v)
         }
 
@@ -1616,24 +1672,24 @@ object Cfg {
         }
 
     var uiMinimalBar: Boolean
-        get() = mem("ui_minimal_bar", false).value
+        get() = mem(MinimalDefaults.KEY_BAR, MinimalDefaults.BAR).value
         set(v) {
-            mem("ui_minimal_bar", false).value = v
-            put("ui_minimal_bar", v)
+            mem(MinimalDefaults.KEY_BAR, MinimalDefaults.BAR).value = v
+            put(MinimalDefaults.KEY_BAR, v)
         }
 
     var uiMinimalInput: Boolean
-        get() = mem("ui_minimal_input", false).value
+        get() = mem(MinimalDefaults.KEY_INPUT, MinimalDefaults.INPUT).value
         set(v) {
-            mem("ui_minimal_input", false).value = v
-            put("ui_minimal_input", v)
+            mem(MinimalDefaults.KEY_INPUT, MinimalDefaults.INPUT).value = v
+            put(MinimalDefaults.KEY_INPUT, v)
         }
 
     var uiMinimalHome: Boolean
-        get() = mem("ui_minimal_home", true).value
+        get() = mem(MinimalDefaults.KEY_HOME, MinimalDefaults.HOME).value
         set(v) {
-            mem("ui_minimal_home", true).value = v
-            put("ui_minimal_home", v)
+            mem(MinimalDefaults.KEY_HOME, MinimalDefaults.HOME).value = v
+            put(MinimalDefaults.KEY_HOME, v)
         }
 
     var updSrc: String
@@ -2133,9 +2189,9 @@ object Cfg {
         }
 
     var wallTint: Boolean
-        get() = mem("wall_tint", false).value
+        get() = mem("wall_tint", WALL_TINT_DEFAULT).value
         set(v) {
-            mem("wall_tint", false).value = v
+            mem("wall_tint", WALL_TINT_DEFAULT).value = v
             put("wall_tint", v)
         }
 
@@ -2339,6 +2395,14 @@ object Cfg {
         set(v) {
             mem("charge_tap", ChargeDefaults.Tap).value = v
             put("charge_tap", v)
+        }
+
+    /** 2x usage tier: asks the venue for the fast service tier on the models that list it */
+    var fastTier: Boolean
+        get() = mem("fast_tier", false).value
+        set(v) {
+            mem("fast_tier", false).value = v
+            put("fast_tier", v)
         }
 
     var priceIn: Float
@@ -3333,11 +3397,21 @@ object Cfg {
             put("tts_voice", v.trim())
         }
 
+    // Default window when max mode is off. 64k matches the shipped default of every provider
     var ctxTotal: Int
-        get() = mem("ctx_total", 128000).value
+        get() = mem("ctx_total", 64000).value
         set(v) {
-            mem("ctx_total", 128000).value = v
+            mem("ctx_total", 64000).value = v
             put("ctx_total", v)
+        }
+
+    // Window used instead of ctxTotal while max mode is on. Kept separate so toggling max mode
+    // never loses the smaller default the user picked
+    var ctxMax: Int
+        get() = mem("ctx_max", 200000).value
+        set(v) {
+            mem("ctx_max", 200000).value = v
+            put("ctx_max", v)
         }
 
     var profCtxTotal: Int = 0
@@ -3364,8 +3438,9 @@ object Cfg {
             mem("__prof_tpm", 0).value = v
         }
 
+    // Effective window: a per-profile value wins, otherwise max mode switches between the two global windows
     val ctxWin: Int
-        get() = if (profCtxTotal > 0) profCtxTotal else ctxTotal
+        get() = ctxWinOf(profCtxTotal, maxMode, ctxTotal, ctxMax)
 
     var ctxPct: Int
         get() = mem("ctx_pct", 70).value
@@ -3374,6 +3449,17 @@ object Cfg {
             mem("ctx_pct", 70).value = n
             put("ctx_pct", n)
         }
+
+    // Window precedence shared by the reader and the settings hint, kept pure so it stays testable
+    internal fun ctxWinOf(profCtx: Int, maxOn: Boolean, base: Int, max: Int): Int =
+        when {
+            profCtx > 0 -> profCtx
+            maxOn -> max
+            else -> base
+        }
+
+    // Short window label shared by the settings selects and the effective-window hints
+    internal fun ctxWinText(k: Int): String = if (k >= 1_000_000) "1M" else "${k / 1000}k"
 
     val ctxTokenBudget: Int
         get() = (ctxWin.toLong() * ctxPct / 100L).toInt()

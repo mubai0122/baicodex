@@ -19,6 +19,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
@@ -34,6 +35,9 @@ import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+
+// A page can drop the drop shadow of every panel it hosts without touching any card call site
+val LocalPanelShadow = staticCompositionLocalOf { true }
 
 // Dialogs pass ignorePerfGate because opening a modal sets GlassPerf.dialog and would otherwise
 // drop every panel back to the flat fallback exactly when the dialog is on screen
@@ -58,13 +62,17 @@ fun Modifier.panelGlass(
                     light = GlassEdgeStrokes.SmallLight,
                     dark = GlassEdgeStrokes.SmallDark,
                 ),
-            shadow = GlassShadows.Regular,
+            // A null shadow makes glassPanel skip its shadow node entirely
+            shadow = panelShadowOf(LocalPanelShadow.current),
             shading = false,
             fallback = flatCard(radius),
         )
     }
     return flatCard(radius)
 }
+
+// Single decision point so the shadow toggle stays testable without a composition
+internal fun panelShadowOf(enabled: Boolean) = if (enabled) GlassShadows.Regular else null
 
 internal fun flatCard(radius: Dp): Modifier {
     val shape = RoundedCornerShape(radius)

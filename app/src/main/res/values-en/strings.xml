@@ -122,6 +122,8 @@
     <string name="dh_trunc">\n…(%1$d chars in total)</string>
     <string name="dh_high">High risk</string>
     <string name="dh_high_msg">High-risk operation: double-check the command/path (deleting databases or overwriting system files cannot be undone).</string>
+    <string name="dh_extreme">Extreme risk</string>
+    <string name="dh_extreme_msg">Extreme risk: a root module flash rewrites the system partition, so it asks every time and can never be allowed permanently.</string>
     <string name="dh_deny_forever">Always deny</string>
     <string name="dh_deny">Deny</string>
     <string name="dh_allow_forever">Always allow</string>
@@ -165,6 +167,7 @@
     <string name="ms_save">Save to current config</string>
     <string name="ms_saved_to">Written to "%1$s"</string>
     <string name="ms_add">New config</string>
+    <string name="ms_add_short">Add</string>
     <string name="ms_add_sub">Copies the current config, handy for a second model from the same provider</string>
     <string name="ms_add_provider">Add provider</string>
     <string name="ms_add_provider_sub">Pick a provider, fill the Key, then tick the models you need</string>
@@ -381,6 +384,7 @@
     <string name="md_diag_fail">Export failed</string>
     <string name="th_image">IMG</string>
     <string name="th_long">Long</string>
+    <string name="th_count">%1$d photos</string>
     <string name="ch_title">Add content</string>
     <string name="ch_sub">Pick a type; the model reads it by path</string>
     <string name="ch_img">Image</string>
@@ -946,7 +950,10 @@
     <string name="se2_ktok">about %1$dk tokens</string>
     <string name="ms_ctx_total">Context window</string>
     <string name="ms_ctx_total_tip">Context window for this profile; choose "Default" to follow the global setting. DeepSeek 1M, most models 128k</string>
-    <string name="se2_ctx_own">This profile sets its own window, so the global value here has no effect; change it in the profile editor</string>
+    <string name="se2_ctx_own">This profile sets its own context window in the profile editor, so the global value here does not apply; edit Context window there</string>
+    <string name="se_ctx_max">Max context window</string>
+    <string name="se_ctx_max_tip">Replaces the default window while max mode is on; turning max mode off falls back immediately</string>
+    <string name="se_ctx_eff">Effective window %1$s</string>
     <string name="se_hub">Ecosystem</string>
     <string name="se_hub_sub">Mi Home, music, LAN pairing and file sandbox all live here</string>
     <string name="se_hub_soon">Integrations are landing one by one</string>
@@ -1039,7 +1046,7 @@
     <string name="se2_skill_len">%1$d chars</string>
     <string name="se2_bind_fmt"> · bound to %1$s</string>
     <string name="se2_risk_high">High risk · %1$s</string>
-    <string name="se2_risk_normal">Normal · %1$s</string>
+    <string name="se2_risk_extreme">Extreme risk · %1$s</string>
     <string name="vo_no_service">No speech recognition service available</string>
     <string name="vo_init_fail">Failed to initialize speech recognition</string>
     <string name="vo_start_fail">Failed to start speech recognition</string>
@@ -2672,7 +2679,7 @@
     <string name="se_pg_model_cfg" formatted="false">Model setup</string>
     <string name="se_pg_model_cfg_sub" formatted="false">Models, current profile, capabilities, deep thinking</string>
     <string name="se_pg_chat_ctx" formatted="false">Context &amp; compaction</string>
-    <string name="se_pg_chat_ctx_sub" formatted="false">Window, compaction threshold and usage</string>
+    <string name="se_pg_chat_ctx_sub" formatted="false">Compaction threshold, trigger and usage</string>
     <string name="se_pg_chat_inject" formatted="false">Injection</string>
     <string name="se_pg_chat_inject_sub" formatted="false">Context injection and reply metadata</string>
     <string name="se_pg_chat_session" formatted="false">Sessions &amp; export</string>
@@ -3642,6 +3649,9 @@
     <string name="mdl_auto_think">Auto: %1$s -> %2$s</string>
     <string name="mdl_auto_none">%1$s: protocol default field</string>
     <string name="mdl_no_value">no value</string>
+    <string name="mdl_cap_vision">Vision</string>
+    <string name="mdl_cap_tool">Tools</string>
+    <string name="mdl_cap_reason">Reasoning</string>
     <string name="mdl_kind_enum">Enum</string>
     <string name="mdl_local_gguf"> · local GGUF</string>
     <string name="mdl_file_at">Files live in %1$s; you can drop them in with a file manager</string>
@@ -3679,6 +3689,24 @@ Prefer a smaller quant or fewer parameters.</string>
     <string name="mdl_probe_image">
 Image round: </string>
     <string name="mdl_probe_text_body">test test</string>
+    <string name="mp_title">Test connection</string>
+    <string name="mp_confirm">Testing sends real requests and may consume a small amount of model quota. Continue?</string>
+    <string name="mp_pick">Pick the rounds to run; recommended ones follow the capabilities this config enables</string>
+    <string name="mp_round_text">Text round</string>
+    <string name="mp_round_tool">Tool call</string>
+    <string name="mp_round_param">Params and reasoning</string>
+    <string name="mp_round_vision">Multimodal image</string>
+    <string name="mp_st_wait">Waiting</string>
+    <string name="mp_st_send">Sending</string>
+    <string name="mp_st_gen">Generating</string>
+    <string name="mp_st_ok">Pass</string>
+    <string name="mp_st_fail">Fail</string>
+    <string name="mp_st_skip">Skipped</string>
+    <string name="mp_start">Start test</string>
+    <string name="mp_again">Run again</string>
+    <string name="mp_copy">Copy result</string>
+    <string name="mp_rec">Recommended</string>
+    <string name="mp_idle">Not started yet. Tap Start to run the probe</string>
     <string name="ia_lan_accept"> accept</string>
     <string name="ia_lan_listening">Listening</string>
     <string name="ia_lan_stopped">Stopped accepting</string>
@@ -4320,6 +4348,9 @@ Raw arguments: %2$s</string>
     <string name="priv_mode_mem">Never saved</string>
     <string name="priv_chat_on">Private chat on: it stays out of the session library</string>
     <string name="priv_chat_off">Private chat off</string>
+    <string name="priv_temp_enter">Enter a temporary chat</string>
+    <string name="priv_temp_exit">Leave the temporary chat</string>
+    <string name="priv_temp_sub">This is a temporary chat: it will not be saved to the session list. Tap the top right icon to switch back to a normal standard chat. It does not go through the session encryption flow.</string>
     <string name="priv_mem_note">Never saved: this chat lives in memory only and is gone when the app exits</string>
     <string name="priv_temp_note">Temporary saved: written to the database and wiped on the next start</string>
     <string name="priv_vault_note">Encrypted saved: written to the database and reopened with a password</string>
@@ -4410,4 +4441,76 @@ Raw arguments: %2$s</string>
     <string name="arch_pw_done">Archive password saved</string>
     <string name="arch_pw_off">Archive password turned off</string>
     <string name="arch_pw_set_first">Set a six digit archive password first</string>
+    <string name="plan_rail_title">Plan rail</string>
+    <string name="plan_rail_empty">No plans yet</string>
+    <string name="plan_rail_pending">Pending</string>
+    <string name="plan_rail_doing">In progress</string>
+    <string name="plan_rail_done">Done</string>
+    <string name="plan_rail_drop_hint">Release to hide the Plan card</string>
+    <string name="plan_rail_hide_copied">Hidden, /plan true copied</string>
+    <string name="plan_rail_hide_hint">Hidden, type /plan true to reopen</string>
+    <string name="plan_rail_shown">Plan rail is back</string>
+    <string name="plan_rail_no_sid">No chat session is active</string>
+    <string name="think_persistent">Persistent reasoning</string>
+    <string name="think_persistent_hint">Persistent mode runs a single task for up to 24 hours, omits reasoning.effort and cannot be combined with a fixed tier</string>
+    <string name="pm_profile">Model profile</string>
+    <string name="think_lib_t">Thinking library can be updated</string>
+    <string name="think_lib_body">This build fills in the thinking tiers of every vendor. Updating replaces your current thinking setup with the built in rules, so rules you added yourself are overwritten.</string>
+    <string name="think_lib_never">Never ask again in this version</string>
+    <string name="think_lib_later">Later</string>
+    <string name="think_lib_mute">Do not ask in this version</string>
+    <string name="think_lib_update">Update</string>
+    <string name="think_lib_running">Replacing the thinking setup…</string>
+    <string name="think_lib_done">Updated, %1$d built in thinking rules are now active</string>
+    <string name="think_lib_fail">Update failed, the thinking setup is unchanged</string>
+    <string name="think_lib_finish">Done</string>
+    <string name="ob_t_lang">Language</string>
+    <string name="ob_t_look">Appearance</string>
+    <string name="ob_t_mode">How it runs</string>
+    <string name="ob_t_perm">Permissions</string>
+    <string name="ob_t_grant">Permissions and background</string>
+    <string name="ob_t_flow">Workflow</string>
+    <string name="ob_t_env">Runtime</string>
+    <string name="ob_t_model">Model setup</string>
+    <string name="ob_t_tos">Terms of use</string>
+    <string name="ob_look_sub">Pick the language, theme and text size, then tune the three minimal switches to your taste; every one of them stays available in Settings, Personalization.</string>
+    <string name="ob_look_min">Minimal appearance</string>
+    <string name="ob_step_fmt">%1$d / %2$d</string>
+    <string name="se_ctx_win_t">Context window</string>
+    <string name="se_ctx_win_d">How much context the model accepts; compaction derives its token budget from it</string>
+    <string name="oa_step1">1. Open the %1$s sign in page in a browser, the browser ends up on the callback address</string>
+    <string name="oa_open">Open sign in</string>
+    <string name="oa_copy">Copy link</string>
+    <string name="oa_step2">2. Paste the full address the browser ends up on below</string>
+    <string name="oa_paste">Callback address</string>
+    <string name="oa_paste_hint">http://localhost:1455/auth/callback?code=...</string>
+    <string name="oa_title_in">Signed in account</string>
+    <string name="oa_title_out">Not signed in</string>
+    <string name="oa_title_out_sub">Tap to sign in with a ChatGPT or Claude account</string>
+    <string name="oa_login">Sign in</string>
+    <string name="oa_relogin">Sign in again</string>
+    <string name="oa_logged">Signed in, ready to chat</string>
+    <string name="oa_logout">Sign out</string>
+    <string name="oa_submit">Submit</string>
+    <string name="oa_busy">Signing in...</string>
+    <string name="oa_failed">Sign in failed, try again</string>
+    <string name="qb_title">Quota</string>
+    <string name="qb_sub">Live subscription limits</string>
+    <string name="qb_plan">Plan %1$s</string>
+    <string name="qb_credits">Banked resets %1$d</string>
+    <string name="qb_loading">Reading...</string>
+    <string name="qb_used">Used %1$d%%</string>
+    <string name="qb_reset">Resets in %1$s</string>
+    <string name="qb_reset_none">No reset time</string>
+    <string name="qb_win_h5">5 hour window</string>
+    <string name="qb_win_d7">7 day window</string>
+    <string name="qb_win_rolling">Rolling window</string>
+    <string name="qb_win_weekly">Weekly window</string>
+    <string name="qb_win_monthly">Monthly window</string>
+    <string name="qb_win_other">Other window</string>
+    <string name="qb_fail_login">No account signed in, sign in above</string>
+    <string name="qb_fail_rate">Too many reads, try again later</string>
+    <string name="qb_fail_none">The endpoint returned no quota data</string>
+    <string name="qb_fail_net">Network unavailable, try again later</string>
+    <string name="qb_fail_http">This account cannot read its quota</string>
 </resources>

@@ -63,7 +63,6 @@ import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.profile.ModelProfile
 import b.ai.core.data.profile.Profiles
-import b.ai.core.dev.ApiProbe
 import b.ai.core.llm.ModelHub
 import b.ai.core.model.chat.Provider
 import b.ai.core.perm.Perms
@@ -73,6 +72,7 @@ import b.ai.net.api.llm.LlmClient
 import b.ai.net.api.llm.text
 import b.ai.ui.dialog.BottomSheetCard
 import b.ai.ui.dialog.HostInOverlay
+import b.ai.ui.dialog.PickCard
 import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.glass.liquidBg
@@ -90,10 +90,8 @@ import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BorderGray
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
-import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
-import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.widget.BrandIcon
@@ -101,6 +99,7 @@ import b.ai.ui.widget.Field
 import b.ai.ui.widget.FieldBox
 import b.ai.ui.widget.GhostButton
 import b.ai.ui.widget.IcClose
+import b.ai.ui.widget.IcPlus
 import b.ai.ui.widget.IcTrash
 import b.ai.ui.widget.ModelLabel
 import b.ai.ui.widget.PrimaryButton
@@ -115,7 +114,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ModelSetupPanel() {
+fun ModelSetupPanel(closable: Boolean = false) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var models by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -145,12 +144,9 @@ fun ModelSetupPanel() {
 
     var fProto by remember { mutableStateOf("chat") }
     var snap by remember { mutableStateOf("") }
-    var savedTo by remember { mutableStateOf("") }
     var formErr by remember { mutableStateOf<String?>(null) }
-
-    var probing by remember { mutableStateOf(false) }
-    var probeMsg by remember { mutableStateOf("") }
-    var probeOk by remember { mutableStateOf(false) }
+    // Login state of the subscription vendors, refreshed whenever the sheet reports back
+    var oauthTick by remember { mutableStateOf(0) }
 
     fun finger(): String =
         listOf(
@@ -191,7 +187,6 @@ fun ModelSetupPanel() {
         fCtx = p?.ctxTotal ?: 0
         fProto = LlmClient.protocolOf(p?.protocol ?: "chat")
         formErr = null
-        savedTo = ""
         snap = finger()
     }
 
@@ -225,6 +220,8 @@ fun ModelSetupPanel() {
         val custom = fCustom && fName.isNotBlank()
 
         val effKey = if (key.isNotEmpty() || fKey0.isEmpty()) key else fKey0
+        // Sampling parameters are edited on the parameter page, so keep the stored values
+        val prev = Profiles.byId(id)
         val p =
             ModelProfile(
                 id = id,
@@ -241,6 +238,13 @@ fun ModelSetupPanel() {
                 ctxTotal = fCtx,
                 protocol = fProto,
                 custom = custom,
+                temperature = prev?.temperature ?: Cfg.temperature,
+                topP = prev?.topP ?: Cfg.topP,
+                topK = prev?.topK ?: Cfg.topK,
+                presence = prev?.presence ?: Cfg.presencePenalty,
+                frequency = prev?.frequency ?: Cfg.frequencyPenalty,
+                repeat = prev?.repeat ?: Cfg.repeatPenalty,
+                extraParams = prev?.extraParams ?: Cfg.extraParams,
             )
         if (effKey.isNotEmpty() && !Cfg.setProfileKey(id, effKey)) {
 
@@ -250,7 +254,6 @@ fun ModelSetupPanel() {
         Profiles.upsert(p)
         Profiles.select(id)
         b.ai.agent.run.Agent.bindProfile(id)
-        b.ai.agent.run.Agent.bindProfile(id)
         loadForm(p)
 
         if (Profiles.lastError.isNotEmpty()) {
@@ -258,8 +261,7 @@ fun ModelSetupPanel() {
             Toast.makeText(ctx, Profiles.lastError, Toast.LENGTH_LONG).show()
             return
         }
-        savedTo = ctx.getString(R.string.ms_saved_to, p.label)
-        Toast.makeText(ctx, savedTo, Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, ctx.getString(R.string.md_diag_saved), Toast.LENGTH_SHORT).show()
 
         if (Vault.lastError.isNotEmpty())
             Toast.makeText(ctx, Vault.lastError, Toast.LENGTH_LONG).show()
@@ -329,6 +331,10 @@ fun ModelSetupPanel() {
                         }
                         fProv = p.id
                         fBase = p.baseUrl
+                        // The coding tool vendors speak one protocol only, so pick it for the user
+                        Providers.defaultProtocol(p.id).takeIf { it.isNotBlank() }?.let {
+                            fProto = it
+                        }
 
                         if (p.id == Providers.LOCAL) {
                             fKey = ""
@@ -336,6 +342,16 @@ fun ModelSetupPanel() {
                             models = emptyList()
                         }
                         formErr = null
+                        dialog = ""
+                    },
+                    onClose = { dialog = "" },
+                )
+            // The subscription vendors sign in instead of pasting an api key
+            "oauth" ->
+                OAuthLoginDialog(
+                    vendorId = fProv,
+                    onDone = {
+                        oauthTick++
                         dialog = ""
                     },
                     onClose = { dialog = "" },
@@ -348,7 +364,6 @@ fun ModelSetupPanel() {
                         fModel = n
                         fModels = listOf(n)
                         formErr = null
-                        savedTo = ""
                         dialog = ""
                     },
                     onClose = { dialog = "" },
@@ -379,6 +394,24 @@ fun ModelSetupPanel() {
                         formErr = null
                         dialog = ""
                     },
+                    onClose = { dialog = "" },
+                )
+            // Probe entry warns about quota first, then opens the pick and report panel
+            "probe_confirm" ->
+                ProbeConfirmDialog(
+                    onCancel = { dialog = "" },
+                    onOk = { dialog = "probe" },
+                )
+            "probe" ->
+                ProbePanelDialog(
+                    providerId = fProv,
+                    baseUrl = fBase.trim(),
+                    apiKey =
+                        firstKey().ifBlank {
+                            if (fId.isNotBlank()) Cfg.keyList(fId).firstOrNull().orEmpty() else ""
+                        },
+                    model = fModel.trim(),
+                    protocol = fProto,
                     onClose = { dialog = "" },
                 )
             "http" ->
@@ -470,7 +503,47 @@ fun ModelSetupPanel() {
                 placeholder = "https://api.deepseek.com/v1",
             )
 
-            if (!Cfg.keyRotate) {
+            if (Providers.needsLogin(fProv)) {
+                // A subscription vendor never takes an api key, it takes a sign in
+                val account = remember(fProv, oauthTick) {
+                    b.ai.core.model.oauth.OAuthSession.accountIdOf(fProv)
+                }
+                Row(
+                    Modifier.fillMaxWidth()
+                        .padding(top = 10.dp)
+                        .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted, gate = 0.dp)
+                        .tap { dialog = "oauth" }
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(
+                                if (account.isNotBlank()) R.string.oa_title_in
+                                else R.string.oa_title_out
+                            ),
+                            fontSize = 14.sp,
+                            color = TextPrimary,
+                            maxLines = 1,
+                        )
+                        Text(
+                            if (account.isNotBlank()) account
+                            else stringResource(R.string.oa_title_out_sub),
+                            fontSize = 10.sp,
+                            color = TextSecondary,
+                            maxLines = 1,
+                        )
+                    }
+                    Text(
+                        stringResource(
+                            if (account.isNotBlank()) R.string.oa_relogin
+                            else R.string.oa_login
+                        ),
+                        fontSize = 11.sp,
+                        color = AccentBlue,
+                    )
+                }
+            } else if (!Cfg.keyRotate) {
                 Field(
                     "API key",
                     fKey,
@@ -572,7 +645,7 @@ fun ModelSetupPanel() {
                 fCtx >= 1_000_000 -> "1M"
                 else -> "${fCtx / 1000}k"
             },
-            listOf(0, 32_000, 64_000, 128_000, 256_000, 512_000, 1_000_000),
+            listOf(0, 32_000, 64_000, 128_000, 200_000, 256_000, 512_000, 1_000_000),
             optionLabel = {
                 when {
                     it <= 0 -> stringResource(R.string.ms_default)
@@ -592,15 +665,40 @@ fun ModelSetupPanel() {
             fontSize = 10.sp,
             color = TextSecondary,
         )
+        Spacer(Modifier.height(8.dp))
+
+        // The max window is a global setting even though this form edits one profile, so the
+        // select writes Cfg.ctxMax directly instead of a form field carried by save()
+        SelectField(
+            stringResource(R.string.se_ctx_max),
+            Cfg.ctxWinText(Cfg.ctxMax),
+            CTX_MAX_CHOICES,
+            desc = stringResource(R.string.se_ctx_max_tip),
+            optionLabel = { Cfg.ctxWinText(it) },
+            isSelected = { Cfg.ctxMax == it },
+            onSelect = { Cfg.ctxMax = it },
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.se_ctx_eff, Cfg.ctxWinText(Cfg.ctxWin)),
+            fontSize = 11.sp,
+            color = if (Cfg.maxMode) AccentBlue else TextSecondary,
+        )
         Spacer(Modifier.height(10.dp))
 
+        // A coding tool vendor speaks one protocol only, so its list stays a single entry
+        val protoList =
+            Providers.defaultProtocol(fProv).takeIf { it.isNotBlank() }?.let { listOf(it) }
+                ?: listOf(
+                    LlmClient.PROTO_CHAT,
+                    LlmClient.PROTO_RESPONSES,
+                    LlmClient.PROTO_ANTHROPIC,
+                )
         SelectField(
             stringResource(R.string.ms_proto),
-            if (fProto == LlmClient.PROTO_RESPONSES) "Responses API" else "Chat Completions",
-            listOf(LlmClient.PROTO_CHAT, LlmClient.PROTO_RESPONSES),
-            optionLabel = {
-                if (it == LlmClient.PROTO_RESPONSES) "Responses API" else "Chat Completions"
-            },
+            wireLabel(fProto),
+            protoList,
+            optionLabel = { wireLabel(it) },
             isSelected = { fProto == it },
             onSelect = {
                 fProto = it
@@ -659,91 +757,43 @@ fun ModelSetupPanel() {
             PrimaryButton(stringResource(R.string.ms_save), enabled = dirty) { save() }
             Spacer(Modifier.width(8.dp))
 
-            GhostButton(
-                if (probing) stringResource(R.string.tx_2ff33d1a)
-                else stringResource(R.string.tx_41873cd0),
-                Modifier.height(46.dp),
-            ) {
-                if (probing) return@GhostButton
-                probing = true
-                probeMsg = ""
-                val prov = fProv
-                val base = fBase.trim()
-
-                val key =
-                    firstKey().ifBlank {
-                        if (fId.isNotBlank()) Cfg.keyList(fId).firstOrNull().orEmpty() else ""
-                    }
-                val md = fModel.trim()
-                val vis = Cfg.modelVision
-                scope.launch {
-                    val o =
-                        withContext(Dispatchers.IO) {
-                            ApiProbe.test(prov, base, key, md, vis, fProto)
-                        }
-                    probing = false
-                    val t = o.text
-                    val v = o.vision
-                    probeOk = t.ok && (v?.ok ?: true)
-                    probeMsg = buildString {
-                        append(App.self.getString(R.string.mdl_probe_text))
-                        if (t.ok)
-                            append(
-                                b.ai.App.self.getString(
-                                    R.string.tx_e7f137f0,
-                                    t.ms,
-                                    t.reply.length,
-                                    t.reply,
-                                ),
-                            )
-                        else append("✗ " + t.err + (if (t.ms > 0) "（${t.ms}ms）" else ""))
-                        append(App.self.getString(R.string.mdl_probe_image))
-                        when {
-                            v == null ->
-                                append(b.ai.App.self.getString(R.string.tx_73500eb7) + o.skipped)
-                            v.ok ->
-                                append(b.ai.App.self.getString(R.string.tx_8d19f09c, v.ms, v.reply))
-                            else -> append("✗ " + v.err + (if (v.ms > 0) "（${v.ms}ms）" else ""))
-                        }
-                    }
-                }
+            // The probe now lives in its own dialogs, only the entry button stays here
+            GhostButton(stringResource(R.string.tx_41873cd0), Modifier.height(46.dp)) {
+                dialog = "probe_confirm"
             }
         }
-        if (probeMsg.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
+        if (formErr != null || dirty || closable) {
+            Spacer(Modifier.height(10.dp))
             Text(
-                probeMsg,
+                when {
+                    formErr != null -> formErr!!
+                    dirty -> stringResource(R.string.ms_edit_tip)
+                    else -> ""
+                },
                 fontSize = 10.sp,
-                color = if (probeOk) OkGreen else DangerRed,
-                maxLines = 6,
+                color = if (formErr != null) DangerRed else TextSecondary,
+                maxLines = 2,
             )
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            when {
-                formErr != null -> formErr!!
-                dirty -> stringResource(R.string.ms_edit_tip)
-                savedTo.isNotEmpty() -> "✓ " + savedTo
-                else ->
-                    stringResource(
-                        R.string.ms_saved_to,
-                        Profiles.selected?.label ?: stringResource(R.string.ms_new_cfg),
-                    )
-            },
-            fontSize = 10.sp,
-            color =
-                when {
-                    formErr != null -> DangerRed
-                    dirty -> TextSecondary
-                    else -> AccentBlue
-                },
-            maxLines = 2,
-        )
+        if (closable) {
+            Spacer(Modifier.height(8.dp))
+            GhostButton(stringResource(R.string.cs_collapse)) { ModelEditUi.close() }
+        }
     }
 }
 
+// The protocol picker shows the wire name of each shape, the coding tool vendors stay readable
+internal fun wireLabel(p: String): String =
+    when (p) {
+        LlmClient.PROTO_RESPONSES -> "Responses API"
+        LlmClient.PROTO_ANTHROPIC -> "Anthropic Messages"
+        else -> "Chat Completions"
+    }
+
 @Composable
 fun ProfileList() {
+    // One dialog slot: the config picker and the create flow never show at the same time
+    var dialog by remember { mutableStateOf("") }
     SeCard {
         val errs =
             listOfNotNull(
@@ -770,87 +820,99 @@ fun ProfileList() {
             }
             Spacer(Modifier.height(8.dp))
         }
-        Profiles.list.forEach { p ->
-            ProfileRow(p)
-            Spacer(Modifier.height(6.dp))
-        }
-        Spacer(Modifier.height(2.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GhostButton(stringResource(R.string.ms_add)) {
-                Profiles.capture()
-                Profiles.add()
+        // The list is a capsule holding the config name alone, long names are cut with an ellipsis
+        val cur = Profiles.selected
+        val curName = profileCapsule(cur)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                Modifier.weight(1f)
+                    .liquidBg(RoundedCornerShape(50), tint = SurfaceMuted, gate = 0.dp)
+                    .tap { dialog = "pick" }
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    curName,
+                    fontSize = 14.sp,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
             }
             Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(R.string.ms_add_provider_sub),
-                fontSize = 10.sp,
-                color = TextSecondary,
-            )
+            // The new config entry sits beside the capsule, so the list row stays one line;
+            // it opens the full provider catalog first, then creates the config on the picked one
+            Row(
+                Modifier
+                    .liquidBg(RoundedCornerShape(50), tint = AccentBlueSoft, gate = 0.dp)
+                    .tap { dialog = "new" }
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IcPlus(AccentBlue, 13.dp)
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    stringResource(R.string.ms_add_short),
+                    fontSize = 12.sp,
+                    color = AccentBlue,
+                    maxLines = 1,
+                )
+            }
         }
+        // Every config lives inside the two level picker instead of being listed here
+        HostInOverlay(dialog.isNotEmpty()) {
+            when (dialog) {
+                "pick" ->
+                    ProfilePickDialog(
+                        currentId = cur?.id,
+                        allowNew = true,
+                        onPick = { p ->
+                            dialog = ""
+                            ModelDraft.guard {
+                                b.ai.agent.run.Agent.bindProfile(p.id)
+                                ModelEditUi.edit(p.id)
+                            }
+                        },
+                        onNew = { prov ->
+                            dialog = ""
+                            ModelDraft.guard {
+                                ModelEditUi.beginOn(Profiles.addFor(prov.id, prov.baseUrl))
+                            }
+                        },
+                        onClose = { dialog = "" },
+                        onDelete = { p -> Profiles.remove(p.id) },
+                    )
+                // Creating a config starts from the full provider catalog, not a bare custom row
+                "new" ->
+                    ProviderDialog(
+                        current = cur?.providerId.orEmpty(),
+                        onPick = { p ->
+                            dialog = ""
+                            Profiles.capture()
+                            ModelDraft.guard {
+                                ModelEditUi.beginOn(Profiles.addFor(p.id, p.baseUrl))
+                            }
+                        },
+                        onClose = { dialog = "" },
+                    )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.ms_add_provider_sub),
+            fontSize = 10.sp,
+            color = TextSecondary,
+        )
         Spacer(Modifier.height(6.dp))
         Text(
             stringResource(R.string.ms_edit_tip),
             fontSize = 10.sp,
             color = TextSecondary,
         )
-    }
-}
-
-@Composable
-internal fun ProfileRow(p: ModelProfile) {
-    val sel = p.id == Cfg.profileId
-
-    val title = p.label
-    val sub =
-        if (p.providerId == Providers.LOCAL) {
-            p.model.ifBlank { stringResource(R.string.mdl_no_model) } +
-                App.self.getString(R.string.mdl_local_gguf)
-        } else {
-            p.model.ifBlank { stringResource(R.string.ms_no_model) } +
-                " · " +
-                p.baseUrl.ifBlank { stringResource(R.string.ms_no_base) } +
-                if (LlmClient.protocolOf(p.protocol) == LlmClient.PROTO_RESPONSES) " · Responses"
-                else ""
-        }
-    Row(
-        Modifier.fillMaxWidth()
-            .liquidBg(
-                RoundedCornerShape(12.dp),
-                tint = if (sel) AccentBlueSoft else SurfaceMuted,
-                gate = 0.dp,
-            )
-            .tap {
-                Profiles.select(p.id)
-                b.ai.agent.run.Agent.bindProfile(p.id)
-                b.ai.agent.run.Agent.bindProfile(p.id)
-            }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                fontSize = 13.sp,
-                color = if (sel) AccentBlue else TextPrimary,
-                maxLines = 1,
-            )
-            Text(
-                sub,
-                fontSize = 10.sp,
-                color = TextSecondary,
-                maxLines = 1,
-            )
-        }
-        if (sel) Text("✓", fontSize = 13.sp, color = AccentBlue)
-        Spacer(Modifier.width(10.dp))
-        Box(
-            Modifier.size(24.dp)
-                .liquidBg(CircleShape, tint = if (sel) SurfaceWhite else Color.Transparent)
-                .tap { Profiles.remove(p.id) },
-            contentAlignment = Alignment.Center,
-        ) {
-            IcClose(TextSecondary, side = 11.dp)
-        }
     }
 }
 
@@ -876,7 +938,8 @@ internal fun LocalPickDialog(
     onClose: () -> Unit,
 ) {
     BackHandler { onClose() }
-    ScrimCard {
+    // Picker shell keeps clear side margins instead of spanning the whole screen
+    PickCard {
         DialogHead(stringResource(R.string.mdl_pick_local), onClose)
         Spacer(Modifier.height(8.dp))
         if (files.isEmpty()) {
@@ -926,7 +989,7 @@ internal fun LocalPickDialog(
 
 @Composable
 internal fun ProviderDialog(current: String, onPick: (Provider) -> Unit, onClose: () -> Unit) {
-    ScrimCard {
+    PickCard {
         DialogHead(stringResource(R.string.ms_pick_provider), onClose)
         Spacer(Modifier.height(8.dp))
         Column(

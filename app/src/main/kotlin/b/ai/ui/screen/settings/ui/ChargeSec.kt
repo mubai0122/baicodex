@@ -67,6 +67,18 @@ internal fun chargePreviewLevels(showable: Boolean, labels: List<String>): List<
 internal fun chargePreviewPad(seNewUi: Boolean, collapsed: Boolean): Dp =
     if (seNewUi && collapsed) SeNewBarCollapsed else 0.dp
 
+// Shared fold spec of the expandable settings rows so every one of them opens and closes alike
+internal const val FoldEnterFadeMs = 180
+
+internal const val FoldEnterExpandMs = 220
+
+internal const val FoldExitFadeMs = 80
+
+internal const val FoldExitShrinkMs = 160
+
+// The slider config row under the charge switch is shown exactly while the new charge is on
+internal fun chargeCfgRowVisible(newCharge: Boolean): Boolean = newCharge
+
 @Composable
 private fun ChargePreview(host: SeHost) {
     val scroll = host.pageScroll

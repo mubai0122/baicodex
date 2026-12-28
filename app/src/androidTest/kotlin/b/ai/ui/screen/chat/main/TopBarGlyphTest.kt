@@ -16,12 +16,14 @@
  * Instrumented tests for the top bar right key glyph contract.
  *
  * The glyph is plain data so the rule can be asserted without composing the bar: privacy wins over
- * emptiness, only the dots key opens the menu, and the other two keys flip the privacy state.
+ * emptiness, only the dots key opens the menu, and the other two keys flip the chat between the
+ * normal and the temporary state.
  */
 
 package b.ai.ui.screen.chat.main
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import b.ai.core.model.chat.PrivMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,10 +39,10 @@ class TopBarGlyphTest {
         assertEquals(TopBarGlyph.More, topBarGlyph(emptyChat = false, privOn = false))
     }
 
-    // A brand new empty chat shows the message glyph so it can be turned private
+    // A brand new empty chat shows the chat bubble so it can enter the temporary mode
     @Test
-    fun emptyChatShowsMessageGlyph() {
-        assertEquals(TopBarGlyph.Sms, topBarGlyph(emptyChat = true, privOn = false))
+    fun emptyChatShowsChatGlyph() {
+        assertEquals(TopBarGlyph.Chat, topBarGlyph(emptyChat = true, privOn = false))
     }
 
     // Privacy wins over emptiness, the shield stays even before the first message
@@ -54,14 +56,14 @@ class TopBarGlyphTest {
     @Test
     fun onlyDotsOpenTheMenu() {
         assertTrue(topBarKeyOpensMenu(TopBarGlyph.More))
-        assertFalse(topBarKeyOpensMenu(TopBarGlyph.Sms))
+        assertFalse(topBarKeyOpensMenu(TopBarGlyph.Chat))
         assertFalse(topBarKeyOpensMenu(TopBarGlyph.Priv))
     }
 
-    // The other two glyphs flip privacy instead of opening the menu
+    // The other two glyphs flip the temporary mode instead of opening the menu
     @Test
-    fun messageAndShieldTogglePrivacy() {
-        assertTrue(topBarKeyTogglesPriv(TopBarGlyph.Sms))
+    fun chatAndShieldTogglePriv() {
+        assertTrue(topBarKeyTogglesPriv(TopBarGlyph.Chat))
         assertTrue(topBarKeyTogglesPriv(TopBarGlyph.Priv))
         assertFalse(topBarKeyTogglesPriv(TopBarGlyph.More))
     }
@@ -72,5 +74,14 @@ class TopBarGlyphTest {
         TopBarGlyph.entries.forEach { g ->
             assertTrue(topBarKeyOpensMenu(g) != topBarKeyTogglesPriv(g))
         }
+    }
+
+    // The temporary notice is shown for the temporary chat only
+    @Test
+    fun tempNoteFollowsTheTemporaryMode() {
+        assertTrue(topBarShowsTempNote(PrivMode.TEMP))
+        assertFalse(topBarShowsTempNote(PrivMode.NORMAL))
+        assertFalse(topBarShowsTempNote(PrivMode.VAULT))
+        assertFalse(topBarShowsTempNote(PrivMode.MEM))
     }
 } //top bar glyph tests

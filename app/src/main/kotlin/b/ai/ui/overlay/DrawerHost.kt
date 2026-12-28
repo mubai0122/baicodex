@@ -81,6 +81,22 @@ private const val SettleVisibilityThresholdPx = 0.5f
 
 private const val SettlePositionThresholdFraction = 0.5f
 
+// Swipe distance in dp that marks the opening gesture as decisive
+internal const val DrawerOpenSettleDp = 24f
+
+// Fraction of the panel width a closing swipe has to travel
+internal const val DrawerCloseSettleFraction = 0.35f
+
+// Threshold in pixels: a real swipe opens the drawer, closing still needs a deliberate drag
+internal fun drawerSettleThresholdPx(distancePx: Float, offsetPx: Float, density: Float): Float {
+    if (!distancePx.isFinite() || distancePx <= 0f) return 0f
+    if (!density.isFinite() || density <= 0f) return 0f
+    val fixed = DrawerOpenSettleDp * density
+    val opening = !offsetPx.isFinite() || offsetPx < distancePx * SettlePositionThresholdFraction
+    return if (opening) fixed.coerceAtMost(distancePx * SettlePositionThresholdFraction)
+    else (distancePx * DrawerCloseSettleFraction).coerceAtLeast(fixed)
+}
+
 private const val ButtonSettleSpeedUp = 1.8f
 
 private const val ChatScrimAlpha = 0.16f
@@ -184,7 +200,10 @@ fun DrawerHost(
         val flingBehavior =
             AnchoredDraggableDefaults.flingBehavior(
                 state = dragState,
-                positionalThreshold = { distance -> distance * SettlePositionThresholdFraction },
+                // Threshold reads the live offset so a short left swipe settles to Open
+                positionalThreshold = { distance ->
+                    drawerSettleThresholdPx(distance, dragState.offset, density.density)
+                },
                 animationSpec = settleSpec,
             )
 

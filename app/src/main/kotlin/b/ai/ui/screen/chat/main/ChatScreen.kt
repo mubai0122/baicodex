@@ -89,6 +89,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -181,6 +182,7 @@ import b.ai.ui.widget.IcClose
 import b.ai.ui.widget.IcTick
 import b.ai.ui.widget.ImgView
 import b.ai.ui.widget.ImgViewerDialog
+import b.ai.ui.widget.ImgPagerDialog
 import b.ai.ui.widget.MediaAttach
 import b.ai.ui.widget.MediaView
 import b.ai.ui.widget.MediaViewerDialog
@@ -445,10 +447,12 @@ fun ChatScreen(
                 listState.layoutInfo.totalItemsCount == 0 || !listState.canScrollForward
             }
         }
-
     val capturing = LocalScrollCaptureInProgress.current
     val capturingNow = rememberUpdatedState(capturing)
     var follow by remember(Agent.sessionId) { mutableStateOf(true) }
+
+    // Bumped on every finger down, the think auto scroll counts idle time from it
+    var touchTick by remember { mutableIntStateOf(0) }
 
     var jumpKeyOn by remember(Agent.sessionId) { mutableStateOf(false) }
     LaunchedEffect(Agent.sessionId) {
@@ -655,6 +659,20 @@ fun ChatScreen(
             }
     }
 
+    // An expanded think block settles the chat back to the bottom once the screen is left alone
+    LaunchedEffect(Agent.sessionId, ThinkOpen.count, touchTick) {
+        if (!thinkIdleScrollWanted(ThinkOpen.count > 0, listState.isScrollInProgress)) {
+            return@LaunchedEffect
+        }
+        delay(ThinkIdleMs)
+        if (listState.isScrollInProgress) return@LaunchedEffect
+        follow = true
+        scope.launch {
+            val i = scrollBottomIndex(listState.layoutInfo.totalItemsCount)
+            if (i >= 0) listState.animateScrollToItem(i, ScrollBottomOffset)
+        }
+    }
+
     var petIntro by remember { mutableStateOf(!Cfg.petModelTip) }
     val panelOpen = panel != InfoPanel.None
     var jumpOpen by remember(Agent.sessionId) { mutableStateOf(false) }
@@ -704,7 +722,16 @@ fun ChatScreen(
     val cst = remember(Agent.messages) { ctxStat(Agent.messages) }
 
     Box(
-        Modifier.fillMaxSize().onGloballyPositioned {
+        Modifier.fillMaxSize()
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        // Any finger down restarts the idle countdown of the think auto scroll
+                        awaitPointerEvent().changes.forEach { if (it.changedToDown()) touchTick++ }
+                    }
+                }
+            }
+            .onGloballyPositioned {
             val r = it.boundsInRoot()
             rootTop = r.top.roundToInt()
             rootBottom = r.bottom.roundToInt()
@@ -1196,8 +1223,10 @@ fun ChatScreen(
                             follow = true
                             jumpOpen = false
                             scope.launch {
-                                val n = listState.layoutInfo.totalItemsCount
-                                if (n > 0) listState.animateScrollToItem(n - 1)
+                                // The big offset drives the last item past the viewport edge so the
+                                // list lands on its real bottom instead of the top of that item
+                                val i = scrollBottomIndex(listState.layoutInfo.totalItemsCount)
+                                if (i >= 0) listState.animateScrollToItem(i, ScrollBottomOffset)
                             }
                         }
                     }
@@ -1326,6 +1355,7 @@ fun ChatScreen(
                         minimal = Cfg.uiMinimalBar,
                         emptyChat = Agent.messages.isEmpty(),
                         privOn = Agent.privMode.isPrivate,
+                        tempNote = topBarShowsTempNote(Agent.privMode),
                         onTogglePriv = { Agent.togglePriv() },
                     )
                 }
@@ -1459,7 +1489,7 @@ fun ChatScreen(
                     sumMenu != null ||
                     sumNote ||
                     b.ai.device.sys.a11y.A11y.needPerm.value ||
-                    ImgView.path.value != null ||
+                    ImgView.paths.value.isNotEmpty() ||
                     petIntro ||
                     copyPartFor != null ||
                     MediaView.path.value != null ||
@@ -1475,11 +1505,11 @@ fun ChatScreen(
                 val mn = menuFor
                 val sm = sumMenu
                 val pr = promptReq
-                val img = ImgView.path.value
+                val imgs = ImgView.paths.value
                 val clip = MediaView.path.value
                 when {
                     liveRun != null -> RunningToolDialog(liveRun) { runDetail = null }
-                    img != null -> ImgViewerDialog(img) { ImgView.close() }
+                    imgs.isNotEmpty() -> ImgPagerDialog(imgs, ImgView.start.value) { ImgView.close() }
                     clip != null -> MediaViewerDialog(clip) { MediaView.close() }
                     petIntro ->
                         ModelIntroDialog(
@@ -1750,6 +1780,13 @@ fun ChatScreen(
                 )
             }
             EdgeGlow(glow.value)
+            // The plan rail covers the whole chat box so it can be dragged in both axes, and the
+            // drop zone is lifted clear of the input bar so releasing never lands on the composer
+            PlanRail(
+                modifier = Modifier.align(Alignment.CenterStart).fillMaxSize(),
+                backdrop = chatBackdrop,
+                bottomInset = inputBarDp,
+            )
             CompositionLocalProvider(LocalTopLayer provides topLayer) {
                 TopLayer {
                     if (chatBackdrop != null) {
@@ -2291,6 +2328,20 @@ internal fun jumpPillText(round: List<ChatMsg>): String {
 }
 
 internal fun jumpKeyWanted(atBottom: Boolean, follow: Boolean): Boolean = !atBottom && !follow
+
+// Large scroll offset that drives the last item past the viewport edge so the list reaches its
+// real bottom instead of parking on the top edge of that item
+internal const val ScrollBottomOffset = Int.MAX_VALUE / 2
+
+// Target item index for a jump to bottom, negative when the list is empty
+internal fun scrollBottomIndex(count: Int): Int = if (count > 0) count - 1 else -1
+
+// Idle time in milliseconds an expanded think block waits before the chat scrolls back down
+internal const val ThinkIdleMs = 2_000L
+
+// True when the idle auto scroll should fire: a think block is open and nothing is dragging
+internal fun thinkIdleScrollWanted(thinkOpen: Boolean, scrolling: Boolean): Boolean =
+    thinkOpen && !scrolling
 
 internal fun captureAutoPage(index: Int, offset: Int, head: Int, capturing: Boolean): Boolean =
     !capturing && index == 0 && offset == 0 && head > 0

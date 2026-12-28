@@ -1508,4 +1508,16 @@
     <string name="ui_input_lines_v">%1$d 行</string>
     <string name="ui_input_max_h">浮窗輸入最大高度</string>
     <string name="ui_input_note">行數決定輸入列能長多高，超出後在框內捲動；高度項作用於浮窗與展開輸入區。</string>
+    <string name="plan_rail_title">Plan 計畫欄</string>
+    <string name="plan_rail_empty">還沒有計畫</string>
+    <string name="plan_rail_pending">待完成</string>
+    <string name="plan_rail_doing">進行中</string>
+    <string name="plan_rail_done">已完成</string>
+    <string name="plan_rail_drop_hint">鬆手隱藏 Plan 卡片</string>
+    <string name="plan_rail_hide_copied">已隱藏，已複製 /plan true</string>
+    <string name="plan_rail_hide_hint">已隱藏，輸入 /plan true 可重新開啟</string>
+    <string name="plan_rail_shown">Plan 側欄已開啟</string>
+    <string name="plan_rail_no_sid">目前沒有可用的工作階段</string>
+    <string name="think_persistent">持續推理</string>
+    <string name="think_persistent_hint">持久模式最長可連續工作 24 小時，必須省略 reasoning.effort，不能與固定檔位同時使用</string>
 </resources>

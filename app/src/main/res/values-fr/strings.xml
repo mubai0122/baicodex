@@ -122,6 +122,8 @@
     <string name="dh_trunc">\n…(%1$d caractères)</string>
     <string name="dh_high">Risque élevé</string>
     <string name="dh_high_msg">Opération à risque : vérifiez la commande/le chemin (supprimer une base ou écraser un fichier système est irréversible).</string>
+    <string name="dh_extreme">Risque extrêmement élevé</string>
+    <string name="dh_extreme_msg">Risque extrêmement élevé : le flash d’un module root réécrit la partition système, il demande donc à chaque appel sans option permanente.</string>
     <string name="dh_deny_forever">Toujours refuser</string>
     <string name="dh_deny">Refuser</string>
     <string name="dh_allow_forever">Toujours autoriser</string>
@@ -165,6 +167,7 @@
     <string name="ms_save">Enregistrer dans la config</string>
     <string name="ms_saved_to">Écrit dans « %1$s »</string>
     <string name="ms_add">Nouvelle config</string>
+    <string name="ms_add_short">Ajouter</string>
     <string name="ms_add_sub">Copie la config actuelle, pratique pour un 2e modèle du même fournisseur</string>
     <string name="ms_add_provider">Ajouter un fournisseur</string>
     <string name="ms_add_provider_sub">Choisissez un fournisseur, saisissez la cle, puis cochez les modeles voulus</string>
@@ -381,6 +384,7 @@
     <string name="md_diag_fail">Échec de l’export</string>
     <string name="th_image">IMG</string>
     <string name="th_long">Image longue</string>
+    <string name="th_count">%1$d photos</string>
     <string name="ch_title">Ajouter du contenu</string>
     <string name="ch_sub">Choisissez un type ; le modèle lit par le chemin</string>
     <string name="ch_img">Image</string>
@@ -946,7 +950,10 @@
     <string name="se2_ktok">environ %1$dk tokens</string>
     <string name="ms_ctx_total">Fenêtre de contexte</string>
     <string name="ms_ctx_total_tip">Fenêtre de contexte propre à ce profil ; "Par défaut" suit la valeur globale des réglages. DeepSeek 1M, la plupart des modèles 128k</string>
-    <string name="se2_ctx_own">Ce profil impose sa propre fenêtre : la valeur globale ici reste sans effet, modifiez-la dans l\'édition du profil</string>
+    <string name="se2_ctx_own">Ce profil impose sa propre fenêtre de contexte dans l\'édition du profil, la valeur globale ici ne s\'applique pas ; modifiez-la là-bas</string>
+    <string name="se_ctx_max">Fenetre de contexte maximale</string>
+    <string name="se_ctx_max_tip">Remplace la fenetre par defaut quand le mode max est actif ; le desactiver revient aussitot a la valeur par defaut</string>
+    <string name="se_ctx_eff">Fenetre effective %1$s</string>
     <string name="se_hub">Écosystème</string>
     <string name="se_hub_sub">Mi Home, musique, appairage LAN et bac à sable de fichiers</string>
     <string name="se_hub_soon">Les intégrations arrivent une par une</string>
@@ -1039,7 +1046,7 @@
     <string name="se2_skill_len">%1$d caractères</string>
     <string name="se2_bind_fmt"> · lié à %1$s</string>
     <string name="se2_risk_high">Risqué · %1$s</string>
-    <string name="se2_risk_normal">Normal · %1$s</string>
+    <string name="se2_risk_extreme">Risque extrême · %1$s</string>
     <string name="vo_no_service">Aucun service de reconnaissance vocale disponible</string>
     <string name="vo_init_fail">Échec de l\'initialisation de la reconnaissance vocale</string>
     <string name="vo_start_fail">Échec du démarrage de la reconnaissance vocale</string>
@@ -2671,7 +2678,7 @@
     <string name="se_pg_model_cfg" formatted="false">Configuration des modèles</string>
     <string name="se_pg_model_cfg_sub" formatted="false">Modèles, profil actif, capacités, réflexion approfondie</string>
     <string name="se_pg_chat_ctx" formatted="false">Contexte et compaction</string>
-    <string name="se_pg_chat_ctx_sub" formatted="false">Fenêtre, seuil de compaction et consommation</string>
+    <string name="se_pg_chat_ctx_sub" formatted="false">Seuil de compaction, déclencheur et consommation</string>
     <string name="se_pg_chat_inject" formatted="false">Injection</string>
     <string name="se_pg_chat_inject_sub" formatted="false">Injection de contexte et métadonnées de réponse</string>
     <string name="se_pg_chat_session" formatted="false">Conversations et export</string>
@@ -3666,6 +3673,9 @@
     <string name="mdl_auto_think">Auto : %1$s -> %2$s</string>
     <string name="mdl_auto_none">%1$s : champ par defaut du protocole</string>
     <string name="mdl_no_value">aucune valeur</string>
+    <string name="mdl_cap_vision">Vision</string>
+    <string name="mdl_cap_tool">Outils</string>
+    <string name="mdl_cap_reason">Raisonnement</string>
     <string name="mdl_kind_enum">Énumération</string>
     <string name="mdl_local_gguf"> · GGUF local</string>
     <string name="mdl_file_at">Les fichiers sont dans %1$s ; ajoutez-les avec un gestionnaire de fichiers</string>
@@ -3703,6 +3713,24 @@ Préférez un quant plus petit.</string>
     <string name="mdl_probe_image">
 Tour image : </string>
     <string name="mdl_probe_text_body">test test</string>
+    <string name="mp_title">Tester la connexion</string>
+    <string name="mp_confirm">Le test envoie de vraies requêtes et peut consommer un peu de quota du modèle. Continuer ?</string>
+    <string name="mp_pick">Choisissez les tours à lancer ; les recommandés suivent les capacités activées par cette configuration</string>
+    <string name="mp_round_text">Tour texte</string>
+    <string name="mp_round_tool">Appel outil</string>
+    <string name="mp_round_param">Paramètres et raisonnement</string>
+    <string name="mp_round_vision">Image multimodale</string>
+    <string name="mp_st_wait">En attente</string>
+    <string name="mp_st_send">Envoi</string>
+    <string name="mp_st_gen">Génération</string>
+    <string name="mp_st_ok">Réussi</string>
+    <string name="mp_st_fail">Échec</string>
+    <string name="mp_st_skip">Ignoré</string>
+    <string name="mp_start">Lancer le test</string>
+    <string name="mp_again">Relancer</string>
+    <string name="mp_copy">Copier le résultat</string>
+    <string name="mp_rec">Recommandé</string>
+    <string name="mp_idle">Pas encore lance. Touchez Demarrer pour lancer le test</string>
     <string name="ia_lan_accept"> accepter</string>
     <string name="ia_lan_listening">En écoute</string>
     <string name="ia_lan_stopped">Acceptation arrêtée</string>
@@ -4344,6 +4372,9 @@ Arguments bruts : %2$s</string>
     <string name="priv_mode_mem">Jamais enregistre</string>
     <string name="priv_chat_on">Discussion privee active : elle reste hors de la bibliotheque</string>
     <string name="priv_chat_off">Discussion privee fermee</string>
+    <string name="priv_temp_enter">Entrer en discussion temporaire</string>
+    <string name="priv_temp_exit">Quitter la discussion temporaire</string>
+    <string name="priv_temp_sub">Ceci est une discussion temporaire : elle ne sera pas enregistree dans la liste des discussions. Touchez le bouton en haut a droite pour revenir a une discussion standard. Elle ne passe pas par le chiffrement de la discussion.</string>
     <string name="priv_mem_note">Jamais enregistre : cette discussion vit en memoire et disparait a la fermeture</string>
     <string name="priv_temp_note">Enregistre temporairement : ecrit dans la base, efface au prochain lancement</string>
     <string name="priv_vault_note">Enregistre chiffre : ecrit dans la base, rouvert avec un mot de passe</string>
@@ -4434,4 +4465,66 @@ Arguments bruts : %2$s</string>
     <string name="arch_pw_done">Mot de passe des archives enregistre</string>
     <string name="arch_pw_off">Mot de passe des archives desactive</string>
     <string name="arch_pw_set_first">Definissez d abord un mot de passe de six chiffres</string>
+    <string name="plan_rail_title">Panneau du plan</string>
+    <string name="plan_rail_empty">Aucun plan pour le moment</string>
+    <string name="plan_rail_pending">A faire</string>
+    <string name="plan_rail_doing">En cours</string>
+    <string name="plan_rail_done">Termine</string>
+    <string name="plan_rail_drop_hint">Relachez pour masquer la carte Plan</string>
+    <string name="plan_rail_hide_copied">Masque, /plan true copie</string>
+    <string name="plan_rail_hide_hint">Masque, tapez /plan true pour rouvrir</string>
+    <string name="plan_rail_shown">Panneau du plan reactive</string>
+    <string name="plan_rail_no_sid">Aucune session active</string>
+    <string name="think_persistent">Raisonnement persistant</string>
+    <string name="think_persistent_hint">Le mode persistant travaille jusqu a 24 heures, omet reasoning.effort et ne se combine pas avec un palier fixe</string>
+    <string name="pm_profile">Profil de modele</string>
+    <string name="ob_t_lang">Langue</string>
+    <string name="ob_t_look">Apparence</string>
+    <string name="ob_t_mode">Mode d\'exécution</string>
+    <string name="ob_t_perm">Autorisations</string>
+    <string name="ob_t_grant">Autorisations et arrière-plan</string>
+    <string name="ob_t_flow">Workflow</string>
+    <string name="ob_t_env">Environnement</string>
+    <string name="ob_t_model">Configuration du modèle</string>
+    <string name="ob_t_tos">Conditions d\'utilisation</string>
+    <string name="ob_look_sub">Choisissez la langue, le thème et la taille du texte, puis réglez les trois interrupteurs minimalistes à votre goût ; ils restent tous modifiables dans Paramètres, Personnalisation.</string>
+    <string name="ob_look_min">Apparence minimaliste</string>
+    <string name="ob_step_fmt">%1$d / %2$d</string>
+    <string name="se_ctx_win_t">Fenêtre de contexte</string>
+    <string name="se_ctx_win_d">Longueur de contexte acceptée par le modèle ; la compaction en déduit son budget</string>
+    <string name="oa_step1">1. Ouvrez la page de connexion %1$s dans un navigateur, il aboutit ensuite sur l\'adresse de rappel</string>
+    <string name="oa_open">Ouvrir la connexion</string>
+    <string name="oa_copy">Copier le lien</string>
+    <string name="oa_step2">2. Collez ci dessous l\'adresse complète affichée par le navigateur</string>
+    <string name="oa_paste">Adresse de rappel</string>
+    <string name="oa_paste_hint">http://localhost:1455/auth/callback?code=...</string>
+    <string name="oa_title_in">Compte connecté</string>
+    <string name="oa_title_out">Non connecté</string>
+    <string name="oa_title_out_sub">Touchez pour vous connecter avec un compte ChatGPT ou Claude</string>
+    <string name="oa_login">Se connecter</string>
+    <string name="oa_relogin">Se reconnecter</string>
+    <string name="oa_logged">Connecté, prêt à discuter</string>
+    <string name="oa_logout">Se déconnecter</string>
+    <string name="oa_submit">Valider</string>
+    <string name="oa_busy">Connexion…</string>
+    <string name="oa_failed">Échec de la connexion, réessayez</string>
+    <string name="qb_title">Quota</string>
+    <string name="qb_sub">Limites de l abonnement en direct</string>
+    <string name="qb_plan">Formule %1$s</string>
+    <string name="qb_credits">Réinitialisations restantes %1$d</string>
+    <string name="qb_loading">Lecture...</string>
+    <string name="qb_used">Utilisé %1$d%%</string>
+    <string name="qb_reset">Réinitialisation dans %1$s</string>
+    <string name="qb_reset_none">Aucune heure de réinitialisation</string>
+    <string name="qb_win_h5">Fenêtre de 5 heures</string>
+    <string name="qb_win_d7">Fenêtre de 7 jours</string>
+    <string name="qb_win_rolling">Fenêtre glissante</string>
+    <string name="qb_win_weekly">Fenêtre hebdomadaire</string>
+    <string name="qb_win_monthly">Fenêtre mensuelle</string>
+    <string name="qb_win_other">Autre fenêtre</string>
+    <string name="qb_fail_login">Aucun compte connecté, connectez-vous ci-dessus</string>
+    <string name="qb_fail_rate">Trop de requêtes, réessayez plus tard</string>
+    <string name="qb_fail_none">L’endpoint n’a renvoyé aucun quota</string>
+    <string name="qb_fail_net">Réseau indisponible, réessayez plus tard</string>
+    <string name="qb_fail_http">Ce compte ne peut pas lire son quota</string>
 </resources>

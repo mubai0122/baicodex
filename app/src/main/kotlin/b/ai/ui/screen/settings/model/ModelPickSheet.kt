@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.agent.sub.ModelRef
-import b.ai.ui.dialog.ScrimCard
+import b.ai.ui.dialog.PickCard
 import b.ai.ui.glass.glassScrollState
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
@@ -73,7 +73,8 @@ internal fun ModelPickSheet(
                     it.label.lowercase().contains(q) || it.model.lowercase().contains(q)
                 }
         }
-    ScrimCard(onDismiss = onClose) {
+    // Model picker follows the narrow picker shell so the list keeps clear side margins
+    PickCard(onDismiss = onClose) {
         Text(
             stringResource(R.string.se_sa_model_t),
             fontSize = 16.sp,
