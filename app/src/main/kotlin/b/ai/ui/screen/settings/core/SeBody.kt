@@ -46,25 +46,49 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
-import b.ai.ui.glass.GlassPerf
-import b.ai.ui.glass.backdropPageInset
-import b.ai.ui.glass.drawPageBg
-import b.ai.ui.glass.glassLazyListState
-import b.ai.ui.glass.liquidBg
+import b.ai.core.cfg.app.Cfg
+import b.ai.ui.glass.fx.GlassPerf
+import b.ai.ui.glass.panel.backdropPageInset
+import b.ai.ui.glass.panel.drawPageBg
+import b.ai.ui.glass.fx.glassLazyListState
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.about.cfg.*
+import b.ai.ui.screen.settings.about.upd.*
 import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.agent.dev.*
+import b.ai.ui.screen.settings.agent.dsh.*
+import b.ai.ui.screen.settings.agent.sec.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.ia.hub.*
+import b.ai.ui.screen.settings.ia.term.*
 import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.kit.sec.*
+import b.ai.ui.screen.settings.model.card.prov.*
+import b.ai.ui.screen.settings.model.card.sec.*
+import b.ai.ui.screen.settings.model.local.*
+import b.ai.ui.screen.settings.model.local.dlg.*
+import b.ai.ui.screen.settings.model.setup.*
+import b.ai.ui.screen.settings.model.setup.pick.*
 import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.perm.a11y.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.sec.*
 import b.ai.ui.screen.stat.statTab
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.LocalPicker
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.LocalPicker
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
+import b.ai.ui.widget.base.tap
+import b.ai.ui.screen.settings.core.se.SeHit
+import b.ai.ui.screen.settings.core.se.SeHost
+import b.ai.ui.screen.settings.core.se.SeLocate
+import b.ai.ui.screen.settings.core.ui.LocatePill
+import b.ai.ui.screen.settings.core.ui.SeLinkCard
+import b.ai.ui.screen.settings.core.ui.SeNewBarExpanded
+import b.ai.ui.screen.settings.core.ui.seCatHome
 
 @Composable
 internal fun SeBody(host: SeHost, page: SePage?) {
@@ -272,7 +296,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.SeSections(host: SeHo
         "ext_dsh_plug" -> extDshSec(host.onOpenDsh)
         "ext_hub" ->
             item {
-                SectionTitle(stringResource(R.string.se_hub), stringResource(R.string.se_hub_sub))
+                SectionTitle(stringResource(R.string.se_hub), stringResource(R.string.se_hub_sub), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_hub))
                 SeLinkCard(seChildren("ext_hub")) {
                     GlassPerf.switched()
                     SeNav.push(it)
@@ -301,8 +325,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.SeSections(host: SeHo
                 host.onOpenFeedback,
                 { host.rewardOpen = true },
                 { SeNav.push(sePage("about_upd")!!) },
+                { SeNav.push(sePage("about_reset")!!) },
             )
         "about_upd" -> aboutUpdSec()
+        "about_reset" -> cfgResetSec()
         else -> seCatHome(SettingsTabs[tab].labelRes, "", pages, openSub)
     }
 }

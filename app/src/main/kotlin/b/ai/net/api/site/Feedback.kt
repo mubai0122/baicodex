@@ -17,7 +17,7 @@ package b.ai.net.api.site
 import android.os.Build
 import b.ai.core.cfg.app.Bai
 import b.ai.core.cfg.app.Cfg
-import b.ai.core.data.io.Attach
+import b.ai.core.data.io.store.Attach
 import b.ai.net.api.update.Update
 import java.net.HttpURLConnection
 import java.net.URL

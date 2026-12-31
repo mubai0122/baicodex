@@ -38,16 +38,17 @@ import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.agent.run.Agent
 import b.ai.core.cfg.app.Cfg
-import b.ai.ui.screen.chat.main.LockPolicies
-import b.ai.ui.screen.chat.main.lockPolicyLabel
-import b.ai.ui.widget.PinSetDialog
-import b.ai.ui.widget.PinVerifyDialog
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SeSwitch
-import b.ai.ui.widget.SeSwitchDefaults
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.SelectField
-import b.ai.ui.widget.tap
+import b.ai.ui.screen.chat.main.menu.LockPolicies
+import b.ai.ui.screen.chat.main.menu.lockPolicyLabel
+import b.ai.ui.widget.kit.dlg.PinSetDialog
+import b.ai.ui.widget.kit.dlg.PinVerifyDialog
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.set.SeSwitch
+import b.ai.ui.widget.base.set.SeSwitchDefaults
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
+import b.ai.ui.widget.base.SelectField
+import b.ai.ui.widget.base.tap
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.TextPrimary
@@ -155,6 +156,7 @@ internal fun LazyListScope.chatArchSec() {
         SectionTitle(
             stringResource(R.string.arch_pw_switch),
             stringResource(R.string.arch_pw_switch_d),
+            icon = seSecIconOn(Cfg.seNewPrefix, R.string.arch_pw_switch),
         )
         SeCard {
             val ctx = LocalContext.current

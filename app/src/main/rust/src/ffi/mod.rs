@@ -22,11 +22,13 @@
 //! | `memory.rs`  | `bx_mem_normalize` / `bx_mem_rank` / `bx_mem_compose` … |
 //! | `compute.rs` | `bx_slider_*` / `bx_retry_*`                       |
 //! | `device.rs`  | `bai_miot_*`                                       |
+//! | `crash.rs`   | `bai_crash_install` / `bai_crash_ready` / `bai_crash_probe` |
 //! | `mod.rs`     | `bai_xor` / `bai_ct_eq` / `bai_selftest` / `bai_mask*` |
 //!
 //! 导出符号名与 C++ 兜底实现完全一致，JNI 层不需要区分后端是不是 Rust。
 
 pub mod compute;
+pub mod crash;
 pub mod device;
 pub mod memory;
 pub mod store;

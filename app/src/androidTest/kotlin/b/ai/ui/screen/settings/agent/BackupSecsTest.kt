@@ -25,6 +25,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.screen.settings.agent.sec.KEEP_CUSTOM
+import b.ai.ui.screen.settings.agent.sec.KEEP_PRESETS
+import b.ai.ui.screen.settings.agent.sec.keepClamp
+import b.ai.ui.screen.settings.agent.sec.keepCustomSeed
+import b.ai.ui.screen.settings.agent.sec.keepIsCustom
 
 class BackupSecsTest {
 

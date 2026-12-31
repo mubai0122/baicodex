@@ -36,33 +36,33 @@ import b.ai.agent.tool.ToolRisk
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.AgentMode
 import b.ai.core.cfg.app.Cfg
-import b.ai.core.cfg.app.PromptTags
+import b.ai.core.cfg.app.lang.PromptTags
 import b.ai.core.cfg.emoji.Emojis
 import b.ai.core.cfg.env.Env
 import b.ai.core.cfg.io.AskDrafts
 import b.ai.core.cfg.io.Drafts
 import b.ai.core.data.db.LockHash
 import b.ai.core.data.db.Repo
-import b.ai.core.data.db.Sums
+import b.ai.core.data.db.stat.Sums
 import b.ai.core.data.profile.Profiles
-import b.ai.core.dsh.DshChat
-import b.ai.core.dsh.DshEv
+import b.ai.core.dsh.sdk.DshChat
+import b.ai.core.dsh.sdk.DshEv
 import b.ai.core.misc.state.MainState
 import b.ai.core.model.chat.ArchGate
 import b.ai.core.model.chat.ChatMsg
 import b.ai.core.model.chat.MsgMeta
 import b.ai.core.model.chat.PinCode
-import b.ai.core.model.chat.PrivMode
+import b.ai.core.model.chat.opt.PrivMode
 import b.ai.core.model.chat.Route
 import b.ai.core.model.chat.SessionRow
-import b.ai.core.model.chat.Sum
+import b.ai.core.model.chat.aux.Sum
 import b.ai.core.model.chat.ToolCall
 import b.ai.core.model.chat.ToolCut
 import b.ai.core.model.chat.WorkMode
-import b.ai.core.model.voice.Speak
+import b.ai.core.model.voice.asr.Speak
 import b.ai.core.perm.Perms
-import b.ai.core.pet.say.Suggests
-import b.ai.core.pet.say.Waifu
+import b.ai.core.pet.say.pool.Suggests
+import b.ai.core.pet.say.pool.Waifu
 import b.ai.core.plugin.skill.Providers
 import b.ai.core.plugin.skill.SkillPacks
 import b.ai.core.plugin.skill.Workflows
@@ -75,8 +75,8 @@ import b.ai.net.api.llm.LlmClient
 import b.ai.net.api.llm.LlmException
 import b.ai.net.api.llm.UsageParse
 import b.ai.net.api.llm.text
-import b.ai.net.mm.MediaDesc
-import b.ai.net.search.Search
+import b.ai.net.mm.meta.MediaDesc
+import b.ai.net.search.agg.Search
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -101,6 +101,24 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import b.ai.agent.run.aux.MentionCatalog
+import b.ai.agent.run.aux.RetryInfo
+import b.ai.agent.run.aux.ask.AskDrop
+import b.ai.agent.run.aux.ask.AskText
+import b.ai.agent.run.aux.ask.AskView
+import b.ai.agent.run.aux.ask.StartPick
+import b.ai.agent.run.aux.ask.toView
+import b.ai.agent.run.aux.keyShouldFreeze
+import b.ai.agent.run.aux.mentionHint
+import b.ai.agent.run.aux.nextLiveIdx
+import b.ai.agent.run.aux.queueMoveBy
+import b.ai.agent.run.prompt.PromptI18n
+import b.ai.agent.run.prompt.PromptStore
+import b.ai.agent.run.prompt.promptHead
+import b.ai.agent.run.turn.Checkpoint
+import b.ai.agent.run.turn.HistorySync
+import b.ai.agent.run.turn.TurnSeq
+import b.ai.agent.run.turn.regenAnchor
 
 data class AskQuestion(
     val title: String,
@@ -520,6 +538,10 @@ object Agent {
         curRun?.promoteQueued(id)
     }
 
+    fun moveQueued(from: Int, to: Int) {
+        curRun?.moveQueued(from, to)
+    }
+
     fun editResend(
         msgId: Long,
         text: String,
@@ -563,7 +585,7 @@ object Agent {
 
     internal val ctxGate = kotlinx.coroutines.sync.Mutex()
 
-    fun exportCurrent(): String? = curRun?.exportCurrent()
+    suspend fun exportCurrent(): String? = curRun?.exportCurrent()
 
     internal suspend fun beginTool(name: String, args: String, fromSub: Boolean = false): Long =
         owner()?.beginTool(name, args, fromSub) ?: 0L
@@ -1050,14 +1072,14 @@ object Agent {
                 put(JSONObject().put("role", "user").put("content", first.take(800)))
             }
         val t0 = System.currentTimeMillis()
-        val m = b.ai.core.model.chat.FnModel.conn(b.ai.core.model.chat.FnModel.TITLE)
+        val m = b.ai.core.model.chat.aux.FnModel.conn(b.ai.core.model.chat.aux.FnModel.TITLE)
         val resp =
             runCatching {
                 withContext(Dispatchers.IO) {
                     LlmClient(
                             m[0],
                             m[1],
-                            b.ai.core.model.chat.FnModel.auth(b.ai.core.model.chat.FnModel.TITLE),
+                            b.ai.core.model.chat.aux.FnModel.auth(b.ai.core.model.chat.aux.FnModel.TITLE),
                             protocol = m[4],
                         )
                         .chat(m[3], pay, temperature = 0.3)
@@ -1319,7 +1341,7 @@ object Agent {
             val noStream: Boolean,
             val temperature: Float,
             val localOk: Boolean,
-            val rate: b.ai.net.api.llm.RateSpec = b.ai.net.api.llm.RateSpec.NONE,
+            val rate: b.ai.net.api.llm.call.RateSpec = b.ai.net.api.llm.call.RateSpec.NONE,
         ) {
             fun key(i: Int): String {
                 if (keys.isEmpty()) return apiKey
@@ -1415,7 +1437,7 @@ object Agent {
                     localOk =
                         p.providerId != Providers.LOCAL ||
                             b.ai.core.llm.ModelHub.resolve(p.model) != null,
-                    rate = b.ai.net.api.llm.RateSpec(on = p.rateOn, rpm = p.rpm, tpm = p.tpm),
+                    rate = b.ai.net.api.llm.call.RateSpec(on = p.rateOn, rpm = p.rpm, tpm = p.tpm),
                 )
             }
             return Backend(
@@ -1437,7 +1459,7 @@ object Agent {
                 temperature = Cfg.temperature,
                 localOk = Cfg.localReady,
                 rate =
-                    b.ai.net.api.llm.RateSpec(
+                    b.ai.net.api.llm.call.RateSpec(
                         on = Cfg.profRateOn,
                         rpm = Cfg.profRpm,
                         tpm = Cfg.profTpm,
@@ -1502,9 +1524,14 @@ object Agent {
         }
 
         fun stop() {
+            halt()
+            commitQueue(emptyList())
+        }
+
+        // Halts the live turn only, the queue survives so a send-now can restart right after
+        private fun halt() {
             val liveText = chunks.value.first
             val liveThink = chunks.value.second
-            commitQueue(emptyList())
             gen++
             job?.cancel()
             toolTasks.forEach { runCatching { it.cancel() } }
@@ -1644,6 +1671,7 @@ object Agent {
             return n
         }
 
+        // Send now interrupts the live turn instead of waiting for it to wrap up
         fun promoteQueued(id: Long) {
             val n = queue.firstOrNull { it.id == id } ?: return
             if (n.sid != sessionId) {
@@ -1651,12 +1679,14 @@ object Agent {
                 return
             }
             commitQueue(queue.filterNot { it.id == id })
-            if (!busy) {
-                send(n.text, n.images, n.files)
-                return
-            }
-            commitQueue(listOf(n) + queue)
-            status = host.getString(R.string.ag_queue_next)
+            if (busy) halt()
+            send(n.text, n.images, n.files)
+        }
+
+        // Reorders the queue behind the dragged row, the rest keeps its relative order
+        fun moveQueued(from: Int, to: Int) {
+            val next = queueMoveBy(queue, from, to)
+            if (next !== queue) commitQueue(next)
         }
 
         private fun holdKeep(on: Boolean) {
@@ -2040,8 +2070,8 @@ object Agent {
                 var attempt = 0
                 retryAbort = false
                 keyIdx = startKeyIdx(bkKeys, keyIdx)
-                val rateKey = b.ai.net.api.llm.RateLimit.keyOf(useBk.profileId, useBk.model)
-                var ratePermit = b.ai.net.api.llm.RateLimit.Permit.NONE
+                val rateKey = b.ai.net.api.llm.call.RateLimit.keyOf(useBk.profileId, useBk.model)
+                var ratePermit = b.ai.net.api.llm.call.RateLimit.Permit.NONE
                 var tA = 0L
                 val resp =
                     try {
@@ -2050,10 +2080,10 @@ object Agent {
                                 if (useBk.rate.active)
                                     status = host.getString(R.string.ag_rate_wait)
                                 ratePermit =
-                                    b.ai.net.api.llm.RateLimit.await(
+                                    b.ai.net.api.llm.call.RateLimit.await(
                                         rateKey,
                                         useBk.rate,
-                                        b.ai.net.api.llm.RateLimit.estimate(payload),
+                                        b.ai.net.api.llm.call.RateLimit.estimate(payload),
                                     ) {
                                         retryAbort || !ctx.isActive
                                     }
@@ -2144,8 +2174,8 @@ object Agent {
                                         )
                                     }
                                 }
-                                b.ai.net.api.llm.RateLimit.settle(ratePermit, 0)
-                                ratePermit = b.ai.net.api.llm.RateLimit.Permit.NONE
+                                b.ai.net.api.llm.call.RateLimit.settle(ratePermit, 0)
+                                ratePermit = b.ai.net.api.llm.call.RateLimit.Permit.NONE
                                 if (
                                     e is LlmException &&
                                         !retryAbort &&
@@ -2204,8 +2234,8 @@ object Agent {
                             @Suppress("UNREACHABLE_CODE") throw LlmException("请求失败")
                         }
                     } catch (t: Throwable) {
-                        b.ai.net.api.llm.RateLimit.settle(ratePermit, 0)
-                        ratePermit = b.ai.net.api.llm.RateLimit.Permit.NONE
+                        b.ai.net.api.llm.call.RateLimit.settle(ratePermit, 0)
+                        ratePermit = b.ai.net.api.llm.call.RateLimit.Permit.NONE
                         throw t
                     }
                 val streamedReason = sReason.toString()
@@ -2222,7 +2252,7 @@ object Agent {
                 val calls = parseCalls(resp)
                 val t1 = System.currentTimeMillis()
                 val meta = metaOf(resp, payload, content, reason, t0, t1, firstAt.get())
-                b.ai.net.api.llm.RateLimit.settle(
+                b.ai.net.api.llm.call.RateLimit.settle(
                     ratePermit,
                     meta.promptTokens + meta.completionTokens,
                 )
@@ -2662,7 +2692,7 @@ object Agent {
             .getOrNull()
 
         private fun badArgsText(c: ToolCall): String =
-            b.ai.net.api.llm.CallGuard.badArgsText(c.name, c.arguments)
+            b.ai.net.api.llm.call.CallGuard.badArgsText(c.name, c.arguments)
 
         private suspend fun failArgs(c: ToolCall) {
             appendToolMsg(c, badArgsText(c), Route.SANDBOX, true)
@@ -3027,7 +3057,8 @@ object Agent {
             callId: String,
         ): Boolean {
             val quick = PermQuick.of(myPerm)
-            val risk = Tools.risk(name)
+            // The risk of a sub agent call depends on its arguments, app_setting proves that
+            val risk = Tools.risk(name, args)
             val always = risk == ToolRisk.EXTREME
             when (PermPolicy.decision(quick, Cfg.policyEff(name), always)) {
                 PermPolicy.Decision.ALLOW -> return true
@@ -3057,14 +3088,16 @@ object Agent {
 
         private suspend fun decide(c: ToolCall): Boolean {
             val quick = PermQuick.of(myPerm)
-            val risk = Tools.risk(c.name)
+            // Arguments must be parsed before the risk lookup since some calls are extreme only for specific actions
+            val args = parseArgs(c)
+            val risk = Tools.risk(c.name, args)
             val always = risk == ToolRisk.EXTREME
             val p = Cfg.policyEff(c.name)
             if (quick == PermQuick.FOLLOW) {
                 if (p == "allow" && !always) return true
                 if (p == "deny") return false
             }
-            val args = parseArgs(c) ?: return false
+            if (args == null) return false
             when (PermPolicy.decision(quick, p, always)) {
                 PermPolicy.Decision.ALLOW -> return true
                 PermPolicy.Decision.DENY -> return false
@@ -3141,7 +3174,9 @@ object Agent {
         private fun systemPrompt(): String {
             val persona = Personas.prompt()
             val custom = Cfg.systemPrompt.trim()
-            if (myMode.noInject) return joinPersona(persona, custom).trimEnd()
+            // Identity first, then the extra prompt and the persona card
+            val head = promptHead(PromptStore.identity, persona, custom, Cfg.promptOrder)
+            if (myMode.noInject) return head.trimEnd()
             val flow = Workflows.prompt(Cfg.workflow)
             val dev =
                 "${Build.MANUFACTURER} ${Build.MODEL} / Android ${Build.VERSION.RELEASE}(SDK ${Build.VERSION.SDK_INT})"
@@ -3152,7 +3187,7 @@ object Agent {
             val citeOn = Cfg.searchCite
             val tools = Tools.all.filter { Tools.allowed(it) }.joinToString(" / ")
             return buildString {
-                append(joinPersona(persona, custom))
+                append(head)
                 if (tags.isNotBlank()) append(tags).append("\n\n")
                 if (emoji.isNotBlank()) append(emoji).append("\n")
                 append(flow).append("\n\n")
@@ -3176,6 +3211,12 @@ object Agent {
                     .append(tools)
                     .append(PromptI18n.pick("label.period"))
                     .append(PromptStore.toolHint)
+                // Partial injection trims part of the table to a name plus a summary, so say the
+                // parameters of those tools need a lookup. Names mode drops everything and the
+                // hint above already covers that case
+                if (Cfg.toolInjectMode == Cfg.INJECT_PARTIAL && Tools.nameOnly().isNotEmpty()) {
+                    append(PromptStore.toolNames)
+                }
                 if (Tools.allowed(Tools.SCREEN)) append(PromptStore.screenStep)
                 if ((Cfg.injectNoti || Cfg.injectUsage) && !strictTone(persona, custom))
                     append(PromptStore.care)
@@ -3191,16 +3232,6 @@ object Agent {
                 if (Cfg.suggestOn) append(PromptStore.suggestRule).append("\n")
                 append(skillPart())
                 append(Env.stable())
-            }
-        }
-
-        private fun joinPersona(persona: String, custom: String): String = buildString {
-            if (Cfg.promptOrder == 1) {
-                if (custom.isNotBlank()) append(custom).append("\n\n")
-                if (persona.isNotBlank()) append(persona).append("\n\n")
-            } else {
-                if (persona.isNotBlank()) append(persona).append("\n\n")
-                if (custom.isNotBlank()) append(custom).append("\n\n")
             }
         }
 
@@ -3691,14 +3722,14 @@ object Agent {
                     PromptI18n.pick("sum.limit.free")
                 }
             return base
-                .replace("{level}", b.ai.core.model.chat.Sum.levelName(Cfg.summaryLevel))
+                .replace("{level}", b.ai.core.model.chat.aux.Sum.levelName(Cfg.summaryLevel))
                 .replace("{words}", w.coerceAtLeast(0).toString())
                 .replace("{limit}", limit)
                 .replace("{keep}", Cfg.ctxKeep.toString())
                 .replace("{budget}", Cfg.ctxTokenBudget.toString())
         }
 
-        private fun sumLlm(): Array<String> = b.ai.core.model.chat.Sum.llm()
+        private fun sumLlm(): Array<String> = b.ai.core.model.chat.aux.Sum.llm()
 
         private fun extraBlock(note: String?): String {
             val t = note?.trim().orEmpty()
@@ -3770,9 +3801,10 @@ object Agent {
             }
         }
 
-        fun exportCurrent(): String? {
+        // Export reads the whole history and writes a file, both stay off the main thread
+        suspend fun exportCurrent(): String? {
             val sid = sessionId ?: return null
-            val list = Repo.messages(sid)
+            val list = withContext(Dispatchers.IO) { Repo.messages(sid) }
             if (list.isEmpty()) return null
             val sb = StringBuilder()
             sb.append("# ")
@@ -3818,13 +3850,15 @@ object Agent {
                             .append("\n\n")
                 }
             }
-            return runCatching {
-                val dir = App.self.getExternalFilesDir(null) ?: App.self.filesDir
-                val f = File(dir, "bai-${System.currentTimeMillis()}.md")
-                f.writeText(sb.toString())
-                f.absolutePath
+            return withContext(Dispatchers.IO) {
+                runCatching {
+                        val dir = App.self.getExternalFilesDir(null) ?: App.self.filesDir
+                        val f = File(dir, "bai-${System.currentTimeMillis()}.md")
+                        f.writeText(sb.toString())
+                        f.absolutePath
+                    }
+                    .getOrNull()
             }
-                .getOrNull()
         }
 
         private suspend fun append(m: ChatMsg) {

@@ -97,8 +97,8 @@ android {
         applicationId = "b.ai"
         minSdk = 25
         targetSdk = 37
-        versionCode = 93
-        versionName = "4.5.0"
+        versionCode = 94
+        versionName = "4.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BAI_HOST", "\"$baiHost\"")
@@ -112,7 +112,7 @@ android {
                 arguments.add("-DCMAKE_SUPPRESS_REGENERATION=ON")
                 if (baiAesSeed != null) arguments.add("-DBAI_KEY_HEX=$baiAesSeed")
             }
-        } //cmake
+        }
         if (uniPack) {
             ndk { abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a")) }
         }
@@ -165,7 +165,7 @@ android {
                 keyPassword = signProps.getProperty("bai.sign.keyPass")
             }
         }
-    } //签名配置
+    }
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")

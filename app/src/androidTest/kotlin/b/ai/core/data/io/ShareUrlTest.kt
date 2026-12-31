@@ -24,6 +24,10 @@ package b.ai.core.data.io
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import b.ai.core.data.io.import.ChatGptImport
+import b.ai.core.data.io.import.GeminiImport
+import b.ai.core.data.io.import.cn.DeepSeekShareImport
+import b.ai.core.data.io.import.cn.DoubaoImport
 
 class ShareUrlTest {
 

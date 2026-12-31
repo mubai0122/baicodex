@@ -18,7 +18,7 @@ import android.util.Base64
 import b.ai.App
 import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.Route
-import b.ai.core.model.chat.Sum
+import b.ai.core.model.chat.aux.Sum
 import b.ai.device.shell.local.Shell
 import b.ai.device.shell.local.ShellResult
 import b.ai.device.shell.root.Root

@@ -18,6 +18,8 @@
 package b.ai.ui.screen.chat.main
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import b.ai.ui.screen.chat.main.input.ctxMixOf
+import b.ai.ui.screen.chat.main.input.ctxPctLabel
 class CtxMixTest {
     // 40 cached + 20 written + 40 fresh input against 100 output over a half filled arc
     @Test

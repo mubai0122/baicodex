@@ -56,7 +56,7 @@ import b.ai.R
 import b.ai.agent.run.Agent
 import b.ai.core.cfg.app.Cfg
 import b.ai.device.app.FChat
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.settings.kit.GlassSlider
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.DangerRed
@@ -66,11 +66,11 @@ import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.IcClose
-import b.ai.ui.widget.IcSend
-import b.ai.ui.widget.IcStop4
-import b.ai.ui.widget.MdText
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.IcClose
+import b.ai.ui.widget.base.IcSend
+import b.ai.ui.widget.base.IcStop4
+import b.ai.ui.widget.doc.md.MdText
+import b.ai.ui.widget.base.tap
 
 @Composable
 fun FChatUi(onClose: () -> Unit) {

@@ -190,6 +190,9 @@
     <string name="ms_no_base">No base_url</string>
     <string name="ms_pick_provider">Choose provider</string>
     <string name="ms_pick_provider_sub">base_url is filled into the form automatically and can be edited</string>
+    <string name="ms_pick_config">Choose config</string>
+    <string name="ms_pick_config_sub">Tap a config to switch to it, use the plus button to create a new one</string>
+    <string name="ms_group_count">%1$d configs</string>
     <string name="ms_pick_model">Choose model</string>
     <string name="ms_model_count">%1$d models from {base_url}/models</string>
     <string name="ms_new_cfg">New config</string>
@@ -282,6 +285,9 @@
     <string name="cs_collapse">Collapse</string>
     <string name="cs_expand">Expand</string>
     <string name="cs_part_diff">Partial changes</string>
+    <string name="cs_diff_same">No textual difference</string>
+    <string name="cs_diff_title">Diff</string>
+    <string name="cs_diff_count">%1$d changes</string>
     <string name="cs_no_output">(no output)</string>
     <string name="cs_fail">Failed</string>
     <string name="cs_tool_fold">Called %1$d tools</string>
@@ -558,7 +564,7 @@
     <string name="se_047">Agent personas</string>
     <string name="se_048">Custom system prompt</string>
     <string name="se_049">Skills</string>
-    <string name="se_050">Tool permissions</string>
+    <string name="se_050">Tools</string>
     <string name="se_051">Build toolchain</string>
     <string name="se_052">Linux environment</string>
     <string name="se_053">Bundled Ubuntu</string>
@@ -1188,16 +1194,15 @@
     <string name="se_bg_plain">Solid</string>
     <string name="se_bg_grad">Soft gradient</string>
     <string name="se_bg_dots">Dots</string>
-    <string name="se_bk">Backup &amp; restore</string>
-    <string name="se_bk_d">Export everything as one zip before switching devices or wiping data</string>
+    <string name="se_bk">Config manager</string>
+    <string name="se_bk_d">Back up and restore the whole configuration before switching devices or wiping data</string>
     <string name="se_bk_doing">Working…</string>
     <string name="se_bk_ok">Exported to the chosen location</string>
     <string name="se_bk_fail">Export failed, try another location</string>
     <string name="se_bk_imported">Imported, restart the app to apply</string>
     <string name="se_bk_bad">This zip is not a BaiAgent backup</string>
-    <string name="se_bk_export">Export backup</string>
-    <string name="se_bk_import">Import backup</string>
-    <string name="se_bk_note">Includes the database, all settings, skills / personas / model list and avatars; workspace files and the Linux environment are excluded</string>
+    <string name="se_bk_export">Back up config</string>
+    <string name="se_bk_import">Restore config</string>
     <string name="dw_memory">Memory</string>
     <string name="mem_title">Permanent memory</string>
     <string name="mem_hint">These lines are sent to the AI with every request; delete one and it stops being sent.</string>
@@ -2511,6 +2516,44 @@
     <string name="se_bk_secrets_d" formatted="false">Packs API keys, SSH passwords, GitHub tokens and skill secrets together so another device can restore them. They stay encrypted and only the same Baicodex version can open them</string>
     <string name="se_bk_fail_x" >Export failed: %1$s</string>
     <string name="se_bk_bad_x" >Import failed: %1$s</string>
+    <string name="bk_exp_d">Export the whole configuration as one encrypted file</string>
+    <string name="bk_imp_d">Restore the whole configuration from a backup file</string>
+    <string name="bk_safe_t">Before you export</string>
+    <string name="bk_safe_b1">Once a configuration file is exported, anyone can use it, including but not limited to API keys, GitHub credentials, SSH credentials and other sensitive data</string>
+    <string name="bk_safe_b2">If you want it usable by you alone, turn on the options below (optional)</string>
+    <string name="bk_safe_p">Password check</string>
+    <string name="bk_safe_pd">Importing the file then asks for the password first</string>
+    <string name="bk_safe_d">Device binding</string>
+    <string name="bk_safe_dd">Binds the file to this device so other devices cannot import it; device checks can fail in rare cases, so leave it off unless needed</string>
+    <string name="bk_safe_n">The two switches are not exclusive: with both on, the password is checked before the device</string>
+    <string name="bk_safe_go">Export</string>
+    <string name="bk_pass_t">Enter password</string>
+    <string name="bk_pass_ph">Import password</string>
+    <string name="bk_pass_bad">Wrong password, the file cannot be imported</string>
+    <string name="bk_pass_set">Set export password</string>
+    <string name="bk_pass_need">The password cannot be empty</string>
+    <string name="bk_dev_bad">Device check failed: the file is bound to another device</string>
+    <string name="bk_box_bad">The file is damaged or was modified</string>
+    <string name="bk_sh_row">Share settings</string>
+    <string name="bk_sh_row_d">Pick the settings to share and export them as one archive</string>
+    <string name="bk_sh_t">Pick settings to share</string>
+    <string name="bk_sh_d">The exported file only carries the items you ticked</string>
+    <string name="bk_sh_g1">Look and feel</string>
+    <string name="bk_sh_g2">Gestures</string>
+    <string name="bk_sh_g3">Typography</string>
+    <string name="bk_sh_g4">Agent personas</string>
+    <string name="bk_sh_g5">Extra system prompt</string>
+    <string name="bk_sh_go">Export</string>
+    <string name="bk_sh_busy">Exporting…</string>
+    <string name="bk_sh_ok">Exported</string>
+    <string name="bk_sh_copy">Copy path</string>
+    <string name="bk_sh_open">Open with another app</string>
+    <string name="bk_sh_send">Share archive</string>
+    <string name="bk_sh_copied">Path copied</string>
+    <string name="bk_sh_fail">Export failed, check storage permission and retry</string>
+    <string name="ms_del_cur">Delete this config</string>
+    <string name="ms_del_msg">Delete the config "%1$s"? This cannot be undone.</string>
+    <string name="ms_del_last">Keep at least one config, this one cannot be removed</string>
     <string name="se_366" formatted="false">Precise location injection</string>
     <string name="se_367" formatted="false">Takes a fresh fix every time, more accurate than the last known position</string>
     <string name="se_368" formatted="false">Off: uses the last known position only, never fixes actively</string>
@@ -2641,7 +2684,7 @@
     <string name="cs_max_on" formatted="false">Max · on</string>
     <string name="cs_queue_title" formatted="false">Queue</string>
     <string name="cs_more_rounds" >Show %1$d earlier rounds</string>
-    <string name="cs_queue_tip" formatted="false">Text typed while a reply is running waits here and goes out in order when this turn finishes</string>
+    <string name="cs_queue_tip" formatted="false">Text typed while a reply is running waits here, long press to reorder, tap send to go out at once</string>
     <string name="cs_draft_keep_edit" formatted="false">Save the draft while editing</string>
     <string name="cs_draft_keep_edit_on" formatted="false">On by default: leaving and coming back keeps the edit state, sending rewrites that message</string>
     <string name="cs_draft_keep_edit_off" formatted="false">Off: leaving the session drops the edit state, sending creates a new message</string>
@@ -2651,7 +2694,6 @@
     <string name="cs_ask_resume" formatted="false">Deliver the answer automatically</string>
     <string name="cs_ask_resume_on" formatted="false">When the turn that asked is gone (app restarted or turn stopped) the answer is sent to the model as a user message</string>
     <string name="cs_ask_resume_off" formatted="false">Off: the answer is only placed in the input box for you to send</string>
-    <string name="ag_queue_next" formatted="false">Moved to the front: sent as soon as this turn finishes</string>
     <string name="ag_queue_other" formatted="false">This belongs to another session; switch back to send it</string>
     <string name="ag_par_fmt" >Running %1$d tools in parallel</string>
     <string name="ag_par_done" >%1$d/%2$d parallel tools done</string>
@@ -2690,8 +2732,8 @@
     <string name="se_pg_emoji_sub" formatted="false">Categories, image swaps, reset; rendered from markers in replies</string>
     <string name="se_pg_ui_theme" formatted="false">Appearance</string>
     <string name="se_pg_ui_theme_sub" formatted="false">Language, accent colour, font size, background, glass, cards and input</string>
-    <string name="se_pg_md" formatted="false">Markdown layout</string>
-    <string name="se_pg_md_sub" formatted="false">Body size, line and paragraph spacing, list indent, side padding, code size, with live preview</string>
+    <string name="se_pg_md" formatted="false">Rendering and layout</string>
+    <string name="se_pg_md_sub" formatted="false">Body size, line and paragraph spacing, list indent, side padding, code size</string>
     <string name="se_pg_ui_nav" formatted="false">Floating &amp; gestures</string>
     <string name="se_pg_ui_nav_sub" formatted="false">Floating chat permissions, size and position; back gesture</string>
     <string name="se_pg_ui_input" formatted="false">Input</string>
@@ -3140,6 +3182,12 @@
     <string name="se_pg_log_sub">Tool calls and errors are written per day and stored encrypted</string>
     <string name="se_tool_pref">Tool preferences</string>
     <string name="se_tool_pref_sub">Keep a snapshot before a file is edited or deleted</string>
+    <string name="se_tool_inject">Tool injection</string>
+    <string name="se_tool_inject_sub">Choose which tools ship a full parameter table; the rest send a name and a one line summary</string>
+    <string name="se_inject_all">Everything</string>
+    <string name="se_inject_partial">Partial</string>
+    <string name="se_inject_names">Names only</string>
+    <string name="se_inject_tool_desc">Ship the full parameter table; turn off to send only the name and a one line summary</string>
     <string name="se_backup_edit">Auto backup on edit</string>
     <string name="se_backup_edit_sub">A snapshot is stored before every edit and can be restored</string>
     <string name="se_backup_del">Auto backup on delete</string>
@@ -3368,9 +3416,15 @@
     <string name="dw_grp_old">Older</string>
     <string name="se_new_style_t">Use the new style</string>
     <string name="se_new_render_t">Use the new rendering style</string>
-    <string name="se_new_render_d">When on, code blocks, quotes, tables and the follow-up chips in chat switch to the composer\'s blurred thin glass instead of stark white patches. On by default</string>
+    <string name="se_new_render_d">When on, code blocks, quotes, tables and the follow-up chips in chat switch to the composer\'s blurred thin glass instead of stark white patches</string>
     <string name="se_new_charge_t">Use the new thinking-effort slider</string>
-    <string name="se_new_charge_d">When on, the thinking effort slider switches to the Codex style: a continuous blue to violet gradient track, stardust particles on high levels and a burst at the top level; the level is applied on release. On by default</string>
+    <string name="se_new_charge_d">When on, the thinking effort slider switches to the Codex style: a continuous blue to violet gradient track, stardust particles on high levels and a burst at the top level; the level is applied on release</string>
+    <string name="se_new_glow_t">Composer typing glow</string>
+    <string name="se_new_glow_d">When on, typing builds a halo around the composer only while the effort slider sits on its top tier, fading away once you pause, using the slider palette above</string>
+    <string name="se_glow_always_t">Permanent composer glow</string>
+    <string name="se_glow_always_d">When on, the typing halo ignores the effort tier and only follows the think switch. When off, it still wakes on the top tier only</string>
+    <string name="se_new_diff_t">Use the new diff style</string>
+    <string name="se_new_diff_d">When on, tool edits are shown as one inline diff, removals struck through and additions tinted. Read only, nothing is rewritten</string>
     <string name="se_charge_cfg_t">Slider settings</string>
     <string name="se_charge_cfg_sub">Feel, ticks, palette and stardust effects</string>
     <string name="se_charge_preview_t">Live preview</string>
@@ -3991,6 +4045,8 @@ Raw arguments: %2$s</string>
     <string name="mdl_ds_scan_empty">No importable conversation in this package</string>
     <string name="se_think_full_t">Use the new thinking expand style</string>
     <string name="se_think_full_d">On: thinking expands fully with no height limit. Off: keeps the capped scrolling view.</string>
+    <string name="se_lattice_glow_t">Glow on the thinking lattice by default</string>
+    <string name="se_lattice_glow_d">On: bright tiles of the thinking lattice carry a soft halo. Off: tiles stay flat.</string>
     <string name="se_search_cite_t">Render search result citations</string>
     <string name="se_search_cite_d">On: [n] markers become tappable source chips. Off: the prompt no longer asks for citations and nothing is rendered.</string>
     <string name="se_tool_fold_t">Auto-collapse tool calls</string>
@@ -4420,6 +4476,20 @@ Raw arguments: %2$s</string>
     <string name="glb_conf_saved">Settings saved</string>
     <string name="glb_conf_reset">Restore defaults</string>
     <string name="glb_conf_reset_d">Put every preview setting back to its factory value</string>
+    <string name="glb_conf_sec_overlay">Overlays</string>
+    <string name="glb_conf_grid_div">Grid divisions</string>
+    <string name="glb_conf_grid_div_d">Number of grid cells, an even count keeps the centre line on the origin</string>
+    <string name="glb_conf_compass">Compass</string>
+    <string name="glb_conf_compass_d">Show the current heading in the top left corner</string>
+    <string name="glb_conf_zoom_pad">Zoom buttons</string>
+    <string name="glb_conf_zoom_pad_d">Put zoom in and zoom out buttons on the stage</string>
+    <string name="glb_conf_perf">Performance panel</string>
+    <string name="glb_conf_perf_d">Live frame rate, process CPU load and memory</string>
+    <string name="glb_perf_fps">FPS</string>
+    <string name="glb_perf_cpu">CPU</string>
+    <string name="glb_perf_mem">Memory</string>
+    <string name="glb_zoom_in">Zoom in</string>
+    <string name="glb_zoom_out">Zoom out</string>
     <string name="pin_delete">Delete</string>
     <string name="pin_bio">Verify with fingerprint or face</string>
     <string name="bio_title">Verify your identity</string>
@@ -4513,4 +4583,46 @@ Raw arguments: %2$s</string>
     <string name="qb_fail_none">The endpoint returned no quota data</string>
     <string name="qb_fail_net">Network unavailable, try again later</string>
     <string name="qb_fail_http">This account cannot read its quota</string>
+    <string name="bk_im_row">Import shared settings</string>
+    <string name="bk_im_row_d">Import the settings someone shared in an archive</string>
+    <string name="bk_im_ok">Imported, restart the app to apply</string>
+    <string name="bk_im_bad">This archive holds no settings to import</string>
+    <string name="se_new_btn_t">Use the new button style</string>
+    <string name="se_new_btn_d">Plain buttons and chips turn into the same liquid glass the chat input box uses</string>
+    <string name="se_new_prefix_t">Use the new section prefix</string>
+    <string name="se_new_prefix_d">Each settings group heading gets a small icon in front of the text</string>
+    <string name="rf_queued">Queued</string>
+    <string name="rf_generating">Generating</string>
+    <string name="rf_refining">Refining</string>
+    <string name="rf_complete">Ready</string>
+    <string name="rf_error">Failed</string>
+    <string name="rf_retry">Retry</string>
+    <string name="rs_entry_t">Restore default settings</string>
+    <string name="rs_entry_d">Tick the setting groups and clear them back to factory defaults</string>
+    <string name="rs_title">Restore default settings</string>
+    <string name="rs_sub">Each group is cleared to its factory value, progress shown live</string>
+    <string name="rs_all">Select all</string>
+    <string name="rs_none">Select none</string>
+    <string name="rs_go">Restore defaults</string>
+    <string name="rs_busy">Restoring</string>
+    <string name="rs_progress">Restored %1$d / %2$d</string>
+    <string name="rs_done">Done: %1$d / %2$d items restored</string>
+    <string name="rs_sel">%1$d items selected</string>
+    <string name="rs_empty">Tick at least one group first</string>
+    <string name="rs_tip">Only the ticked groups are cleared, chats, memories and keys stay untouched</string>
+    <string name="rs_restart">Language and font changes apply fully after an app restart</string>
+    <string name="rs_misc_t">Other settings</string>
+    <string name="rs_count">%1$d items</string>
+    <string name="m3dr_engine">Render engine</string>
+    <string name="m3dr_engine_d">glb, gltf and stl previews all use this engine, a tier without a backend is still rendered by WebView</string>
+    <string name="m3dr_nowebview">Not wired in yet, WebView renders it for now</string>
+    <string name="m3dr_webview">WebView (default)</string>
+    <string name="m3dr_webview_d">Bundled three.js page, the most compatible</string>
+    <string name="m3dr_opengl">OpenGL</string>
+    <string name="m3dr_opengl_d">Direct OpenGL ES 2 pipeline, drawn natively without WebView</string>
+    <string name="m3dr_openes">OpenES</string>
+    <string name="m3dr_openes_d">Modern OpenGL ES 3 path, drawn natively without WebView</string>
+    <string name="m3dr_vulkan">Vulkan</string>
+    <string name="m3dr_vulkan_d">Native Vulkan pipeline, no WebView involved</string>
+    <string name="glb_gone_t">Cannot open the model</string>
 </resources>

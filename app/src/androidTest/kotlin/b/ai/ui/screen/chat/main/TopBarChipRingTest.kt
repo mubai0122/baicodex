@@ -22,6 +22,11 @@ import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.screen.chat.main.bar.ChipAvatarSize
+import b.ai.ui.screen.chat.main.bar.ChipBrandSize
+import b.ai.ui.screen.chat.main.bar.ChipRingHitSize
+import b.ai.ui.screen.chat.main.bar.ChipRingSize
+import b.ai.ui.screen.chat.main.input.ringStrokeOf
 
 class TopBarChipRingTest {
 

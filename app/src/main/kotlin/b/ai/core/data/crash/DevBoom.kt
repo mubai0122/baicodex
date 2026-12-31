@@ -36,7 +36,7 @@ object DevBoom {
             arrayOf(
                 StackTraceElement("b.ai.core.data.crash.DevBoom", "crash", "DevBoom.kt", 42),
                 StackTraceElement(
-                    "b.ai.ui.screen.settings.agent.DevToolsPage",
+                    "b.ai.ui.screen.settings.agent.dev.DevToolsPage",
                     "onClick",
                     "DevPanel.kt",
                     1,

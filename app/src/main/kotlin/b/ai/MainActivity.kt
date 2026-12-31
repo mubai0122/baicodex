@@ -64,12 +64,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import b.ai.agent.run.Agent
-import b.ai.agent.run.AskInbox
-import b.ai.agent.run.AskText
+import b.ai.agent.run.aux.ask.AskInbox
+import b.ai.agent.run.aux.ask.AskText
 import b.ai.core.cfg.app.Cfg
-import b.ai.core.cfg.app.Lang
+import b.ai.core.cfg.app.lang.Lang
 import b.ai.core.data.log.Logs
-import b.ai.core.model.voice.Speak
+import b.ai.core.model.voice.asr.Speak
 import b.ai.core.perm.Perms
 import b.ai.device.app.FChat
 import b.ai.device.pet.Pet
@@ -78,37 +78,37 @@ import b.ai.device.sys.a11y.AutoA11y
 import b.ai.device.sys.alarm.Alarms
 import b.ai.device.sys.host.PetGrant
 import b.ai.net.api.github.GitHubLogin
-import b.ai.net.api.llm.ThinkLib
+import b.ai.net.api.llm.think.ThinkLib
 import b.ai.net.api.site.Announce
 import b.ai.net.api.update.Update
 import b.ai.net.doc.Consent
 import b.ai.net.doc.Isuse
-import b.ai.ui.dialog.AskSheet
-import b.ai.ui.dialog.CrashDialog
-import b.ai.ui.dialog.CrashUi
-import b.ai.ui.dialog.ExitDialog
-import b.ai.ui.dialog.ExitUi
-import b.ai.ui.dialog.HaltDialog
-import b.ai.ui.dialog.ModReboot
-import b.ai.ui.dialog.ModRebootDialog
+import b.ai.ui.dialog.sheet.AskSheet
+import b.ai.ui.dialog.fatal.CrashDialog
+import b.ai.ui.dialog.fatal.CrashUi
+import b.ai.ui.dialog.fatal.ExitDialog
+import b.ai.ui.dialog.fatal.ExitUi
+import b.ai.ui.dialog.fatal.HaltDialog
+import b.ai.ui.dialog.fatal.ModReboot
+import b.ai.ui.dialog.fatal.ModRebootDialog
 import b.ai.ui.dialog.Overlay
 import b.ai.ui.dialog.PermNoticeDialog
 import b.ai.ui.dialog.ToolConfirmDialog
-import b.ai.ui.dialog.armExitConfirm
-import b.ai.ui.glass.BackdropHost
+import b.ai.ui.dialog.fatal.armExitConfirm
+import b.ai.ui.glass.fx.BackdropHost
 import b.ai.ui.nav.Rt
 import b.ai.ui.nav.navDepth
 import b.ai.ui.nav.rememberNavi
-import b.ai.ui.overlay.DrawerCtl
-import b.ai.ui.overlay.DrawerHost
-import b.ai.ui.overlay.DrawerPanel
-import b.ai.ui.overlay.Ime
+import b.ai.ui.overlay.drawer.DrawerCtl
+import b.ai.ui.overlay.drawer.DrawerHost
+import b.ai.ui.overlay.drawer.DrawerPanel
+import b.ai.ui.overlay.ime.Ime
 import b.ai.ui.screen.chat.dialog.ToolDetailDialog
 import b.ai.ui.screen.chat.dialog.ToolUi
 import b.ai.ui.screen.chat.main.ChatScreen
 import b.ai.ui.screen.chat.sheet.PlanSheet
-import b.ai.ui.screen.misc.FeedbackDetailScreen
-import b.ai.ui.screen.misc.FeedbackScreen
+import b.ai.ui.screen.misc.fb.FeedbackDetailScreen
+import b.ai.ui.screen.misc.fb.FeedbackScreen
 import b.ai.ui.screen.misc.MigrateGate
 import b.ai.ui.screen.misc.OnboardingScreen
 import b.ai.ui.screen.misc.Tos
@@ -119,33 +119,33 @@ import b.ai.ui.screen.plugins.PluginsScreen
 import b.ai.ui.screen.pref.PrefAskDialog
 import b.ai.ui.screen.pref.PrefUi
 import b.ai.ui.screen.pref.PrefWizardScreen
-import b.ai.ui.screen.settings.about.AnnounceDialog
-import b.ai.ui.screen.settings.about.AnnounceUi
-import b.ai.ui.screen.settings.about.UpdateDialog
-import b.ai.ui.screen.settings.about.UpdateHistoryDialog
-import b.ai.ui.screen.settings.about.UpdateTipDialog
-import b.ai.ui.screen.settings.about.UpdateUi
-import b.ai.ui.screen.settings.agent.DshScreen
-import b.ai.ui.screen.settings.agent.IntentInbox
+import b.ai.ui.screen.settings.about.upd.AnnounceDialog
+import b.ai.ui.screen.settings.about.upd.AnnounceUi
+import b.ai.ui.screen.settings.about.upd.UpdateDialog
+import b.ai.ui.screen.settings.about.upd.UpdateHistoryDialog
+import b.ai.ui.screen.settings.about.upd.UpdateTipDialog
+import b.ai.ui.screen.settings.about.upd.UpdateUi
+import b.ai.ui.screen.settings.agent.dsh.DshScreen
+import b.ai.ui.screen.settings.agent.dev.IntentInbox
 import b.ai.ui.screen.settings.core.SeNav
 import b.ai.ui.screen.settings.core.SettingsScreen
-import b.ai.ui.screen.settings.ia.LinuxTermScreen
+import b.ai.ui.screen.settings.ia.term.LinuxTermScreen
 import b.ai.ui.screen.settings.ia.WorkspaceScreen
-import b.ai.ui.screen.settings.model.ModelDraft
-import b.ai.ui.screen.settings.model.ThinkLibDialog
-import b.ai.ui.screen.settings.perm.A11yAuto
-import b.ai.ui.screen.settings.perm.A11yAutoDialog
-import b.ai.ui.screen.settings.perm.A11ySetup
-import b.ai.ui.screen.settings.perm.A11ySetupDialog
+import b.ai.ui.screen.settings.model.setup.pick.ModelDraft
+import b.ai.ui.screen.settings.model.local.dlg.ThinkLibDialog
+import b.ai.ui.screen.settings.perm.a11y.A11yAuto
+import b.ai.ui.screen.settings.perm.a11y.A11yAutoDialog
+import b.ai.ui.screen.settings.perm.a11y.A11ySetup
+import b.ai.ui.screen.settings.perm.a11y.A11ySetupDialog
 import b.ai.ui.screen.settings.ui.MemorySheet
-import b.ai.ui.screen.user.GhDialogs
-import b.ai.ui.screen.user.GhUi
-import b.ai.ui.screen.user.GhWeb
-import b.ai.ui.screen.user.GhWebPage
+import b.ai.ui.screen.user.gh.GhDialogs
+import b.ai.ui.screen.user.gh.GhUi
+import b.ai.ui.screen.user.gh.GhWeb
+import b.ai.ui.screen.user.gh.GhWebPage
 import b.ai.ui.screen.user.JoinGroupDialog
 import b.ai.ui.screen.user.Rate
 import b.ai.ui.screen.user.StarDialog
-import b.ai.ui.screen.user.StarSheet
+import b.ai.ui.screen.user.gh.StarSheet
 import b.ai.ui.theme.BaiTheme
 import b.ai.ui.theme.BgGray
 import kotlin.system.exitProcess
@@ -200,7 +200,7 @@ class MainActivity : FragmentActivity() {
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
-        b.ai.ui.overlay.Ime.attach(this)
+        b.ai.ui.overlay.ime.Ime.attach(this)
         backLog(
             "onCreate sdk=" +
                 android.os.Build.VERSION.SDK_INT +
@@ -259,11 +259,11 @@ class MainActivity : FragmentActivity() {
 
     private fun readTaskPrompt(i: Intent?) {
 
-        i?.getStringExtra(b.ai.ui.screen.chat.main.EXTRA_SESSION)
+        i?.getStringExtra(b.ai.ui.screen.chat.main.menu.EXTRA_SESSION)
             ?.takeIf { it.isNotBlank() }
             ?.let { sid ->
-                b.ai.ui.screen.chat.main.ChatIntentInbox.session = sid
-                i.removeExtra(b.ai.ui.screen.chat.main.EXTRA_SESSION)
+                b.ai.ui.screen.chat.main.menu.ChatIntentInbox.session = sid
+                i.removeExtra(b.ai.ui.screen.chat.main.menu.EXTRA_SESSION)
             }
         val p = i?.getStringExtra(Alarms.EXTRA_PROMPT) ?: return
         if (p.isNotBlank()) {
@@ -350,13 +350,13 @@ private fun Root() {
                 runCatching { b.ai.net.api.site.Announce.check() }.getOrNull()
             }
         if (annItem != null && (annItem.always || Cfg.annSeen != annItem.id))
-            b.ai.ui.screen.settings.about.AnnounceUi.cur = annItem
+            b.ai.ui.screen.settings.about.upd.AnnounceUi.cur = annItem
     }
 
     val upd = UpdateUi.prompt
     val updHis = UpdateUi.history
     val updTip = UpdateUi.tip
-    val ann = b.ai.ui.screen.settings.about.AnnounceUi.cur
+    val ann = b.ai.ui.screen.settings.about.upd.AnnounceUi.cur
     LaunchedEffect(updChecked, upd, updHis) {
         if (!updChecked || halted || upd != null || updHis != null) return@LaunchedEffect
         if (!Cfg.onboarded || Cfg.joinDismissed || Cfg.joinSeen >= Update.clientCode())
@@ -511,7 +511,7 @@ private fun Root() {
             )
         },
     ) {
-        val imeFallbackDp = with(LocalDensity.current) { b.ai.ui.overlay.Ime.fallback.toDp() }
+        val imeFallbackDp = with(LocalDensity.current) { b.ai.ui.overlay.ime.Ime.fallback.toDp() }
         val imeMod =
             if (screen == "chat") Modifier
             else Modifier.padding(bottom = imeFallbackDp).windowInsetsPadding(WindowInsets.ime)
@@ -691,7 +691,7 @@ private fun Root() {
                                     dropCrash()
                                     val zip = b.ai.core.data.crash.CrashReport.zip(cdir)
                                     if (zip != null)
-                                        b.ai.core.data.io.Opener.share(ctx, zip.absolutePath)
+                                        b.ai.core.data.io.store.Opener.share(ctx, zip.absolutePath)
                                     b.ai.core.data.crash.CrashReport.ack(cdir)
                                 },
                                 onMail = {
@@ -792,7 +792,7 @@ private fun Root() {
                         ann != null ->
                             AnnounceDialog(ann) {
                                 if (!ann.always) Cfg.annSeen = ann.id
-                                b.ai.ui.screen.settings.about.AnnounceUi.close()
+                                b.ai.ui.screen.settings.about.upd.AnnounceUi.close()
                             }
                         memOpen -> MemorySheet { memOpen = false }
                         A11yAuto.open.value -> A11yAutoDialog { A11yAuto.open.value = false }

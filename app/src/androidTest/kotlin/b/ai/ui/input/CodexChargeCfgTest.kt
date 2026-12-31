@@ -15,7 +15,7 @@
 /**
  * Guards the "use the new thinking-effort slider" switch.
  *
- * The switch ships on by default so the Codex style slider is what users see first, and it must
+ * The switch ships off so the classic slider stays the default, and it must
  * flip back to the old segmented charge bar when turned off. Both directions are asserted here.
  */
 
@@ -110,8 +110,8 @@ class CodexChargeCfgTest {
     }
 
     @Test
-    fun theNewSliderShipsOnByDefault() {
-        assertTrue("the new effort slider must default to on", Cfg.ChargeDefaults.NewSlider)
+    fun theNewSliderShipsOffByDefault() {
+        assertFalse("the new effort slider must default to off", Cfg.ChargeDefaults.NewSlider)
     }
 
     @Test

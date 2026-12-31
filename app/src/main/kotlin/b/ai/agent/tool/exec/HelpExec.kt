@@ -12,11 +12,17 @@
  * (at your option) any later version.
  */
 
-package b.ai.agent.tool
+package b.ai.agent.tool.exec
 
 import b.ai.core.model.chat.Route
 import org.json.JSONArray
 import org.json.JSONObject
+import b.ai.agent.tool.ToolOutcome
+import b.ai.agent.tool.Tools
+import b.ai.agent.tool.exec.flow.feedback
+import b.ai.agent.tool.exec.net.search
+import b.ai.agent.tool.schema.params
+import b.ai.agent.tool.schema.str
 
 private data class HelpEntry(
     val name: String,
@@ -83,7 +89,9 @@ internal fun toolHelp(a: JSONObject): ToolOutcome {
 }
 
 private fun entries(): List<HelpEntry> {
-    val defs = runCatching { Tools.definitions() }.getOrNull() ?: return emptyList()
+    // The full table, not the injected one. Under partial injection the tools that lost their
+    // schema are exactly the ones the model has to look up here
+    val defs = runCatching { Tools.allDefinitions() }.getOrNull() ?: return emptyList()
     val out = ArrayList<HelpEntry>(defs.length())
     for (i in 0 until defs.length()) {
         val f = defs.optJSONObject(i)?.optJSONObject("function") ?: continue
@@ -144,7 +152,8 @@ private fun render(e: HelpEntry, detail: Boolean): String = buildString {
     if (Tools.TIMEOUT_KEY in keys) {
         append("\n\n另可带 ").append(Tools.TIMEOUT_KEY).append("（integer）：本次调用允许的最长秒数，不填跟随设置。")
     }
-    if (Tools.risk(e.name) == ToolRisk.EXTREME)
+    // Some tools are extreme only for specific arguments, so check the name level flag here
+    if (Tools.canBeExtreme(e.name))
         append("\n\n这是极高危工具：每次调用都必须重新确认，之前设过的「允许」对它无效。")
     else append("\n\n这是高危工具：调用会按当前权限设置决定是否弹确认，用户不同意就不执行。")
     if (!Tools.allowed(e.name)) append("\n当前模式下它不可用。")
@@ -214,6 +223,15 @@ private fun alias(raw: String): String {
         "help",
         "工具帮助",
         "用法" -> Tools.HELP
+        "setting",
+        "settings",
+        "设置",
+        "改设置",
+        "配置" -> Tools.SETTING
+        "feedback",
+        "反馈",
+        "提交反馈",
+        "反馈开发者" -> Tools.FEEDBACK
         else -> raw
     }
 }

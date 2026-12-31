@@ -28,6 +28,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.core.model.chat.opt.PrivMode
 
 @RunWith(AndroidJUnit4::class)
 class PrivModeTest {

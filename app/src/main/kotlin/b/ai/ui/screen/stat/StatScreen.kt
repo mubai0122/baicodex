@@ -71,7 +71,7 @@ import b.ai.core.data.usage.ModelUse
 import b.ai.core.data.usage.Price
 import b.ai.core.data.usage.StatSnap
 import b.ai.core.dev.PerfStat
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.settings.kit.PolicyChip
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.OnAccent
@@ -80,11 +80,11 @@ import b.ai.ui.theme.StatBarPink
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.CardBox
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.CardBox
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.PrimaryButton
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.tap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

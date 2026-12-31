@@ -27,6 +27,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.glass.fx.glassAdmit
+import b.ai.ui.glass.fx.glassShellAlpha
+import b.ai.ui.glass.fx.glassUpgradeDelay
 
 class GlassFirstFrameTest {
 

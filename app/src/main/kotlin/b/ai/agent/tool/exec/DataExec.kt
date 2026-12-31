@@ -12,13 +12,13 @@
  * (at your option) any later version.
  */
 
-package b.ai.agent.tool
+package b.ai.agent.tool.exec
 
 import b.ai.App
 import b.ai.agent.memory.Memory
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.secret.Secret
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.store.Layout
 import b.ai.core.model.chat.Route
 import b.ai.core.model.chat.WorkMode
 import b.ai.core.plugin.skill.SkillFn
@@ -26,8 +26,12 @@ import b.ai.core.plugin.skill.SkillPacks
 import b.ai.native.script.Dsl
 import b.ai.native.script.Js
 import b.ai.net.api.llm.text
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.tap
 import org.json.JSONObject
+import b.ai.agent.tool.ToolOutcome
+import b.ai.agent.tool.Tools
+import b.ai.agent.tool.exec.device.execShell
+import b.ai.agent.tool.exec.net.httpRaw
 
 internal fun jsRun(args: JSONObject): ToolOutcome {
     val code = args.optString("script")

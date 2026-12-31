@@ -1,0 +1,1468 @@
+{
+  "meta": {
+    "title": "Baicodex — The All-in-One Open-Source Android Agent",
+    "description": "Baicodex is a full-stack agent running on Android. Run ultra-long tasks from one prompt with a built-in Ubuntu 24.04 sandbox, Shizuku/Root lanes, native 3D modeling, universal model protocols, and local inference.",
+    "skip": "Skip to main content"
+  },
+  "nav": {
+    "features": "Highlights",
+    "marathon": "7.2h Test",
+    "build": "Mobile Build",
+    "capabilities": "Capabilities",
+    "stats": "Usage Stats",
+    "download": "Download",
+    "docs": "Tutorial",
+    "github": "GitHub",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu"
+  },
+  "ui": {
+    "themeToLight": "Switch to light mode",
+    "themeToDark": "Switch to dark mode",
+    "accent": "Accent color",
+    "language": "Interface language",
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed — please copy manually",
+    "refresh": "Refresh data",
+    "loading": "Syncing",
+    "backToTop": "Back to top",
+    "learnMore": "Learn more",
+    "liveDot": "Live data",
+    "snapshotDot": "Snapshot"
+  },
+  "hero": {
+    "pill": "v4.5.0 is out · Codex / Claude account sign-in & visual Plan sidebar",
+    "pillAction": "Release notes",
+    "eyebrow": "OPEN SOURCE · ANDROID 7.1 — 18 · AGPL-3.0",
+    "titleLine1": "More than code.",
+    "titleLine2": "On your phone, ",
+    "titleAccent": "it gets things done.",
+    "desc": "Baicodex is an all-in-one agent built for Android. Say “build me an app and compile it” or “track down this crash”: it reads the screen, plans steps, calls tools, writes code, models in 3D, and compiles builds — then hands you the finished result.",
+    "downloadBtn": "Download for Android",
+    "downloadSub": "{version} · Free & open source · No PC needed",
+    "githubBtn": "GitHub Repository",
+    "docsBtn": "Read Tutorial",
+    "trust": [
+      "Direct model connection · no relay",
+      "Normal / Shizuku / Root",
+      "Built-in Ubuntu 24.04",
+      "100% free · AGPL-3.0"
+    ],
+    "stats": [
+      {
+        "value": 7.2,
+        "decimals": 1,
+        "suffix": "h",
+        "label": "Uninterrupted endurance run"
+      },
+      {
+        "value": 32,
+        "decimals": 0,
+        "suffix": "+",
+        "label": "3D preview output formats"
+      },
+      {
+        "value": 12,
+        "decimals": 0,
+        "suffix": "",
+        "label": "Search engines integrated"
+      },
+      {
+        "value": 3,
+        "decimals": 0,
+        "suffix": "",
+        "label": "Native model API protocols"
+      }
+    ],
+    "stageLabel": "INTERACTIVE AGENT · LIVE SIMULATION",
+    "floatBuild": "APK build succeeded",
+    "floatModel": "Blender → .glb",
+    "floatPriv": "AES-256-GCM",
+    "floatRoot": "Normal / Shizuku / Root",
+    "compareCodex": "Purpose-built for mobile execution",
+    "compareNote": "Unlike desktop-terminal-first agents such as Codex, Claude Code, or MimoCode, Baicodex is designed end-to-end for Android screens, permissions, sandboxes, and system APIs."
+  },
+  "phone": {
+    "header": "Baicodex",
+    "session": "Long-horizon Mission Deck",
+    "statusRunning": "Agent working",
+    "statusDone": "Delivered",
+    "statusReady": "Ready",
+    "permLabel": "Permission lane",
+    "perms": {
+      "normal": "Normal",
+      "shizuku": "Shizuku",
+      "root": "Root"
+    },
+    "scenarioLabel": "Pick a scenario — or type your own one-line task:",
+    "replay": "Replay",
+    "pause": "Pause",
+    "play": "Resume",
+    "speed": "Speed",
+    "contextKept": "Conclusions & paths anchored",
+    "rounds": "{n} turns",
+    "inputPlaceholder": "Type a one-line task for Baicodex…",
+    "send": "Run simulated task",
+    "sandboxLabel": "proot · Ubuntu 24.04",
+    "resultTag": "Result returned to user",
+    "scenarios": [
+      {
+        "id": "model",
+        "short": "3D Model + App",
+        "prompt": "Model a complex turbine, build an Android deep-preview app for it, and package & test it",
+        "steps": [
+          {
+            "tool": "plan_create",
+            "text": "Break down modeling, app, and QA milestones"
+          },
+          {
+            "tool": "blender -b -P",
+            "text": "Generate parametric turbine mesh with BlenderPython"
+          },
+          {
+            "tool": "export .glb",
+            "text": "Export lightweight .glb and wire native preview"
+          },
+          {
+            "tool": "./gradlew assembleDebug",
+            "text": "Compile the Android app inside Ubuntu proot"
+          },
+          {
+            "tool": "a11y + screenshot",
+            "text": "Inspect UI automatically and iterate on layout"
+          }
+        ],
+        "terminal": [
+          "[blender] mesh vertices: 48,216 → optimized 12,840",
+          "[gradle] :app:assembleDebug ... OK",
+          "[a11y] 14 screens checked · 2 layout gaps fixed",
+          "[done] app-debug.apk generated"
+        ],
+        "resultTitle": "Turbine Preview App built",
+        "resultMeta": "model.glb embedded · 0 errors · APK ready",
+        "resultKind": "model"
+      },
+      {
+        "id": "linux",
+        "short": "Linux & EXE",
+        "prompt": "Clone a C++ repo in the sandbox, install dependencies, compile and run it, then test a Windows exe",
+        "steps": [
+          {
+            "tool": "proot enter",
+            "text": "Enter private-directory Ubuntu 24.04 rootfs"
+          },
+          {
+            "tool": "apt install -y",
+            "text": "Install build-essential and dependencies"
+          },
+          {
+            "tool": "cmake --build",
+            "text": "Compile C/C++ and run unit tests"
+          },
+          {
+            "tool": "wine app.exe",
+            "text": "Run Windows executable inside the sandbox"
+          },
+          {
+            "tool": "fs sync",
+            "text": "Sync build artifacts back to Android storage"
+          }
+        ],
+        "terminal": [
+          "[proot] Ubuntu 24.04 LTS (aarch64) ready",
+          "[apt] 42 packages configured · ok",
+          "[cmake] 100% tests passed, 0 tests failed",
+          "[sync] dist/toolkit.zip → /sdcard/Baicodex/"
+        ],
+        "resultTitle": "Cross-platform artifacts ready",
+        "resultMeta": "ELF binary + Windows report + ZIP bundle",
+        "resultKind": "terminal"
+      },
+      {
+        "id": "ui",
+        "short": "Screen Autopilot",
+        "prompt": "Find out why this app crashes, read the logs, fix the bug, and verify the UI automatically",
+        "steps": [
+          {
+            "tool": "a11y.dump",
+            "text": "Dump node tree and widget bounds via Accessibility"
+          },
+          {
+            "tool": "logcat + file.read",
+            "text": "Capture crash stack trace and locate source lines"
+          },
+          {
+            "tool": "file.patch",
+            "text": "Apply targeted patch without touching unrelated code"
+          },
+          {
+            "tool": "shell build",
+            "text": "Rebuild and install the test package"
+          },
+          {
+            "tool": "tap / swipe / input",
+            "text": "Replay the user path with taps and swipes"
+          }
+        ],
+        "terminal": [
+          "[a11y] 128 nodes dumped · target #btn_submit",
+          "[logcat] NullPointerException at MainActivity:84",
+          "[patch] +3 -1 lines · applied cleanly",
+          "[verify] regression path passed · 0 crash"
+        ],
+        "resultTitle": "Bug fixed & regression passed",
+        "resultMeta": "Screenshot + node-tree verified · No Root needed",
+        "resultKind": "ui"
+      },
+      {
+        "id": "home",
+        "short": "Cross-Device",
+        "prompt": "Play ambient music on NetEase Cloud, set living-room AC to 26°C, and finish the desktop script",
+        "steps": [
+          {
+            "tool": "music_login / play",
+            "text": "Connect NetEase Cloud Music and play a track"
+          },
+          {
+            "tool": "mijia_write",
+            "text": "Set living-room AC to 26°C over local LAN"
+          },
+          {
+            "tool": "exec_shell",
+            "text": "Run the desktop script in parallel"
+          },
+          {
+            "tool": "memory.save",
+            "text": "Remember your preferred temperature & music"
+          },
+          {
+            "tool": "report",
+            "text": "Summarize all three outcomes and reply"
+          }
+        ],
+        "terminal": [
+          "[music] NetEase Cloud · ambient track playing ♫",
+          "[mijia] LAN living-room-ac → 26.0°C",
+          "[shell] task #4821 exit code 0 (2.4s)",
+          "[memory] preference stored locally"
+        ],
+        "resultTitle": "3 ecosystems orchestrated",
+        "resultMeta": "Music playing · AC 26°C · Script finished",
+        "resultKind": "home"
+      }
+    ]
+  },
+  "marquee": [
+    "Chat Completions",
+    "Responses API",
+    "Anthropic Messages",
+    "Ubuntu 24.04 rootfs",
+    "proot Sandbox",
+    "Blender · OpenSCAD · CadQuery",
+    "llama.cpp Local Inference",
+    "DeepSeek Harness Engine",
+    "Bidirectional MCP",
+    "A2A Agent Interop",
+    "Accessibility Screen Control",
+    "Normal · Shizuku · Root",
+    "12 Search Engines",
+    "Native PPT / PDF",
+    "Mi Home × NetEase Cloud",
+    "LAN Multi-Device Teams",
+    "SSH · GitHub Skills",
+    "AES-256-GCM · Keystore"
+  ],
+  "sectionCommon": {
+    "drag": "Drag to explore",
+    "live": "Interactive",
+    "new": "NEW",
+    "experimental": "Experimental"
+  },
+  "bento": {
+    "eyebrow": "WHY BAICODEX",
+    "title": "Desktop agents rule the terminal.",
+    "titleAccent": "Baicodex owns the palm of your hand.",
+    "desc": "Not a chat box squeezed onto a phone — but a real operating system, Linux sandbox, modeling toolchain, and multi-model engine handed to an agent.",
+    "sandbox": {
+      "tag": "BUILT-IN LINUX SANDBOX",
+      "title": "Ubuntu 24.04 on board. Write it. Run it.",
+      "desc": "proot + self-extracting Ubuntu 24.04 rootfs lives inside the app's private directory — no Root required. Install packages with apt, compile C/C++, Node, Rust, or Go directly, and even run Windows exe files.",
+      "tryLabel": "Tap a command to run it in the simulated sandbox",
+      "cmds": [
+        {
+          "id": "gcc",
+          "label": "gcc build",
+          "cmd": "gcc main.c -O2 -o app && ./app",
+          "out": [
+            "[proot] ubuntu24.04 aarch64 · isolated fs",
+            "Compiling main.c with optimization O2...",
+            "Hello from Baicodex Linux! exit=0",
+            "✓ Compiled and executed. Host system untouched."
+          ]
+        },
+        {
+          "id": "apt",
+          "label": "apt packages",
+          "cmd": "apt update && apt install -y nodejs git",
+          "out": [
+            "Get:1 http://ports.ubuntu.com noble InRelease",
+            "Fetched 31.2 MB in 1.8s",
+            "Setting up nodejs (24.x) and git ...",
+            "✓ Dependencies installed · persists in private rootfs"
+          ]
+        },
+        {
+          "id": "exe",
+          "label": "Windows EXE",
+          "cmd": "wine tools/converter.exe --input a.dxf",
+          "out": [
+            "[sandbox] launching Windows PE binary ...",
+            "converter.exe: parsing a.dxf (1,284 entities)",
+            "exported preview.glb (412 KB)",
+            "✓ Windows program executed inside sandbox"
+          ]
+        },
+        {
+          "id": "blender",
+          "label": "Blender model",
+          "cmd": "blender -b -P make_cone.py -- --out cone.glb",
+          "out": [
+            "Blender 4.x (background mode)",
+            "Creating mesh: vertices=64 faces=62",
+            "Saved: cone.glb (18.4 KB)",
+            "✓ Generated in 0.13s · CPU peaked around 15%"
+          ]
+        }
+      ],
+      "chips": [
+        "Works without Root",
+        "rm /* won't hurt host",
+        "Reset to clean anytime",
+        "Can theoretically run Android Studio"
+      ]
+    },
+    "permissions": {
+      "tag": "THREE-TIER ACCESS",
+      "title": "Three permission tiers. One tool table. Auto-routed.",
+      "desc": "Normal, Shizuku, and Root are not mutually exclusive switches — they are three channels behind the same tool table, routed internally by capability.",
+      "needLabel": "Requirement",
+      "capsLabel": "Capabilities",
+      "routeLabel": "Auto-routing preview",
+      "routeTask": "Inspect screen & run command",
+      "laneNormal": "App sandbox lane",
+      "laneShizuku": "System service lane",
+      "laneRoot": "su privileged lane",
+      "autoTag": "Preferred",
+      "modes": [
+        {
+          "id": "normal",
+          "name": "Normal",
+          "need": "Ready on install · zero setup",
+          "caps": [
+            "Chat, file I/O, and shell commands",
+            "Accessibility screen control (tap/swipe/type)",
+            "Web tools & built-in browser",
+            "Zero-width channel to read/write App data*"
+          ],
+          "route": "Accessibility direct + app sandbox + zero-width mapping*"
+        },
+        {
+          "id": "shizuku",
+          "name": "Shizuku",
+          "need": "Shizuku authorization · no Root",
+          "caps": [
+            "System-level shell & screencap",
+            "uiautomator dump widget trees",
+            "Background app management & deep data read",
+            "Fuller Linux sandbox capabilities"
+          ],
+          "route": "Shizuku system service first · Normal lane fallback"
+        },
+        {
+          "id": "root",
+          "name": "Root (su)",
+          "need": "Rooted device",
+          "caps": [
+            "System directory read/write & global actions",
+            "Silent pm install and uninstall",
+            "Tools prefer su internally",
+            "Full low-level execution unlocked"
+          ],
+          "route": "su preferred + automatic Shizuku / Normal fallback"
+        }
+      ],
+      "footnote": "* The normal-identity zero-width file channel is not supported on every device — verify in-app after installation."
+    },
+    "protocols": {
+      "tag": "UNIVERSAL MODEL PROTOCOLS",
+      "title": "Three major model protocols. All native.",
+      "desc": "Official endpoints, self-hosted gateways, or third-party providers — mix and match freely. Version 4.5.0 adds direct account sign-in and quota meters.",
+      "items": [
+        {
+          "name": "Chat Completions",
+          "sub": "All OpenAI-compatible APIs",
+          "color": "#22d3ee"
+        },
+        {
+          "name": "Responses API",
+          "sub": "Next-gen stateful reasoning API",
+          "color": "#818cf8"
+        },
+        {
+          "name": "Anthropic Messages",
+          "sub": "Native Claude streaming protocol",
+          "color": "#f59e0b"
+        }
+      ],
+      "accountTitle": "New in v4.5.0 · Coding Tools & Account Sign-in",
+      "accounts": [
+        "Codex sign-in with ChatGPT account (PKCE flow + automatic token refresh)",
+        "Claude Code sign-in with Claude account, Anthropic Messages with streaming",
+        "Built-in Codex / Claude Code / OpenCode providers with Responses, Messages & Chat protocols"
+      ],
+      "extras": [
+        "Quota cards · usage bars & reset countdowns",
+        "Thinking field library · persistent reasoning",
+        "Custom BaseURL / Key / reasoning effort / temperature"
+      ]
+    },
+    "context": {
+      "tag": "CONTEXT COMPRESSION",
+      "title": "After 100 compressed turns, the plot is never lost.",
+      "desc": "A proprietary compression prompt and ranking algorithm enforce a safety boundary around conclusions and file paths. Pair it with the context lookup tool and long tasks never forget.",
+      "sliderLabel": "Drag to simulate multi-turn compression",
+      "roundLabel": "Conversation turns",
+      "rawLabel": "Raw tokens",
+      "compressedLabel": "Compressed size",
+      "savedLabel": "Context saved",
+      "anchorTitle": "Anchors always kept",
+      "anchors": [
+        "Key conclusions",
+        "File paths",
+        "API contracts",
+        "Open TODOs"
+      ],
+      "findTool": "Context lookup tool · recall early details on demand",
+      "memoryTitle": "Long-term memory lives separately",
+      "memoryDesc": "Preferences and conclusions the model decides are worth keeping are stored in a dedicated memory store, injected with each system prompt and editable one by one in the sidebar — unaffected by compression.",
+      "aboutYou": "It also remembers “you”: organizes your preferences and supports manual quizzes and personality profiling."
+    },
+    "modeling": {
+      "tag": "NATIVE 3D & CAD STUDIO",
+      "title": "Native 3D modeling + 32+ preview formats",
+      "desc": "Not just text descriptions — Baicodex drives real professional modeling tools on-device to produce rotatable, previewable, app-ready 3D assets.",
+      "shapes": [
+        {
+          "id": "turbine",
+          "label": "Impeller"
+        },
+        {
+          "id": "gear",
+          "label": "Precision gear"
+        },
+        {
+          "id": "cone",
+          "label": "Cone"
+        },
+        {
+          "id": "torus",
+          "label": "Torus"
+        }
+      ],
+      "dragHint": "Drag to rotate · real-time shaded mesh",
+      "autoRotate": "Auto-rotate",
+      "benchmark": "0.13s",
+      "benchmarkLabel": "Measured cone generation + .glb export",
+      "cpuLabel": "Only ~15% CPU (measured on 16 GB RAM device)",
+      "tools": [
+        "Blender / BlenderPython",
+        "OpenSCAD / CadQuery",
+        "CAD",
+        "CPU Panel",
+        "PLC"
+      ],
+      "formatsTitle": "Output & preview",
+      "formats": [
+        ".glb lightweight native preview",
+        "32+ preview formats",
+        "Deep-preview panel",
+        "Model files embedded in apps",
+        "Integrates into Unity"
+      ]
+    },
+    "search": {
+      "tag": "12 SEARCH ENGINES & WEB IMPORT",
+      "title": "12 search engines + web chat import",
+      "desc": "Beyond built-in model search, tap into 12 engines including Tavily, Bing, and Google. Several require no API key and allow unlimited queries.",
+      "freeBadge": "Key-free options · unlimited",
+      "engines": [
+        "Built-in",
+        "Tavily",
+        "Bing",
+        "Google",
+        "DuckDuckGo",
+        "Brave Search",
+        "Baidu",
+        "Sogou",
+        "360 Search",
+        "Yandex",
+        "Startpage",
+        "Mojeek"
+      ],
+      "importTitle": "Bring your browser chats straight into the agent",
+      "importDesc": "Import web conversations with automatic source badges so your mobile agent can pick up right where you left off.",
+      "sources": [
+        "DeepSeek",
+        "Grok",
+        "Doubao",
+        "Gemini",
+        "ChatGPT"
+      ],
+      "importDetail": "DeepSeek supports account-based session import; Grok, ChatGPT, and Gemini support shared-link import with automatic tagging.",
+      "webTool": "Built-in BrowserWebView: read rendered pages, list links, tap by text, fill forms, paginate, run JS, and handle verification."
+    }
+  },
+  "marathon": {
+    "eyebrow": "7.2 HOURS · REAL-WORLD ENDURANCE TEST",
+    "title": "One prompt. Running continuously for",
+    "hours": "7.2",
+    "unit": "hours",
+    "titleEnd": "without breaking.",
+    "desc": "In real-world testing, with elevated permissions Baicodex worked continuously for 7.2 hours — completing a complex 3D model, Android app development and build, and official website, integrating model files and deep preview, then testing UI styling automatically and iterating step by step.",
+    "scrubTitle": "Mission timeline replay",
+    "scrubHint": "Drag the slider or use arrow keys to inspect every stage of the 7.2-hour run",
+    "play": "Auto replay",
+    "pause": "Pause replay",
+    "elapsed": "Elapsed",
+    "remaining": "Remaining",
+    "hoursShort": "h",
+    "progressLabel": "Continuous execution progress",
+    "alive": "Process alive · context continuity intact",
+    "phases": [
+      {
+        "range": "00:00 — 00:40",
+        "start": 0,
+        "end": 0.67,
+        "code": "01 · PLAN & SCAFFOLD",
+        "title": "Goal decomposition & scaffolding",
+        "desc": "Breaks a single sentence into modeling, Android app, and website tracks. Creates a persistent Plan state machine and acceptance checklist, initializes the Android project and toolchain.",
+        "logs": [
+          "plan_create: 3 tracks / 28 milestones",
+          "proot: Ubuntu 24.04 toolchain ready",
+          "gradle wrapper initialized from APK assets"
+        ],
+        "metric": "28 milestones registered"
+      },
+      {
+        "range": "00:40 — 02:20",
+        "start": 0.67,
+        "end": 2.33,
+        "code": "02 · 3D MODELING",
+        "title": "Complex 3D modeling & topology cleanup",
+        "desc": "Drives Blender / BlenderPython to build intricate geometry, saves modeling source files, exports optimized .glb, and checks normals and polygon budgets across iterations.",
+        "logs": [
+          "blender -b -P scene_builder.py",
+          "mesh optimize: decimate & normal check",
+          "exported model_v12.glb · ready for preview"
+        ],
+        "metric": "Model source files versioned"
+      },
+      {
+        "range": "02:20 — 04:40",
+        "start": 2.33,
+        "end": 4.67,
+        "code": "03 · ANDROID BUILD",
+        "title": "Android development & deep preview",
+        "desc": "Writes native UI and 3D rendering previews, embeds model files into the app, and repeatedly compiles inside Ubuntu proot — fixing build errors automatically.",
+        "logs": [
+          "create_android_project --template compose",
+          "./gradlew assembleDebug → compiling Kotlin",
+          "integrate model.glb + depth preview panel"
+        ],
+        "metric": "Models + deep preview embedded"
+      },
+      {
+        "range": "04:40 — 06:00",
+        "start": 4.67,
+        "end": 6.0,
+        "code": "04 · OFFICIAL SITE",
+        "title": "Official website & integration",
+        "desc": "Builds the project's official showcase site with model highlights and download structure, tying the app, 3D assets, and web experience into one coherent release.",
+        "logs": [
+          "scaffold web project · assets linked",
+          "embed interactive 3D preview and download cards",
+          "http health-check 200 · links verified"
+        ],
+        "metric": "App + model + website delivered"
+      },
+      {
+        "range": "06:00 — 07:12",
+        "start": 6.0,
+        "end": 7.2,
+        "code": "05 · UI SELF-ITERATION",
+        "title": "Automated UI testing & refinement",
+        "desc": "Inspects screenshots and accessibility trees, spots spacing, glass material, contrast, and overflow issues, then edits styles, rebuilds, and compares screenshots again.",
+        "logs": [
+          "screencap → vision diff · 18 issues found",
+          "fix spacing / glass material / contrast ratio",
+          "rebuild → retest → pass rate 100%"
+        ],
+        "metric": "Visual QA loop until it passes"
+      }
+    ],
+    "conditionsTitle": "Test conditions",
+    "conditions": [
+      {
+        "label": "OS",
+        "value": "Android 17"
+      },
+      {
+        "label": "Model",
+        "value": "Kimi 3.1 Pro"
+      },
+      {
+        "label": "Device",
+        "value": "Idle test phone"
+      },
+      {
+        "label": "Power & display",
+        "value": "Screen on · charging"
+      }
+    ],
+    "disclaimer": "* Results come from a real test under specific conditions: an idle phone kept awake and plugged in with elevated permissions. Actual duration and stability vary by device, permission tier, model, and task complexity.",
+    "pillars": [
+      {
+        "title": "Compression that keeps the thread",
+        "desc": "Conclusions and file paths survive repeated compression; early details can be recalled on demand."
+      },
+      {
+        "title": "Closed loop of code, build & screen",
+        "desc": "Write → compile → install → screenshot & node-tree inspection → patch, all by itself."
+      },
+      {
+        "title": "Direct model links, local state",
+        "desc": "No relay servers between you and the model. Conversations and artifacts stay in local SQLite."
+      }
+    ]
+  },
+  "build": {
+    "eyebrow": "FROM PROMPT TO APK · ON DEVICE",
+    "title": "Solving mobile's biggest bottleneck:",
+    "titleAccent": "apps you can write, but never build.",
+    "desc": "Baicodex uses proot + an Ubuntu 24.04 rootfs virtual terminal to overcome Android's incompatibility with executing ./ binaries directly. With on-device scaffolding and a bundled Gradle Wrapper, your phone doesn't just write apps — it compiles them.",
+    "leftTitle": "create_android_project",
+    "leftSub": "Built-in tool · generates buildable projects directly on-device",
+    "templateLabel": "Choose a project template",
+    "filesLabel": "Generated project structure",
+    "buildCmdLabel": "Run inside proot Ubuntu 24.04 (linux_shell)",
+    "runBuild": "Simulate APK build",
+    "building": "Building inside sandbox…",
+    "buildOk": "BUILD SUCCESSFUL",
+    "buildOkSub": "APK generated and ready to install · 100% on-device",
+    "resetBuild": "Reset demo",
+    "templates": [
+      {
+        "id": "compose",
+        "label": "Compose",
+        "name": "Kotlin + Jetpack Compose",
+        "desc": "Modern declarative UI with no XML layouts — ideal for native apps and 3D preview shells.",
+        "files": [
+          "app/",
+          "├── build.gradle.kts",
+          "├── src/main/AndroidManifest.xml",
+          "└── src/main/kotlin/.../MainActivity.kt",
+          "build.gradle.kts · settings.gradle.kts",
+          "gradlew · gradlew.bat · gradle/wrapper/*"
+        ],
+        "cmd": "./gradlew assembleDebug",
+        "logs": [
+          "> Task :app:compileDebugKotlin",
+          "> Task :app:mergeDebugResources",
+          "> Task :app:packageDebug",
+          "BUILD SUCCESSFUL in 14s · app-debug.apk"
+        ]
+      },
+      {
+        "id": "kotlin",
+        "label": "Kotlin XML",
+        "name": "Kotlin + XML + ViewBinding",
+        "desc": "Classic Kotlin with XML layouts and ViewBinding — predictable and easy to maintain.",
+        "files": [
+          "app/",
+          "├── build.gradle.kts",
+          "├── src/main/res/layout/activity_main.xml",
+          "└── src/main/kotlin/.../MainActivity.kt",
+          "build.gradle.kts · settings.gradle.kts",
+          "gradlew · gradlew.bat · gradle/wrapper/*"
+        ],
+        "cmd": "./gradlew assembleDebug",
+        "logs": [
+          "> Task :app:generateDebugViewBinding",
+          "> Task :app:compileDebugKotlin",
+          "> Task :app:assembleDebug",
+          "BUILD SUCCESSFUL in 12s · app-debug.apk"
+        ]
+      },
+      {
+        "id": "java",
+        "label": "Java",
+        "name": "Java sources + XML + ViewBinding",
+        "desc": "Pure Java source project for classic structures, coursework, and utility apps.",
+        "files": [
+          "app/",
+          "├── build.gradle.kts",
+          "├── src/main/res/layout/activity_main.xml",
+          "└── src/main/java/.../MainActivity.java",
+          "build.gradle.kts · settings.gradle.kts",
+          "gradlew · gradlew.bat · gradle/wrapper/*"
+        ],
+        "cmd": "./gradlew assembleDebug",
+        "logs": [
+          "> Task :app:compileDebugJavaWithJavac",
+          "> Task :app:dexBuilderDebug",
+          "> Task :app:assembleDebug",
+          "BUILD SUCCESSFUL in 11s · app-debug.apk"
+        ]
+      },
+      {
+        "id": "cpp",
+        "label": "C++ / NDK",
+        "name": "Kotlin + XML + NDK C++ module",
+        "desc": "Adds a CMake-wired C++ native module; install NDK inside the proot sandbox first.",
+        "files": [
+          "app/",
+          "├── build.gradle.kts",
+          "└── src/main/",
+          "    ├── cpp/CMakeLists.txt",
+          "    ├── cpp/native-lib.cpp",
+          "    └── kotlin/.../MainActivity.kt",
+          "gradlew + wrapper (extracted from APK)"
+        ],
+        "cmd": "./gradlew assembleDebug",
+        "logs": [
+          "> Task :app:configureCMakeDebug[arm64-v8a]",
+          "> Task :app:buildCMakeDebug[arm64-v8a]",
+          "> Task :app:packageDebug",
+          "BUILD SUCCESSFUL · native .so + APK"
+        ]
+      },
+      {
+        "id": "rust",
+        "label": "Rust",
+        "name": "Kotlin + XML + Rust cdylib",
+        "desc": "Builds a Rust dynamic library via cargo-ndk, adding a cargoBuild Gradle task.",
+        "files": [
+          "app/",
+          "├── build.gradle.kts",
+          "├── src/main/rust/",
+          "│   ├── Cargo.toml",
+          "│   └── src/lib.rs (cdylib)",
+          "└── src/main/kotlin/.../MainActivity.kt",
+          "gradlew + wrapper (extracted from APK)"
+        ],
+        "cmd": "./gradlew cargoBuild assembleDebug",
+        "logs": [
+          "> Task :app:cargoBuild (aarch64-linux-android)",
+          "Compiling baicodex_native v0.1.0",
+          "> Task :app:packageDebug",
+          "BUILD SUCCESSFUL · Rust cdylib + APK"
+        ]
+      }
+    ],
+    "wrapperTitle": "Gradle Wrapper trio, extracted straight from the APK",
+    "wrapperDesc": "gradlew, gradlew.bat, and gradle-wrapper.jar are written directly from bundled app assets — no preinstalled Gradle and no wrapper download needed.",
+    "noOverwrite": "Overwrite guard: if app/build.gradle.kts already exists in the target directory, the tool refuses to touch your real project.",
+    "sandboxCardTitle": "An isolated sandbox — never bare-metal on your OS",
+    "sandboxItems": [
+      {
+        "title": "Private directory, host untouched",
+        "desc": "Commands don't run directly on the Android host. Break anything — a reset gives you a clean environment."
+      },
+      {
+        "title": "Two-way Android filesystem bridge",
+        "desc": "Models and build artifacts move freely between both worlds, with optional extra audit confirmation."
+      },
+      {
+        "title": "Runs Windows exe packages too",
+        "desc": "Alongside C/C++, Rust, Go, and Node, Windows exe packages can also run inside the sandbox."
+      }
+    ],
+    "guardTitle": "You set the execution tempo",
+    "guardModes": [
+      {
+        "name": "Ask",
+        "desc": "Confirm sensitive actions one by one"
+      },
+      {
+        "name": "Allow",
+        "desc": "Execute continuously once authorized"
+      },
+      {
+        "name": "Deny",
+        "desc": "Block specified tool actions outright"
+      }
+    ],
+    "planMode": "Plan Mode: read-only commands are allowed, file modifications are blocked, and an auditable plan is produced — now paired with a visual Plan sidebar in v4.5.0.",
+    "pipeline": [
+      {
+        "title": "One-sentence goal",
+        "sub": "No PC babysitting required"
+      },
+      {
+        "title": "Scaffold project",
+        "sub": "create_android_project · 5 templates"
+      },
+      {
+        "title": "Write Gradle Wrapper",
+        "sub": "gradlew + wrapper.jar from APK assets"
+      },
+      {
+        "title": "Enter Ubuntu sandbox",
+        "sub": "Run ./gradlew inside proot"
+      },
+      {
+        "title": "Deliver the APK",
+        "sub": "Auto UI testing & visual iteration"
+      }
+    ]
+  },
+  "showcase": {
+    "eyebrow": "REAL INTERFACE · LIQUID GLASS",
+    "title": "A hardcore engine, wrapped in liquid glass.",
+    "desc": "Liquid-glass cards, the brand-new miuix Hyper4 glass style, the reasoning-effort charge slider, and buttery micro-interactions — official UI that shines in both light and dark.",
+    "darkTab": "Dark UI",
+    "lightTab": "Light UI",
+    "darkCaption": "Reasoning effort, native tool calling & attachment sheet · liquid glass",
+    "lightCaption": "Persona switching & multi-model configuration matrix · airy translucency",
+    "official": "Official real-device screenshots from the Baicodex repository",
+    "features": [
+      {
+        "title": "Materials & palettes your way",
+        "desc": "Solid, soft gradient, or dot-matrix backgrounds, custom wallpapers, color themes, fonts, and text sizes."
+      },
+      {
+        "title": "Liquid Glass & Hyper4",
+        "desc": "Liquid glass across cards, inputs, floating docks, and dialogs — plus the new miuix Hyper4 glass aesthetic."
+      },
+      {
+        "title": "Desktop pet & floating chat",
+        "desc": "Keep the chubby fish ovo company, and chat in a configurable floating window layered over other apps."
+      },
+      {
+        "title": "Plugin plaza & session control",
+        "desc": "Browse, install, upload, and review plugins with version history; pin, multi-select, favorite sessions, and keep per-session drafts."
+      }
+    ]
+  },
+  "matrix": {
+    "eyebrow": "FULL CAPABILITY MATRIX",
+    "title": "Feature-rich. And every feature actually executes.",
+    "desc": "From DAG sub-agent orchestration to local llama.cpp, from Mi Home and NetEase Cloud to Android reverse engineering — filter by category or search a keyword.",
+    "searchPlaceholder": "Search capabilities: MCP, PDF, NFC, memory, reverse…",
+    "resultText": "Showing {shown} of {total} capabilities",
+    "noResult": "No capabilities match that search. Try another keyword.",
+    "clear": "Clear search",
+    "categories": [
+      {
+        "id": "all",
+        "label": "All"
+      },
+      {
+        "id": "model",
+        "label": "Models & Chat"
+      },
+      {
+        "id": "agent",
+        "label": "Orchestration & Tools"
+      },
+      {
+        "id": "creative",
+        "label": "Multimodal & Office"
+      },
+      {
+        "id": "connect",
+        "label": "Devices & LAN"
+      },
+      {
+        "id": "ui",
+        "label": "UI & Experience"
+      },
+      {
+        "id": "secure",
+        "label": "Security & Local"
+      }
+    ],
+    "items": [
+      {
+        "cat": "model",
+        "icon": "MessageSquareCode",
+        "title": "Message branching & SSE streaming",
+        "desc": "Regenerate or edit-and-resend without deleting old answers; switch branches freely. Collapsible thinking blocks, reasoning levels, max mode, temperature, and extra params.",
+        "tags": [
+          "SSE",
+          "Branches",
+          "Effort slider"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "model",
+        "icon": "Gauge",
+        "title": "Live metrics & environment awareness",
+        "desc": "See tokens, tok/s, first-token latency, provider, and model under replies. Inject current time, battery, location, notifications, and screen time for context.",
+        "tags": [
+          "tok/s",
+          "Latency",
+          "Device context"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "model",
+        "icon": "Users",
+        "title": "Multi-agent character cards",
+        "desc": "Swap persona, scenario, greeting, and bound model with character cards. Multiple prompts and role-based agent switching supported.",
+        "tags": [
+          "Personas",
+          "Multi-prompt",
+          "Bound model"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "model",
+        "icon": "Mic",
+        "title": "Voice input & speech-to-text",
+        "desc": "Speak and send immediately, with configurable speech-recognition models for hands-free operation.",
+        "tags": [
+          "Voice input",
+          "ASR"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "GitBranch",
+        "title": "DAG, step chains & concurrent sub-agents",
+        "desc": "DAG and step-chain orchestration, concurrent sub-agent calls, per-agent built-in tool limits, and parallel multi-stream workflows for speed and accuracy.",
+        "tags": [
+          "DAG",
+          "Parallel agents",
+          "Workflows"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "ScanTouch",
+        "title": "Accessibility screen control · no Root",
+        "desc": "Dump node trees, tap, long-press, swipe, type, press keys, and open apps. Dual-path vision (screenshots + widget text/coords) with a persistent top action capsule.",
+        "tags": [
+          "AccessibilityService",
+          "Dual vision",
+          "Capsule HUD"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "Globe",
+        "title": "BrowserWebView built-in browser",
+        "desc": "Reads real rendered DOM: extract body text, list links, tap by text, fill forms, paginate, run JavaScript, and pass verification checks.",
+        "tags": [
+          "Rendered pages",
+          "Form fill",
+          "Run JS"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "Braces",
+        "title": "Write your own tools — or let AI write them",
+        "desc": "Built-in QuickJS engine lets you script custom tools. Parses private and general-protocol Skill packs, and the model can author skill packs for you.",
+        "tags": [
+          "QuickJS",
+          "Custom Skills",
+          "AI-authored tools"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "TerminalSquare",
+        "title": "SSH, GitHub & A2A interop",
+        "desc": "Full SSH (connect, ls, read/write, sudo, upload/download, reusable credentials), GitHub repo/issue/PR/file commits, and A2A interoperability with other agents.",
+        "tags": [
+          "Full SSH",
+          "GitHub",
+          "A2A"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "Puzzle",
+        "title": "Bidirectional standard MCP bridge",
+        "desc": "JSON-RPC 2.0 over HTTP + REST bridge: connect termux-mcp or any standard MCP server — or expose Baicodex itself as an MCP server to other tools.",
+        "tags": [
+          "JSON-RPC 2.0",
+          "termux-mcp",
+          "MCP server"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "Wrench",
+        "title": "Rich built-in tools & schedules",
+        "desc": "Read/write/patch/mkdir/delete files, exec_shell, linux_shell, networking and direct HTTP, 12306 train ticket lookup, and scheduled tasks.",
+        "tags": [
+          "Partial edits",
+          "12306",
+          "Scheduler"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "ShieldCheck",
+        "title": "Native DeepSeek Harness engine",
+        "desc": "Runs DeepSeek Harness natively inside Baicodex with almost zero overhead — and supports its native plugins too.",
+        "tags": [
+          "DeepSeek Harness",
+          "Plugin compatible"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "creative",
+        "icon": "Boxes",
+        "title": "Beyond text: full multimodal creation",
+        "desc": "Configure multiple multimodal models to generate images, video, speech, music tracks, and speech-to-text — plus dedicated decision models for choices.",
+        "tags": [
+          "Images",
+          "Video",
+          "Music tracks"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "creative",
+        "icon": "Sparkles",
+        "title": "Even text-only models can create media",
+        "desc": "With only a text model configured, Baicodex can still create images, videos, and music tracks through its toolchain (currently experimental).",
+        "tags": [
+          "Text-only models",
+          "Toolchain media"
+        ],
+        "experimental": true
+      },
+      {
+        "cat": "creative",
+        "icon": "Presentation",
+        "title": "Full office suite & scientific rendering",
+        "desc": "Native PPT and PDF creation, bar/line chart analysis, multi-engine math formula rendering, multi-mode mind maps, and story mode with character and narrator rendering.",
+        "tags": [
+          "Native PPT / PDF",
+          "Formulas & charts",
+          "Mind maps"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "creative",
+        "icon": "Cpu",
+        "title": "Pro modeling tools beyond Blender",
+        "desc": "In addition to Blender, native support for CAD, CPU panel, PLC, and other engineering modeling tools across mechanical, electronics, and industrial scenarios.",
+        "tags": [
+          "BlenderPython",
+          "PLC / CAD",
+          "CPU panel"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "connect",
+        "icon": "HousePlug",
+        "title": "Native Mi Home smart home",
+        "desc": "Scan and control Xiaomi smart devices natively over LAN and cloud: mijia_devices, mijia_scan, mijia_read, mijia_write, mijia_action.",
+        "tags": [
+          "LAN + cloud",
+          "Native Mi Home"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "connect",
+        "icon": "Music",
+        "title": "NetEase Cloud Music × Mi Home scenes",
+        "desc": "After signing into NetEase Cloud Music, share tools with Mi Home: one sentence to “play a song → write code → set living-room AC to 26 °C”.",
+        "tags": [
+          "music_platforms",
+          "Account login",
+          "Scene chains"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "connect",
+        "icon": "Network",
+        "title": "LAN multi-device team collaboration",
+        "desc": "UDP broadcast discovery, pairing-code handshake, and liveness checks. Use the lan tool to assign/cancel tasks and transfer files with configurable ports and concurrency.",
+        "tags": [
+          "UDP discovery",
+          "Pairing codes",
+          "File transfer"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "connect",
+        "icon": "SmartphoneNfc",
+        "title": "Low-level device API control",
+        "desc": "Gives the model access to flashlight, Wi-Fi, alarms & calendar, Bluetooth, NFC, brightness, volume, and media playback controls.",
+        "tags": [
+          "NFC / Bluetooth",
+          "Wi-Fi / Calendar",
+          "Media"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "connect",
+        "icon": "Bot",
+        "title": "QQBot toolkit & Android reversing",
+        "desc": "Bundled QQBot operation pack and Android reverse-engineering toolkit for bot automation, app analysis, and mobile power-user workflows.",
+        "tags": [
+          "QQBot",
+          "Reverse engineering"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "secure",
+        "icon": "Cpu",
+        "title": "Native llama.cpp local inference",
+        "desc": "Run LLMs offline on your phone with no internet required: import custom GGUF files, optional GPU acceleration on supported devices, and 8-core concurrent inference.",
+        "tags": [
+          "llama.cpp",
+          "GGUF import",
+          "GPU / 8-core"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "secure",
+        "icon": "KeyRound",
+        "title": "Three key layers & hardware-backed vault",
+        "desc": "Credentials encrypted with AES-256-GCM at rest, device key wrapped by Android Keystore. API keys, SSH, GitHub, and skill secrets stored as ciphertext — plaintext never leaves hardware.",
+        "tags": [
+          "AES-256-GCM",
+          "Keystore",
+          "3 key layers"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "secure",
+        "icon": "EyeOff",
+        "title": "Models never see raw keys — sanitized output",
+        "desc": "With strong encryption on, sk-, ghp_, PEM, and Bearer tokens are stripped before logs are written, content is fed back to the model, or diagnostics are exported.",
+        "tags": [
+          "sk- / ghp_ redaction",
+          "PEM / Bearer",
+          "Safe logs"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "secure",
+        "icon": "DatabaseBackup",
+        "title": "Dual local SQLite & encrypted backup",
+        "desc": "Chats, personas, skills, and usage stay in local dual SQLite databases. Encrypted full-database backup and restore included; E2EE cloud backup in development.",
+        "tags": [
+          "Local dual DB",
+          "Encrypted backup"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "ui",
+        "icon": "Palette",
+        "title": "Deep visual personalization",
+        "desc": "Solid color, soft gradient, or dot-matrix surfaces, custom wallpapers, custom fonts, layout sizing, and dark-mode color themes.",
+        "tags": [
+          "Liquid glass",
+          "Wallpapers",
+          "Fonts & themes"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "ui",
+        "icon": "Languages",
+        "title": "Six-language interface",
+        "desc": "Ships with 简体中文, 繁體中文, English, Русский, 日本語, and Français, with an open community translation workflow via strings.xml.",
+        "tags": [
+          "6 languages",
+          "Community i18n"
+        ],
+        "experimental": false
+      }
+    ]
+  },
+  "stats": {
+    "eyebrow": "LIVE COMMUNITY PULSE",
+    "title": "Real devices. Real tasks. Happening now.",
+    "desc": "Pulls directly from Baicodex's official usage API. Switch metrics, time ranges, and chart styles, and hover or tap the line to inspect any day.",
+    "live": "Live API data",
+    "snapshot": "Bundled snapshot",
+    "loading": "Fetching latest stats…",
+    "refresh": "Refresh stats",
+    "lastSync": "Synced at {time}",
+    "snapshotNote": "Showing a snapshot captured from the official API on Dec 29, 2026. Tap “Refresh stats” to fetch live data directly from your browser.",
+    "cards": {
+      "totalDevices": "Total devices",
+      "totalLogins": "Total uses",
+      "todayDevices": "Active devices today",
+      "todayLogins": "Uses today",
+      "rangeSum": "Uses in range",
+      "rangeDevices": "Device uses in range",
+      "peak": "Peak daily uses",
+      "average": "Average uses / day"
+    },
+    "today": "Today ({date})",
+    "chartTitle": "Daily usage trend",
+    "chartSub": "Source: agent.ai.baiccb.cn/api/use",
+    "metricLogins": "Uses",
+    "metricDevices": "Active devices",
+    "range7": "7D",
+    "range14": "14D",
+    "range30": "30D",
+    "rangeAll": "All",
+    "curve": "Curve",
+    "bar": "Bars",
+    "avgLine": "Average",
+    "peakLabel": "Peak",
+    "todayLabel": "Today",
+    "pinHint": "Hover for details · click a point to pin tooltip",
+    "pinned": "Pinned",
+    "unpin": "Unpin",
+    "loginsUnit": " uses",
+    "devicesUnit": " devices",
+    "date": "Date",
+    "nullDevice": "Not tracked then",
+    "emptyMetric": "No active-device counts recorded in this range yet (early history points did not collect this field).",
+    "rawApi": "View raw API JSON",
+    "historyMeta": "History {from} to {to} · {days} data points",
+    "unitTip": "uses"
+  },
+  "download": {
+    "eyebrow": "DOWNLOAD & OPEN SOURCE",
+    "title": "Put the whole workstation in your pocket.",
+    "desc": "Ready right after install — no PC babysitting. Completely free, open source, and yours: your models, your keys, your data.",
+    "heroCardTag": "ANDROID PACKAGE · OFFICIAL SIGNED RELEASE",
+    "latest": "Latest release",
+    "published": "Published {date}",
+    "archTitle": "Pick your phone's CPU architecture",
+    "arch64": "ARM64 · v8a",
+    "arch64Sub": "Recommended · most modern 64-bit Android phones",
+    "arch32": "ARMv7 · v7a",
+    "arch32Sub": "For older 32-bit devices",
+    "sizeLabel": "Package size",
+    "shaTitle": "SHA-256 integrity checksum",
+    "shaHint": "Official asset digest from GitHub Releases — verify your APK hasn't been altered",
+    "copySha": "Copy SHA-256",
+    "downloadBtn": "Download {tag} · {arch}",
+    "viewReleases": "Assets & checksums on GitHub",
+    "installTip": "Open the downloaded APK on your phone to install. If unsure about CPU architecture, choose v8a for modern phones.",
+    "statsTitle": "Project at a glance",
+    "stars": "GitHub Stars",
+    "downloads": "Total downloads",
+    "topLang": "Primary language",
+    "license": "License",
+    "platform": "Platform",
+    "kotlinValue": "Kotlin (88.3%)",
+    "androidValue": "Android 7.1 — 18",
+    "licenseValue": "AGPL-3.0",
+    "quickTitle": "Get the code, docs & community",
+    "cards": [
+      {
+        "id": "repo",
+        "title": "GitHub Source Code",
+        "desc": "Kotlin, Rust, C++, and TypeScript — fully open source. Stars, issues, and PRs welcome.",
+        "meta": "github.com/mubai0122/baicodex",
+        "action": "Open repository"
+      },
+      {
+        "id": "docs",
+        "title": "Official Tutorial",
+        "desc": "“How to Master AndroidAgent” — a complete guide from permissions to sandbox builds.",
+        "meta": "agent.ai.baiccb.cn/docs/",
+        "action": "Read docs"
+      },
+      {
+        "id": "i18n",
+        "title": "Contribute Translations",
+        "desc": "Edit strings.xml only — no code changes — and pass the placeholder check script to open a PR.",
+        "meta": "docs/contrib-i18n.md",
+        "action": "Contribute"
+      },
+      {
+        "id": "build",
+        "title": "Build from Source",
+        "desc": "JDK 17+ and Android SDK 37+. Missing local.properties secrets automatically fall back to placeholders.",
+        "meta": "./gradlew assembleRelease",
+        "action": "Copy build command"
+      }
+    ],
+    "cloneLabel": "Clone in one line",
+    "copyClone": "Copy git clone command",
+    "buildDetails": "Show developer build notes",
+    "buildDetailsClose": "Hide build notes",
+    "buildCommands": [
+      "./gradlew assembleDebug",
+      "./gradlew assembleRelease",
+      "./gradlew assembleDebugAndroidTest"
+    ],
+    "buildNote": "String-encryption keys and secrets are read from local.properties (template: local.properties.todo). seed.lan.code is excluded by default; pass -PallowSeedCred=1 for self-use builds.",
+    "historyTitle": "Recent releases",
+    "historySubLive": "Live release list synced from GitHub Releases",
+    "historySubSnapshot": "Bundled GitHub Releases snapshot (live sync attempted in your browser)",
+    "allReleases": "All releases on GitHub",
+    "releaseBadge": "LATEST",
+    "assetsLabel": "{count} install assets",
+    "expand": "View details",
+    "collapse": "Collapse",
+    "assetDownload": "Download",
+    "genericSummary": "This release includes feature additions, interaction improvements, and bug fixes. See the GitHub Release page for the full changelog.",
+    "thirdParty": "License notice: Baicodex itself is licensed under GNU AGPL-3.0 (Copyright © 2026 沐白 mubai0122). proot and Ubuntu rootfs under app/src/main/assets/linux/ are third-party components distributed under their respective licenses (GPL / LGPL, etc.).",
+    "quickSteps": [
+      "Install the APK",
+      "Add a model key or local GGUF",
+      "Say one sentence & run"
+    ]
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Good questions, straight answers.",
+    "desc": "Permissions, privacy, sandbox safety, and what AGPL-3.0 means for you.",
+    "items": [
+      {
+        "q": "Do I need Root to use Baicodex?",
+        "a": "Not at all. Normal app identity works right after installation: chat, read/write files, run commands, and control the screen via AccessibilityService. Shizuku adds system-level shell, screencap, and background app management without Root. Root unlocks system directories and silent pm install/uninstall. The three lanes are not mutually exclusive — tools route automatically."
+      },
+      {
+        "q": "How is it different from Codex, Claude Code, or MimoCode?",
+        "a": "Codex, Claude Code, and similar tools are centered on desktop terminals and code repositories. Baicodex is built for Android from the ground up: it sees and taps screens, calls low-level device APIs (Bluetooth, NFC, Mi Home, calendar), works with on-device apps and files, and compiles real APKs inside an Ubuntu 24.04 proot sandbox — plus C/C++, Rust, Go, and even Windows exe packages. No PC required alongside it."
+      },
+      {
+        "q": "Are my conversations or API keys uploaded to a Baicodex server?",
+        "a": "No. Baicodex connects directly to model providers — conversations, files, and keys stay on your device with no relay server. Credentials are encrypted with AES-256-GCM, the device key is wrapped by Android Keystore, models never read raw keys, and sk-/ghp_/PEM/Bearer secrets are stripped before logs, model feedback, or diagnostic exports."
+      },
+      {
+        "q": "Is the built-in Linux sandbox safe? Could it damage Android?",
+        "a": "The sandbox runs proot and a self-extracting Ubuntu 24.04 rootfs inside the app's private directory — not directly on the Android host. Destructive commands inside it affect the virtual environment, and resetting restores a clean state. Two-way filesystem sharing with Android can require extra audit confirmation, and tools support Ask / Allow / Deny plus a read-only Plan Mode."
+      },
+      {
+        "q": "Which APK should I download: v8a or v7a?",
+        "a": "Releases ship two APK packages: v8a (ARM64) and v7a (ARMv7). For almost all modern 64-bit phones, choose v8a. Only older 32-bit devices need v7a. Official SHA-256 checksums are published for every release asset."
+      },
+      {
+        "q": "Is Baicodex really free? What does AGPL-3.0 mean?",
+        "a": "Baicodex is completely free and open source on GitHub (mubai0122/baicodex) under GNU Affero General Public License v3.0. You can use, study, and modify the code freely; if you distribute modified versions or offer them as a network service, AGPL-3.0 requires making the corresponding source code available. Bundled proot and Ubuntu rootfs are third-party components under their own GPL/LGPL licenses."
+      }
+    ]
+  },
+  "cta": {
+    "eyebrow": "READY TO BUILD ON ANDROID?",
+    "title": "Give it one sentence.",
+    "titleAccent": "Get the finished work.",
+    "desc": "Open source, free, and PC-free. Hand modeling, coding, builds, office work, and smart living to Baicodex.",
+    "primary": "Download Baicodex Free",
+    "secondary": "Star on GitHub",
+    "note": "Android 7.1 — 18 · AGPL-3.0 · Actively maintained"
+  },
+  "footer": {
+    "tagline": "An all-in-one Android agent. Open source, effortless, privacy-first — and constantly evolving.",
+    "groups": [
+      {
+        "title": "Product",
+        "links": [
+          {
+            "label": "Highlights",
+            "href": "#features"
+          },
+          {
+            "label": "7.2-hour endurance test",
+            "href": "#marathon"
+          },
+          {
+            "label": "Mobile build sandbox",
+            "href": "#build"
+          },
+          {
+            "label": "Download APK",
+            "href": "#download"
+          }
+        ]
+      },
+      {
+        "title": "Resources",
+        "links": [
+          {
+            "label": "Official tutorial",
+            "href": "https://agent.ai.baiccb.cn/docs/"
+          },
+          {
+            "label": "GitHub repository",
+            "href": "https://github.com/mubai0122/baicodex"
+          },
+          {
+            "label": "Releases",
+            "href": "https://github.com/mubai0122/baicodex/releases"
+          },
+          {
+            "label": "Star History",
+            "href": "https://www.star-history.com/?repos=mubai0122%2Fbaicodex&type=date&legend=bottom-right"
+          }
+        ]
+      },
+      {
+        "title": "Open & Data",
+        "links": [
+          {
+            "label": "Usage count API",
+            "href": "https://agent.ai.baiccb.cn/api/use/get.php?type=all"
+          },
+          {
+            "label": "History API",
+            "href": "https://agent.ai.baiccb.cn/api/use/get.php?type=history&days=365"
+          },
+          {
+            "label": "GitHub Releases API",
+            "href": "https://api.github.com/repos/mubai0122/baicodex/releases?per_page=100"
+          },
+          {
+            "label": "AGPL-3.0 License",
+            "href": "https://github.com/mubai0122/baicodex/blob/main/LICENSE"
+          }
+        ]
+      }
+    ],
+    "copyright": "Copyright © 2026 沐白 (mubai0122) · Baicodex",
+    "licenseNote": "AGPL-3.0 · proot / Ubuntu rootfs under their respective licenses",
+    "top": "Back to top"
+  },
+  "toast": {
+    "copied": "Copied to clipboard",
+    "shaCopied": "SHA-256 copied for verification",
+    "cmdCopied": "Command copied — paste it into your terminal",
+    "gitCopied": "git clone command copied",
+    "refreshed": "Usage statistics updated",
+    "refreshFallback": "Live API unreachable — showing latest available snapshot"
+  }
+}

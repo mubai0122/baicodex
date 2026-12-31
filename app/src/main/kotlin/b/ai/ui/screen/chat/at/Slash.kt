@@ -38,15 +38,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.agent.run.Agent
-import b.ai.ui.glass.panelGlass
+import b.ai.ui.glass.panel.panelGlass
 import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.list.diff.*
+import b.ai.ui.screen.chat.list.fold.*
 import b.ai.ui.screen.chat.main.*
+import b.ai.ui.screen.chat.main.bar.*
+import b.ai.ui.screen.chat.main.input.*
+import b.ai.ui.screen.chat.main.menu.*
 import b.ai.ui.screen.chat.sheet.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.tap
 import top.yukonga.miuix.kmp.blur.Backdrop
 
 data class SlashCmd(val id: String, val name: String, val desc: String)
@@ -156,7 +161,7 @@ fun SlashPanel(
     }
 }
 
-fun execSlash(
+suspend fun execSlash(
     cmd: SlashCmd,
     ctx: Context,
     openTab: (Int) -> Unit,

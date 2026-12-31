@@ -16,9 +16,9 @@ package b.ai.agent.memory
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import b.ai.agent.run.PromptStore
+import b.ai.agent.run.prompt.PromptStore
 import b.ai.core.misc.state.MainState
-import b.ai.core.model.chat.FnModel
+import b.ai.core.model.chat.aux.FnModel
 import b.ai.core.plugin.skill.Providers
 import b.ai.net.api.llm.LlmClient
 import kotlinx.coroutines.Dispatchers

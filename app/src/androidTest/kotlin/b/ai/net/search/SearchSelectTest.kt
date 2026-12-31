@@ -31,6 +31,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.net.search.agg.Search
 
 @RunWith(AndroidJUnit4::class)
 class SearchSelectTest {

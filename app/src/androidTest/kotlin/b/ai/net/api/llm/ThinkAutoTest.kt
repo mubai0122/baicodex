@@ -32,6 +32,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.net.api.llm.think.ThinkAuto
+import b.ai.net.api.llm.think.ThinkRules
 
 @RunWith(AndroidJUnit4::class)
 class ThinkAutoTest {

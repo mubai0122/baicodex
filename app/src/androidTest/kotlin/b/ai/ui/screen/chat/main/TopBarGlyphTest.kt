@@ -23,12 +23,17 @@
 package b.ai.ui.screen.chat.main
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import b.ai.core.model.chat.PrivMode
+import b.ai.core.model.chat.opt.PrivMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.screen.chat.main.bar.TopBarGlyph
+import b.ai.ui.screen.chat.main.bar.topBarGlyph
+import b.ai.ui.screen.chat.main.bar.topBarKeyOpensMenu
+import b.ai.ui.screen.chat.main.bar.topBarKeyTogglesPriv
+import b.ai.ui.screen.chat.main.bar.topBarShowsTempNote
 
 @RunWith(AndroidJUnit4::class)
 class TopBarGlyphTest {

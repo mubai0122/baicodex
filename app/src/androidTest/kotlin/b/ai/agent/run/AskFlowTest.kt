@@ -22,6 +22,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.agent.run.aux.ask.AskDrop
+import b.ai.agent.run.aux.ask.AskText
+import b.ai.agent.run.aux.ask.toView
 
 /**
  * Covers the two paths an answer may take: the text the model reads, and the view the sheet

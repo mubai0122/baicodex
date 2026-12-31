@@ -24,6 +24,9 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import b.ai.ui.screen.chat.main.bar.PermPopupMaxHeight
+import b.ai.ui.screen.chat.main.bar.PermPopupWidth
+import b.ai.ui.screen.chat.main.bar.ShieldOutline
 
 class TopBarPermPopupTest {
 

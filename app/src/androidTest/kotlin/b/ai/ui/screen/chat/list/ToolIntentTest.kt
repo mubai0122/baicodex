@@ -22,6 +22,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.screen.chat.list.fold.intentLine
+import b.ai.ui.screen.chat.list.fold.streamingIntent
+import b.ai.ui.screen.chat.list.fold.toolIntents
 
 /**
  * The intent line is recovered from stored text only, so it holds for old conversations too.

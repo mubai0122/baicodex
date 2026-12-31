@@ -21,6 +21,11 @@ package b.ai.ui.screen.chat.main
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import b.ai.ui.screen.chat.main.bar.MenuPage
+import b.ai.ui.screen.chat.main.bar.TopBarMenuAction
+import b.ai.ui.screen.chat.main.bar.pageSlideDir
+import b.ai.ui.screen.chat.main.bar.topBarMenuActionOf
+import b.ai.ui.screen.chat.main.bar.topBarMenuIds
 
 // Overflow menu contract: eight rows in the agreed order, each wired to its own action
 class TopBarMenuTest {

@@ -1,0 +1,941 @@
+[
+  {
+    "tag_name": "v4.5.0",
+    "name": "v4.5.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v4.5.0",
+    "published_at": "2026-12-28T14:07:06Z",
+    "body": "本次重点\n本次更新覆盖面较大，无重点，详情请查看详细更新日志。\n计划 Plan\n存储与工具执行\n新增 Plan 存储层：两级数据模型，状态 token，序列号，数据\n新增 Plan 工具执行层：plan_create / plan_find / plan_status / plan_close\n新增 Plan 工具 schema\n侧栏可视化\n新增 聊天页左侧 Plan 侧边栏与可视化，实时展示 Plan 信息\n新增 矢量图标：ic_plan_pending / ic_plan_doing / ic_plan_done / ic_plan_chevron\n新增 Plan 可视化侧栏左右拖动与双边缘吸附\n新增 Plan 可视化展开收起弹簧动画\n新增 Plan 侧栏长按拖动时底部出现红色投放区，松手即隐藏该会话的 Plan 卡片\n新增 隐藏 Plan 后 Toast 提示，并首次自动复制 /plan true 到剪贴板\n新增 Plan 可视化绑定会话\n新增 AI 再次 plan_create 时自动恢复该会话已隐藏的 Plan 侧栏\n优化 Plan 可视化侧栏未展开形态\n优化 Plan 可视化展开后不再拦截正文触摸：仅把手与面板标题行接收手势，面板外区域全部让给消息列表\n优化 Plan 可视化侧栏支持纵向自由拖动，位置持久化\n优化 红色投放区位置：抬升到输入栏高度之上\n优化 Plan 侧栏位置按会话区分\nPlan 指令\n修复 /plan true 在无 plan 时仍报已开启：改为提示「还没有计划」\n新增 /plan true 与 /plan false 指令\n模型与提供商\n模型配置\n新增 设置-模型-模型配置：上下文窗口默认值改为 64000\n新增 设置-模型-模型配置：最大上下文窗口默认 200000，max 模式下使用最大上下文\n新增 设置-模型-模型配置：测连通性弹窗，入口先弹额度确认弹窗，确认后进二级弹窗，可勾选测试选项，每轮分段显示，结果区定高滚动可复制\n新增 设置-模型-模型配置：创造性参数与重复控制参数子项内联\n重构 ApiProbe：增加工具调用轮与参数推理轮\n更改 设置-模型-模型配置：改为按需展开配置信息\n更改 设置-模型-模型配置：保存后不再显示「写回 xxx」状态行\n更改 上下文窗口与最大上下文窗口从上下文压缩页迁到模型配置页\n更改 删掉模型配置页底部重复的上下文窗口段，窗口只由模型编辑表单持有\n优化 设置-模型-模型配置：列表行 UI 样式与结构\n优化 设置-模型-模型配置：列表改为供应商选择器\n优化 设置-模型-模型配置：列表主行改为胶囊，同供应商的多条配置收进选择弹窗第二层，弹窗内可切换与删除\n优化 设置-模型-模型配置：选择模型弹窗一层只列已添加配置的厂商\n模型参数\n新增 设置-模型-模型参数：按配置独立存储\n新增 设置-模型-模型参数：顶部加模型选择器，切换即载入该配置的采样参数，参数卡与额外参数每次改动自动保存\n优化 设置-模型-模型参数：模型选择器改为两层，先选模型供应商，再选该供应商下的具体配置\n编程工具与账号登录\n新增 设置-模型-模型配置-新增模型：编程工具分组，Codex / Claude Code / OpenCode 三家内置供应商\n新增 Codex 支持用 ChatGPT 账号登录：PKCE 授权码 + 回调地址粘贴，凭据落 Vault 并自动续期\n新增 Claude Code 支持用 Claude 账号登录，Anthropic Messages 协议含流式\n新增 设置-模型-模型配置：供应商登录卡片与协议选择器，Responses API / Anthropic Messages / Chat Completions\n配额限额\n新增 设置-模型-模型配置：Codex / Claude Code / OpenCode 模型能力下方新增配额限额卡，带进度条、已用百分比与重置倒计时\n新增 配额卡支持手动刷新与一分钟缓存，失败只降级为提示文案\n思考字段库\n新增 思考字段：持续推理 persistent reasoning\n新增 模型思考字段库拓展到更多模型覆盖范围，deepseek 字段更新\n新增 版本检测：升级至 v4.5.0 后自动弹窗提示更新思考字段库\n新增 思考字段库更新弹窗的进度条与结果：点更新后先走一条进度条，完成后显示已生效的内置规则条数并提供完成按钮\n优化 思考字段库更新弹窗横幅图标改为循环滚动并加上圆角\n思考充能条与快档\n新增 设置-外观-外观：使用新版的思考滑块充能条，滑块配置行改为与其他展开行一致的下拉 / 收起动画\n新增 为 gpt-6.*-astra 在充能条右侧新增闪电圆形开关 service_tier=fast\n优化 fastTierSupported 支持范围：6.3-astra / 6.2-astra / 6.2-sol / 6.1-sol / 6.1-terra / 6-astra / 6-sol / 6-luna\n原生联网搜索\n新增 原生联网搜索支持按协议区分\n新增 原生搜索支持更多模型：doubao / volcengine / volces / xai / grok\n上下文压缩\n优化 上下文压缩页只保留压缩阈值、触发方式与用量\n界面与外观\n输入栏\n新增 底部输入栏模型胶囊模型名改为按 40 字符阈值截断，与顶栏一致\n更改 输入框文字高度默认两行\n优化 输入框占满整行：右侧预留按实际可见的按钮计算，设置 / 附件 / 展开 / 润色，语音开关不再占位置\n引导流程\n新增 引导页整体改用玻璃材质，卡片与输入框同一套面板材质\n新增 引导流程新增个性化步骤：深色模式、字体大小、三个极简开关、头像、触感\n新增 引导页新增标题行、步骤计数与进度条\n新增 引导结束页标题与副标题改用破镜重圆碎裂重组动画\n优化 引导页玻璃卡片去掉阴影\n优化 引导流程的 API 配置步骤可以跳过\n极简模式\n修复 极简模式的运行模式分段控制器里「无」缺少感叹号与 mode_none_tip 注释\n新增 存量用户一次性强制开启三个极简开关\n新增 极简模式运行模式分段支持横向拖动切换，拖动时滑块跟手，松手后弹性回弹到档位\n更改 三个极简开关改为默认全部开启：极简标题栏 / 简约输入框 / 极简开屏页\n主题与面板\n优化 主题色默认跟随壁纸取色\n优化 部分设备下拉选择卡片不再撑满全屏\n抽屉与手势\n优化 chat 左侧抽屉手势\n聊天与交互\n消息操作\n修复 长按消息删除这条会把整段历史删空，重发消息又会恢复\n修复 长按部分消息时消息自动写入剪贴板\n多图消息\n新增 chat 发送多图时堆叠模式与查看流畅滑动\n优化 chat 多图消息：折叠态按首图真实比例定尺寸并拉齐气泡正文宽度，图片组移到正文下方靠右，支持左右滑动切换首图顺序\n会话与顶栏\n修复 临时会话弹窗崩溃\n新增 临时会话副标题区分\n优化 新会话聊天顶栏右上角按钮样式\n工具与拓展\n工具测试\n新增 ToolTestKit\n其它\n新增 ToolRisk 风险模型\n重构 工具白名单删除，改为单点判定，alwaysConfirm 由 EXTREME 派生\n优化 确认弹窗按风险渲染徽标样式\n优化 备份覆盖面补齐：img（wall / imgs / faces / brands / shots）、petstore、kernel、user（js / noti）、statistics\n系统与兼容\n通知 由于多套 UI 维护成本较高，未来近几个版本会逐步替换掉非极简和非新版本的 UI，以强制使用新版 UI\n更改 依赖 androidx.activity 1.11.0 → 1.12.4，并补齐 LocalNavigationEventDispatcherOwner 所需的宿主\n测试\n新增 AnthropicStreamTest\n新增 AnthropicWireTest\n新增 BackupToolTest\n新增 ChargeFastModeTest\n新增 ChatContextToolTest\n新增 CtxMaxChoicesTest\n新增 CtxWindowOwnershipTest\n新增 CtxWindowTest\n新增 DrawerSettleTest\n新增 FastBoltThemeTest\n新增 FastTierTest\n新增 ImgStackTest\n新增 InputBarMetricsTest\n新增 LookupToolTest\n新增 MinimalDefaultsTest\n新增 ModToolTest\n新增 ModeSegTest\n新增 Model3dArgsTest\n新增 ModelPanelStateTest\n新增 ModelPillLabelTest\n新增 ModelProbeUiTest\n新增 MsgLongPressTest\n新增 NativeSearchRulesTest\n新增 OAuthCallbackTest\n新增 OAuthVendorsTest\n新增 ObFlowTest\n新增 PanelBackdropTest\n新增 PanelShadowTest\n新增 PickCardWidthTest\n新增 PlanNoticeTest\n新增 PlanRailGeoTest\n新增 PlanRailTest\n新增 PlanSchemaTest\n新增 PlansTest\n新增 ProfilePickTest\n新增 ProfileSamplingTest\n新增 ProfilesNativeSearchTest\n新增 QqArgsTest\n新增 QuotaCardIndexTest\n新增 QuotaTest\n新增 RepoDeleteMessageTest\n新增 ScrollBottomTargetTest\n新增 SelectMenuWidthTest\n新增 TextShatterTest\n新增 ThinkIdleScrollTest\n新增 ThinkLibTest\n新增 ThinkOpenTest\n新增 ThinkPersistentTest\n新增 ThinkSpecsTest\n新增 ToolHelpTest\n新增 ToolRiskTest\n新增 VendorAuthTest\n新增 WallTintDefaultTest\n安装包\nBaicodexV4.5.0-v8a.apk\n27.7 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV4.5.0-v7a.apk\n24.3 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-28",
+    "summary": "计划 Plan · 存储与工具执行 · 新增 Plan 存储层：两级数据模型，状态 token，序列号，数据 · 新增 Plan 工具执行层：plan_create / plan_find / plan_status / plan_close · 新增 Plan 工具 schema · 侧栏可视化",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV4.5.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.5.0/BaicodexV4.5.0-v7a.apk",
+        "size": 25480397,
+        "size_label": "24.3 MB",
+        "sha256": "0ea2afee9d535620335c8abb4baf69193630dc5bf22f80ac47a24d2fe1e4f549",
+        "updated_at": "2026-12-28T14:07:17Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV4.5.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.5.0/BaicodexV4.5.0-v8a.apk",
+        "size": 29045555,
+        "size_label": "27.7 MB",
+        "sha256": "adf487012a5835c574b465dee11cae277dbdbd89eb43bf6a6f66b6821cc233ae",
+        "updated_at": "2026-12-28T14:07:11Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v4.4.0",
+    "name": "v4.4.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v4.4.0",
+    "published_at": "2026-12-25T12:50:49Z",
+    "body": "本次重点\n本次更新覆盖面较大，无重点，详情请查看详细更新日志。\n系统与兼容\n更改 停止支持 Android 7.0，最低支持版本升至 Android 7.1（minSdk 25）\n界面与外观\n外观与渲染样式\n修复 部分截屏渐变相位对缺尺寸或越界 offset 的除零与夹取\n修复 部分玻璃首帧不绘制\n新增 设置-外观-外观：使用新版的渲染样式：位于 设置→外观→使用新版的样式\n新增 GlassBackKey：无标题栏页面单个玻璃返回键\n更改 开关作用对象改为聊天页白色块与回复推荐：puredThinGlass 薄玻璃\n更改 聊天页经 LocalChatGlassBackdrop 注入采样源；性能更好\n更改 弹窗默认圆角；ScrimCard / BottomSheetCard 的 liquidBg 加 force=true\n更改 部分弹窗玻璃不再依赖全局卡片玻璃开关\n更改 所有弹窗改用 miuix 薄玻璃模糊\n更改 残留自绘弹窗由实心卡片与描边改为同款模糊面板\n思考充能滑块\n新增 设置-外观-外观：使用新版的思考充能滑块（默认开启）：Codex同款充能条适配\n新增 设置-外观-外观：滑块配置：手感(fast/smooth/quick/full)、刻度点(highlight/dim/hidden)、粒子形状(dot/diamond/spark)、配色(default/aurora/sunset)、粒子特效(流星/景深/微闪/迸发)\n新增 滑块配置页顶部固定实时预览块\n新增 充能条点击切档：点轨道按最近整档切换\n新增 滑块配置项点击即切换生效，手感默认 smooth\n新增 滑块手势闸门：三个思考充能滑块横滑时独占手势，侧边抽屉不再被同时唤出（HorizontalDragGateTest 2 用例）\n更改 思考充能条二级设置改为下拉选择：手感/刻度点/粒子形状/配色/点击切换\n更改 smooth 拖动态阻尼值\n聊天顶栏与抽屉\n新增 顶栏右侧键三态图标 glyph：空会话显示短信气泡、隐私中显示盾牌、其余仍为三点\n新增 Icons：IcSms 短信气泡图标\n新增 权限菜单行图标随实际模式变化\n更改 聊天页侧边抽屉唤出按钮缩小到原尺寸 78%（图标 28dp×0.78、命中区 56dp×0.78 同步）\n更改 侧边抽屉关闭键由自绘叉改为图标库向左箭头\n更改 顶栏三点按钮尺寸对齐抽屉唤出键\n更改 顶栏菜单权限行文案跟随当前权限模式：跟随设置时叫「权限」，其余显示实际模式名（每次询问/完全放开/完全拒绝）\n预算卡与上下文环\n修复 部分设备预算卡胶囊选中态偏高\n新增 预算卡右上角显示占比百分比：小号加粗、颜色同输入框模型名（TextSecondary）\n新增 ringPctFontOf 按环径缩放百分数字号\n新增 超预算时预算环内百分比数字变 DangerRed，否则维持 TextSecondary\n新增 ringArcOf(over) 统一弧色判定\n新增 预算卡玻璃背景\n新增 预算环环形 / 仪表双视图\n新增 预算卡可拖拽胶囊切换CapsuleSwitch\n新增 Cfg.ctxStyle 偏好持久化卡片视图形态\n新增 预算卡环形与仪表按输入 / 缓存输入 / 输出三色分段\n新增 预算卡 CtxMix + ctxMixOf 纯函数与 ctxInputTone\n新增 预算卡环颜色走 CtxSegCache / CtxSegOutput\n新增 展开后环形与仪表都带百分比号\n新增 预算卡第四色分段缓存写入\n新增 cacheWrite 形参写入 cache_write 列\n新增 StatDb 2 → 3\n新增 MsgMeta.cacheWriteTokens，Agent.metaOf 计算并在 recordUsage 传入\n新增 CtxSegWrite 颜色取色\n新增 图例说明：CtxLegend / CtxLegendRow\n新增 环视图二级行：输入 / 输出 / 缓存率\n新增 点圆环或横条弹对应段数据浮窗\n更改 新版聊天UI标题下排版\n更改 预算环并入标题下排版行\n更改 se_min_bar_d 描述同步为新排版口径\n更改 标题下排版加分隔线\n更改 预算环跟随背景取色：亮背景压深 18%、极暗背景提亮 22%\n更改 预算环外环加粗\n更改 预算环百分比不再封顶 100：超预算按实际值继续递增\n更改 预算环进度弧改色：未超预算用淡绿 OkGreenSoft，超预算用 DangerRed\n更改 预算卡背景加入玻璃与模糊\n更改 预算卡形态改为多形态可切换\n更改 余额挪到标题行：去掉底部独立余额块、冷却行与分隔线，改成标题右侧胶囊（点一下查询，冷却中显示 余额 · N s）\n更改 Repo.usageSession 返回 LongArray(3)：补 SUM(cached)，供三色分段取值\n更改 CtxMix 字段拆为 cache / input / write / output\n更改 ctxMixOf：prompt, cached, completion, cacheWrite, frac\n更改 余额胶囊冷却倒计时压灰\n更改 环视图左侧改成四行：已用 / 预算 / 本对话累计 / 未压缩部分\n更改 预算卡卡片只在顶栏下方的正文区展开\n更改 预算卡只在点卡片外部时关闭，卡内点击不关闭\n更改 环视图缓存率挪到已用右侧同行延伸，二级行只剩输入 / 输出\n优化 预算环缩小对齐头像\n聊天与交互\n顶栏菜单与权限\n修复 三点菜单滚动容器在无界高度下崩溃，菜单改为不滚动直接展开全部行\n新增 聊天顶栏溢出菜单：加号换成竖排三点，miuix 弹出新建会话/工作区/权限/终端四项\n新增 顶栏菜单终端项：独立 Linux 终端页\n新增 顶栏菜单权限项：跟随设置/每次询问/完全放开/完全拒绝\n新增 快捷权限模式\n新增 顶栏三点菜单重做为八项：新会话 / 置顶 / 锁定聊天 / 分享 / 在聊天中查找 / 添加到主屏幕 / 归档 / 删除\n新增 菜单选项页切换状态机 MenuPage\n新增 删除聊天二次确认页\n更改 抽屉移除工作区按钮\n更改 顶栏菜单权限页：进入用左滑动画（AnimatedContent 220ms 横向滑入）\n更改 权限页盾牌换成图标库空心 Shield（Icons.Outlined.Shield）\n更改 快捷权限下沉到会话：DB v19→v20\n更改 快捷权限工具判定改读通道快照\n更改 顶栏菜单移除工作区 / 权限 / 终端三项入口\n更改 顶栏菜单删除行交互改为点按两段式：第一次点把红色「删除」交叉淡入成「确认删除」，第二次点才删；不用滑动，也不弹窗\n更改 权限菜单行与快捷弹窗的跟随设置图标改为空心盾牌 ShieldOutline\n会话锁与隐私会话\n新增 会话锁：设置密码（PBKDF2 哈希落库，明文不入 DB）+ 验密弹窗 + 五档重锁策略选择\n新增 隐私会话 PrivMode 三模式枚举：临时落库 temp / 加密落库 vault / 永不落库 mem，未知值回落普通会话\n新增 Repo 内存会话存储：mem- 前缀 id 只活在进程内，messages/append/stats/deleteSession 对内存行分流\n新增 启动时清理临时落库会话\n新增 空会话点短信图标切隐私、隐私中点击退出隐私；已有消息的会话拒绝静默转隐私\n新增 抽屉会话行 vault 隐私会话显示盾牌锁头标记\n新增 设置页隐私会话分节 chat_priv：是否落库开关 + 加密模式访问时机选择 + 三模式须知\n新增 锁定弹窗密码框加小眼睛：点一下在掩码与明文之间切换（两处弹窗共用 LockPwField）\n新增 隐私会话三种方式入口：新建/切换隐私会话时弹出 miuix 弹窗选择方式（临时落库 / 加密落库 / 永不落库）\n新增 加密落库弹窗：设置 password + 选择访问时机（退出应用后 / 1 / 3 / 5 / 24 小时）+ 忘记密码不可找回须知需 3 秒阅读\n更改 Agent 新增 setArchived / lockSession / unlockSession / verifyLock 四个会话操作\n更改 会话列表排除 temp 行，vault 行留在会话库并带锁头；空白会话与最近会话跳过隐私行\n更改 全局搜索与会话搜索排除隐私会话，临时/加密内容不会被搜索命中\n更改 锁定弹窗「重新锁定时机」由五颗平铺芯片改为下拉选择（SelectField），选项集合与文案不变\n更改 设置页隐私会话的落库开关改为三方式下拉，访问时机由两档扩为五档\n更改 设置-对话-隐私会话位置到设置-对话-会话与导出-隐私会话\n更改 隐私会话从 chat_session 二级页改为直接平铺在会话与导出页内\n查找、快捷方式与归档\n新增 在聊天中查找页面：忽略大小写命中高亮、命中居中截窗、换行折叠后偏移仍对齐，上限 20 条\n新增 单会话桌面快捷方式：带 chat_session 参数的 LAUNCHER intent，冷启动直达该会话（含锁则先验密）\n新增 SessionShortcut / ChatIntentInbox 消费 EXTRA_SESSION 的启动链路\n新增 抽屉归档区：归档会话不进主列表，列表顶部下拉展开归档组\n新增 归档会话密码与生物认证\n新增 关闭归档密码开关需先验证原密码\n优化 聊天抽屉归档区改为顶部下拉渐显\n优化 归档组从日志列表末尾移到列表最顶部：达到阈值后归档组在活跃会话上方展开，不再藏在列表底部\n优化 归档下拉改为两阶段渐进露出\n聊天正文与设置\n修复 聊天正文部分两个交付文件卡片换行后贴在一起没有间距\n新增 对话右上角菜单「终端」改为终端专页\n流程图\n修复 流程图下方大块空白\n修复 流程图渲染缩进不居中\n新增 流程图边标签绘制与按比例缩放的线宽、圆角、箭头\n思考与模型\n思考字段探测\n新增 思考字段自动判定：按模型名自动匹配 14 个厂商族（deepseek/mimo/kimi/qwen/glm/o-series/gpt-5/claude/gemini/grok/doubao/hunyuan/ernie/local）的思考字段与档位；设置页思考规则头部显示自动判定字段\n更改 思考规则内置项改由 ThinkAuto 生成（id 形如 auto-deepseek），不再硬编码 13 条\n优化 思考档位判定综合多判定方式与规则\n优化 ThinkCaps 记录 barren 端点，避免无档位端点重复探测；请求体 reasoning_effort 成功后计入 proven\n工具与拓展\n设备工具\n新增 设备工具：手电筒调光 torch_bright\n新增 设备工具：手电筒档位查询 torch_dim\n新增 设备工具：WiFi 扫描 wifi_scan\n新增 设备工具：WiFi 连接 wifi_connect\n新增 设备工具 蓝牙扫描 bt_scan\n新增 设备工具 蓝牙连接 bt_connect\n新增 权限：BLUETOOTH_SCAN\n新增 权限：BLUETOOTH\n新增 权限：BLUETOOTH_ADMIN\n新增 位置注入的 IP 定位模式：三者互斥：开 IP 自动关精确位置注入与自动转地名并置灰\n更改 手电筒节点选择按厂商排序\n更改 device 工具 schema 描述补全六条新动作与风险标注\n3D 建模与图纸\n新增 plc_draw 图纸绘制工具：App 内可预览\n新增 3D 模型预览：可原生预览 .glb 文件\n新增 GlbViewer与侧边工具抽屉：（网格 / 参考线 / 平面 / 线框 / 2D 视图 / 裁切 / 拆分块 / 重置 / 退出）\n新增 GLB 动画与时间轴播放\n新增 GLB 退出二次确认\n新增 3D 预览配置页与抽屉限高\n更改 PathSheet 接入 model 分支（previewKindOf 识别 glb/gltf，动作弹 GlbViewerDialog）\n优化 GLB 预览标签\n预览与文件\n本地模型\n修复 本地模型路径判定：新增 ModelHub.resolve 统一解析\n新增 本地模型加载成功提示：设置页 doLoad 成功后 Toast\n更改 设置页模型行按钮：模型已在内存时显示卸载并直接释放\n优化 本地模型加载：设置页与聊天共享同一 Llama 句柄，消灭二次 mmap 与首条消息重复加载\nHTML 与文档预览\n新增 MdPreview 标签日志（webview inline / webview full / page finished hw+layer / page error / console）\n更改 HTML 预览（MdPreview）改用不透明底\n桌宠\n记账与预警 V2\n新增 全新桌宠记账与预警 V2（DeepSeek-Balance-Whale-Widget 同款）\n新增 桌宠：34 厂商余额/额度模板\n桌面行为\n新增 桌宠边缘吸附：松手按最近四边吸附，贴左镜像翻转\n新增 桌宠：泡泡编辑器\n新增 桌宠：长按打开主菜单面板（说一句/查余额/今日消耗/打开应用/隐藏桌宠，6s 自动关闭，点外关闭）\n音效\n新增 桌宠按压/松开音效组：小黄鸭与默认音效，行为页可选\n新增 桌宠提示音资源：每轮消耗（cost-default）、提问（ask-default）、授权（approve-default）、经验球（minecraft-exp-orb）、任务结束（task-end-a）；每轮消耗随主开关播放，提问/授权默认关可开\n更改 PetSound 重写为多采样 SoundPool（press/release/event），冷启动按压保留合成兜底\n角色与商店\n修复 商店部分角色气泡离角色太远\n新增 桌宠-关于：开源库列表补 DeepSeek-Balance-Whale-Widget\n新增 桌宠-首页：角色选择（内置两鲸鱼娘 + 商店 9 角色，支持下载与使用切换）\n新增 桌宠商店接入 hunmer/aboutme\n测试\n新增 RenderStyleCfgTest\n新增 ChargePreviewTest\n新增 ChargeTapTest\n新增 PetBookTest\n新增 PetDockTest\n新增 PetBubbleTest\n新增 PetVendorTest\n新增 PetPackTest\n新增 ThinkAutoTest\n新增 PetShopTest\n新增 PetPoolDefaultTest\n新增 PetVisualRectTest\n新增 PetShopBoundsTest\n新增 ModelHubResolveTest\n新增 LocalPromptTest\n新增 LocalRowStateTest\n新增 TopBarMenuTest\n新增 PermPolicyTest\n新增 TopBarPermTest\n新增 TopBarLabelTest\n新增 TopBarChipRingTest\n新增 TopBarPermPopupTest\n新增 GlassBackKeyTest\n新增 CtxRingToneTest\n新增 DbSessionPermUpgradeTest\n新增 CfgPermQuickMirrorTest\n新增 CtxPctTest\n新增 CtxRingArcTest\n新增 WifiScanParseTest\n新增 TorchBrightTest\n新增 BtConnectTest\n新增 ChatFindTest\n新增 MenuLockTest\n新增 DrawerArchiveTest\n新增 PrivModeTest\n新增 TopBarGlyphTest\n新增 DbPrivPurgeTest\n新增 RepoMemPrivTest\n新增 CapsuleSwitchTest\n新增 CtxFracTest\n新增 CtxMixTest\n新增 CtxBalLabelTest\n新增 CtxCardLayoutTest\n新增 CtxSliceTest\n新增 CtxLineTextTest\n新增 GlbToolsJsonTest\n新增 GlbAnimTest\n新增 GlbViewerPageTest\n新增 GlbConfTest\n新增 PlaceIpTest\n新增 ChatTermTest\n新增 FlowColumnsTest\n新增 HorizontalDragGateTest\n安装包\nBaicodexV4.4.0-v8a.apk\n27.4 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV4.4.0-v7a.apk\n24.0 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-25",
+    "summary": "系统与兼容 · 更改 停止支持 Android 7.0，最低支持版本升至 Android 7.1（minSdk 25） · 界面与外观 · 外观与渲染样式 · 修复 部分截屏渐变相位对缺尺寸或越界 offset 的除零与夹取 · 修复 部分玻璃首帧不绘制",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV4.4.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.4.0/BaicodexV4.4.0-v7a.apk",
+        "size": 25165824,
+        "size_label": "24 MB",
+        "sha256": "d275d09683c2e5e33fe52ed051fffc9f88e85c69a93af8615ea6b28c88bd8df1",
+        "updated_at": "2026-12-25T12:51:08Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV4.4.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.4.0/BaicodexV4.4.0-v8a.apk",
+        "size": 28730982,
+        "size_label": "27.4 MB",
+        "sha256": "bdf65659b3b1ba239f4bd671395401f4d338569bdb1f14e7908492c3c3024c10",
+        "updated_at": "2026-12-25T12:50:50Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v4.3.0",
+    "name": "v4.3.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v4.3.0",
+    "published_at": "2026-12-21T17:51:27Z",
+    "body": "本次重点\n本次更新覆盖面较大，无重点，详情请查看详细更新日志。\n工具与拓展\n修复 Shizuku 在远程进程存活判定在部分设备 IllegalArgumentException 崩溃\n修复 运行中工具弹窗结束后全屏模糊残留\n修复 队列条立即插话发送按钮无法点击\n修复 部分情况下连续工具调用折叠未生效\n新增 设置-拓展-工具集分类目录：QQ 机器人、3D 建模、逆向工具\n新增 内置 Ubuntu 依赖：unrar / p7zip-full / p7zip-rar；depReport 依赖 7z / unrar；7z 依赖升级为最新版本\n新增 系统提示：首次调用某工具前建议先用 tool_help 查一次用法与参数\n优化 会话消息读取抽出公共 rowOf\n优化 插件安装解析 pnpm 进度行，进度条显示真实下载百分比\nQQ 机器人\n新增 QQ 机器人：qq_bot 工具（token / gateway / send，支持 c2c / group / channel / dms，Markdown 与被动回复）与 QQ 官方 Bot 接入层、加密通道\n新增 设置-拓展-工具集：QQ 机器人配置项（总开关 / AppID / AppSecret / 沙箱 / Markdown / 通道 / 超时）\n3D 建模\n修复 CadQuery 在某些情况下已装成功仍显示安装失败\n新增 3D 建模：建模配置，引擎安装与卸载（内建网格不可卸载，默认引擎自动回退），安装进度条与详细错误\n逆向工具\n新增 逆向工具配置：依赖工具安装与使用\n工具测试\n修复 工具测试页权限自检在页面恢复时重新探测\n新增 工具测试二级页：权限自检前置、一键测试、分类测试、单工具测试与进度条\n新增 ToolTestKit 手写测试注册表（九分组，写类工具只跑沙盒）\n更改 工具测试入口移到工具集页面最后一项\n优化 工具测试页进度显示移到标题下方，增加进度条与当前执行工具\n媒体控制\n新增 media_control 媒体控制器工具：play / pause / toggle / stop / next / previous / volume（percent 或 level）/ volume_up / volume_down / state\n新增 厂商适配结构 device/sys/hw/media：BaseMedia + mi / oppo / vivo / samsung / honor 五个独立适配文件\n聊天上下文\n新增 chat_context 工具：按 message_id 沿分支读取前后各 N 条聊天上下文\n新增 chat_search 命中行补印消息 id；工具详情弹窗把消息 id 渲染成跳转芯片\n模型与思考\n修复 OpenRouter 部分模型开思考报 400\n修复 思考强度滑块在 OpenRouter 上兜底到模型不支持的档位\n修复 部分设备更新弹窗主按钮被挤压\n新增 设置 → 模型配置新增「模型有速率限制」：按模型开关，开启后可填 RPM / TPM，关闭时不展示输入项\n新增 RateLimit 限流器（60s 滑动窗口 RPM / TPM），主循环与子智能体请求前 await、请求后按实际 token 记账\n新增 ThinkCaps：自动读取 OpenRouter /api/v1/models 的 reasoning.mandatory 与 supported_efforts，按 base+model 缓存\n优化 限流 await 预占估算 token、settle 用真实用量替换，失败 / 取消释放预留\n优化 输入缓存率：OpenRouter 补 session_id 粘性路由与顶层 cache_control 自动缓存，OpenAI 直连补 stream_options.include_usage\n统计\n新增 统计页：区间环比（token 与花费）\n新增 统计页：用量构成占比条（未命中输入 / 缓存命中 / 输出）\n新增 统计页：缓存健康（省下的钱、每日命中率、按模型命中率）\n新增 统计页：模型明细表与最贵模型 Top5\n新增 统计页：使用节律（日均 / 峰值日 / 活跃日 Top3 / 本月花费预测 / 24 小时分布）\n新增 统计页：按服务商与按功能来源（聊天 / 子代理 / 标题 / 总结 / 图片描述）\n新增 统计页：性能与稳定性（平均耗时 / 首字延迟 / P95 / 生成速度 / 错误率 / 重试率 / 重试花费 / 单会话均耗 / 错误码分布）\n新增 统计页：单会话用量 Top10\n新增 统计页：导出区间汇总 JSON\n新增 用量账本 v2：usage 表新增 ms / first_ms / ok / code / retry / src 六列并自动迁移，失败与重试尝试也落账\n对话与交互\n修复 部分思考流式输出时下箭头按钮反复出现 / 消失\n修复 长截图（系统滚动截屏）下上下两个悬浮箭头重复出现\n修复 长截图截到底时输入框消失 / 底部留白\n修复 长截图可无限向上延伸\n修复 开渐变时长截图渐变硬裁切\n修复 发送消息键盘收起后再点功能键跳到最上面的位置错误\n修复 部分情况侧边抽屉点三点进设置后不关闭 / 半开卡死\n修复 部分多文件路径预览加载不到同目录文件\n修复 部分情况下分式样式下头像错挂\n修复 思维导图渲染不全被裁切；行内导图 zoom / off 的 remember 键\n新增 重试卡片支持点击查看详情：运行中与结束态都可打开弹窗，完整展示错误输出并可复制\n新增 多模态设置最前面新增「AI 并发总结」区块与模型选择\n新增 待发送队列条加模糊与玻璃\n新增 模型列表行显示成厂商 + 模型名，长 id 换行 + Ellipsis\n更改 抽出 mmFitOffX 纯函数\n预览与文件\n新增 交付文件内置预览支持图片 / 视频 / 音频播放器\n优化 HTML 预览改为流式：大文件走合成源 URL，由 previewResponse 从磁盘流式服务\n优化 WebPreview 重组时不再重算 previewDoc / 每帧拼接整篇文档做 tag 比较\n优化 纯文本内置预览改 IO 线程读取，超 20 万字符截断并提示\n测试\n新增 QqArgsTest\n新增 Model3dArgsTest\n新增 KitPageStateTest\n新增 ArchiveDepsTest\n新增 PreviewBaseUrlTest\n新增 QueueBarMetricsTest\n新增 MindMapFitTest\n新增 ToolFoldTest\n新增 AiSumModelTest\n新增 DrawerCtlTest\n新增 PreviewFileTest\n新增 ChatJumpTest\n新增 ChatContextToolTest\n新增 ToolTestKitTest\n新增 PnpmProgressTest\n新增 ProcAliveTest\n新增 MediaDispatchTest\n新增 RateLimitTest\n新增 ThinkCapsTest\n新增 ThinkWireOpenRouterTest\n新增 UsageParseTest\n新增 RateLimitPermitTest\n新增 CfgRateMirrorTest\n新增 StatCalcTest\n新增 StatDbUpgradeTest\n新增 JumpKeyTest\n新增 ScrollCapturePolicyTest\n新增 ModelNameTest\n安装包\nBaicodexV4.3.0-v8a.apk\n24.2 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV4.3.0-v7a.apk\n20.8 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-22",
+    "summary": "工具与拓展 · 修复 Shizuku 在远程进程存活判定在部分设备 IllegalArgumentException 崩溃 · 修复 运行中工具弹窗结束后全屏模糊残留 · 修复 队列条立即插话发送按钮无法点击 · 修复 部分情况下连续工具调用折叠未生效 · 新增 设置-拓展-工具集分类目录：QQ 机器人、3D 建模、逆向工具",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV4.3.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.3.0/BaicodexV4.3.0-v7a.apk",
+        "size": 21810381,
+        "size_label": "20.8 MB",
+        "sha256": "9e9be432d74209d16738f0c4c264bfc64464a49110a4fea4b71b6a1b379998d4",
+        "updated_at": "2026-12-21T17:51:34Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV4.3.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.3.0/BaicodexV4.3.0-v8a.apk",
+        "size": 25375539,
+        "size_label": "24.2 MB",
+        "sha256": "0db702338c2bb2653f5df2fe9274b71f802218514c4ef012ccd95cdb5668d974",
+        "updated_at": "2026-12-21T17:51:28Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v4.2.0",
+    "name": "v4.2.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v4.2.0",
+    "published_at": "2026-12-20T12:49:29Z",
+    "body": "本次重点\n本次更新覆盖面较大，无重点，详情请查看详细更新日志。\n对话与样式\n修复 分句引擎把 Waifu 模式的代码块切成三条气泡\n修复 单行公式被 Waifu 模式误判成未闭合区块，导致其后正文不再分句\n修复 Waifu 模式下表格块被错标成公式块\n新增 退出前二次确认卡片\n新增 设置-外观-悬浮与手势-返回键二次确认开关\n新增 设置-会话与导出-记忆与启动：启动时打开会话的偏好（选中 / 最新 / 新会话）\n新增 设置-外观-偏好：渲染搜索结果引用\n新增 运行模式「无」：不注入系统提示与工具，仅保留自定义系统提示与人设\n新增 AI 输出文字字重：正常 / 中等 / 半粗 / 加粗\n新增 AI 输出文字颜色自定义：跟随主题 + 八色预设 + 自定义，支持五种颜色写法\n新增 分句模式四档：不分句 / 经典 / 真实 / 保护，默认保护档\n新增 保护档不会把代码块、表格和公式劈开，流式回复里还没写完的围栏同样成块保留\n新增 整体式卡片的层级配色：回复正文、思考块、工具行与你的原话各自一档\n新增 卡片内相邻两段回复之间补一条细分隔线\n新增 AI 在回复末尾可带三条追问建议，点一下直接发送，也可设为填入输入框\n新增 设置-聊天-追问建议双开关（总开关 + 直接发送）\n新增 设置-聊天-输入区开关：提问弹窗跨进程保留、中断后自动作答\n更改 Markdown 正文颜色与字重全站统一走配置，引用与表格分隔线保留原层次\n更改 段落间距默认\n更改 设置滑杆上限\n思考与模型\n修复 部分模型关闭思考仍下发\n修复 部分模型思考完成后消失\n修复 部分模型关闭思考仍渲染思考\n修复 部分中转站不认思考字段导致整轮失败\n修复 部分配置导致回复统计行重复出现\n修复 部分情况流式思考显示在工具执行卡下方\n修复 输入栏部分长模型胶囊挤掉预算环\n新增 思考协议层 ThinkWire：关闭思考时按协议标准下发关闭字段，不再按模型名白名单猜\n新增 强制思考模型会被识别并在思考开关与模型参数页明示，同时自动降到最低档位\n新增 设置-外观：思考展开样式开关\n新增 主模型未勾选识图时，图片 / 音频 / 视频先交给多模态模型描述，再把描述文本发给主模型\n新增 没配多模态模型时仍发送，但明确告知主模型看不到附件\n新增 API key 轮换冻结更多状态码\n重构 轮换下标与冻结策略抽成纯函数\n更改 API key 轮换默认关闭，新装与新建模型配置默认走单 Key 不轮换，需手动开启\n工具调用\n修复 部分情况工具列表里完全看不到 flash_module\n修复 部分情况工具 edit_file 被转成 write_file\n修复 部分情况下重发消息时工具重跑\n修复 斜杠面板技能行标题错误显示为 id\n修复 工具详情弹窗点开后内容被挤成一条窄缝、按钮浮在屏幕中间\n修复 工具执行中的卡片点开是白底且外部点不掉\n修复 工具详情弹窗上排「转发日志 / 一键反馈」文字纵向不居中\n新增 查工具用法工具 tool_help：参数名、类型、可选值、必填与调用示例一律从实际 schema 派生\n新增 tool_help 空参列出当前模式全部可用工具\n新增 刷入 Root 模块工具 flash_module，支持 KernelSU / Magisk / APatch 三种管理器\n新增 刷入模块每次强制确认，此前设过允许也必须重新弹窗，永久允许按钮对高危工具隐藏\n新增 刷入完成后弹窗询问是否重启\n新增 模块刷入兼容性提示：旧式 recovery 包、依赖 Zygisk 但管理器无内置 Zygisk、ZygiskNext 装在 Magisk 上冲突\n新增 管理器模块体系说明：Magisk / KernelSU / APatch 各自差异一并在 info 里报出\n新增 汇率换算工具 fx_rate\n新增 世界时间工具 world_time\n新增 新建 Android 项目工具 create_android_project，模板五种模式 java / kotlin / compose / cpp / rust\n新增 内置 gradle-wrapper 三件套随模板落盘\n新增 输入框 @ 注入：唤起工具与技能候选并插入\n新增 斜杠面板展示工具与技能\n新增 工具意图前置显示：工具行上方显示本轮调用理由\n新增 工具调用收起：连续多个工具结果折成一行\n新增 设置-外观：工具调用收起阈值滑块\n新增 工具执行中卡片可查看流式正文与实时执行参数\n新增 工具卡片上报：失败或截断的工具结果点开后可选「转发日志」与「一键反馈」\n新增 截断态：工具卡片与详情弹窗区分截断和失败，数据库升至 v18\n新增 提问工具面板支持必答题\n更改 删除工具调用的轮次上限：主循环本无上限，把子智能体与工作流残留的轮次预算一并移除\n更改 同工具同参数连续失败的检测改为只提醒不打断\n优化 开发者面板提问导出改读实际展示的面板并标明原轮是否存活\n生成能力\n新增 代码生成图片、视频与音轨能力：新工具 render_media 支持 PNG / GIF / MP4 / WAV 四种产物\n新增 render_media 脚本形态：可以写 JS 程序，也可以直接给 ops 指令数组\n新增 17 个绘制与音频指令：rect / round_rect / circle / ring / line / polygon / 两种渐变 / blur / rotate / text / frame / audio / tone / echo / master\n新增 frame 帧序列机制：同一份帧序列同时供 GIF 与 MP4 使用，MAX_FRAMES 600 / MAX_SIDE 4096\n新增 MP4 输出支持 AAC 音轨自动混流，尺寸自动强制偶数以兼容硬件编码器\n新增 产物卡片：聊天正文出现视频 / 音频路径时自动出卡\n新增 卡片：预览 / 发送 / 转发 / 定位\n新增 内置视频播放器与内置音频播放器\n新增 技能包：代码画图（genimage）/ 代码生成视频（genvideo）/ 代码做音轨（genaudio）\n编排\n修复 部分情况下编排设置页：已关闭拆解提示改为按实际生效的两个 form 判定，不再误报经典模式的 off\n新增 编排模式：综合计划模式，步骤链与 DAG 由互斥改为可叠加，主辅关系\n新增 综合计划模式开关：orchFullChain / orchFullDag / orchPlanMode / orchDualPlan / orchBackupPlan / orchAutoPriority\n新增 choreography 工具：在工作区 .baicodex/choreography 下落骨架，并把编排协议作为工具结果回灌\n新增 编排设置页：模式选择器 + 综合模式六开关 + 备用计划随双计划联动，经典模式保留原三选一\n更改 编排总开关 planFirst 默认值 false -> true，复杂目标闸门 planComplexOnly 仍默认开启\n搜索与引用\n修复 部分情况下消息编辑与重发出现消息消失、重发又出现\n新增 联网搜索支持多平台勾选，并发查询后合并去重\n新增 搜索配置可指定默认平台，@提及可指定本次搜索平台\n新增 搜索结果统一为「[n] 标题 / URL / 摘要 / 来源」格式，每个 URL 一条\n新增 正文引用角标：回答里的 [n] 渲染为可点击的来源小卡（序号 + favicon + 域名）\n新增 系统提示词 search.on：[n] 标在句末、渲染为可点击来源角标、编号须来自本轮工具输出、禁编造来源\n新增 web_search-Tavily 更多参数\n更改 引用角标只渲染本轮对话内 web_search 输出的编号，跨轮与未搜索的回复一律不渲染\n更改 点击引用角标改为应用内全屏预览，不再跳系统浏览器\n导入与分享\n新增 从 ChatGPT 网页分享链接导入会话\n新增 从 Gemini 网页分享链接导入会话\n新增 从豆包 网页分享链接批量导入会话\n新增 Grok 分享链接导入聊天记录，支持 grok.com/share 与 x.com/i/grok/share 两种形态\n设置与外观\n修复 设置页卡片不跟随「卡片不透明度」\n修复 设置页内容区丢失 BoxScope 的问题\n修复 部分主题名含连字符导致 style 非法\n新增 全局侧滑转场与预测性返回跟手\n新增 独立渲染引擎 更顺滑更流畅\n新增 设置图表滑动式可见列数配置：设置页自适应与手动\n新增 设置-外观-Markdown渲染：图表渲染配色跟随主题\n新增 设置-对话-注入输入与输出-分句模式四档选择器\n新增 设置-权限-实验性功能：勿扰操作（实验性功能），可以不与用户抢操作屏幕焦点\n新增 设置-输入：编辑时保存草稿开关\n新增 设置-会话与导出-会话列表标出有待发送的会话与草稿会话\n更改 设置内部导航改由依赖接管\n重构 设置搜索引擎：去除掉了之前的垃圾索引并替换\n重构 卡片底面收到唯一事实源\n会话与交互\n修复 部分情况下键盘上移动画卡顿\n新增 抽屉长按菜单支持手指滑动跟选\n新增 抽屉长按菜单改名编辑态动画\n更改 键盘跟手改成自适应\n优化 会话抽屉行：选中 / 高亮改为颜色与边框淡入，圆角，左右内边距\n优化 置顶标记更改图标，行内与长按菜单、会话历史弹窗三处统一\n优化 长按菜单与多选底部按钮：删除项二段确认时红色填充淡入，底部按钮加圆角 16dp 与禁用淡出动画\n优化 会话历史弹窗：行卡片圆角，当前会话标题强调色并显示图钉，删除按钮改成状态过渡动画\n优化 抽屉长按菜单样式与动画\n稳定性\n高级 对 Android 上长任务稳定性进行重点优化\n高级 对 Android 上长任务轮次进行重点优化\n高级 对 Android 上持久化运行稳定性进行重点优化\n高级 对 Android 上内存占用及子进程数量限制进行重点优化\n修复 作答或放弃后去抖写入仍可能把刚删的文件重建\n修复 Android 7.0 崩溃（Illegal pattern character 'b'）\n#9\n#10\n修复 Android 7.0 首次启动崩溃（IllegalArgumentException: Illegal pattern character 'P'）部分隐患\n#9\n修复 部分情况下启动后首帧崩溃 Reading a state that was created after the snapshot was taken\n修复 部分compose 模式父样式缺 Material Components 依赖\n新增 模型提问面板跨进程存活：ask_user 弹出时即落盘到 drafts/.ask.json，进程被杀或切走后再进该会话原样重建并恢复已选项\n新增 作答双路分发：原轮仍挂在 deferred 上直接续跑，原轮已不在则把答案按原格式组装成用户消息重发\n新增 会话列表待答角标，未答完的提问会话一眼可找\n更改 脚手架构建指引统一走 proot 的 linux_shell\n优化 持续化后台运行：授权时强制重开「隐藏最近任务」；以及撤销与授权命令\n测试\n新增 AndroidTest：ExitConfirmTest / SeNavTest / ChartWidthTest / DatesTest / AskDraftTest / SubFlowRoundlessSchemaTest / OrchModeCfgTest / ChoreoActivateTest / CardFaceTest / QuietGuardTest / ModToolTest / ModCompatTest / ToolHelpTest / MentionHintTest / RegenAnchorTest / SlashPickTest / ToolIntentTest / MediaKernelTest / MediaExecTest / MediaSchemaTest / MsgMediaTest / InkPresetTest / WaifuSplitTest / CardToneTest / SuggestsTest / GrokUrlTest / GrokParseTest / RunningLabelTest / ThinkWireTest / ThinkForcedTest / MediaDescTest / MediaFallbackTest / ImeTrackTest / DiagLogTest / DialogEntranceTest / ImeFollowTest / StartPickTest / MainStateTest / SeSearchTest / AgentModeNoneTest / SearchAggTest / SearchSelectTest / BgKeepTest / BgKeepAskTest / DrawerRowLookTest / DrawerMenuHitTest / RoundCitesTest / CiteChipLabelTest / KeyRotationTest / ChipSlotMetricsTest / KeyRotateDefaultTest / ShareUrlTest / ChatGptParseTest / GeminiParseTest / DoubaoParseTest / DeepSeekShareParseTest / ShareImportTest / LookupToolTest / LookupParseTest\n安装包\nBaicodexV4.2.0-v8a.apk\n23.8 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV4.2.0-v7a.apk\n20.4 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-20",
+    "summary": "对话与样式 · 修复 分句引擎把 Waifu 模式的代码块切成三条气泡 · 修复 单行公式被 Waifu 模式误判成未闭合区块，导致其后正文不再分句 · 修复 Waifu 模式下表格块被错标成公式块 · 新增 退出前二次确认卡片 · 新增 设置-外观-悬浮与手势-返回键二次确认开关",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV4.2.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.2.0/BaicodexV4.2.0-v7a.apk",
+        "size": 21390950,
+        "size_label": "20.4 MB",
+        "sha256": "7cd24a152b25b45fae488f87316dd8dc706cb7ab4e95250f3c89fdbdaca9d6ba",
+        "updated_at": "2026-12-20T12:49:36Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV4.2.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.2.0/BaicodexV4.2.0-v8a.apk",
+        "size": 24956109,
+        "size_label": "23.8 MB",
+        "sha256": "ba9d8ff17a4fbd0efde7ee9f288b377e7e8fe74385df5b62f1c48cf2d228a31d",
+        "updated_at": "2026-12-20T12:49:31Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v4.1.0",
+    "name": "v4.1.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v4.1.0",
+    "published_at": "2026-12-14T17:18:59Z",
+    "body": "本次重点\n新增渲染、系统硬件控制工具集、全局崩溃报告\n对话与草稿\n修复 部分情况编辑重发会把上一轮的回复一起带进请求体，导致模型接着答旧问题\n新增 DeepSeek 历史导入支持「选择会话」\n新增 编辑重发时把被改的消息一起写进会话草稿\n新增 设置-输入：编辑时保存草稿开关\n新增 会话列表标出有待发送的会话与草稿会话\n新增 删除会话时顺带清掉它的草稿与队列文件\n图表与故事渲染\n新增 故事模式渲染：场景标题、对话、旁白动作与叙述、多人对话加旁白\n新增 图表渲染：柱状与折线（多系列、图例、网格线与数值标签）、时间轴、渲染流程图\n新增 图表块导出图片与复制，故事块额外提供「复制代码」与「只复制文章」\n新增 图表渲染模式：整体式与可滑动二选一，可滑动按固定点距左右拖动，初始约七个点\n新增 系统提示注入渲染语法\n更改 Markdown 设置页拆成四张卡：排版、数学公式、思维导图、图表，附分块预览\n优化 思维导图初始缩放：按宽高双向取最小值，整图不再被裁切\n系统硬件控制\n新增 系统硬件控制工具集：手电筒、WiFi、移动数据、定位、蓝牙、飞行模式、WiFi 热点、NFC、自动旋转与方向锁定、屏幕亮度、音量与铃声、系统闹钟与倒计时、系统日程\n新增 硬件动作 highRisk：热点开启与飞行模式开启同属高危\n新增 系统硬件控制工具调用一手机厂商适配分层\n新增 硬件动作失败日志\n新增 设置-权限：设备控制权限卡片，一键检测并跳转授权\n工具调用\n修复 工具详情弹窗上排「转发日志 / 一键反馈」文字纵向不居中\n新增 工具调用收起：连续多个工具结果折成一行\n新增 设置-外观：工具调用收起阈值滑块\n新增 工具卡片上报：失败或截断的工具结果点开后可选「转发日志」与「一键反馈」\n新增 截断态：工具卡片与详情弹窗区分截断和失败，数据库升至 v18\n新增 提问工具面板支持必答题\n思考与回复\n修复 部分情况下关闭深度思考仍下发思考参数\n修复 部分配置导致回复统计行重复出现\n修复 部分情况流式思考显示在工具执行卡下方\n修复 输入栏部分长模型胶囊挤掉预算环\n新增 设置-外观：思考展开样式开关\n新增 思考关闭自检项\n崩溃与稳定\n修复 Android 7.0 首次启动崩溃（IllegalArgumentException: Illegal pattern character 'P'）部分隐患\n#9\n新增 全局崩溃报告：未捕获异常落快照，下次启动弹卡片，可分享 zip 或转交应用内反馈并预填日志，最多保留 3 份\n新增 内存统计熔断：连续读取异常就暂停并只显示 CPU\n优化 统计页进程内存采样：合并为一次批量读取并缓存，采样间隔放宽\n多语言与文档\n新增 工具调用报错和部分结果进入多语言\n新增 贡献者翻译对照文档 docs/contrib-i18n.md\n测试\n新增 AndroidTest：硬件能力测试、prompt 渲染语法、ToolReportTest、内存采样\n安装包\nBaicodexV4.1.0-v8a.apk\n23.0 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV4.1.0-v7a.apk\n19.8 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-15",
+    "summary": "新增渲染、系统硬件控制工具集、全局崩溃报告 · 对话与草稿 · 修复 部分情况编辑重发会把上一轮的回复一起带进请求体，导致模型接着答旧问题 · 新增 DeepSeek 历史导入支持「选择会话」 · 新增 编辑重发时把被改的消息一起写进会话草稿 · 新增 设置-输入：编辑时保存草稿开关",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV4.1.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.1.0/BaicodexV4.1.0-v7a.apk",
+        "size": 20761805,
+        "size_label": "19.8 MB",
+        "sha256": "b9ff261811ac0e436ad1738fcb89c7d17090363d43ff7e204bedd03e9db544d5",
+        "updated_at": "2026-12-14T17:19:09Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV4.1.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.1.0/BaicodexV4.1.0-v8a.apk",
+        "size": 24117248,
+        "size_label": "23 MB",
+        "sha256": "e6c0fcae0ad6da914ab347532acac45103b9c16157ba57f531abfc3abe51c5db",
+        "updated_at": "2026-12-14T17:19:00Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v4.0.1",
+    "name": "v4.0.1",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v4.0.1",
+    "published_at": "2026-12-12T23:50:52Z",
+    "body": "本次重点\n新增俄语界面与俄语文档\n多语言\n新增 俄语界面：设置页语言列表新增「Русский」，感谢贡献者\n@foric27\n提供翻译\n新增 俄语 README：\nREADME.ru.md\n与\nREADME.en.md\n结构一致\n优化 部分设备在需要切换的性能质量\n@crysta99\n安装包\nBaicodexV4.0.1-v8a.apk\n22.8 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV4.0.1-v7a.apk\n19.6 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-13",
+    "summary": "新增俄语界面与俄语文档 · 多语言 · 新增 俄语界面：设置页语言列表新增「Русский」，感谢贡献者 · @foric27 · 提供翻译 · 新增 俄语 README：",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV4.0.1-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.0.1/BaicodexV4.0.1-v7a.apk",
+        "size": 20552090,
+        "size_label": "19.6 MB",
+        "sha256": "f48f82343e2b10de2e85c9246dbe9925bb738b028b7cd233fb0a44157393ee33",
+        "updated_at": "2026-12-12T23:50:47Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV4.0.1-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.0.1/BaicodexV4.0.1-v8a.apk",
+        "size": 23907533,
+        "size_label": "22.8 MB",
+        "sha256": "ac2dc2deb945714fed52663d24d312b84fa5a5031013a4355be37a8a902371c4",
+        "updated_at": "2026-12-12T23:50:43Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v4.0.0",
+    "name": "v4.0.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v4.0.0",
+    "published_at": "2026-12-12T14:12:56Z",
+    "body": "本次重点\n本次更新覆盖面较大，无重点，详情请查看详细更新日志。\n构建与平台\n更改 API-37.0 为 API-37.2：Android 17 QPR2\n更改 API 写法从 compileSdkMinor 改为结构化的 minorApiLevel\n配置与设置索引\n修复 设置搜索把含 %1$s 的格式串当标题显示，SeSearch.isLabel 现排除格式占位符\n新增 设置搜索结果点击后直接滚到命中的那一行；找不到时页首挂定位胶囊\n新增 设置搜索索引改为构建期自动生成\n新增 设置搜索词表改为中英双语并列\n重构 配置回读改为全自动\n更改 设置搜索结果只显示标题\n编排与子智能体\n修复 子智能体钉住模型时会写回全局配置\n修复 预设自定义工具超时在「优先跟随 AI 参数」关闭时被全局值压掉\n修复 子智能体模型面板与编辑器共用同一 overlay 槽位，关闭面板会丢掉已填写的名称等\n新增 预设钉子键在超时解析入口短路，绕过全部全局规则\n新增 编排模式改为三选一互斥（关闭 / 链式 / DAG）\n新增 子智能体预设扩充六个运行时旋钮\n新增 子智能体可选到具体模型\n新增 编排 AndroidTestinstrumented 全量 73 项全绿\n新增 模型选择相关多语言文案\n失败重试\n修复 部分设备升级后「全部」变未选中：预设列表加宽时检测并自动迁移到新全集，意图不变\n新增 设置：请求失败重试：设置 → 对话 → 注入输入与输出 → 「重试」，含总开关、状态码多选、重试次数、重试间隔，开关关着时依赖项整块折叠不下发\n新增 重试状态码预设：402、405 407 410 415 418 421 423 425 426 428 451 与完整 5xx 及 Cloudflare 520-530 段\n新增 自定义重试状态码：可加 100~599 任意码，上限 32 个\n新增 重试间隔滑条：1~15 秒，默认 3 秒\n新增 聊天重试机制卡片\n新增 重试卡片取消按钮\n重构 重试卡片样式优化至聊天嵌入卡片\n优化 重试判定改读并集\n失败重试与 API Key 轮换\n修复 Cfg.put 不识别 Long\n新增 API key 轮换：模型配置保存按钮上方加「使用 API key 轮换」开关\n新增 模型配置：多 Key 轮换机制\n新增 APIkey 请求失败时自动冻结，时长可自定义\n新增 Agent 侧 Key 轮换与冻结\n模型与供应商\n修复 图标厂商下发的单色图标在部分设备显示的白底浅色卡上看不见\n删除 引导页与模型配置页Vbai推荐卡、询问卡、宣传页与内联一键登录\n删除 大模型厂商「Vbai 中转站」分组与条目，多模态预设移除三条 Vbai 预设\n对话正文与渲染\n修复 聊天思考过程与半截正文在流式途中停止、切会话或重新进入后丢失\n新增 流式回复渲染 Markdown：已附带全局节流默认开启\n新增 思维导图代码渲染\n新增 思维导图全屏查看支持双指缩放、拖动平移，双击回到整图适配\n新增 聊天正文交付文件URL可视化：可点击本地路径\n新增 外观-个性化新增「文件显示偏好」开关：开启后聊天正文里识别到的路径显示「图标 + 文件名」小卡片\n新增 聊天正文路径卡片渲染：按扩展名取类型图标\n新增 卡片点击行为：点击仍弹出原「打开方式」面板，路径完整内容在面板里展示\n新增 思考过程折叠：只保留最新一段思考默认折叠，更早的思考整体折成一行\n更改 取消流式气泡的白卡填充：流式与最终回复共用同一气泡\n优化 SVG / HTML 渲染效率与质量\n输入与发送\n修复 在聊天界面点击加号选择附件时条目对应的 icon 排版错误\n修复 编辑重发只改附件不改正文时发不出去\n新增 聊天界面加入附件，引入相机选项，并支持最高 API38 写法，并对回调性能进行了优化\n新增 编辑态提示胶囊，点一下退出编辑回到普通发送\n新增 设置 输入框：「启用全屏输入模式」总开关\n新增 全屏入口出现阈值滑杆，默认 15 字，归入「使用全新的全屏输入逻辑」拓展选项\n更改 @ 候选面板与 / 快捷指令面板改为液态玻璃底\n更改 @ 与 / 面板贴在输入框上沿\n优化 编辑重发改走主输入区，输入区功能全部可用\n优化 @ 与 / 面板进出场动画时长与曲线体验\n消息跳转与滚动\n新增 上键与历史跳转：回到底部上方上键，点开弹出最近 N 轮胶囊，可上下滑、点击定位、点空白关闭\n新增 外观可调参数：上部消息跳转总开关、显示条数、胶囊内容、截断显示、显示字数\n新增 向上翻历史时运行状态行淡出收起、回到底部再淡入\n更改 上方向消息面板：当前屏往上的历史全量列出、面板自身可一直往上滚，打开时自动定位到最底部\n更改 胶囊列表改为自适应高度，条目多时整体可滚动\n更改 历史跳转胶囊改成一条一条向下流入，整块从上方落下，缩放锚点改到右上\n更改 胶囊面板位置上移到上键上方 20dp\n更改 双键显隐加动画：关闭不再硬切；回到底部时自动收起胶囊面板\n更改 回到底部圆钮尺寸缩小，环与图标同比例缩小\n更改 回到底部圆钮背景从平涂白改成与输入框同款的液态玻璃，设备不支持运行时着色器时回落实色\n更改 运行状态行按输入框卡片实测顶边内缩下移\n优化 上键唤出 / 收起动画：整块面板淡入淡出，上浮，及微缩放，以及动画曲线\n消息分支\n修复 部分设备重发 / 重新生成后的分支切换条位置错误\n新增 切换消息分支时加动画\n上下文与偏好注入\n新增 上下文压缩新增「压缩后重发模型」：默认继承本轮开始时的配置，实时则每一轮重新解析三条杠上选中的配置\n新增 个人偏好画像：结构化问卷（MBTI / 用途 / 代码偏好 / 输出风格 / 歧义处理 / 补充），以摘要注入请求体末尾，不进 SystemPrompt、不影响缓存前缀\n新增 个人偏好引导页（选模型 / MBTI / 用途 / 代码与风格 / 补充与总结 / 完成）\n新增 个人偏好 MBTI 答题支持「上一题」回退，回退时同步撤销该题已记录的答案\n新增 冷启动询问卡「让 AI 更了解你」\n新增 设置 → 对话 → 注入输入与输出 页末「个人偏好」二级卡片\n更改 引导界面配好 API Key 点下一步直接进个人偏好引导页\n外观与主题\n修复 部分机型新版设置顶栏大标题贴顶导致标题与内容之间出现一大块空白\n修复 部分机型渐变式模糊关闭时设置页与聊天页顶栏出现白块/实色带\n新增 外观-个性化：头像大小：AI 与用户两侧共用，头像关闭时置灰\n新增 外观-个性化：气泡左右内边距 / 上下内边距 / 圆角，胶囊模式仍自动微调\n新增 聊天-输入：输入框最大行数与浮窗输入最大高度\n新增 设置-外观：使用新版的侧边抽屉UI\n新增 设置-外观：外观使用新版的设置UI开关\n新增 设置-外观：全局顶部渐变式模糊\n新增 设置-外观-个性化）思维导图设置：节点字号、同层横向间距、层间纵向间距、节点内边距、节点圆角、内联最大高度，以及连线样式（直线/折线/曲线）与布局方向（树形/横向）\n新增 设置-外观-极简外观：极简 Chat 开屏页开关\n更改 设置-外观-个性化/顺序重排\n重构 个性化页头像组重排\n更改 渐变式模糊开关从界面观感移到「质感与玻璃」的液态玻璃底栏下方\n更改 设置顶栏搜索按钮与返回键统一走主题色\n动画与手势\n修复 部分设备预测性返回手势全部失效\n新增 外观-悬浮与手势新增「全局侧滑返回」开关\n新增 页面切换动画\n新增 插件页 / dsh 引擎页 / 反馈页 / 反馈详情的返回跟手动画\n新增 新建会话动画\n新增 默认快捷手势：在任意界面右滑即可快速回到 Chat 主界面\n更改 全局侧滑：二级页全部支持边缘拖拽返回\n更改 全局侧滑提交后先复位进度再切页，避免新页面继承上一手势的位移\n优化 全局侧滑返回改用方案\n删除 设置 外观 → 返回手势说明段\n性能\n优化 输入栏魔法棒图标的星芒呼吸性能\n优化 无障碍演示动画性能\n优化 密钥守卫演示的三圈点阵自转性能\n优化 聊天页键盘诊断采样性能\n图标与资源\n修复 通知栏小图标误用彩色位图\n新增 深色模式启动图标\n新增 四个矢量图标\n新增 相关链接 URL 前链接图标\n更改 关于页应用名前Info图标换成启动器图标，夜间变体跟随系统自动选择\n删除 关于页的 Rust 内核自检区块\n引导与协议\n修复 部分设备引导「授权与保活」步骤权限挤成一团且滑不动\n修复 部分设备无障碍引导弹窗按钮被挤出卡片\n新增 引导权限步骤改为逐条列出的权限清单\n新增 统一权限清单 PermList 7个\n新增 引导末页「配置成功」：标题 + 欢迎语 + 自绘烟花动画 + 「立即开始」按钮\n新增 引导支持预测性返回手势：手势进行中内容随进度缩放后退\n新增 协议页右上角中英切换（中文 / English），切换即重载对应语种正文\n新增 五语文案 pe_* 16 条（权限名称与说明）\n新增 引导通过后完成页烟花形态样式\n更改 设置 → 权限页把「应用权限」与「特殊权限」两张卡合并成一张统一清单\n更改 引导页协议页与完成页拆成两步，同意协议后进完成页，引导过程返回键逐步后退\n更改 用户协议必须滑到底才能勾选同意，未到底显示提示文案\n优化 完成页烟花性能\n优化 引导页切换动画增强\n优化 协议正文删除硬编码的标题与版本行\n删改 引导第 2 步只保留工作方式 / 通道体检 / Shizuku\n公告与卡片\n修复 部分设备公告弹窗按钮被正文挤出可视区\n更改 公告日期与副标题各占一行\n优化 QQ 群卡片：群号固定单行显示不再折断\n系统日志\n新增 系统日志清空改为二次确认\n新增 系统日志新增「转发当日日志」\n新增 系统日志新增「其他日志」\n新增 系统日志新增「打开日志所在目录」\n新增 外部打开能力补 share / openDir：ACTION_SEND\n侧边抽屉\n新增 新版侧边抽屉样式\n新增 点击抽屉头像在头像上方以缩放动画唤出 GitHub 账号卡\n新增 抽屉账号卡在键盘弹出时自动滚动到底部，避免聚焦输入框被键盘截断\n更改 侧边抽屉搜索框与头部圆钮改用主题卡面色\n更改 侧边抽屉底栏改为账号行\n更改 GitHub 账号卡描述不再内联展示\n更改 外部浏览器登录的按钮文案「从剪贴板读取」改为「粘贴」\n更改 聊天顶栏侧边抽屉键热区扩大\n角色与桌宠\n修复 桌宠设置页强制开启桌宠\n新增 桌宠设置新增「首页」与「关于」分类\n新增 Q 弹音效开关下方补充说明文案\n更改 聊天页顶栏角色选择面板每行改为头像 + 角色名，移除描述副标题\n更改 聊天页顶栏智能体弹窗每行改为头像 + 角色名，移除描述副标题\n更改 桌宠底栏分类合并\n更改 桌宠底栏分类顺序\n更改 桌宠关于页开源项目改为卡片式\n关于与版本记录\n新增 版本记录二级页\n新增 UpdateGh GitHub Releases 客户端\n更改 设置-关于：「检查更新」为独立按钮\n沙盒与设备\n修复 Linux 沙盒内在部分设备下\n/sdcard\n读写失败\n#5\n修复 Linux 沙盒时区恒为 UTC\n#5\n修复 安装 Ubuntu 时可重复触发导致并发下载互踩\n#5\n修复 下载续传在服务端忽略 Range 时进度回退\n修复 内置浏览器截图在部分情况下恒为 1x1\n#5\n新增 Linux 工具包新增 Office 一键安装\n#5\n更改 非中国区优先 GitHub 直连镜像，境外用户不再走国内镜像\n#5\n插件与长任务\n修复 部分情况下 DSH 插件广场大索引导致 ANR\n修复 部分执行命令时停止会话会导致此后所有消息发不出去、新开会话也无效\n新增 DSH 未初始化时给出可操作的引导卡\n新增 工具错误循环防护：同工具同参数连续失败3次即中断本轮并说明原因\n新增 批处理进度：并行批次实时显示与串行沿用\n新增 整轮Keep保活锁：切会话时长任务不再被冻结\n新增 中断恢复检查点\n更改 DeepSeekHarness 两个设置入口合并为一个设置\n工具输出与备份\n新增 工具输出弹窗展示更多信息\n新增 文件对比视图带行号\n新增 写入与编辑结果带真实行数\n新增 编辑文件后恢复备份工具\n新增 Backup工具接入工具清单\n新增 AndroidTest BackupSecsTest\n新增 工具结果附加耗时与电量返回\n重构 备份卡拆分样式\n删除 Ext_log与Ext_tool列表仅备份浏览器使用的孤儿Key\n优化 保留天数判定抽为三个纯函数，供测试覆盖\n多语言与提示词\n修复 zh-TW 的 skill.badWrap 丢失 {bad} 占位符\n修复 桌宠状态行与提示把中文串当状态哨兵值比较，切换语言后逻辑失效\n新增 系统提示词按语言注入：环境块全部走多语言表\n新增 环境注入块本地化：通知摘要与各类分隔符跟随提示语言\n新增 工作流与工作方式标签本地化\n新增 请求体维护提示本地化：工具结果缺失补桩、长输出截断说明、旧图片降级说明、续跑提示\n新增 多语言法语文件补齐：values-fr 新建文件均与 Base 对齐完成，感谢贡献者\n@kenete2001-png\n提供 strings\n新增 部分硬编码中文进入多语言：感谢贡献者\n@crysta99\n提供 strings\n新增 tools/i18n_ui_extract.py\n新增 tools/i18n_ui_apply.py\n更改 提示词正文统一收进独立文件\n更改 Markdown 排版预览样例改为按语言取资源\n测试\n新增 AndroidTest 管线\n安装包\nBaicodexV4.0.0-v8a.apk\n22.14 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV4.0.0-v7a.apk\n18.93 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-12",
+    "summary": "构建与平台 · 更改 API-37.0 为 API-37.2：Android 17 QPR2 · 更改 API 写法从 compileSdkMinor 改为结构化的 minorApiLevel · 配置与设置索引 · 修复 设置搜索把含 %1$s 的格式串当标题显示，SeSearch.isLabel 现排除格式占位符 · 新增 设置搜索结果点击后直接滚到命中的那一行；找不到时页首挂定位胶囊",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV4.0.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.0.0/BaicodexV4.0.0-v7a.apk",
+        "size": 19818086,
+        "size_label": "18.9 MB",
+        "sha256": "7a75243599bfaecaa86eb8fdffc1205b4b10b8dce5e77102d44da514c9154e30",
+        "updated_at": "2026-12-12T14:12:50Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV4.0.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v4.0.0/BaicodexV4.0.0-v8a.apk",
+        "size": 23173530,
+        "size_label": "22.1 MB",
+        "sha256": "609a3900db206fbba8e2230dad34f1298f8eb206910aac83ae3c603577809130",
+        "updated_at": "2026-12-12T14:12:44Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v3.4.0",
+    "name": "v3.4.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v3.4.0",
+    "published_at": "2026-12-05T10:55:35Z",
+    "body": "本次重点\n低版本点不动的按钮能点了。\n修复\n修复 安卓12及以下（SDK_INT < 33）加号 / 三条杠 / 顶栏头像点击无反应：这些机器没有 AGSL，玻璃弹窗整块不会组合，现补一套系统弹窗兜底，外观朴素但功能一致\n调试\n新增 弹窗分支日志探针：附件 / 配置 / 模型弹窗打开时记一条日志，区分玻璃与兜底分支\n安装包\nBaicodexV3.4.0-v8a.apk\n—— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV3.4.0-v7a.apk\n—— 老旧 32 位设备下这个\n更新时间：2026-12-05",
+    "summary": "低版本点不动的按钮能点了。 · 修复 · 修复 安卓12及以下（SDK_INT < 33）加号 / 三条杠 / 顶栏头像点击无反应：这些机器没有 AGSL，玻璃弹窗整块不会组合，现补一套系统弹窗兜底，外观朴素但功能一致 · 调试 · 新增 弹窗分支日志探针：附件 / 配置 / 模型弹窗打开时记一条日志，区分玻璃与兜底分支 · 安装包",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV3.4.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.4.0/BaicodexV3.4.0-v7a.apk",
+        "size": 18035507,
+        "size_label": "17.2 MB",
+        "sha256": "37f11089f0ac8a599b3d175575b28d949d21fd4e51b05b93d9652791f441def8",
+        "updated_at": "2026-12-05T10:55:29Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV3.4.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.4.0/BaicodexV3.4.0-v8a.apk",
+        "size": 21390950,
+        "size_label": "20.4 MB",
+        "sha256": "fd84ab57b5eae351278f98af451bcd4b6fd17bfd623a14672ee4607bad3450c5",
+        "updated_at": "2026-12-05T10:55:21Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v3.3.0",
+    "name": "v3.3.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v3.3.0",
+    "published_at": "2026-12-05T10:39:10Z",
+    "body": "本次重点\n压缩不再打断对话。\n对话\n新增 后台压缩上下文：设置里「上下文与压缩」，默认开。开启后 runLoop 不再同步等压缩，改由后台协程跑 compact(false)\n更改 运行状态行：正在请求模型等阶段文案挪到输入框正上方，随键盘一起上移，不再被输入栏挡住\n优化 压缩互斥：手动压缩、重新总结与后台压缩共用一把锁，用户主动操作优先，后台任务会先被取消\n输入栏\n移除 状态行右侧多余的红色「停止」按钮：忙碌且输入区为空时，发送键本身就是终止键\n更改 发送队列：挪到输入框正上方，不再被输入栏挡住\n安装包\nBaicodexV3.3.0-v8a.apk\n—— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV3.3.0-v7a.apk\n—— 老旧 32 位设备下这个\n更新时间：2026-12-05",
+    "summary": "压缩不再打断对话。 · 对话 · 新增 后台压缩上下文：设置里「上下文与压缩」，默认开。开启后 runLoop 不再同步等压缩，改由后台协程跑 compact(false) · 更改 运行状态行：正在请求模型等阶段文案挪到输入框正上方，随键盘一起上移，不再被输入栏挡住 · 优化 压缩互斥：手动压缩、重新总结与后台压缩共用一把锁，用户主动操作优先，后台任务会先被取消 · 输入栏",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV3.3.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.3.0/BaicodexV3.3.0-v7a.apk",
+        "size": 18035507,
+        "size_label": "17.2 MB",
+        "sha256": "b7f2e50daf22f2c22f26972beaf5e451a4660ce090bac3c6ba8f37072bf2749a",
+        "updated_at": "2026-12-05T10:39:02Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV3.3.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.3.0/BaicodexV3.3.0-v8a.apk",
+        "size": 21390950,
+        "size_label": "20.4 MB",
+        "sha256": "a616d750482c6fa773c78fb746ca14f4a057c354a113003e6950208e4a61234a",
+        "updated_at": "2026-12-05T10:38:50Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v3.2.1",
+    "name": "v3.2.1",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v3.2.1",
+    "published_at": "2026-12-05T09:58:22Z",
+    "body": "本次重点\n设置回读。\n设置\n修复 部分设置项未回读\n安装包\nBaicodexV3.2.1-v8a.apk\n20.4 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV3.2.1-v7a.apk\n17.1 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-05",
+    "summary": "设置回读。 · 设置 · 修复 部分设置项未回读 · 安装包 · BaicodexV3.2.1-v8a.apk · 20.4 MB —— 绝大多数手机（arm64 / 64 位）下这个",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV3.2.1-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.2.1/BaicodexV3.2.1-v7a.apk",
+        "size": 17930650,
+        "size_label": "17.1 MB",
+        "sha256": "986eccd050e20b042535ee5c22dbb25df63783767e0a2de68ce88e69dc5edd5b",
+        "updated_at": "2026-12-05T09:58:15Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV3.2.1-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.2.1/BaicodexV3.2.1-v8a.apk",
+        "size": 21390950,
+        "size_label": "20.4 MB",
+        "sha256": "efb4e0e88266942765b31bf346d59a20ea176b1539a3b91c790597bc611c2b29",
+        "updated_at": "2026-12-05T09:58:08Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v3.2.0",
+    "name": "v3.2.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v3.2.0",
+    "published_at": "2026-12-05T07:07:00Z",
+    "body": "本次重点\n输入栏、抽屉与卡片底色全量重做并统一 token，新增设置，更改模型联网搜索逻辑\n输入栏与抽屉\n修复 部分设备输入框静止底边判据错误：改用立即更新的原始值，并丢弃落在屏幕上半部分的异常值\n修复 部分设备输入框与键盘之间残留空缝：底部间隙改为实测与探针自适应\n修复 部分设备输入法弹出后输入框上移失败\n修复 部分设备抽屉推开正文时输入栏坐标采样被整体平移污染：新增 LocalDrawerShift，位移期间丢弃采样\n修复 部分设备抽屉动画卡死：压暗层从正文层内拆成独立节点，不在正文 draw 阶段读动画值\n修复 部分设备输入栏左侧白竖条：回滚输入栏反向抵消平移\n更改 抽屉动画：从 3d 改为 2d 位移，考虑性能与美观性\n更改 抽屉正文推出量：按整屏宽计算\n更改 抽屉推送式动画布局\n重构 抽屉实现：双锚点 + 弹簧收尾 + 手势挂在整页容器 + 面板与正文同一位移贴合推移 + 正文压 16% 黑 scrim；面板宽改 84% 屏宽上限 340dp\n优化 键盘弹出动画衔接流畅性\n优化 输入框上移动画在部分设备上的帧率\n优化 侧边抽屉动画\n优化 抽屉期间正文层平移感\n优化 抽屉按钮开合提速 1.8 倍\n设置与外观\n新增 SurfaceCard 主题色卡片底（白 / 黑底混当前色系 7%~10%）\n更改 设置页卡片底色由硬编码白色改为 SurfaceCard，跟随主题色\n更改 无玻璃 / 平涂兜底底色改用 SurfaceCard，清理写死白色\n更改 设置滑杆轨道高度默认 26dp→12dp，可调范围改为 8~22dp\n更改 保留天数自定义输入框改胶囊样式，高度 28dp\n重构 颜色全部 token 化：UI 层不再出现写死的白 / 黑 / 十六进制色，统一收口到主题色表\n重构 业务数据色（终端配色、品牌 logo 色、无障碍涟漪色、公式自检底色）抽成同文件命名常量\n工具与备份\n新增 工具执行超时「优先跟随 AI 参数」开关：开启后模型自带的 timeout_sec 优先，未带则回退设置值\n新增 工具权限页「工具偏好」分类：修改 / 删除文件自动备份开关（默认开）+ 有效期（永久 / 3 / 5 / 7 / 10 / 30 / 自定义）\n新增 备份浏览器：列出最近快照，一键恢复到原路径；启动时按有效期清理过期快照\n新增 设置 → 扩展新增「系统日志」页：全局日志开关、滚动覆盖保留天数、日志加密状态、今日日志查看、一键清空\n新增 自动化「执行历史」：定时任务与工作流每次执行结果落盘，页面可展开看完整报告、可清空\n新增 定时任务跑完补发一条「完成 / 失败」通知，带最终回复前 1500 字\n更改 所有工具定义自动注入可选参数 timeout_sec，执行前剥离、不传入工具实现；超时回灌文案显示实际生效秒数\n更改 工具调用新增日志，出问题支持排障\n更改 有效期选择改为下拉预设，只有选中「自定义」才展开天数输入框\n更改 日志加密改为开关形式：常显已开启的灰色禁用开关，不可关闭\n更改 工作流结果统一写入执行历史；删除任务或工作流时同时删掉它的历史文件\n优化 跟随项统一改用展开动画：备份有效期、超时跟随 AI、日志保留天数、备份列表与日志查看都不再硬切\n通知\n新增 通知收录正文：监听同时取 BigText / TextLines / text / 摘要，注入与通知清单都带详情（单条封顶 800 字，注入总预算 8000 字）\n新增 通知触发规则关键词同时匹配通知正文\n更改 设置「通知」注入说明文案：从标题摘要改为标题与正文\n模型与联网\n新增 小米 MiMo 原生联网搜索：注入 web_search（force_search / max_keyword / limit）+ tool_choice=auto\n新增 模型能力页「自定义联网声明」JSON 配置：可合并请求体 / 追加工具 / 覆盖 tool_choice，用户可自行覆盖内置规则\n新增 Vbai 中转站默认支持原生联网：网关按模型名分派到对应厂商声明，认不出时回落 OpenAI 兼容形态\n重构 原生联网注入改为规则表驱动，新增厂商只需加一条规则，不再写分支\n重构 原生联网引用解析改为通用递归扫描 message，任意嵌套出现 http(s) 链接即收集，跳过正文类字段\n更改 原生联网的启用判定与注入增加模型维度，聚合网关靠模型名决定注入什么\n接入与兼容性\n修复 部分情况下进入聊天页 StackOverflowError\n修复 部分 Android 12 以下玻璃离屏层画不出内容导致工具栏按钮 / 底栏胶囊消失：新增渲染能力闸门，低版本卡片 / 底栏 / 整屏模糊 / 浮层 backdrop 全部降档为平涂兜底\n更改 删除「扩展 → 接入」页的搜索平台区块（含搬迁指引卡），搜索平台只保留在模型 → 多模态 → 联网检索\n更改 「接入」分类描述语改为只提 A2A 节点与 MCP 服务\n安装包\nBaicodexV3.2.0-v8a.apk\n20.4 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV3.2.0-v7a.apk\n17.1 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-05",
+    "summary": "输入栏、抽屉与卡片底色全量重做并统一 token，新增设置，更改模型联网搜索逻辑 · 输入栏与抽屉 · 修复 部分设备输入框静止底边判据错误：改用立即更新的原始值，并丢弃落在屏幕上半部分的异常值 · 修复 部分设备输入框与键盘之间残留空缝：底部间隙改为实测与探针自适应 · 修复 部分设备输入法弹出后输入框上移失败 · 修复 部分设备抽屉推开正文时输入栏坐标采样被整体平移污染：新增 LocalDrawerShift，位移期间丢弃采样",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV3.2.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.2.0/BaicodexV3.2.0-v7a.apk",
+        "size": 17930650,
+        "size_label": "17.1 MB",
+        "sha256": "c94172f4ccc966fd9824837bd1c9d2d8653414e3775b4663cff75ba30aca5dcb",
+        "updated_at": "2026-12-05T07:06:55Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV3.2.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.2.0/BaicodexV3.2.0-v8a.apk",
+        "size": 21390950,
+        "size_label": "20.4 MB",
+        "sha256": "f41fa43236e89e520bc5fea482ab2d3d0d58fb51cc86253012e7649d20440c38",
+        "updated_at": "2026-12-05T07:06:50Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v3.1.0",
+    "name": "v3.1.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v3.1.0",
+    "published_at": "2026-12-04T19:12:20Z",
+    "body": "本次重点\n聊天卡片样式新增「不使用聊天卡片」\n聊天界面\n新增 聊天卡片样式：不使用聊天卡片，消息与工具调用不显示卡片背景，内容贴边排列\n新增 设置项「不使用双方头像」：一键同时隐藏用户头像与 AI 头像\n更改 无卡片样式下头像改为每轮仅出现一次（AI 头像挂在本轮首条正文），其余消息只保留缩进对齐\n更改 切到「不使用聊天卡片」样式时自动勾选「不使用双方头像」\n更改 无卡片样式下加大段间垂直间距\n优化 已知过渡动画性能与体验\n优化 已知聊天UI的滑动效率\n安装包\nBaicodexV3.1.0-v8a.apk\n20.3 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV3.1.0-v7a.apk\n17.0 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-05",
+    "summary": "聊天卡片样式新增「不使用聊天卡片」 · 聊天界面 · 新增 聊天卡片样式：不使用聊天卡片，消息与工具调用不显示卡片背景，内容贴边排列 · 新增 设置项「不使用双方头像」：一键同时隐藏用户头像与 AI 头像 · 更改 无卡片样式下头像改为每轮仅出现一次（AI 头像挂在本轮首条正文），其余消息只保留缩进对齐 · 更改 切到「不使用聊天卡片」样式时自动勾选「不使用双方头像」",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV3.1.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.1.0/BaicodexV3.1.0-v7a.apk",
+        "size": 17825792,
+        "size_label": "17 MB",
+        "sha256": "d6d457aea888ab49015bf4fce9d6d8c81740ff984eb408ef0c5f2d10a95f1518",
+        "updated_at": "2026-12-04T19:12:11Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV3.1.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.1.0/BaicodexV3.1.0-v8a.apk",
+        "size": 21286093,
+        "size_label": "20.3 MB",
+        "sha256": "aaecea00002fe2af3b410fe4dbf2b1f637110aea24d0db09ed77a097caf78c9a",
+        "updated_at": "2026-12-04T19:11:39Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v3.0.0",
+    "name": "v3.0.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v3.0.0",
+    "published_at": "2026-12-02T01:48:21Z",
+    "body": "本次重点\n聊天页与设置页整体换成 miuix 观感、设置页一卡一条；模型侧补上多模态生成与决策模型、上下文可选 512k；模型操作屏幕时有涟漪、长按进度环与滑动轨迹。\n聊天界面\n修复 消息漏到导航条空白区：列表视口改为按「输入框卡片底边」硬裁剪并补底部圆角，回到底部按钮改挂输入栏浮层、贴在卡片上沿，不再被裁掉也不再压住输入框\n修复 输入框被操作图标撑高：配置 / 附件 / 提示词优化三项最终收进框内底部行右侧，与模型胶囊同一行，不额外占高\n修复 模型面板二级页一展开就被压扁：改用 alpha + 横向位移的轻量入场动画，不再走尺寸裁剪型动画\n修复 合并模式下思考块「脱框」：思考块新增卡内实底样式，整体式卡片内部不再叠第二层玻璃\n修复 @ 候选面板与 / 快捷指令面板位置错乱、被输入栏浮层盖住：改挂输入栏上沿按实测顶部定位，跟键盘一起走\n修复 顶栏副标题行在极简标题栏下整行不渲染，改为始终显示\n修复 回到底部按钮判定改为按可继续滚动判断，不再永久隐藏\n新增 顶栏重排：标题与副标题整组绝对居中，左侧抽屉键、右侧新建会话与更多入口统一为同款玻璃圆按钮\n新增 极简标题栏与简约输入框态两个开关（设置 → 个性化）\n新增 输入超过 15 字时三条杠左侧出现全屏输入按钮；语音模式横条右侧加键盘键，一点切回键盘输入\n新增 上下文预算环：输入框内小圆环（底环 + 进度弧），点开弹预算卡，卡片自动翻到环上方\n更改 输入框整体：miuix 玻璃面板（24dp 圆角）、正文区加高、点容器任意空白处即可聚焦；语音键去掉外圈描边，发送键改实心圆 + 右箭头并贴底对齐\n更改 三条杠配置卡与模型胶囊统一改成玻璃形变弹窗，内联与弹窗共用同一份正文\n更改 消息卡片改实色卡（圆角底 + 0.5dp 细描边），滚动 / 按压 / 弹窗期间颜色恒定，不再降档发灰\n更改 侧边抽屉整体 miuix 化：搜索框、多选工具条、会话行、工作区与底部按钮统一圆角卡片，顶区加高、按钮放大\n更改 抽屉卡顿与跟手：面板位移改走绘制层、动画期间整页玻璃降档平涂、停稳后再淡入，打开不再每帧重排\n更改 顶栏副标题统一为「智能体头像 + 名字 ｜ 供应商图标 + 模型 ID」整行居中\n更改 模型胶囊宽度上限加到 340dp（窄屏收成屏宽 - 40dp），长模型名不再提前省略，右侧折叠箭头删除\n更改 加号附件改为就地弹出的玻璃形变弹窗\n删除 正文不再铺「→ 执行命令」胶囊与工具参数 JSON 原文，执行入口只保留一行工具行 + 详情弹窗\n删除 三条杠面板移除「工具结果预算」入口\n设置与外观\n修复 工作区设置：数据根那四个快捷按钮与下方「绑定 / 恢复默认」之间没有间距，补 10dp\n修复 生态与专区页进来是光秃秃一张入口卡，补上页内标题\n修复 设置页字体不跟随全局字体：miuix 组件的整套文本样式现在跟随自定义字体，没选就用系统默认\n新增 外观「主题色」：8 套预设色系 + 壁纸取色开关（取不到主色自动回退并提示）\n新增 开关触感反馈（个性化页新增开关，默认开），设置与聊天侧所有开关切换时轻震一下\n更改 设置页整体换成 miuix 观感：一级菜单与所有子页卡片统一 miuix 实色卡，圆角 / 内边距 / 按压反馈一致；共享的对话玻璃卡不动，避免波及聊天页与抽屉\n更改 设置页一级菜单一卡一条：每个子页入口独立成一张卡，卡间 8dp，不再共挤一张\n更改 设置页开关统一换成 miuix 组件（强调色轨道 + 白滑块），原 23 处 material3 开关全部替换\n模型接入\n修复 原生搜索与思考的联动只留在三条杠：开本轮搜索自动开思考、关思考连带关本轮搜索，设置侧不再顺手改思考\n新增 多模态生成接入工具面：新增生图 / 生视频 / 生语音三个工具（未绑定对应模型时看不到），后端覆盖 OpenAI 兼容、Gemini、DashScope 万相、火山方舟 Seedance、MiniMax CosyVoice，含异步任务轮询与结果自动落盘\n新增 多模态与决策模型预设：生图 5 条、生视频 4 条、生语音 5 条、决策模型 5 条，选中即自动填协议、接口地址与模型名（密钥不动），全是各厂当前最新一代\n新增 上下文窗口 512k 档：全局聊天设置与单模型配置两处下拉都加（对应反馈 #46 本地 512k 模型无法选择）\n新增 Vbai 中转站余额查询：预算卡、桌宠双击与启动巡检按接口地址自动分流，响应宽容解析，已一键登录未填模型配置时也能查\n更改 原生搜索拆成两件事：设置里的「支持搜索」只做能力声明并随配置存档，三条杠只管本次要不要、只存本机，两边互不改写；能力没声明时三条杠开关直接禁用\n更改 决策模型与多模态改为自填连接（接口地址 / 密钥 / 模型名 / 协议 / 鉴权），不再占用模型档案列表\n更改 生成参数可在设置里给默认值：生图比例与清晰度（1K/2K/4K）、生视频分辨率与时长、生语音音色与格式\n更改 视频侧补上 wan3.0 / wan2.7 的 resolution + ratio 参数形态\n屏幕操作\n新增 操作反馈层：模型点击 / 长按 / 滑动时在无障碍窗层画涟漪、长按进度环与滑动轨迹，只画不点、不吃手势、无需悬浮窗权限\n新增 动作前置检查：服务未开 / 熄屏 / 锁屏 / 坐标无效 / 坐标越界都直接返回具体原因，工具侧同步判失败，不再「已执行」却什么都没点到\n优化 操作手感：点击按下时长 100ms → 50ms，手势等待窗口改为「手势时长 + 2s」，不再一次点击要干等 6 秒\n内核与渲染\n新增 Markdown 行内 HTML 标签规则与块级内联 SVG 渲染（后台栅格化 + LRU 缓存 + 失败退回原文）\n新增 代码块 svg / html 预览：代码 / 预览切换、高度按内容实测自适应（120—520dp 夹住）、预览区可交互、全屏为真全屏\n新增 厂商图标规则：官方厂商统一用图标库静态 SVG（品牌色优先），只有中转站 / 自建站才抓 favicon，缓存键并入站点域名与版本号\n更改 分智能体与全库记忆整理的提示词改为种子注入：正文放进本地种子配置，代码内只留简版兜底，自检页同步列出\n更改 回答因输出上限被截断时补一条系统提示，不再悄无声息停住\n更改 聊天内核去品牌化并入主源码树：包名 / 类名 / 常量 / 偏好键统一换前缀，用户可见文案统一为 Baicodex，资源并入主 res\n优化 移除整套未使用的旧聊天内核（656 文件 / 14.3 万行），安装包体积随之下降\n优化 R8 未使用依赖裁剪：开启 full mode 与资源精简，合并接口声明、优化轮次提到 5\n安装包\nBaicodexV3.0.0-v8a.apk\n20.2 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV3.0.0-v7a.apk\n17.0 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-02",
+    "summary": "聊天页与设置页整体换成 miuix 观感、设置页一卡一条；模型侧补上多模态生成与决策模型、上下文可选 512k；模型操作屏幕时有涟漪、长按进度环与滑动轨迹。 · 聊天界面 · 修复 消息漏到导航条空白区：列表视口改为按「输入框卡片底边」硬裁剪并补底部圆角，回到底部按钮改挂输入栏浮层、贴在卡片上沿，不再被裁掉也不再压住输入框 · 修复 输入框被操作图标撑高：配置 / 附件 / 提示词优化三项最终收进框内底部行右侧，与模型胶囊同一行，不额外占高 · 修复 模型面板二级页一展开就被压扁：改用 alpha + 横向位移的轻量入场动画，不再走尺寸裁剪型动画 · 修",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV3.0.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.0.0/BaicodexV3.0.0-v7a.apk",
+        "size": 17825792,
+        "size_label": "17 MB",
+        "sha256": "504beb65ac89b6b74d0bbab077115053d8228db950643df8fc8f3b04e331e9aa",
+        "updated_at": "2026-12-02T01:47:49Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV3.0.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v3.0.0/BaicodexV3.0.0-v8a.apk",
+        "size": 21181235,
+        "size_label": "20.2 MB",
+        "sha256": "2b8b73f23a0a23d7ff213f3d51020495b655f890b9d6024db821ac7592fab44b",
+        "updated_at": "2026-12-02T01:46:30Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.5.3",
+    "name": "v2.5.3",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.5.3",
+    "published_at": "2026-12-01T05:21:07Z",
+    "body": "本次重点\n模型一决定调工具就立刻有反馈，卡死的工具会自动超时判失败，不再等到参数写完或一直转圈。\n工具调用\n修复 工具卡片出现太晚：以前流式下要等模型把 arguments 全部写完才建卡，写大文件这类长参数调用要干等几十秒才看到任何反馈；现在模型刚吐出工具名就摆出执行卡片\n新增 工具执行超时：默认 180 秒，到点仍未返回就判本次调用失败并放弃等待，超时原因原样回灌给模型，避免一个卡死的工具把整轮对话拖住\n更改 超时保护范围：普通工具、子智能体、工作流统一走同一套看门狗，不再只有主循环里的普通工具受保护\n优化 卡片参数补写：卡片提前建好、参数解析完再补上摘要行，视觉上与执行完的结果行完全一致\n优化 工具调用性能\n设置\n新增 工具执行超时设置项：设置 → 扩展 → 工具权限，可选 不限 / 60 / 120 / 180 / 300 / 600 秒，默认 180 秒\n安装包\nBaicodex-v2.5.3-v8a.apk\n— 17.3 MB（arm64-v8a）\nBaicodex-v2.5.3-v7a.apk\n— 14.3 MB（armeabi-v7a）",
+    "summary": "模型一决定调工具就立刻有反馈，卡死的工具会自动超时判失败，不再等到参数写完或一直转圈。 · 工具调用 · 修复 工具卡片出现太晚：以前流式下要等模型把 arguments 全部写完才建卡，写大文件这类长参数调用要干等几十秒才看到任何反馈；现在模型刚吐出工具名就摆出执行卡片 · 新增 工具执行超时：默认 180 秒，到点仍未返回就判本次调用失败并放弃等待，超时原因原样回灌给模型，避免一个卡死的工具把整轮对话拖住 · 更改 超时保护范围：普通工具、子智能体、工作流统一走同一套看门狗，不再只有主循环里的普通工具受保护 · 优化 卡片参数补写：卡片提前建好、参数",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.5.3-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.5.3/BaicodexV2.5.3-v7a.apk",
+        "size": 14994637,
+        "size_label": "14.3 MB",
+        "sha256": "5c119ea7a4538af7ca92858002b3a7f2b8ab2c19d07aaecca1bad5b38a5ed5ef",
+        "updated_at": "2026-12-01T05:19:53Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.5.3-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.5.3/BaicodexV2.5.3-v8a.apk",
+        "size": 18140365,
+        "size_label": "17.3 MB",
+        "sha256": "f8b10fac7554eab7607fb37204e4f43c17dace690f7cad2f4e994bdf73af1d0f",
+        "updated_at": "2026-12-01T05:19:21Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.5.2",
+    "name": "v2.5.2",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.5.2",
+    "published_at": "2026-12-01T04:51:05Z",
+    "body": "本次重点\n工具调用参数被截断或非法时整轮直接失败、一个工具都不执行；思考档位改为模型声明什么就显示什么。\n工具调用\n修复 偶现工具参数解析失败被静默当成空对象执行\n新增 工具调用硬失败：模型给的工具参数被截断、不是合法 JSON，或上游明确表示本轮被截断时，整轮直接判失败，一个工具都不执行，原因原样抛到对话里并给出可操作建议\n更改 截断判定只对含工具调用的轮次生效：纯文本被截断属于正常现象，不会整轮失败\n协议层\n修复 Responses 协议偶现 400（Duplicate tool output for call_id）彻底修复\n优化 工具配对修补只在本次请求体生效，库里历史一个字节不动\n思考档位\n新增 思考档位支持自动获取\n新增 档位按模型声明显示\n更改 档位名与下发值分离\n安装包\nBaicodex-v2.5.2-v8a.apk\n— 17.3 MB（arm64-v8a）—— 绝大多数手机（arm64 / 64 位）下这个\nBaicodex-v2.5.2-v7a.apk\n— 14.3 MB（armeabi-v7a）—— 老旧 32 位设备下这个",
+    "summary": "工具调用参数被截断或非法时整轮直接失败、一个工具都不执行；思考档位改为模型声明什么就显示什么。 · 工具调用 · 修复 偶现工具参数解析失败被静默当成空对象执行 · 新增 工具调用硬失败：模型给的工具参数被截断、不是合法 JSON，或上游明确表示本轮被截断时，整轮直接判失败，一个工具都不执行，原因原样抛到对话里并给出可操作建议 · 更改 截断判定只对含工具调用的轮次生效：纯文本被截断属于正常现象，不会整轮失败 · 协议层",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.5.2-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.5.2/BaicodexV2.5.2-v7a.apk",
+        "size": 14994637,
+        "size_label": "14.3 MB",
+        "sha256": "65640f0f6db92ef90fdacb7bb4e12dfc0e9bed55f678c6f54f7e3055ea4c0cda",
+        "updated_at": "2026-12-01T04:51:00Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.5.2-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.5.2/BaicodexV2.5.2-v8a.apk",
+        "size": 18140365,
+        "size_label": "17.3 MB",
+        "sha256": "8426f3b4ef375f0e2a8552659e52e8fec32fe654cc925258a7aee39a6692e4be",
+        "updated_at": "2026-12-01T04:50:56Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.5.1",
+    "name": "v2.5.1",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.5.1",
+    "published_at": "2026-12-01T03:34:15Z",
+    "body": "本次重点\n上下文压缩不再「才用一点就压」：触发方式可自选，条数阈值改成滑块\n上下文与压缩\n新增 压缩触发方式：多行为 / 仅看用量 / 仅看条数，只按自己认可的口径压\n更改 未压缩条数阈值：固定档位 → 滑块，滑到最右为无限制，条数彻底不参与触发\n安装包\nBaicodexV2.5.1-v8a.apk\n17.3 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.5.1-v7a.apk\n14.2 MB —— 老旧 32 位设备下这个\n更新时间：2026-12-01",
+    "summary": "上下文压缩不再「才用一点就压」：触发方式可自选，条数阈值改成滑块 · 上下文与压缩 · 新增 压缩触发方式：多行为 / 仅看用量 / 仅看条数，只按自己认可的口径压 · 更改 未压缩条数阈值：固定档位 → 滑块，滑到最右为无限制，条数彻底不参与触发 · 安装包 · BaicodexV2.5.1-v8a.apk",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.5.1-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.5.1/BaicodexV2.5.1-v7a.apk",
+        "size": 14889779,
+        "size_label": "14.2 MB",
+        "sha256": "f0b3a11c9558df3e39f4d0bd2d856ced40983e33800b90a840e3dc8b8fb400fe",
+        "updated_at": "2026-12-01T03:34:11Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.5.1-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.5.1/BaicodexV2.5.1-v8a.apk",
+        "size": 18140365,
+        "size_label": "17.3 MB",
+        "sha256": "970248196d849ea2930712b837a888d0112ff7fc271e6f3cb369e2abb590df62",
+        "updated_at": "2026-12-01T03:34:07Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.5.0",
+    "name": "v2.5.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.5.0",
+    "published_at": "2026-11-29T22:14:35Z",
+    "body": "本次重点\n设置搜索引擎优化，可以直接用拼音找，并优化了性能\ndsh 引擎\n修复 部分设备进 dsh 引擎页黑屏 / 白屏\n修复 部分设备在部分环境下 dsh 安装失败看不出原因\n修复 部分设备 dsh 环境自举残缺\n设置与外观\n修复 设置搜索引擎更新至v2，避免了之前的若干个问题\n新增 设置搜索支持拼音\n新增 设置搜索在部分设备的引擎高性能支持\n安装包\nBaicodexV2.5.0-v8a.apk\n17.3 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.5.0-v7a.apk\n14.2 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-30",
+    "summary": "设置搜索引擎优化，可以直接用拼音找，并优化了性能 · dsh 引擎 · 修复 部分设备进 dsh 引擎页黑屏 / 白屏 · 修复 部分设备在部分环境下 dsh 安装失败看不出原因 · 修复 部分设备 dsh 环境自举残缺 · 设置与外观",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.5.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.5.0/BaicodexV2.5.0-v7a.apk",
+        "size": 14889779,
+        "size_label": "14.2 MB",
+        "sha256": "234752c8575d237ce47633eeb83abd54a6b4d0a1ef4766c002e33bf6f1912ffc",
+        "updated_at": "2026-11-29T22:14:31Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.5.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.5.0/BaicodexV2.5.0-v8a.apk",
+        "size": 18140365,
+        "size_label": "17.3 MB",
+        "sha256": "c975e150a632dbb1cd80df17e8dd2fab0ade2f964183db5c91a9da9fa88ecdbb",
+        "updated_at": "2026-11-29T22:14:27Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.4.2",
+    "name": "v2.4.2",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.4.2",
+    "published_at": "2026-11-29T16:58:25Z",
+    "body": "本次重点\n大文件附件不再复制，存储不再翻倍；非图附件能交给 MT 管理器打开了\n附件\n修复 添加大文件（如 1GB 的 APK）不再卡在聊天框不显示、存储也不再凭空多一份：超过 16MB 直接引用原文件，选完立刻出现\n修复 非图附件点了没反应：消息里的文件点一下就能用 MT 管理器等外部应用打开，打不开会提示原因\n更改 引用型附件同样支持按行分页读取与取体积信息\n安装包\nBaicodexV2.4.2-v8a.apk\n17.3 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.4.2-v7a.apk\n14.2 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-30",
+    "summary": "大文件附件不再复制，存储不再翻倍；非图附件能交给 MT 管理器打开了 · 附件 · 修复 添加大文件（如 1GB 的 APK）不再卡在聊天框不显示、存储也不再凭空多一份：超过 16MB 直接引用原文件，选完立刻出现 · 修复 非图附件点了没反应：消息里的文件点一下就能用 MT 管理器等外部应用打开，打不开会提示原因 · 更改 引用型附件同样支持按行分页读取与取体积信息 · 安装包",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.4.2-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.4.2/BaicodexV2.4.2-v7a.apk",
+        "size": 14889779,
+        "size_label": "14.2 MB",
+        "sha256": "c74356876e050ed2a18172b307fe5ee59874e7675446bb6f80e0186a9ecd95d9",
+        "updated_at": "2026-11-29T16:58:21Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.4.2-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.4.2/BaicodexV2.4.2-v8a.apk",
+        "size": 18140365,
+        "size_label": "17.3 MB",
+        "sha256": "b288b4ef0f552f96e657fa5710caebd20b46d1e098991b0dcf99993769de5571",
+        "updated_at": "2026-11-29T16:58:17Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.4.1",
+    "name": "v2.4.1",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.4.1",
+    "published_at": "2026-11-29T16:10:50Z",
+    "body": "本次重点\n修复运行模式串会话：一个会话切计划模式不再把别的会话一起带走\n运行模式\n修复 一个会话切计划模式不再把其他会话一起切过去，其他会话的工具面不再被误禁、任务不会因此中断\n更改 模式跟会话走：每个会话各自记自己的模式，切回来即恢复\n更改 计划确认后只退出当前会话的计划模式\n安装包\nBaicodexV2.4.1-v8a.apk\n17.3 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.4.1-v7a.apk\n14.2 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-30",
+    "summary": "修复运行模式串会话：一个会话切计划模式不再把别的会话一起带走 · 运行模式 · 修复 一个会话切计划模式不再把其他会话一起切过去，其他会话的工具面不再被误禁、任务不会因此中断 · 更改 模式跟会话走：每个会话各自记自己的模式，切回来即恢复 · 更改 计划确认后只退出当前会话的计划模式 · 安装包",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.4.1-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.4.1/BaicodexV2.4.1-v7a.apk",
+        "size": 14889779,
+        "size_label": "14.2 MB",
+        "sha256": "457ab5c7b2b9a7f72f9b273092f1d79f95a6485c3871473b25cfa77883c223de",
+        "updated_at": "2026-11-29T16:10:24Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.4.1-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.4.1/BaicodexV2.4.1-v8a.apk",
+        "size": 18140365,
+        "size_label": "17.3 MB",
+        "sha256": "b594754f0d96183446dbef7af5585e619ce359e87681b7482bb10547b9f3eb07",
+        "updated_at": "2026-11-29T16:09:52Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.4.0",
+    "name": "v2.4.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.4.0",
+    "published_at": "2026-11-29T14:18:10Z",
+    "body": "本次重点\n新增数学公式渲染（KaTeX / JLaTeXMath 双引擎，设置里可切换），并修复讯飞语音输入说到一半被截断。\n公式渲染\n新增 公式渲染：Markdown 支持\n$…$\n/ (…) 行内公式与\n$$…$$\n/ […] 块级公式，不再是原样 LaTeX 源码\n新增 双引擎：块级公式可选 KaTeX（WebView，还原度最高）或 JLaTeXMath（原生位图，快且省内存），KaTeX 离线内置\n更改 设置：个性化 → Markdown 排版新增「数学公式渲染引擎」三选一（KaTeX / JLaTeXMath / 关闭），选中即时预览\n输入与粘贴\n修复 语音输入：输入法组合期间不再改写文本与光标，讯飞语音听写不再说到一半被截断\n优化 粘贴转存：大段粘贴转存附件不再误吞语音听写的累积文本\n安装包\nBaicodexV2.4.0-v8a.apk\n17.3 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.4.0-v7a.apk\n14.2 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-29",
+    "summary": "新增数学公式渲染（KaTeX / JLaTeXMath 双引擎，设置里可切换），并修复讯飞语音输入说到一半被截断。 · 公式渲染 · 新增 公式渲染：Markdown 支持 · $…$ · / (…) 行内公式与 · $$…$$",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.4.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.4.0/BaicodexV2.4.0-v7a.apk",
+        "size": 14889779,
+        "size_label": "14.2 MB",
+        "sha256": "889411eebdc267576a5a2d34be79c8eabc700be90fe439db93407d2fe36b9467",
+        "updated_at": "2026-11-29T14:17:44Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.4.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.4.0/BaicodexV2.4.0-v8a.apk",
+        "size": 18140365,
+        "size_label": "17.3 MB",
+        "sha256": "c567b981d00826d6a91118049703e6294cdc11e15c36e48d0f01398ba78e5b19",
+        "updated_at": "2026-11-29T14:17:14Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.3.1-rev",
+    "name": "v2.3.1-rev",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.3.1-rev",
+    "published_at": "2026-11-28T21:45:32Z",
+    "body": "群组\n更换 群组号与进入方式\n安装包\nBaicodexV2.3.1-rev-v8a.apk\n16.5 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.3.1-rev-v7a.apk\n13.4 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-29",
+    "summary": "群组 · 更换 群组号与进入方式 · 安装包 · BaicodexV2.3.1-rev-v8a.apk · 16.5 MB —— 绝大多数手机（arm64 / 64 位）下这个 · BaicodexV2.3.1-rev-v7a.apk",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.3.1-rev-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.3.1-rev/BaicodexV2.3.1-rev-v7a.apk",
+        "size": 14050918,
+        "size_label": "13.4 MB",
+        "sha256": "4ea3a03a7fc525f6a7676180d4f7615989bde91fac6b5108402f994cce50a8c1",
+        "updated_at": "2026-11-28T21:45:27Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.3.1-rev-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.3.1-rev/BaicodexV2.3.1-rev-v8a.apk",
+        "size": 17301504,
+        "size_label": "16.5 MB",
+        "sha256": "3f546c257c4cc9a075658b7a976c81e47c8780662919c5bd0b848a3166ed557a",
+        "updated_at": "2026-11-28T21:45:27Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.3.1",
+    "name": "v2.3.1",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.3.1",
+    "published_at": "2026-11-28T16:08:42Z",
+    "body": "本次重点\n修复工具调用配对缺失导致的偶现 400\n聊天与工具\n修复 偶现上游 400：insufficient tool messages\n修复 偶现 Responses 协议下 function_call 与 function_call_output 配对缺失导致的同类 400\n安装包\nBaicodexV2.3.1-v8a.apk\n16.5 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.3.1-v7a.apk\n13.4 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-28",
+    "summary": "修复工具调用配对缺失导致的偶现 400 · 聊天与工具 · 修复 偶现上游 400：insufficient tool messages · 修复 偶现 Responses 协议下 function_call 与 function_call_output 配对缺失导致的同类 400 · 安装包 · BaicodexV2.3.1-v8a.apk",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.3.1-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.3.1/BaicodexV2.3.1-v7a.apk",
+        "size": 14050918,
+        "size_label": "13.4 MB",
+        "sha256": "3d3f306acd410572622571c2bdb8dcdcaa4fe74ced5cc79d4135ae14f8b69471",
+        "updated_at": "2026-11-28T16:08:34Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.3.1-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.3.1/BaicodexV2.3.1-v8a.apk",
+        "size": 17301504,
+        "size_label": "16.5 MB",
+        "sha256": "78c79847345e5726dc22e510d16dba32be9d99e874a79ee1af3aa08fb277075a",
+        "updated_at": "2026-11-28T16:08:34Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.3.0",
+    "name": "v2.3.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.3.0",
+    "published_at": "2026-11-28T09:35:49Z",
+    "body": "本次重点\nVbai 中转站一键接入：设备码授权登录即用，不用再逐家申请 Key。\nVbai 中转站\n新增 厂商「Vbai 中转站」\n新增 账号卡显示账号、套餐、余额与 Key 掩码，「填入当前模型配置」一键写入 base_url 与 API Key\n新增 模型配置表单内嵌一键登录\n聊天与图片\n新增 消息里的本地图片路径（markdown 图片语法、file:// 与裸路径）自动渲染成图片卡片，带查看 / 路径 / 打开三个动作\n新增 按消息 id 定位：收藏夹跳转后自动展开所在轮次并滚到那条消息\n设置与外观\n新增 色系「壁纸取色」开关，从背景图提取主色，整站强调色与渐变跟着变\n新增 应用图标分节，从相册选图后钉一个带该图标的桌面快捷方式\n新增 提示词优化「默认语种」下拉、「永不询问优化方向」与「自定义优化偏好」开关\n新增 输出分类「附带请求信息」折叠组：用量 / 速度 / 请求信息各自开关，耗时、首字延迟、时间、厂商、模型可逐项显示\n新增 注入项改为每项一条开关，补上注入设备信息与长期记忆\n新增 模型能力「创造性参数」「重复控制参数」开关，不认这些字段的厂商可关掉\n新增 侧边栏自定义背景图跟随抽屉进度做 3D 倾斜\n更改 注入 → 输入 → 输出 页面顺序调整；会话列表去掉正文预览；删除「提示词标签」分支页\n更改 默认值：压缩后保留最近条数 8 → 4，摘要档位「详细」→「全面」\n优化 供应商厂商列表顺序\n安装包\nBaicodexV2.3.0-v8a.apk\n16.5 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.3.0-v7a.apk\n13.4 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-28",
+    "summary": "Vbai 中转站一键接入：设备码授权登录即用，不用再逐家申请 Key。 · Vbai 中转站 · 新增 厂商「Vbai 中转站」 · 新增 账号卡显示账号、套餐、余额与 Key 掩码，「填入当前模型配置」一键写入 base_url 与 API Key · 新增 模型配置表单内嵌一键登录 · 聊天与图片",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.3.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.3.0/BaicodexV2.3.0-v7a.apk",
+        "size": 14050918,
+        "size_label": "13.4 MB",
+        "sha256": "77dab746528d70e00659c2293c4903cd8ce59434bb01876e36caf6cea2087c89",
+        "updated_at": "2026-11-28T09:35:44Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.3.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.3.0/BaicodexV2.3.0-v8a.apk",
+        "size": 17301504,
+        "size_label": "16.5 MB",
+        "sha256": "c3343fc55d2ea5d24af93f40edc215cd6183e29068b8f155ece844d5c0099594",
+        "updated_at": "2026-11-28T09:35:44Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.2.0",
+    "name": "v2.2.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.2.0",
+    "published_at": "2026-11-27T12:47:21Z",
+    "body": "本次重点\n设置页逐块重做：提示词优化与「注入 / 输入 / 输出」拆分、权限切换先体检、零宽检测可重探，模型参数新增创造性 / 重复控制能力开关。\n设置与外观\n修复 部分设置项不生效：历史遗留问题\n更改 上下文压缩：补充总结要求下方与可用变量下方各加一句说明；变量从横滑芯片改回一行一个，右侧写明会被替换成什么\n更改 设置：删除「提示词标签」分支页（导航项、搜索关键词、页面实现）\n更改 默认值：压缩后保留最近条数 8 → 4，摘要档位「详细」→「全面」，启动回读的默认值同步对齐\n优化 对话分类：上下文与压缩页精简，去掉档位说明、「立即总结」按钮与状态提示，以及总结补充要求输入框的占位与下方大段说明\n优化 下拉选择控件：去掉胶囊的玻璃高光，不再出现半透明阴影\n优化 外观分类：玻璃卡片的折射 / 高光 / 乳白子项紧跟「玻璃卡片」开关\n提示词优化\n新增 「默认语种」下拉：保留原语言时出现；保留=原文语种不动，不保留=按该语种统一输出\n新增 「永不询问优化方向」开关（默认开启）：优化器不再反问，信息不足按最短理解直写\n新增 「自定义优化偏好」开关：可选档位（自动 / 极简 / 全面 / 详细）与风格（自动 / 严谨 / 代码 / 绘图 / 科学）\n更改 「优化方向自定义」说明删除，改为「开启自定义补充优化」开关，开启后才显示方向输入\n注入、输入与输出\n新增 注入项改为每项一条开关（时间 / 电量 / 位置 / 通知 / 用量 / 设备 / 记忆），副标题写明这一项注入什么，底部实时显示已生效的注入项\n新增 注入设备信息（机型、系统、屏幕、内存、ABI、CPU 核数），默认开启\n新增 注入长期记忆，默认开启，条数滑块默认 35 条，拉到最右为不限\n新增 输出分类「附带请求信息」折叠组：用量 / 速度 / 请求信息各自一条独立开关，默认全开；回复底部的耗时、首字延迟、时间、厂商、模型可逐项开关\n更改 页面顺序改为 注入 → 输入 → 输出，草稿归输入，回复信息与输出偏好归输出\n优化 注入分类：位置 / 通知 / 记忆的子项展开后紧跟父开关，不再拴到卡片底部\n对话与会话\n修复 会话列表：行背景低于 glass 门槛会退化成平涂，补 gate=0 与卡片同一套材质\n修复 设置 → 收藏夹：「打开」只切会话不换页，看着像没反应；现在跳回聊天并定位到该收藏消息\n新增 聊天页支持按消息 id 定位：收藏夹跳转后自动展开所在轮次并滚到那条消息\n更改 会话列表：每行去掉正文预览，只留标题、时间与条数\n更改 会话列表：选中态由列表自己记住，选中项标题描蓝、仅选中行描边\n权限与零宽\n修复 权限工作方式：单选项背景退化为平涂，改为与卡片一致的液态底\n修复 零宽检测：点了没反馈、结论永远停在启动那次探测，补检测中状态与结果提示，开关打开即重探\n修复 零宽检测：无权限时列目录可能返回空数组被误判为可用，改为要求非空列表\n修复 零宽检测：探测标志可能被异常或卡死的旧线程永久占用，导致「重新检测」点不动；改为按代次丢弃旧结果并强制复位，按钮不再锁死\n更改 权限工作方式：切 Shizuku / Root 前先探测通道，不通就不允许切换，并在原地写出真实原因\n模型配置与参数\n修复 模型配置：配置列表行未继承液态材质（补 gate=0）\n新增 模型配置：表单有未保存改动时返回会弹确认框（返回键 / 手势返回 / 顶部返回都拦）\n新增 模型参数：思考强度跟随思考开关，思考模式没开就不显示强度档位\n新增 模型能力：新增「创造性参数」「重复控制参数」两个开关，不认这些字段的厂商可关掉，避免请求直接 400\n新增 请求下发：temperature / top_p / top_k 按创造性开关整体门控，presence / frequency / repeat penalty 按重复控制开关门控；开关状态随配置保存\n更改 模型配置：去掉「当前配置」表单顶部的新增供应商入口，厂商直接在下方「厂商」行里选，填 Key 保存即新建配置（配置列表底部的「新增供应商」保留）\n安装包\nBaicodexV2.2.0-v8a.apk\n16.4 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.2.0-v7a.apk\n13.3 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-27",
+    "summary": "设置页逐块重做：提示词优化与「注入 / 输入 / 输出」拆分、权限切换先体检、零宽检测可重探，模型参数新增创造性 / 重复控制能力开关。 · 设置与外观 · 修复 部分设置项不生效：历史遗留问题 · 更改 上下文压缩：补充总结要求下方与可用变量下方各加一句说明；变量从横滑芯片改回一行一个，右侧写明会被替换成什么 · 更改 设置：删除「提示词标签」分支页（导航项、搜索关键词、页面实现） · 更改 默认值：压缩后保留最近条数 8 → 4，摘要档位「详细」→「全面」，启动回读的默认值同步对齐",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.2.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.2.0/BaicodexV2.2.0-v7a.apk",
+        "size": 13946061,
+        "size_label": "13.3 MB",
+        "sha256": "860ea3d77dbfe9267954b04fd522f24fe59345ecaf2e27184143b5d6367918cf",
+        "updated_at": "2026-11-27T12:46:57Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.2.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.2.0/BaicodexV2.2.0-v8a.apk",
+        "size": 17196646,
+        "size_label": "16.4 MB",
+        "sha256": "24a1db038b936a84085525a6fd3b3055792d955ce0e28ac872c2a8f8354373b1",
+        "updated_at": "2026-11-27T12:46:27Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.1.3",
+    "name": "v2.1.3",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.1.3",
+    "published_at": "2026-11-26T16:41:43Z",
+    "body": "本次重点\n修复 首次安装引导：没一次性走完就退出（或被系统回收、切语言重建界面），再进来会一直被打回「选择语言」那一页\n修复\n修复 引导流程的步骤现在会落盘：退到桌面、进程被系统杀掉、切换语言触发界面重建，重新进入都从上次停下的那一步继续，不再回到第一页\n修复 语言选择本身仍会重建界面（这是切换语言生效的必要条件），但重建后停在那一步，不会再往前跳\n安装包\nBaicodexV2.1.3-v8a.apk\n16.4 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.1.3-v7a.apk\n13.3 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-27",
+    "summary": "修复 首次安装引导：没一次性走完就退出（或被系统回收、切语言重建界面），再进来会一直被打回「选择语言」那一页 · 修复 · 修复 引导流程的步骤现在会落盘：退到桌面、进程被系统杀掉、切换语言触发界面重建，重新进入都从上次停下的那一步继续，不再回到第一页 · 修复 语言选择本身仍会重建界面（这是切换语言生效的必要条件），但重建后停在那一步，不会再往前跳 · 安装包 · BaicodexV2.1.3-v8a.apk",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.1.3-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.1.3/BaicodexV2.1.3-v7a.apk",
+        "size": 13946061,
+        "size_label": "13.3 MB",
+        "sha256": "c77cc39470e575637fe7cebe85f8eedcb77426b57a0dc484ec2e102923110042",
+        "updated_at": "2026-11-26T16:41:38Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.1.3-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.1.3/BaicodexV2.1.3-v8a.apk",
+        "size": 17196646,
+        "size_label": "16.4 MB",
+        "sha256": "9c081ec66c7b14e380ec49183ab433f7c232bba844d2e4a329741bd2e2cc8810",
+        "updated_at": "2026-11-26T16:41:37Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.1.2",
+    "name": "v2.1.2",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.1.2",
+    "published_at": "2026-11-25T13:59:58Z",
+    "body": "本次重点\n设置、桌宠、悬浮窗里所有没走自定义的滑块与输入框，统一换成项目自己的滑杆与输入框控件\n界面\n修复 设置 → 个性化 → 背景 → 背景模糊滑块改走统一滑杆：原来用的是 material3 Slider，不继承主题色与轨道浓度，跟同页其它滑杆不是一套\n更改 设置 → 扩展 → 通知注入条数滑块改为全宽统一滑杆，数字输入框移到下一行右对齐\n更改 桌宠设置页 12 根调节滑杆全部换成统一滑杆（尺寸 / 透明度 / 字号 / 气泡宽高圆角 / 浮动幅度与周期 / 游动速度 / 弹跳 / 气泡时长 / 定时占比 / 音量）\n更改 悬浮聊天窗的宽度 / 高度 / 透明度 / 字号四根调节滑杆改用统一滑杆的紧凑模式，窄条容器里同样继承主题色与轨道浓度\n修复 桌宠入口开关补主题色：原来用的是材质默认轨道色，跟页面其它开关不一致\n更改 会话重命名的输入框换成项目统一输入框，去掉 material3 自带的描边与底色\n新增 统一滑杆支持紧凑模式（轨道 / 滑块等比收窄、行高 32dp），供悬浮窗等窄容器复用同一套绘制\n安装包\nBaicodexV2.1.2-v8a.apk\n16.4 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.1.2-v7a.apk\n13.3 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-25",
+    "summary": "设置、桌宠、悬浮窗里所有没走自定义的滑块与输入框，统一换成项目自己的滑杆与输入框控件 · 界面 · 修复 设置 → 个性化 → 背景 → 背景模糊滑块改走统一滑杆：原来用的是 material3 Slider，不继承主题色与轨道浓度，跟同页其它滑杆不是一套 · 更改 设置 → 扩展 → 通知注入条数滑块改为全宽统一滑杆，数字输入框移到下一行右对齐 · 更改 桌宠设置页 12 根调节滑杆全部换成统一滑杆（尺寸 / 透明度 / 字号 / 气泡宽高圆角 / 浮动幅度与周期 / 游动速度 / 弹跳 / 气泡时长 / 定时占比 / 音量） · 更改 悬浮聊天窗的宽",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.1.2-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.1.2/BaicodexV2.1.2-v7a.apk",
+        "size": 13946061,
+        "size_label": "13.3 MB",
+        "sha256": "d1a25ffe0f686dd7a2187ec67adcc807a64a84c7c337577ccb93858eee73612f",
+        "updated_at": "2026-11-25T13:59:34Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.1.2-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.1.2/BaicodexV2.1.2-v8a.apk",
+        "size": 17196646,
+        "size_label": "16.4 MB",
+        "sha256": "e369e21c8fc96b10fe0c895a86adaa0e0d28fdb01d62fe6ee7efab0205736676",
+        "updated_at": "2026-11-25T14:04:18Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.1.1",
+    "name": "v2.1.1",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.1.1",
+    "published_at": "2026-11-25T12:56:55Z",
+    "body": "本次重点\n工具权限新增全局主控：允许 / 询问 / 禁止一键切换；所有下拉框带展开收起动画；修掉本地模型完成提示崩溃\n工具权限\n新增 设置 → 扩展 → 工具权限 顶部「全局权限开关」：允许 / 询问 / 禁止三档，排在工具分类最前，默认询问\n新增 一键永久同意：全局允许后所有工具不再逐条确认\n新增 一键每次确认：全局询问，回到按单个工具设置走\n新增 一键永久拒绝：全局禁止后所有工具一律不放行\n更改 执行侧统一走全局口径：主智能体、子智能体、A2A 外部调用都先看全局主控再回落到单工具策略\n更改 工具权限列表显示生效值，全局非询问时逐条标注「已被全局主控覆盖为…」\n界面\n更改 所有下拉框带动画：面板从胶囊位置缩放淡入，选中或点外部先播退场再收起\n更改 下拉行尾箭头随开合旋转 180°\n新增 全局权限开关卡文案补齐中英法日繁中五套\n修复\n修复 本地模型生成完成提示崩溃：完成文案占位符与实参错位（%2$s 无值），现改为 token / 毫秒 / tok每秒三段占位\n修复 90 条格式化文案：恢复被误标 formatted=false 的占位符，工具卡、开发者页、会话列表不再有占位符错乱或崩溃隐患\n安装包\nBaicodexV2.1.1-v8a.apk\n16.4 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.1.1-v7a.apk\n13.3 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-25",
+    "summary": "工具权限新增全局主控：允许 / 询问 / 禁止一键切换；所有下拉框带展开收起动画；修掉本地模型完成提示崩溃 · 工具权限 · 新增 设置 → 扩展 → 工具权限 顶部「全局权限开关」：允许 / 询问 / 禁止三档，排在工具分类最前，默认询问 · 新增 一键永久同意：全局允许后所有工具不再逐条确认 · 新增 一键每次确认：全局询问，回到按单个工具设置走 · 新增 一键永久拒绝：全局禁止后所有工具一律不放行",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.1.1-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.1.1/BaicodexV2.1.1-v7a.apk",
+        "size": 13946061,
+        "size_label": "13.3 MB",
+        "sha256": "bfddc3deff2291b93d4d49345664a83f5d4cec947453ade7e68b59d88bb61fa6",
+        "updated_at": "2026-11-25T12:56:51Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.1.1-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.1.1/BaicodexV2.1.1-v8a.apk",
+        "size": 17196646,
+        "size_label": "16.4 MB",
+        "sha256": "8e8e77d1ea8a708419fb1a9c826c9c07f7df01c2f26843b378e7faac62e31cea",
+        "updated_at": "2026-11-25T12:56:47Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.1.0",
+    "name": "v2.1.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.1.0",
+    "published_at": "2026-11-25T12:33:46Z",
+    "body": "本次重点\n聊天新增「整体式卡片」样式，模型分类新增「编排」规划子页，设置与聊天页按子包重整\n对话\n新增 个性化 → 聊天卡片样式：分式 / 整体式\n新增 整体式卡内统一渲染：用户原话 + 本轮所有回复、思考、工具 + 尾部附带\n新增 整体式卡内 AI 回复左侧挂一张头像，跟随「显示头像」开关\n修复 整体式下用户消息发隐形：卡内气泡不再被卡片玻璃吸掉\n修复 整体式卡内用户气泡叠出灰影：去掉遮罩式底，改用不透明实底\n更改 整体式下工具执行只留一行入口，参数与输出全进弹窗，并去掉 34dp 左缩进造成的偏右\n更改 整体式统计行改为整卡最下方一条汇总：token 合计、耗时、模型\n更改 整体式卡片去掉头部标题行，修掉用户原话在左上角重复出现\n更改 整体式下重发 / 重新生成的分支切换条改贴卡片右下角\n更改 聊天输入栏提示词优化图标改为魔法棒，形变直接转对号\n编排\n新增 模型分类新增「编排」子页：任务分解与规划开关 + 步骤链 / DAG 拆解形式\n新增 编排页扩展：只在复杂目标时拆解、计划展示给用户、失败自动调整、子任务上限、额外规划要求\n新增 编排各项真实注入系统提示，额外要求拼在段尾权重最高\n更改 对话分类的「注入」页并入「注入输入与输出」页\n设置与外观\n更改 设置搜索展开为长胶囊，自动聚焦、实时搜索、一键清空，命中后页首给定位胶囊\n更改 上下文压缩阈值滑杆改用自研 GlassSlider，尺寸与触控区与其余滑杆一致\n修复 输入框灰影：普通字段、紧凑字段与设置搜索框改用实底，不再叠 liquidBg 遮罩\n修复 liquidBg 在部分情况下退成白底平涂\n修复 模糊=0 时 gate=0 的小控件也启用边缘折射\n修复 GlassPanel 在模糊=0 时退成厚白平涂\n图片查看器\n更改 图片查看器真全屏，关闭键贴右上角，不再整层留状态栏内边距\n新增 双指捏合缩放（1x~6x，以捏合质心为锚点）与单指拖动平移\n新增 单击退出：无位移无缩放时抬手即关\n更改 解码改为按最长边采样，不再分段解码\n终端与内核\n新增 DshSdk 内核启动支持 Shizuku 身份\n修复 Shizuku 模式镜像落点与 libtalloc 放置\n修复 Shizuku 模式插件重名检测改走通道判定\n更改 普通模式 proot 失败文案明确需 Shizuku / Root\n优化 终端页卡顿：脏通知合并为每 100ms 一次并投递主线程\n优化 工具状态、apt 索引、发行版名探测移到 IO 线程，终端有命令在跑时跳过\n优化 装环境解包：tar -v 输出按每 200 个文件采样回显\n架构\n重构 设置页按 9 个子包分类，5845 行主文件拆成 10 个文件\n重构 聊天页按 5 个子包分类，3456 行主文件拆成 9 个文件\n安装包\nBaicodexV2.1.0-v8a.apk\n16.4 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.1.0-v7a.apk\n13.3 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-25",
+    "summary": "聊天新增「整体式卡片」样式，模型分类新增「编排」规划子页，设置与聊天页按子包重整 · 对话 · 新增 个性化 → 聊天卡片样式：分式 / 整体式 · 新增 整体式卡内统一渲染：用户原话 + 本轮所有回复、思考、工具 + 尾部附带 · 新增 整体式卡内 AI 回复左侧挂一张头像，跟随「显示头像」开关 · 修复 整体式下用户消息发隐形：卡内气泡不再被卡片玻璃吸掉",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.1.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.1.0/BaicodexV2.1.0-v7a.apk",
+        "size": 13946061,
+        "size_label": "13.3 MB",
+        "sha256": "b01cba4d4d3fe6a2d7142ce5ebe7d6164b432725cb39a510d558cedc16c4ceb0",
+        "updated_at": "2026-11-25T12:33:42Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.1.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.1.0/BaicodexV2.1.0-v8a.apk",
+        "size": 17196646,
+        "size_label": "16.4 MB",
+        "sha256": "cc705e694d4ba67d8ca5d34b61b6f1b9fb4c01902ecb3c436e11bce675b815cb",
+        "updated_at": "2026-11-25T12:33:36Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v2.0.0",
+    "name": "v2.0.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v2.0.0",
+    "published_at": "2026-11-24T14:00:38Z",
+    "body": "本次重点\nDeepSeek Harness内核接入：官方内核以 SDK 无界面直连，插件广场与对话引擎全部打通，工具与插件在 DeepSeek Harness 侧生效\nDeepSeek Harness 内核\n修复 部分情况下 DeepSeek Harness WebView 白屏强制撑满\n修复 部分设备上工具调用卡死\n修复 内核报错或超时落一条错误回复，不再静默丢消息\n新增 内核底层接入：Rust 内核 JNI 桥 DshBridge，so 缺失时全部入口降级返回\n新增 SDK 直连：官方内核以 --profile sdk 无界面运行\n新增 审批 / 提问通道：approvalRequests 与 userQuestions 直连 App 事件回调\n新增 注入 DSH_PERMISSION_MODE=danger-full-access\n新增 DshChat 与工具卡：会话映射持久化、一轮下发、session.event 翻成消息 / 工具卡 / 状态\n新增 对话引擎开关：设置 → 扩展 → DeepSeek Harness 引擎 →「让对话跑在 DeepSeek Harness 引擎上」\n新增 日志系统：内核侧命令 / 阶段日志与页面侧 WebView 事件同仓记录\n更改 本体入口改到 设置 → 扩展 → DeepSeek Harness 引擎 全屏页，返回键回设置页\n更改 自检三处：baseUrl 自动补 /anthropic\n更改 chat 主循环按引擎分流，发送 / 编辑重发 / 重新生成三条路径自动跟随\n优化 启动前清掉 .credentials.yaml 与 .env，模型 id 改用官方兜底\n插件页\n修复 部分设备安装误报「pnpm 安装失败」\n修复 部分情况读清单 EACCES 与回滚失效\n新增 插件页（抽屉「插件」）：已装 / 广场 / 创建 三页签，底栏样式导航\n新增 插件广场：列出本机 profile 真实装载行，按 id 开关并写回 cordis.patch.yml；数据源为 npm registry\n新增 安装通道：确保 pnpm → dsh plugin add -w → 失败自动 remove 回滚\n新增 创建兼容插件：rootfs 生成骨架包并用 file: 依赖装入 sdk profile\n新增 安装 / 创建二次确认条、全量安装日志（页内可清空）与进度条\n工具能力\n新增 read_file 行区间与单行宽度：from / to 绝对行号、width 单行最多字符\n新增 工具：web_search （search / extract / crawl / download，纯本地下载不吃额度）\n新增 工具：apk 逆向（so 扫可打印字符串、jadx 走内置 Ubuntu 反编译）\n新增 工具：git（status / diff / log / branch / add / commit，没装 git 自动退到内置 Ubuntu）\n新增 工具：todo、time、cron、diff等\n新增 工具：browser shot / screenshot、refactor 四件套\n更改 write_file 只新建，已存在直接报错并提示改用 edit_file\n更改 read_file 加 mode=outline：只列声明行带行号，大文件先看骨架\n更改 list_dir 加 depth（1-8 层）；grep_files 加 context / offset\n更改 exec_shell 加 timeout / env / stdin；net_curl / http_fetch 加 save_to\n更改 chat_search 加 at_from / at_to 时间区间\n更改 memory_delete 的 id 与 query 改为二选一\n更改 mijia_read / mijia_write / mijia_action 支持设备名别名\n对话与 Markdown\n修复 表格列宽按 TextMeasurer 实测像素，中文不再被低估\n新增 Markdown 表格渲染：表头带底色、横向可滚、单元格走行内样式；底色与圆角放外层，横向拖动时背景不跟内容跑\n新增 压缩提示词扩写，优化上下文压缩时重要信息整理等重要逻辑\n更改 摘要档位字数逻辑\n优化 上下文压缩逻辑健硕性与稳定性\n账号与登录\n新增 GitHub 登录（网页 cookie 形态）：cookie / 用户名 / 头像只进加密库\n新增 内置登录页：WebView 打开 github.com/login，轮询 CookieManager 自动回写\n新增 GitHub 账号卡：未登录给应用内登录 / 浏览器打开 + 剪贴板回写，已登录给头像 + 重新登录 / 退出\n更改 抽屉账号入口改为 GitHub 头像或「登录」胶囊；卡片关闭按钮移到右上角圆形图标\n删除 自有服务器账号体系（Auth / Plugins / 三个界面 / 六个配置字段 / 70 条文案）\n删除 旧兼容插件广场（无调用点的死代码）\n设置与外观\n修复 更新弹窗下载完成后三个按钮被挤压\n修复 工作区页顶栏长描述挤压返回按钮，描述改单行省略\n更改 Field 新增 maxLines 参数，长文本框内滚动\n更改 DeepSeek Harness 相关界面文案全部接入多语言（中 / 英 / 法 / 日 / 繁中五套资源）\n架构\n重构 部分 Rust 架构重写\n重构 部分 Kotlin 逻辑与架构逻辑\n重构 部分 ComposeUI美观性\n安装包\nBaicodexV2.0.0-v8a.apk\n16.3 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV2.0.0-v7a.apk\n13.3 MB —— 老旧 32 位设备下这个\n更新时间：2026-11-24",
+    "summary": "DeepSeek Harness内核接入：官方内核以 SDK 无界面直连，插件广场与对话引擎全部打通，工具与插件在 DeepSeek Harness 侧生效 · DeepSeek Harness 内核 · 修复 部分情况下 DeepSeek Harness WebView 白屏强制撑满 · 修复 部分设备上工具调用卡死 · 修复 内核报错或超时落一条错误回复，不再静默丢消息 · 新增 内核底层接入：Rust 内核 JNI 桥 DshBridge，so 缺失时全部入口降级返回",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV2.0.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.0.0/BaicodexV2.0.0-v7a.apk",
+        "size": 13946061,
+        "size_label": "13.3 MB",
+        "sha256": "023412278c901d2876994cf258c8e5b5a2f3744ab580e5c5131e4e03410a7c8e",
+        "updated_at": "2026-11-24T14:00:32Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV2.0.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v2.0.0/BaicodexV2.0.0-v8a.apk",
+        "size": 17091789,
+        "size_label": "16.3 MB",
+        "sha256": "527e5c9a624001c52066c716d977570cc93ec726d591e302c99b666d7afb1a5b",
+        "updated_at": "2026-11-24T14:00:28Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  },
+  {
+    "tag_name": "v1.21.0",
+    "name": "v1.21.0",
+    "html_url": "https://github.com/mubai0122/baicodex/releases/tag/v1.21.0",
+    "published_at": "2026-11-23T19:09:57Z",
+    "body": "本次重点\n会话导出导入与收藏夹补齐，余额提醒阈值可调、查询来源可选\n会话管理\n修复 会话重命名 / 删除确认弹窗被列表项裁剪、跑到会话列表下方，改挂到设置页根弹窗层\n新增 会话列表卡（设置 → 对话 → 会话），底部支持导入本应用导出的 JSON 重建会话\n新增 会话导出五种格式：Markdown / 纯文本 / JSON（可再导入）/ HTML / CSV，统一落 baicode/export\n新增 收藏夹子页：按会话聚合消息级收藏，可一键切到对应会话\n新增 会话级压缩与全库记忆整理 SessionOps：不经当前运行通道，任意历史会话可直接压缩\n新增 DeepSeek 历史导入：粘贴官方导出链接自动下载、解析，并导入为新会话\n新增 「导入后自动加后缀」开关（默认开启），JSON 导入加「（导入）」、DeepSeek 导入加「（DeepSeek）」\n更改 「导入后自动加后缀」改名「C 端」，并移到「从 DeepSeek 导入历史」弹窗的链接输入框下方\n更改 移除「会话与导出」卡，导出入口改由会话行菜单触发\n更改 DeepSeek 导入弹窗的「关闭」文字改为右上角矢量关闭图标\n优化 会话行操作菜单改用项目自带下拉面板（PickSheet），导出格式改为二级下拉\n余额与通知\n新增 进 App 自动查一次 DeepSeek 余额，低于阈值发系统通知（通知渠道「余额提醒」，只对人民币余额生效）\n新增 设置 → 个性化 最下方「余额通知」：启用开关 + 阈值滑块 1–100 元（默认 2 元）\n新增 余额查询来源可选：多 Key 场景下指定用哪条配置查余额，自动模式 DeepSeek 官方优先、否则取列表第一条\n新增 上下文预算卡最下面新增余额板块：点击查询余额，60 秒冷却并实时倒计时\n更改 余额通知从「外观」总页搬到「个性化」子页最下方，搜索索引 pageId 同步改为 ui_person\n更改 上下文预算卡余额板块拆成两行：上行只显示余额值，下行独立显示冷却倒计时\n工作区与 Linux 环境\n修复 Linux 环境自检与开发工具「已安装却报未安装」：rootfs 里的绝对软链改按 guest 语义逐跳解析\n修复 Linux 终端「已安装却报未安装」二次修复：页面每 2 秒重算工具在装状态并同步复核 envOk\n新增 默认工作区禁止删除\n优化 「清理所有未使用工作区」：绑定表一次取全、目录统计按 mtime 缓存并优先读索引头\n设置与外观\n修复 设置搜索索引缺项：补齐思考配置、收藏夹子页、余额通知 / 会话列表 / 收藏夹条目\n修复 Cfg 回读漏项：import_suffix 与余额通知三项补上 init 回读，不再改完重启回默认\n新增 设置页各分类首屏卡片上方固定显示分类名\n新增 赞赏入口：设置 → 关于 → 意见反馈下面新增「赞赏作者」卡片与弹窗\n优化 设置底栏分类顺序：对话提到第一位\n优化 赞赏卡文案走多语言资源（中 / 英 / 法 / 日 / 繁中）\n说明\n内置默认工作区（baicode/workspace/default）不参与「清理未使用工作区」，只能手动清空内容，不能删除目录\n安装包\nBaicodexV1.21.0-v8a.apk\n16.1 MB —— 绝大多数手机（arm64 / 64 位）下这个\nBaicodexV1.21.0-v7a.apk\n13.0 MB —— 老旧 32 位设备下这个\nBaicodexV1.21.0-universal.apk\n20.4 MB —— 不确定架构时用这个（体积大，装完可删）\n更新时间：2026-11-24",
+    "summary": "会话导出导入与收藏夹补齐，余额提醒阈值可调、查询来源可选 · 会话管理 · 修复 会话重命名 / 删除确认弹窗被列表项裁剪、跑到会话列表下方，改挂到设置页根弹窗层 · 新增 会话列表卡（设置 → 对话 → 会话），底部支持导入本应用导出的 JSON 重建会话 · 新增 会话导出五种格式：Markdown / 纯文本 / JSON（可再导入）/ HTML / CSV，统一落 baicode/export · 新增 收藏夹子页：按会话聚合消息级收藏，可一键切到对应会话",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "BaicodexV1.21.0-universal.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v1.21.0/BaicodexV1.21.0-universal.apk",
+        "size": 21390950,
+        "size_label": "20.4 MB",
+        "sha256": "b62b802ee61097d37f8256986046c31a203e13ecf3373205a7ccebc4e5695c53",
+        "updated_at": "2026-11-23T19:09:52Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV1.21.0-v7a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v1.21.0/BaicodexV1.21.0-v7a.apk",
+        "size": 13631488,
+        "size_label": "13 MB",
+        "sha256": "0e2581ff77923385eb744358bd84606668becf28b1e6d309afd55af869254ee2",
+        "updated_at": "2026-11-23T19:09:47Z",
+        "download_count": 0
+      },
+      {
+        "name": "BaicodexV1.21.0-v8a.apk",
+        "browser_download_url": "https://github.com/mubai0122/baicodex/releases/download/v1.21.0/BaicodexV1.21.0-v8a.apk",
+        "size": 16882074,
+        "size_label": "16.1 MB",
+        "sha256": "fa7df660f02523b7f5c7675feff56bb9e2f3e74acef6c61440d06482df405e5a",
+        "updated_at": "2026-11-23T19:09:44Z",
+        "download_count": 0
+      }
+    ],
+    "isFallback": true
+  }
+]

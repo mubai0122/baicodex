@@ -35,6 +35,8 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import b.ai.ui.app.theme.LocalGlassPageBackdrop
+import b.ai.ui.app.theme.LocalGlassSceneBackdrop
 
 @Composable
 internal fun rememberGlassBackdrop(

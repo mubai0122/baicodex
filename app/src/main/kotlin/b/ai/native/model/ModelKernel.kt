@@ -73,8 +73,19 @@ object ModelKernel {
     }
 
     fun open(): Session = Session()
+    // Native render engine registry of the previewer, an empty answer means the shell is
+    // unavailable and the caller has to fall back to its own table
+    fun engineProbe(id: String): Int =
+        if (!loaded) 0 else runCatching { nativeEngineProbe(id) }.getOrDefault(0)
+
+    fun engineList(): String =
+        if (!loaded) "" else runCatching { nativeEngineList() }.getOrDefault("")
 
     private external fun nativeVersion(): String
+
+    private external fun nativeEngineProbe(id: String): Int
+
+    private external fun nativeEngineList(): String
 
     private external fun nativeOpen(): Long
 

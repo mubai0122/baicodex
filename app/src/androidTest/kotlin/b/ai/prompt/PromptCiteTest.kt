@@ -21,7 +21,7 @@
 
 package b.ai.prompt
 
-import b.ai.agent.run.PromptStore
+import b.ai.agent.run.prompt.PromptStore
 import org.junit.Assert.assertTrue
 import org.junit.Test
 

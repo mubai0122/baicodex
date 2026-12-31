@@ -23,13 +23,20 @@ package b.ai.ui.screen.settings.ui
 
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import b.ai.ui.screen.settings.core.SeNewBarCollapsed
+import b.ai.ui.screen.settings.core.ui.SeNewBarCollapsed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.screen.settings.ui.sec.FoldEnterExpandMs
+import b.ai.ui.screen.settings.ui.sec.FoldEnterFadeMs
+import b.ai.ui.screen.settings.ui.sec.FoldExitFadeMs
+import b.ai.ui.screen.settings.ui.sec.FoldExitShrinkMs
+import b.ai.ui.screen.settings.ui.sec.chargeCfgRowVisible
+import b.ai.ui.screen.settings.ui.sec.chargePreviewLevels
+import b.ai.ui.screen.settings.ui.sec.chargePreviewPad
 
 @RunWith(AndroidJUnit4::class)
 class ChargePreviewTest {

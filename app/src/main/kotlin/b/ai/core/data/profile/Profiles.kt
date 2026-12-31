@@ -60,6 +60,17 @@ data class ModelProfile(
 
     val label: String
         get() = if (custom && name.isNotBlank()) name else autoLabel
+
+    // Name a capsule shows: the user's own name first, then the model name, then the vendor name,
+    // so a config created for a vendor reads as that vendor until a model is picked
+    val displayName: String
+        get() =
+            if (custom && name.isNotBlank()) name.trim()
+            else model.trim().ifBlank { vendorName }
+
+    // Catalog name of the vendor this config points at, blank when the id sits outside the catalog
+    private val vendorName: String
+        get() = Providers.builtin.firstOrNull { it.id == providerId }?.name.orEmpty()
 }
 
 object Profiles {

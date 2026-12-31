@@ -20,7 +20,7 @@ import b.ai.core.cfg.io.Prefs
 import b.ai.core.cfg.io.Store
 import b.ai.core.data.log.Logs
 import b.ai.core.misc.state.MainState
-import b.ai.core.model.chat.PrivAccessChoices
+import b.ai.core.model.chat.opt.PrivAccessChoices
 import b.ai.core.model.chat.WorkMode
 import b.ai.native.security.Vault
 import b.ai.net.api.llm.text
@@ -100,9 +100,31 @@ object Cfg {
     private var sp: Prefs? = null
     private val cache = java.util.concurrent.ConcurrentHashMap<String, MutableState<Any?>>()
 
+    // Shipped default of each key, captured on the first read of the property
+    private val defaults = java.util.concurrent.ConcurrentHashMap<String, Any?>()
+
     @Suppress("UNCHECKED_CAST")
     private fun <T> mem(key: String, def: T): MutableState<T> =
-        cache.getOrPut(key) { MainState(def as Any?) } as MutableState<T>
+        run {
+            if (def != null) defaults.putIfAbsent(key, def)
+            cache.getOrPut(key) { MainState(def as Any?) } as MutableState<T>
+        }
+
+    /**
+     * Drops one key so it falls back to its shipped default. The stored value disappears from
+     * the preference store and the live state is set back, so screens reading the key follow
+     * at once. Returns true when the key really carried a value.
+     */
+    fun resetKey(key: String): Boolean {
+        val p = sp ?: return false
+        val st = cache[key]
+        if (!p.contains(key) && st == null) return false
+        p.edit().remove(key).apply()
+        val def = defaults[key]
+        // Without a captured default the entry leaves the cache, the next read rebuilds it
+        if (st != null && def != null) st.value = def else cache.remove(key)
+        return true
+    }
 
     private fun loadAll(p: Prefs) {
         var n = 0
@@ -1495,10 +1517,18 @@ object Cfg {
         }
 
     var thinkFull: Boolean
-        get() = mem("think_full", true).value
+        get() = mem("think_full", SeDefaults.ThinkFull).value
         set(v) {
-            mem("think_full", true).value = v
+            mem("think_full", SeDefaults.ThinkFull).value = v
             put("think_full", v)
+        }
+
+    /** The thinking lattice lights a halo around its bright tiles by default */
+    var latticeGlow: Boolean
+        get() = mem("lattice_glow", true).value
+        set(v) {
+            mem("lattice_glow", true).value = v
+            put("lattice_glow", v)
         }
 
     var searchCite: Boolean
@@ -2209,10 +2239,11 @@ object Cfg {
             put("hint_text", v)
         }
 
+    // The app side edge swipe ships off, only a device without system back progress needs it
     var edgeSwipe: Boolean
-        get() = mem("edge_swipe", true).value
+        get() = mem("edge_swipe", GestureDefaults.EdgeSwipe).value
         set(v) {
-            mem("edge_swipe", true).value = v
+            mem("edge_swipe", GestureDefaults.EdgeSwipe).value = v
             put("edge_swipe", v)
         }
 
@@ -2238,9 +2269,9 @@ object Cfg {
         }
 
     var seNewDrawer: Boolean
-        get() = mem("se_new_drawer", true).value
+        get() = mem("se_new_drawer", SeDefaults.NewDrawer).value
         set(v) {
-            mem("se_new_drawer", true).value = v
+            mem("se_new_drawer", SeDefaults.NewDrawer).value = v
             put("se_new_drawer", v)
         }
 
@@ -2308,10 +2339,34 @@ object Cfg {
         }
 
     var seNewRender: Boolean
-        get() = mem("se_new_render", true).value
+        get() = mem("se_new_render", SeDefaults.NewRender).value
         set(v) {
-            mem("se_new_render", true).value = v
+            mem("se_new_render", SeDefaults.NewRender).value = v
             put("se_new_render", v)
+        }
+    /** Shipped defaults of the opt-in new style switches, kept so the tests can pin them */
+    object SeDefaults {
+        const val NewRender = false
+        const val NewDiff = false
+        const val NewDrawer = false
+        const val ThinkFull = false
+    }
+
+
+    /** Ghost buttons and policy chips borrow the input box glass instead of the flat fill */
+    var seNewBtn: Boolean
+        get() = mem("se_new_btn", false).value
+        set(v) {
+            mem("se_new_btn", false).value = v
+            put("se_new_btn", v)
+        }
+
+    /** Settings section titles render a stock material icon in front of the heading text */
+    var seNewPrefix: Boolean
+        get() = mem("se_new_prefix", false).value
+        set(v) {
+            mem("se_new_prefix", false).value = v
+            put("se_new_prefix", v)
         }
 
     var seNewCharge: Boolean
@@ -2321,8 +2376,34 @@ object Cfg {
             put("se_new_charge", v)
         }
 
+    /** Typing charges a halo around the composer, its color follows the charge palette */
+    var seNewGlow: Boolean
+        get() = mem("se_new_glow", ChargeDefaults.Glow).value
+        set(v) {
+            mem("se_new_glow", ChargeDefaults.Glow).value = v
+            put("se_new_glow", v)
+        }
+
+    /** The typing halo ignores the effort tier and only follows the think switch */
+    var seGlowAlways: Boolean
+        get() = mem("se_glow_always", ChargeDefaults.GlowAlways).value
+        set(v) {
+            mem("se_glow_always", ChargeDefaults.GlowAlways).value = v
+            put("se_glow_always", v)
+        }
+
+    /** Diffs render in the rewrite style with per part accept and reject instead of a plain hunk */
+    var seNewDiff: Boolean
+        get() = mem("se_new_diff", SeDefaults.NewDiff).value
+        set(v) {
+            mem("se_new_diff", SeDefaults.NewDiff).value = v
+            put("se_new_diff", v)
+        }
+
     object ChargeDefaults {
-        const val NewSlider = true
+        const val NewSlider = false
+        const val Glow = false
+        const val GlowAlways = false
         const val Motion = "full"
         const val Ticks = "hidden"
         const val Shape = "dot"
@@ -2332,6 +2413,11 @@ object Cfg {
         const val Twinkle = false
         const val Burst = true
         const val Tap = "smooth"
+    }
+
+    // Shipped defaults of the navigation gesture switches
+    object GestureDefaults {
+        const val EdgeSwipe = false
     }
 
     var chargeMotion: String
@@ -3414,7 +3500,12 @@ object Cfg {
             put("ctx_max", v)
         }
 
-    var profCtxTotal: Int = 0
+    // Window of the selected model, state backed so the budget ring redraws on every switch
+    var profCtxTotal: Int
+        get() = mem("__prof_ctx_total", 0).value
+        set(v) {
+            mem("__prof_ctx_total", 0).value = v
+        }
 
     var profThinkLevels: String = ""
 
@@ -3438,7 +3529,7 @@ object Cfg {
             mem("__prof_tpm", 0).value = v
         }
 
-    // Effective window: a per-profile value wins, otherwise max mode switches between the two global windows
+    // Effective window: max mode wins, the model window comes next, the global default last
     val ctxWin: Int
         get() = ctxWinOf(profCtxTotal, maxMode, ctxTotal, ctxMax)
 
@@ -3450,11 +3541,11 @@ object Cfg {
             put("ctx_pct", n)
         }
 
-    // Window precedence shared by the reader and the settings hint, kept pure so it stays testable
+    // Window precedence: max mode overrides everything, then the model window, then the default
     internal fun ctxWinOf(profCtx: Int, maxOn: Boolean, base: Int, max: Int): Int =
         when {
-            profCtx > 0 -> profCtx
             maxOn -> max
+            profCtx > 0 -> profCtx
             else -> base
         }
 
@@ -3537,11 +3628,60 @@ object Cfg {
             mem("policy_all", "ask").value = v
             put("policy_all", v)
         }
-
     fun policyEff(tool: String): String {
         val g = policyAll
         return if (g == "allow" || g == "deny") g else policy(tool)
     }
+
+    // Tool schema injection. All sends the full table, partial sends the switched on tools with
+    // their parameter table and the rest as a name plus a one line summary, names sends only
+    // the tool_help escape hatch and leaves the rest to the prompt.
+    // All is the shipped default, so a fresh install hands every schema to the model
+    const val INJECT_ALL = "all"
+    const val INJECT_PARTIAL = "partial"
+    const val INJECT_NAMES = "names"
+
+    val injectModes: List<String> = listOf(INJECT_ALL, INJECT_PARTIAL, INJECT_NAMES)
+
+    // Tools whose schema stays injected by default while the mode is partial
+    val injectBase: Set<String> =
+        setOf(
+            "read_file",
+            "write_file",
+            "edit_file",
+            "make_dir",
+            "delete_file",
+            "list_dir",
+            "grep_files",
+            "file_info",
+            "move_path",
+            "zip_op",
+            "exec_shell",
+            "linux_shell",
+            "ask_user",
+            "tool_help",
+        )
+
+    var toolInjectMode: String
+        get() {
+            val v = mem("tool_inject_mode", INJECT_ALL).value
+            return if (v in injectModes) v else INJECT_ALL
+        }
+        set(v) {
+            val m = if (v in injectModes) v else INJECT_ALL
+            mem("tool_inject_mode", INJECT_ALL).value = m
+            put("tool_inject_mode", m)
+        }
+
+    // Per tool switch, falls back to the base set when nothing was stored yet
+    fun toolInjectSchema(tool: String): Boolean =
+        mem("tool_inject_$tool", tool in injectBase).value
+
+    fun setToolInjectSchema(tool: String, on: Boolean) {
+        mem("tool_inject_$tool", tool in injectBase).value = on
+        put("tool_inject_$tool", on)
+    }
+
 
     var permQuick: String
         get() {

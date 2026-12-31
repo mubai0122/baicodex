@@ -25,6 +25,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.net.api.llm.wire.VendorAuth
 
 @RunWith(AndroidJUnit4::class)
 class VendorAuthTest {

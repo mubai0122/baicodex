@@ -26,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.core.data.db.stat.StatDb
 
 /** Verifies the migration adds the health columns and keeps old rows readable. */
 @RunWith(AndroidJUnit4::class)

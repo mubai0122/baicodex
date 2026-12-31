@@ -17,14 +17,28 @@ package b.ai.ui.screen.settings.core
 import androidx.compose.runtime.mutableStateListOf
 import b.ai.R
 import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.about.cfg.*
+import b.ai.ui.screen.settings.about.upd.*
 import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.agent.dev.*
+import b.ai.ui.screen.settings.agent.dsh.*
+import b.ai.ui.screen.settings.agent.sec.*
 import b.ai.ui.screen.settings.chat.*
-import b.ai.ui.screen.settings.core.*
 import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.ia.hub.*
+import b.ai.ui.screen.settings.ia.term.*
 import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.kit.sec.*
+import b.ai.ui.screen.settings.model.card.prov.*
+import b.ai.ui.screen.settings.model.card.sec.*
+import b.ai.ui.screen.settings.model.local.*
+import b.ai.ui.screen.settings.model.local.dlg.*
+import b.ai.ui.screen.settings.model.setup.*
+import b.ai.ui.screen.settings.model.setup.pick.*
 import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.perm.a11y.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.sec.*
 import top.yukonga.miuix.kmp.nav.core.NavKey
 
 data class SePage(
@@ -161,6 +175,7 @@ val SePages =
         SePage("stat", R.string.se_004, 0, 4, direct = true),
         SePage("about", R.string.se_006, 0, 5, direct = true),
         SePage("about_upd", R.string.se_054, R.string.upd_page_d, 5, parent = "about"),
+        SePage("about_reset", R.string.rs_title, R.string.rs_sub, 5, parent = "about"),
     )
 
 fun sePagesOf(cat: Int): List<SePage> = SePages.filter { it.cat == cat && it.parent == null }

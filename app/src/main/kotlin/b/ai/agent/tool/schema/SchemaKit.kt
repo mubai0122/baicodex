@@ -12,7 +12,7 @@
  * (at your option) any later version.
  */
 
-package b.ai.agent.tool
+package b.ai.agent.tool.schema
 
 import org.json.JSONArray
 import org.json.JSONObject

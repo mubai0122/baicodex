@@ -28,6 +28,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.core.data.io.import.cn.DoubaoImport
 
 class DoubaoParseTest {
 

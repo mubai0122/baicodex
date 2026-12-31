@@ -48,6 +48,9 @@ import b.ai.ui.theme.CtxSegWrite
 import b.ai.ui.theme.SurfaceCard
 import b.ai.ui.theme.TextPrimary
 import kotlin.math.atan2
+import b.ai.ui.screen.chat.main.input.CtxMix
+import b.ai.ui.screen.chat.main.input.ctxInputTone
+import b.ai.ui.screen.chat.main.input.fmtNum
 // Gap between the anchored visual and the tip window
 private const val CTX_TIP_GAP_PX = 6
 // Margin the tip keeps away from the window edges

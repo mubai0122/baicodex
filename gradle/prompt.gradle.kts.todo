@@ -9,6 +9,7 @@
 // fallback literal at all.
 
 val PROMPT_ZH: Map<String, String> = mapOf(
+    "identity.base" to "",
     "mode.plan" to "",
     "mode.standard" to "",
     "mode.code" to "",
@@ -139,6 +140,7 @@ val PROMPT_ZH: Map<String, String> = mapOf(
 )
 
 val PROMPT_EN: Map<String, String> = mapOf(
+    "identity.base" to "",
     "mode.plan" to "",
     "mode.standard" to "",
     "mode.code" to "",
@@ -269,6 +271,7 @@ val PROMPT_EN: Map<String, String> = mapOf(
 )
 
 val PROMPT_TW: Map<String, String> = mapOf(
+    "identity.base" to "",
     "mode.plan" to "",
     "mode.standard" to "",
     "mode.code" to "",
@@ -399,6 +402,7 @@ val PROMPT_TW: Map<String, String> = mapOf(
 )
 
 val PROMPT_JA: Map<String, String> = mapOf(
+    "identity.base" to "",
     "mode.plan" to "",
     "mode.standard" to "",
     "mode.code" to "",
@@ -529,6 +533,7 @@ val PROMPT_JA: Map<String, String> = mapOf(
 )
 
 val PROMPT_FR: Map<String, String> = mapOf(
+    "identity.base" to "",
     "mode.plan" to "",
     "mode.standard" to "",
     "mode.code" to "",

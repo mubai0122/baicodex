@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.screen.chat.main.input.balCapsuleLabel
+import b.ai.ui.screen.chat.main.input.balCountdownTone
 class CtxBalLabelTest {
     // The countdown tone is translucent over the queried number it trails
     @Test

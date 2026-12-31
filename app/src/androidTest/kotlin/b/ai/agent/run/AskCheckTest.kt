@@ -19,6 +19,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.agent.run.aux.ask.AskCheck
+import b.ai.agent.run.aux.ask.AskVerdict
 
 /** Covers which question blocks a submit and which one is reported first. */
 @RunWith(AndroidJUnit4::class)

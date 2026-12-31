@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -50,42 +51,62 @@ import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.core.cfg.app.Bai
 import b.ai.core.cfg.app.Cfg
-import b.ai.core.data.io.Backup
+import b.ai.core.data.io.backup.Backup
 import b.ai.net.api.update.Update
-import b.ai.ui.glass.liquidBg
 import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.agent.dev.*
+import b.ai.ui.screen.settings.agent.dsh.*
+import b.ai.ui.screen.settings.agent.sec.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.core.se.*
+import b.ai.ui.screen.settings.core.ui.*
 import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.ia.hub.*
+import b.ai.ui.screen.settings.ia.term.*
 import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.kit.sec.*
+import b.ai.ui.screen.settings.model.card.prov.*
+import b.ai.ui.screen.settings.model.card.sec.*
+import b.ai.ui.screen.settings.model.local.*
+import b.ai.ui.screen.settings.model.local.dlg.*
+import b.ai.ui.screen.settings.model.setup.*
+import b.ai.ui.screen.settings.model.setup.pick.*
 import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.perm.a11y.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.sec.*
 import b.ai.ui.screen.settings.ui.AppIcon
 import b.ai.ui.screen.user.Rate
 import b.ai.ui.theme.AccentBlue
-import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.IcCheckRound
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SeSwitch
-import b.ai.ui.widget.SeSwitchDefaults
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.tap
+import b.ai.ui.theme.cardFace
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.IcCheckRound
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.set.SeSwitch
+import b.ai.ui.widget.base.set.SeSwitchDefaults
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
+import b.ai.ui.widget.base.tap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
+import b.ai.ui.screen.settings.about.cfg.CfgShareImportRow
+import b.ai.ui.screen.settings.about.cfg.CfgShareRow
+import b.ai.ui.screen.settings.about.cfg.cfgManItem
+import b.ai.ui.screen.settings.about.upd.UpdateUi
 internal const val GITHUB_URL = "https://github.com/mubai0122/baicodex"
+
 
 internal fun LazyListScope.aboutTab(
     onOpenFeedback: () -> Unit,
     onOpenReward: () -> Unit,
     onOpenUpdate: () -> Unit,
+    onOpenReset: () -> Unit,
 ) {
     item {
         var latest by remember { mutableStateOf("") }
@@ -99,7 +120,7 @@ internal fun LazyListScope.aboutTab(
             latest = info?.latestVersion ?: ""
         }
 
-        SectionTitle(stringResource(R.string.se_006))
+        SectionTitle(stringResource(R.string.se_006), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_006))
         SeCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(size = 38.dp)
@@ -213,7 +234,7 @@ internal fun LazyListScope.aboutTab(
     item {
         val ctx = LocalContext.current
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_252))
+        SectionTitle(stringResource(R.string.se_252), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_252))
         SeCard {
             LinkRow(
                 stringResource(R.string.se_253),
@@ -240,9 +261,10 @@ internal fun LazyListScope.aboutTab(
                 Modifier.fillMaxWidth().tap { onOpenFeedback() },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // The glyph sits on the card face directly, the plate stays transparent
+                val plate = FeedbackGlyphPlate
                 Box(
-                    Modifier.size(34.dp)
-                        .liquidBg(RoundedCornerShape(10.dp), tint = AccentBlueSoft, gate = 0.dp),
+                    Modifier.size(plate.size).clip(RoundedCornerShape(plate.radius)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -273,9 +295,47 @@ internal fun LazyListScope.aboutTab(
 
     rewardEntry(onOpenReward)
 
+    // Restore defaults sits right below the reward entry, it opens its own second level page
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.rate_title), stringResource(R.string.rate_title_d))
+        SeCard {
+            Row(
+                Modifier.fillMaxWidth().tap { onOpenReset() },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Filled.Refresh,
+                        null,
+                        tint = AccentBlue,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.rs_entry_t),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextPrimary,
+                    )
+                    Text(
+                        stringResource(R.string.rs_entry_d),
+                        fontSize = 11.sp,
+                        color = TextSecondary,
+                    )
+                }
+                Text("›", fontSize = 18.sp, color = TextSecondary)
+            }
+        }
+    }
+
+    item {
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.rate_title), stringResource(R.string.rate_title_d), icon = seSecIconOn(Cfg.seNewPrefix, R.string.rate_title))
         SeCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -293,9 +353,10 @@ internal fun LazyListScope.aboutTab(
                 )
             }
             Spacer(Modifier.height(10.dp))
+            // The row is an inner card face, so it has to follow the card opacity setting
             Row(
                 Modifier.fillMaxWidth()
-                    .liquidBg(RoundedCornerShape(12.dp), tint = SurfaceMuted, gate = 0.dp)
+                    .background(cardFace(SurfaceMuted), RoundedCornerShape(12.dp))
                     .tap { Rate.askManual() }
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -316,112 +377,28 @@ internal fun LazyListScope.aboutTab(
             }
         }
     }
+    cfgManItem()
 
     item {
-        val ctx = LocalContext.current
-        val scope = rememberCoroutineScope()
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_bk), stringResource(R.string.se_bk_d))
-        SeCard {
-            var bkTip by remember { mutableStateOf("") }
-            var bkBusy by remember { mutableStateOf(false) }
-            val bkSave =
-                rememberLauncherForActivityResult(
-                    ActivityResultContracts.CreateDocument("application/octet-stream"),
-                ) { uri ->
-                    if (uri != null) {
-                        bkBusy = true
-                        bkTip = ctx.getString(R.string.se_bk_doing)
-                        scope.launch {
-                            val logs = java.util.Collections.synchronizedList(ArrayList<String>())
-                            val ok =
-                                withContext(Dispatchers.IO) {
-                                    runCatching {
-                                            ctx.contentResolver.openOutputStream(uri)?.use { out ->
-                                                Backup.export(ctx, out, Cfg.bkSecrets) {
-                                                    logs.add(it)
-                                                }
-                                            } ?: false
-                                        }
-                                        .getOrDefault(false)
-                                }
-                            bkBusy = false
-                            bkTip =
-                                if (ok) ctx.getString(R.string.se_bk_ok)
-                                else
-                                    logs.lastOrNull()?.let {
-                                        ctx.getString(R.string.se_bk_fail_x, it)
-                                    } ?: ctx.getString(R.string.se_bk_fail)
-                        }
-                    }
-                }
-            val bkOpen =
-                rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                    if (uri != null) {
-                        bkBusy = true
-                        bkTip = ctx.getString(R.string.se_bk_doing)
-                        scope.launch {
-                            val logs = java.util.Collections.synchronizedList(ArrayList<String>())
-                            val ok =
-                                withContext(Dispatchers.IO) {
-                                    runCatching {
-                                            ctx.contentResolver.openInputStream(uri)?.use { ins ->
-                                                Backup.stageImport(ctx, ins) { logs.add(it) }
-                                            } ?: false
-                                        }
-                                        .getOrDefault(false)
-                                }
-                            bkBusy = false
-                            bkTip =
-                                if (ok) ctx.getString(R.string.se_bk_imported)
-                                else
-                                    logs.lastOrNull()?.let {
-                                        ctx.getString(R.string.se_bk_bad_x, it)
-                                    } ?: ctx.getString(R.string.se_bk_bad)
-                        }
-                    }
-                }
-            Text(stringResource(R.string.se_bk_note), fontSize = 11.sp, color = TextSecondary)
-            Spacer(Modifier.height(8.dp))
-            CapSwitch(
-                stringResource(R.string.se_bk_secrets),
-                stringResource(R.string.se_bk_secrets_d),
-                Cfg.bkSecrets,
-            ) {
-                Cfg.bkSecrets = it
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GhostButton(
-                    stringResource(R.string.se_bk_export),
-                    modifier = Modifier.height(38.dp),
-                ) {
-                    if (!bkBusy)
-                        bkSave.launch("Baicodex-backup-${System.currentTimeMillis()}.baicodex")
-                }
-                GhostButton(
-                    stringResource(R.string.se_bk_import),
-                    modifier = Modifier.height(38.dp),
-                ) {
-                    if (!bkBusy) bkOpen.launch(arrayOf("*/*"))
-                }
-            }
-            if (bkTip.isNotBlank()) {
-                Spacer(Modifier.height(6.dp))
-                Text(bkTip, fontSize = 11.sp, color = TextSecondary)
-            }
-        }
+        SeCard { CfgShareRow() }
     }
 
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_sec_tab), stringResource(R.string.se_sec_sub))
+        SeCard { CfgShareImportRow() }
+    }
+
+
+    item {
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(stringResource(R.string.se_sec_tab), stringResource(R.string.se_sec_sub), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_sec_tab))
         GuardSection()
     }
 
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_pt_tab), stringResource(R.string.se_pt_sub))
+        SectionTitle(stringResource(R.string.se_pt_tab), stringResource(R.string.se_pt_sub), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_pt_tab))
         ProtectSection()
     }
 
@@ -432,7 +409,7 @@ internal fun LazyListScope.aboutTab(
     var out by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
     Spacer(Modifier.height(14.dp))
-    SectionTitle(stringResource(R.string.se_kernel_t))
+    SectionTitle(stringResource(R.string.se_kernel_t), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_kernel_t))
     SeCard {
         Text(stringResource(R.string.se_kernel_d), fontSize = 11.sp, color = TextSecondary)
         Spacer(Modifier.height(10.dp))
@@ -477,7 +454,7 @@ internal fun LazyListScope.aboutTab(
     if (Cfg.devShow) {
         item {
             Spacer(Modifier.height(14.dp))
-            SectionTitle(stringResource(R.string.tx_c2e48855))
+            SectionTitle(stringResource(R.string.tx_c2e48855), icon = seSecIconOn(Cfg.seNewPrefix, R.string.tx_c2e48855))
             DevSection()
         }
     }

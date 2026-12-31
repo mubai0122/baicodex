@@ -15,7 +15,7 @@
 package b.ai.native.security
 
 import b.ai.App
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.store.Layout
 import java.io.File
 
 object BxKernel {

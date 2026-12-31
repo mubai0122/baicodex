@@ -18,7 +18,7 @@
  * The whole value of this tool rests on one property: what it reports must be the same data the
  * request carries. If help ever drifts from the live definitions the model will trust the wrong
  * parameter names, which is worse than having no help at all. So the assertions here read the
- * real schema table back through Tools.definitions() and compare, rather than hard coding
+ * real schema table back through Tools.allDefinitions() and compare, rather than hard coding
  * expected text that would pass even after a rename.
  */
 
@@ -35,6 +35,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import b.ai.agent.tool.exec.device
+import b.ai.agent.tool.exec.toolHelp
 
 class ToolHelpTest {
 
@@ -201,12 +203,12 @@ class ToolHelpTest {
     @Test
     fun schemaLookupIsSafe() {
         assertEquals(Tools.HELP, Tools.HELP)
-        assertTrue(runCatching { Tools.definitions() }.isSuccess)
+        assertTrue(runCatching { Tools.allDefinitions() }.isSuccess)
     }
 
     /** The live definition of one tool, or null when the current surface does not carry it */
     private fun schemaOf(name: String): JSONObject? {
-        val arr = Tools.definitions()
+        val arr = Tools.allDefinitions()
         for (i in 0 until arr.length()) {
             val f = arr.optJSONObject(i)?.optJSONObject("function") ?: continue
             if (f.optString("name") == name) return f

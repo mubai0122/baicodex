@@ -24,6 +24,7 @@ import java.net.URL
 import java.util.zip.ZipInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import b.ai.core.model.voice.asr.SherpaAsr
 
 object ModelFetch {
 

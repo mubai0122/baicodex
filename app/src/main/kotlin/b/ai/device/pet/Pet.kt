@@ -51,17 +51,17 @@ import b.ai.core.pet.cost.PetCost
 import b.ai.core.pet.host.petDock
 import b.ai.core.pet.host.petDockedLeft
 import b.ai.core.pet.say.PetSay
-import b.ai.core.pet.say.PetSeq
-import b.ai.core.pet.say.PetSeqKind
-import b.ai.core.pet.say.bubbleSpot
-import b.ai.core.pet.say.petVisualRect
+import b.ai.core.pet.say.seq.PetSeq
+import b.ai.core.pet.say.seq.PetSeqKind
+import b.ai.core.pet.say.seq.bubbleSpot
+import b.ai.core.pet.say.seq.petVisualRect
 import b.ai.core.pet.sound.PetEvent
 import b.ai.core.pet.sound.PetPack
 import b.ai.core.pet.sound.PetSound
 import b.ai.core.pet.store.PetShop
 import b.ai.device.sys.host.SecureWin
 import b.ai.net.api.llm.text
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.tap
 
 object Pet {
     private val main = Handler(Looper.getMainLooper())

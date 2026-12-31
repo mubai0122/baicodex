@@ -21,6 +21,11 @@ package b.ai.ui.screen.chat.main
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.screen.chat.main.bar.ModelNameMaxChars
+import b.ai.ui.screen.chat.main.bar.ModelNameMaxWidth
+import b.ai.ui.screen.chat.main.bar.clipModelName
+import b.ai.ui.screen.chat.main.bar.ringOnInputBar
+import b.ai.ui.screen.chat.main.bar.shortModelLabel
 
 class TopBarLabelTest {
 

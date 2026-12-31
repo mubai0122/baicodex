@@ -70,24 +70,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.agent.run.Agent
-import b.ai.agent.run.AskInbox
+import b.ai.agent.run.aux.ask.AskInbox
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Cfg
-import b.ai.core.data.io.Opener
+import b.ai.core.data.io.store.Opener
 import b.ai.core.media.img.Avatar
 import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.ChatMsg
 import b.ai.core.model.chat.MsgMeta
 import b.ai.net.api.llm.text
-import b.ai.net.mm.MediaDesc
-import b.ai.net.search.SearchHit
-import b.ai.net.search.roundCites
-import b.ai.ui.glass.TactileChip
-import b.ai.ui.glass.baiCardBg
-import b.ai.ui.glass.glassScrollState
+import b.ai.net.mm.meta.MediaDesc
+import b.ai.net.search.agg.SearchHit
+import b.ai.net.search.agg.roundCites
+import b.ai.ui.glass.panel.TactileChip
+import b.ai.ui.glass.fx.baiCardBg
 import b.ai.ui.screen.chat.at.*
 import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.main.*
+import b.ai.ui.screen.chat.main.bar.*
+import b.ai.ui.screen.chat.main.input.*
+import b.ai.ui.screen.chat.main.menu.*
 import b.ai.ui.screen.chat.sheet.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
@@ -103,22 +105,41 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.WarnAmber
-import b.ai.ui.widget.AvatarView
-import b.ai.ui.widget.FileChips
-import b.ai.ui.widget.IcSpark
-import b.ai.ui.widget.ImgFull
-import b.ai.ui.widget.ImgView
-import b.ai.ui.widget.MdText
-import b.ai.ui.widget.MsgMedia
-import b.ai.ui.widget.MsgMediaCards
-import b.ai.ui.widget.MsgPicCards
-import b.ai.ui.widget.MsgPics
-import b.ai.ui.widget.ToolIcon
-import b.ai.ui.widget.longPress
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.AvatarView
+import b.ai.ui.widget.view.media.FileChips
+import b.ai.ui.widget.view.media.ImgFull
+import b.ai.ui.widget.view.media.ImgView
+import b.ai.ui.widget.view.fx.LatticeEaseOut
+import b.ai.ui.widget.view.fx.LatticeLoader
+import b.ai.ui.widget.view.fx.LatticeStatusDone
+import b.ai.ui.widget.view.fx.LatticeStatusWorking
+import b.ai.ui.widget.doc.md.MdText
+import b.ai.ui.widget.view.media.MsgMedia
+import b.ai.ui.widget.view.media.MsgMediaCards
+import b.ai.ui.widget.view.media.MsgPicCards
+import b.ai.ui.widget.view.media.MsgPics
+import b.ai.ui.widget.base.ToolIcon
+import b.ai.ui.widget.base.longPress
+import b.ai.ui.widget.base.tap
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.delay
+import b.ai.ui.screen.chat.list.diff.DiffView
+import b.ai.ui.screen.chat.list.diff.EXIT_PART
+import b.ai.ui.screen.chat.list.diff.ROUTE_EXIT
+import b.ai.ui.screen.chat.list.diff.RewriteDropExpandMs
+import b.ai.ui.screen.chat.list.diff.RewriteDropFadeMs
+import b.ai.ui.screen.chat.list.diff.RewriteDropShrinkMs
+import b.ai.ui.screen.chat.list.diff.argsOf
+import b.ai.ui.screen.chat.list.diff.diffFileOf
+import b.ai.ui.screen.chat.list.diff.splitDiff
+import b.ai.ui.screen.chat.list.fold.ChatRow
+import b.ai.ui.screen.chat.list.fold.MsgLongPress
+import b.ai.ui.screen.chat.list.fold.SuggestLive
+import b.ai.ui.screen.chat.list.fold.ThinkOpen
+import b.ai.ui.screen.chat.list.fold.ToolFoldGroup
+import b.ai.ui.screen.chat.list.fold.foldToolRuns
+import b.ai.ui.screen.chat.list.fold.toolIntents
 
 internal fun roundsOf(list: List<ChatMsg>): List<List<ChatMsg>> {
     val out = ArrayList<List<ChatMsg>>()
@@ -823,13 +844,15 @@ internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false, latest: Boolean = t
             .padding(if (Cfg.chatCardStyle == 2) 0.dp else 9.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IcSpark(TextSecondary, side = 12.dp)
-            Spacer(Modifier.width(5.dp))
-            Text(
-                stringResource(R.string.cs_think_proc),
+            // The lattice shows a running wave while the last thought still grows and a quiet
+            // check once the answer is written, the header text stays the same either way
+            LatticeLoader(
+                label = stringResource(R.string.cs_think_proc),
+                status = if (latest && Agent.busy) LatticeStatusWorking else LatticeStatusDone,
+                doneColor = TextSecondary,
                 fontSize = 10.sp,
-                color = TextSecondary,
-                fontWeight = FontWeight.Medium,
+                cellSize = 2.5.dp,
+                gap = 1.dp,
             )
             Spacer(Modifier.weight(1f))
             Text(
@@ -842,13 +865,17 @@ internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false, latest: Boolean = t
 
         if (open || latest) {
             Spacer(Modifier.height(4.dp))
+            val text = if (open) m.reasoning else m.reasoning.replace("\n", " ").take(90) + "…"
+            // An expanded body keeps its tail in view with the eased scroll, a collapsed one just
+            // prints the preview
+            val bodyScroll = rememberThinkScroll(text, open)
             Text(
-                if (open) m.reasoning else m.reasoning.replace("\n", " ").take(90) + "…",
+                text,
                 fontSize = 11.sp,
                 color = TextSecondary,
                 modifier =
                     if (open && !Cfg.thinkFull) {
-                        Modifier.heightIn(max = 240.dp).verticalScroll(glassScrollState())
+                        Modifier.heightIn(max = 240.dp).verticalScroll(bodyScroll)
                     } else {
                         Modifier
                     },
@@ -863,6 +890,8 @@ internal fun ToolMsg(m: ChatMsg, onOpen: () -> Unit) {
     val split = remember(m.id, m.content) { splitDiff(m.content) }
     val body = split.first
     val diff = split.second
+    // The touched file of this call, the diff panel prints it above the hunk head
+    val diffFile = remember(m.id, m.toolCallId) { diffFileOf(argsOf(m)) }
     var diffOpen by remember(m.id) { mutableStateOf(false) }
     val first = summaryLine(body)
 
@@ -961,9 +990,24 @@ internal fun ToolMsg(m: ChatMsg, onOpen: () -> Unit) {
                     color = AccentBlue,
                 )
             }
-            if (diffOpen) {
-                Spacer(Modifier.height(6.dp))
-                DiffView(diff)
+            // The listing drops down under the counter with the shared ease out curve, and the
+            // unfolded form carries no shell of its own so only the rows appear
+            AnimatedVisibility(
+                visible = diffOpen,
+                enter =
+                    fadeIn(tween(RewriteDropFadeMs, easing = LatticeEaseOut)) +
+                        expandVertically(
+                            tween(RewriteDropExpandMs, easing = LatticeEaseOut),
+                            expandFrom = Alignment.Top,
+                        ),
+                exit =
+                    fadeOut(tween(RewriteDropFadeMs, easing = LatticeEaseOut)) +
+                        shrinkVertically(
+                            tween(RewriteDropShrinkMs, easing = LatticeEaseOut),
+                            shrinkTowards = Alignment.Top,
+                        ),
+            ) {
+                DiffView(diff, file = diffFile, inline = true, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }

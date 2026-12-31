@@ -190,6 +190,9 @@
     <string name="ms_no_base">Sans base_url</string>
     <string name="ms_pick_provider">Choisir un fournisseur</string>
     <string name="ms_pick_provider_sub">base_url est rempli automatiquement et reste modifiable</string>
+    <string name="ms_pick_config">Choisir une configuration</string>
+    <string name="ms_pick_config_sub">Touchez une configuration pour basculer, le bouton plus en cree une nouvelle</string>
+    <string name="ms_group_count">%1$d configurations</string>
     <string name="ms_pick_model">Choisir un modèle</string>
     <string name="ms_model_count">%1$d modèles depuis {base_url}/models</string>
     <string name="ms_new_cfg">Nouvelle config</string>
@@ -282,6 +285,9 @@
     <string name="cs_collapse">Réduire</string>
     <string name="cs_expand">Développer</string>
     <string name="cs_part_diff">Modifications partielles</string>
+    <string name="cs_diff_same">Aucune différence textuelle</string>
+    <string name="cs_diff_title">Différences</string>
+    <string name="cs_diff_count">%1$d modifications</string>
     <string name="cs_no_output">(aucune sortie)</string>
     <string name="cs_fail">Échec</string>
     <string name="cs_tool_fold">%1$d outils appelés</string>
@@ -558,7 +564,7 @@
     <string name="se_047">Personas d\'agent</string>
     <string name="se_048">Prompt système personnalisé</string>
     <string name="se_049">Compétences</string>
-    <string name="se_050">Permissions d\'outils</string>
+    <string name="se_050">Outils</string>
     <string name="se_051">Chaîne de compilation</string>
     <string name="se_052">Environnement Linux</string>
     <string name="se_053">Ubuntu intégré</string>
@@ -1188,16 +1194,15 @@
     <string name="se_bg_plain">Uni</string>
     <string name="se_bg_grad">Dégradé doux</string>
     <string name="se_bg_dots">Pointillés</string>
-    <string name="se_bk">Sauvegarde et restauration</string>
-    <string name="se_bk_d">Exportez tout dans un zip avant de changer d’appareil ou d’effacer les données</string>
+    <string name="se_bk">Gestion de la configuration</string>
+    <string name="se_bk_d">Sauvegardez et restaurez toute la configuration avant de changer d’appareil ou d’effacer les données</string>
     <string name="se_bk_doing">Traitement…</string>
     <string name="se_bk_ok">Exporté vers l’emplacement choisi</string>
     <string name="se_bk_fail">Échec de l’export, essayez un autre emplacement</string>
     <string name="se_bk_imported">Importé, redémarrez l’application pour appliquer</string>
     <string name="se_bk_bad">Ce zip n’est pas une sauvegarde BaiAgent</string>
-    <string name="se_bk_export">Exporter</string>
-    <string name="se_bk_import">Importer</string>
-    <string name="se_bk_note">Contient la base, tous les réglages, les listes de skills / personas / modèles et les avatars ; les fichiers d’espace de travail et l’environnement Linux sont exclus</string>
+    <string name="se_bk_export">Sauvegarder la configuration</string>
+    <string name="se_bk_import">Restaurer la configuration</string>
     <string name="dw_memory">Mémoire</string>
     <string name="mem_title">Mémoire permanente</string>
     <string name="mem_hint">Ces lignes sont envoyées à l\'IA à chaque requête ; supprimez-en une pour qu\'elle ne le soit plus.</string>
@@ -2510,6 +2515,44 @@
     <string name="se_bk_secrets_d" formatted="false">Regroupe les clés API, mots de passe SSH, jetons GitHub et secrets de compétences pour les restaurer sur un autre appareil. Ils restent chiffrés et seule la même version de Baicodex peut les ouvrir</string>
     <string name="se_bk_fail_x" >Échec de l\'export : %1$s</string>
     <string name="se_bk_bad_x" >Échec de l\'import : %1$s</string>
+    <string name="bk_exp_d">Exporter toute la configuration dans un fichier chiffré</string>
+    <string name="bk_imp_d">Restaurer toute la configuration depuis un fichier de sauvegarde</string>
+    <string name="bk_safe_t">À savoir avant d’exporter</string>
+    <string name="bk_safe_b1">Une fois le fichier exporté, n’importe qui peut utiliser votre configuration, y compris mais sans s’y limiter les clés API, les identifiants GitHub, SSH et d’autres données sensibles</string>
+    <string name="bk_safe_b2">Si vous voulez qu’elle ne serve qu’à vous, activez les options ci-dessous (facultatif)</string>
+    <string name="bk_safe_p">Vérification par mot de passe</string>
+    <string name="bk_safe_pd">Une fois activé, l’import demande d’abord le mot de passe</string>
+    <string name="bk_safe_d">Liaison à l’appareil</string>
+    <string name="bk_safe_dd">Lie le fichier à cet appareil, les autres appareils ne pourront pas l’importer ; la vérification peut échouer dans de très rares cas, ne l’activez pas sans besoin</string>
+    <string name="bk_safe_n">Les deux options ne s’excluent pas : avec les deux, le mot de passe est vérifié avant l’appareil</string>
+    <string name="bk_safe_go">Exporter</string>
+    <string name="bk_pass_t">Saisir le mot de passe</string>
+    <string name="bk_pass_ph">Mot de passe d’import</string>
+    <string name="bk_pass_bad">Mot de passe incorrect, import impossible</string>
+    <string name="bk_pass_set">Definir le mot de passe</string>
+    <string name="bk_pass_need">Le mot de passe ne peut pas etre vide</string>
+    <string name="bk_dev_bad">Échec de la vérification d’appareil : le fichier est lié à un autre appareil</string>
+    <string name="bk_box_bad">Le fichier est endommagé ou a été modifié</string>
+    <string name="bk_sh_row">Partager la configuration</string>
+    <string name="bk_sh_row_d">Choisissez les réglages à partager et exportez-les dans une archive</string>
+    <string name="bk_sh_t">Choisir les réglages à partager</string>
+    <string name="bk_sh_d">Le fichier exporté ne contient que les éléments cochés</string>
+    <string name="bk_sh_g1">Apparence</string>
+    <string name="bk_sh_g2">Gestes</string>
+    <string name="bk_sh_g3">Typographie</string>
+    <string name="bk_sh_g4">Personas d’agent</string>
+    <string name="bk_sh_g5">Prompt système supplémentaire</string>
+    <string name="bk_sh_go">Exporter</string>
+    <string name="bk_sh_busy">Export en cours…</string>
+    <string name="bk_sh_ok">Exporté</string>
+    <string name="bk_sh_copy">Copier le chemin</string>
+    <string name="bk_sh_open">Ouvrir avec une autre app</string>
+    <string name="bk_sh_send">Partager l’archive</string>
+    <string name="bk_sh_copied">Chemin copié</string>
+    <string name="bk_sh_fail">Échec de l’export, vérifiez l’autorisation de stockage et réessayez</string>
+    <string name="ms_del_cur">Supprimer cette configuration</string>
+    <string name="ms_del_msg">Supprimer la configuration "%1$s" ? Action irréversible.</string>
+    <string name="ms_del_last">Gardez au moins une configuration, celle-ci ne peut pas être supprimée</string>
     <string name="se_366" formatted="false">Injection de position précise</string>
     <string name="se_367" formatted="false">Relève une position à chaque fois, plus précise que la dernière connue</string>
     <string name="se_368" formatted="false">Désactivé : utilise seulement la dernière position, sans relève active</string>
@@ -2640,7 +2683,7 @@
     <string name="cs_max_on" formatted="false">Max · activé</string>
     <string name="cs_queue_title" formatted="false">File d\'envoi</string>
     <string name="cs_more_rounds" >Afficher %1$d tours plus anciens</string>
-    <string name="cs_queue_tip" formatted="false">Le texte saisi pendant une réponse attend ici et part dans l\'ordre à la fin du tour</string>
+    <string name="cs_queue_tip" formatted="false">Le texte saisi pendant une réponse attend ici, appui long pour réordonner, touchez envoyer pour partir aussitôt</string>
     <string name="cs_draft_keep_edit" formatted="false">Conserver le brouillon en édition</string>
     <string name="cs_draft_keep_edit_on" formatted="false">Activé par défaut : quitter puis revenir garde l\'édition, envoyer réécrit ce message</string>
     <string name="cs_draft_keep_edit_off" formatted="false">Désactivé : quitter la session annule l\'édition, envoyer crée un nouveau message</string>
@@ -2650,7 +2693,6 @@
     <string name="cs_ask_resume" formatted="false">Envoyer la réponse automatiquement</string>
     <string name="cs_ask_resume_on" formatted="false">Si la question d\'origine n\'existe plus (application redémarrée ou tour arrêté) la réponse est envoyée au modèle comme message utilisateur</string>
     <string name="cs_ask_resume_off" formatted="false">Désactivé : la réponse est seulement placée dans le champ de saisie</string>
-    <string name="ag_queue_next" formatted="false">Placé en tête : envoyé dès la fin de ce tour</string>
     <string name="ag_queue_other" formatted="false">Ce message appartient à une autre conversation ; revenez-y pour l\'envoyer</string>
     <string name="ag_par_fmt" >Exécution de %1$d outils en parallèle</string>
     <string name="ag_par_done" >%1$d/%2$d outils terminés en parallèle</string>
@@ -2689,8 +2731,8 @@
     <string name="se_pg_emoji_sub" formatted="false">Catégories, remplacement d\'images, réinitialisation ; rendus depuis des marqueurs</string>
     <string name="se_pg_ui_theme" formatted="false">Apparence</string>
     <string name="se_pg_ui_theme_sub" formatted="false">Langue, couleur d\'accent, taille de police, fond, effet verre, cartes et champ de saisie</string>
-    <string name="se_pg_md" formatted="false">Mise en page Markdown</string>
-    <string name="se_pg_md_sub" formatted="false">Taille du texte, interligne, espacement des paragraphes, retrait des listes, marges, taille du code, avec aperçu en direct</string>
+    <string name="se_pg_md" formatted="false">Rendu et mise en page</string>
+    <string name="se_pg_md_sub" formatted="false">Taille du texte, interligne, espacement des paragraphes, retrait des listes, marges, taille du code</string>
     <string name="se_pg_ui_nav" formatted="false">Flottant et gestes</string>
     <string name="se_pg_ui_nav_sub" formatted="false">Autorisations, taille et position de la fenêtre flottante ; geste de retour</string>
     <string name="se_pg_ui_input" formatted="false">Saisie</string>
@@ -3257,9 +3299,15 @@
     <string name="dw_grp_old">Plus anciennes</string>
     <string name="se_new_style_t">Utiliser le nouveau style</string>
     <string name="se_new_render_t">Utiliser le nouveau style de rendu</string>
-    <string name="se_new_render_d">Activé, les blocs de code, les citations, les tableaux et les puces de suivi du chat passent au verre fin flouté du champ de saisie au lieu de blancs tranchés. Activé par défaut</string>
+    <string name="se_new_render_d">Activé, les blocs de code, les citations, les tableaux et les puces de suivi du chat passent au verre fin flouté du champ de saisie au lieu de blancs tranchés</string>
     <string name="se_new_charge_t">Utiliser le nouveau curseur d\'effort de réflexion</string>
-    <string name="se_new_charge_d">Activé, le curseur d\'effort de réflexion passe au style Codex : piste en dégradé continu du bleu au violet, particules d\'étoiles dans les niveaux élevés et éclat au niveau maximal ; le niveau est appliqué au relâchement. Activé par défaut</string>
+    <string name="se_new_charge_d">Activé, le curseur d\'effort de réflexion passe au style Codex : piste en dégradé continu du bleu au violet, particules d\'étoiles dans les niveaux élevés et éclat au niveau maximal ; le niveau est appliqué au relâchement</string>
+    <string name="se_new_glow_t">Halo de saisie du composeur</string>
+    <string name="se_new_glow_d">Activé, la saisie n\'accumule un halo autour du composeur que lorsque le curseur d\'effort se trouve sur son cran le plus haut ; il s\'estompe dès que vous vous arrêtez, avec la palette du curseur ci-dessus</string>
+    <string name="se_glow_always_t">Halo permanent du composeur</string>
+    <string name="se_glow_always_d">Activé, le halo de saisie ignore le cran d\'effort et ne suit plus que le commutateur de réflexion. Désactivé, il ne s\'allume qu\'au cran le plus haut</string>
+    <string name="se_new_diff_t">Utiliser le nouveau style de diff</string>
+    <string name="se_new_diff_d">Activé, les modifications des outils s\'affichent en un seul diff en ligne, suppressions barrées et ajouts teintés. Lecture seule</string>
     <string name="se_charge_cfg_t">Réglage du curseur</string>
     <string name="se_charge_cfg_sub">Ressenti, graduations, palette et effets d\'étoiles</string>
     <string name="se_charge_preview_t">Aperçu en direct</string>
@@ -3505,6 +3553,12 @@
     <string name="se_tool_stamp_batt_sub">Ecrire le pourcentage de batterie et l etat de charge au moment de l appel</string>
     <string name="se_tool_pref">Préférences des outils</string>
     <string name="se_tool_pref_sub">Enregistre automatiquement un instantané avant de modifier ou supprimer un fichier</string>
+    <string name="se_tool_inject">Injection des outils</string>
+    <string name="se_tool_inject_sub">Choisis quels outils envoient une table de paramètres complète ; les autres envoient un nom et une ligne de résumé</string>
+    <string name="se_inject_all">Tout injecter</string>
+    <string name="se_inject_partial">Partiel</string>
+    <string name="se_inject_names">Noms seulement</string>
+    <string name="se_inject_tool_desc">Envoie la table de paramètres complète ; désactive pour n\'envoyer que le nom et une ligne de résumé</string>
 
     <!-- Reasoning level fallback -->
     <string name="think_no_level">Le modèle actuel ne fournit pas de niveau d\'intensité de raisonnement (déclarable dans Configuration du modèle → Niveau de réflexion)</string>
@@ -4015,6 +4069,8 @@ Arguments bruts : %2$s</string>
     <string name="mdl_ds_scan_empty">Aucune conversation importable dans ce paquet</string>
     <string name="se_think_full_t">Utiliser le nouveau style de développement</string>
     <string name="se_think_full_d">Activé : la réflexion se déploie sans limite de hauteur. Désactivé : vue défilante limitée.</string>
+    <string name="se_lattice_glow_t">Halo par défaut sur la grille de réflexion</string>
+    <string name="se_lattice_glow_d">Activé : les cases lumineuses portent un halo doux. Désactivé : cases sans halo.</string>
     <string name="se_search_cite_t">Afficher les citations des résultats de recherche</string>
     <string name="se_search_cite_d">Activé : les marqueurs [n] deviennent des puces de source cliquables. Désactivé : le prompt ne demande plus de citations et rien n\'est affiché.</string>
     <string name="se_tool_fold_t">Replier automatiquement les appels d\'outils</string>
@@ -4444,6 +4500,20 @@ Arguments bruts : %2$s</string>
     <string name="glb_conf_saved">Reglages enregistres</string>
     <string name="glb_conf_reset">Retablir les valeurs par defaut</string>
     <string name="glb_conf_reset_d">Remet tous les reglages a leur valeur usine</string>
+    <string name="glb_conf_sec_overlay">Calques</string>
+    <string name="glb_conf_grid_div">Divisions de la grille</string>
+    <string name="glb_conf_grid_div_d">Nombre de cases de la grille, un nombre pair garde la ligne centrale sur l origine</string>
+    <string name="glb_conf_compass">Boussole</string>
+    <string name="glb_conf_compass_d">Affiche le cap courant dans le coin superieur gauche</string>
+    <string name="glb_conf_zoom_pad">Boutons de zoom</string>
+    <string name="glb_conf_zoom_pad_d">Ajoute des boutons de zoom avant et arriere sur le rendu</string>
+    <string name="glb_conf_perf">Panneau de performance</string>
+    <string name="glb_conf_perf_d">Affiche en direct les images par seconde, la charge CPU du processus et la memoire</string>
+    <string name="glb_perf_fps">IPS</string>
+    <string name="glb_perf_cpu">CPU</string>
+    <string name="glb_perf_mem">Memoire</string>
+    <string name="glb_zoom_in">Zoom avant</string>
+    <string name="glb_zoom_out">Zoom arriere</string>
     <string name="pin_delete">Supprimer</string>
     <string name="pin_bio">Verifier par empreinte ou visage</string>
     <string name="bio_title">Verifier votre identite</string>
@@ -4527,4 +4597,46 @@ Arguments bruts : %2$s</string>
     <string name="qb_fail_none">L’endpoint n’a renvoyé aucun quota</string>
     <string name="qb_fail_net">Réseau indisponible, réessayez plus tard</string>
     <string name="qb_fail_http">Ce compte ne peut pas lire son quota</string>
+    <string name="bk_im_row">Importer des paramètres partagés</string>
+    <string name="bk_im_row_d">Importer les paramètres partagés dans une archive</string>
+    <string name="bk_im_ok">Importé, redémarrez l’application pour appliquer</string>
+    <string name="bk_im_bad">Cette archive ne contient aucun paramètre à importer</string>
+    <string name="se_new_btn_t">Utiliser le nouveau style de bouton</string>
+    <string name="se_new_btn_d">Les boutons et les puces prennent le même verre liquide que le champ de saisie</string>
+    <string name="se_new_prefix_t">Utiliser le nouveau préfixe de section</string>
+    <string name="se_new_prefix_d">Chaque titre de groupe des réglages reçoit une petite icône devant le texte</string>
+    <string name="rf_queued">En attente</string>
+    <string name="rf_generating">Génération</string>
+    <string name="rf_refining">Affinage</string>
+    <string name="rf_complete">Prêt</string>
+    <string name="rf_error">Échec</string>
+    <string name="rf_retry">Réessayer</string>
+    <string name="rs_entry_t">Rétablir les réglages par défaut</string>
+    <string name="rs_entry_d">Cochez les groupes de réglages à remettre aux valeurs d\'usine</string>
+    <string name="rs_title">Rétablir les réglages par défaut</string>
+    <string name="rs_sub">Chaque groupe revient à sa valeur d\'usine, progression en direct</string>
+    <string name="rs_all">Tout cocher</string>
+    <string name="rs_none">Tout décocher</string>
+    <string name="rs_go">Rétablir les valeurs par défaut</string>
+    <string name="rs_busy">Rétablissement en cours</string>
+    <string name="rs_progress">Rétabli %1$d / %2$d</string>
+    <string name="rs_done">Terminé : %1$d / %2$d éléments rétablis</string>
+    <string name="rs_sel">%1$d éléments cochés</string>
+    <string name="rs_empty">Cochez d\'abord au moins un groupe</string>
+    <string name="rs_tip">Seuls les groupes cochés sont effacés, discussions, mémoires et clés restent intacts</string>
+    <string name="rs_restart">La langue et la police s\'appliquent pleinement après un redémarrage</string>
+    <string name="rs_misc_t">Autres réglages</string>
+    <string name="rs_count">%1$d éléments</string>
+    <string name="m3dr_engine">Moteur de rendu</string>
+    <string name="m3dr_engine_d">Les aperçus glb, gltf et stl utilisent tous ce moteur, un palier sans backend reste rendu par WebView</string>
+    <string name="m3dr_nowebview">Pas encore intégré, WebView rend pour l\'instant</string>
+    <string name="m3dr_webview">WebView (par défaut)</string>
+    <string name="m3dr_webview_d">Page three.js intégrée, la plus compatible</string>
+    <string name="m3dr_opengl">OpenGL</string>
+    <string name="m3dr_opengl_d">Pipeline OpenGL ES 2 direct, rendu natif sans WebView</string>
+    <string name="m3dr_openes">OpenES</string>
+    <string name="m3dr_openes_d">Voie OpenGL ES 3 moderne, rendu natif sans WebView</string>
+    <string name="m3dr_vulkan">Vulkan</string>
+    <string name="m3dr_vulkan_d">Pipeline Vulkan natif, sans WebView</string>
+    <string name="glb_gone_t">Impossible d\'ouvrir le modèle</string>
 </resources>

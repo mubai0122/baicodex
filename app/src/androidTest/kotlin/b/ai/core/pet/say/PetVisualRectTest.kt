@@ -23,6 +23,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.core.pet.say.seq.bubbleSpot
+import b.ai.core.pet.say.seq.petVisualRect
 
 @RunWith(AndroidJUnit4::class)
 class PetVisualRectTest {

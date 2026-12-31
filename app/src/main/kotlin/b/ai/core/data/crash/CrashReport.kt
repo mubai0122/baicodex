@@ -88,6 +88,23 @@ object CrashReport {
 
             prev?.uncaughtException(t, e)
         }
+        // A JVM handler never runs for a fatal signal or a Rust panic, the native writer covers
+        // those two and lands in the same store so one dialog picks up all three kinds
+        runCatching { NativeCrash.install(root().absolutePath, header()) }
+    }
+
+    /**
+     * Device and environment block for the native writer.
+     *
+     * The native side cannot call back into Kotlin while a signal is being delivered, so it is
+     * handed this text once at install time and copies it verbatim into every native snapshot.
+     */
+    fun header(): String {
+        val sb = StringBuilder(1024)
+        deviceBlock(sb)
+        sb.append('\n')
+        envBlock(sb, null)
+        return sb.toString()
     }
 
     fun write(t: Thread, e: Throwable): File? = runCatching {
@@ -117,7 +134,7 @@ object CrashReport {
             arrayOf(
                 StackTraceElement("b.ai.dev.Demo", "triggerCrash", "Demo.kt", 42),
                 StackTraceElement(
-                    "b.ai.ui.screen.settings.agent.DevToolsPage",
+                    "b.ai.ui.screen.settings.agent.dev.DevToolsPage",
                     "onClick",
                     "DevPanel.kt",
                     1,
@@ -173,6 +190,29 @@ object CrashReport {
         sb.append(describe(e)).append('\n')
 
         sb.append("== device ==\n")
+        deviceBlock(sb)
+        sb.append('\n')
+
+        sb.append("== environment ==\n")
+        envBlock(sb, dir.absolutePath)
+        sb.append('\n')
+
+        sb.append("== logs ==\n")
+        val day = Dates.of("yyyy-MM-dd", Locale.US).format(Date(at))
+        val logs = runCatching { Logs.read(day) }.getOrDefault("")
+        if (logs.isBlank()) {
+            sb.append("(no log lines for ").append(day).append(")\n")
+        } else {
+            sb.append(logs.trimEnd().lines().takeLast(LOG_LINES).joinToString("\n")).append('\n')
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Appends the device block, shared by the JVM snapshot body and the header handed to the
+     * native writer so both kinds of snapshot describe the same device the same way.
+     */
+    private fun deviceBlock(sb: StringBuilder) {
         sb.append("model      : ")
             .append(Build.MANUFACTURER)
             .append(' ')
@@ -190,9 +230,14 @@ object CrashReport {
             .append(")\n")
         sb.append("abis       : ").append(Build.SUPPORTED_ABIS.joinToString(", ")).append('\n')
         sb.append("fingerprint: ").append(Build.FINGERPRINT).append('\n')
-        sb.append('\n')
+    }
 
-        sb.append("== environment ==\n")
+    /**
+     * Appends the environment block.
+     *
+     * @param snapshotPath snapshot directory, null when the block is built before a directory exists
+     */
+    private fun envBlock(sb: StringBuilder, snapshotPath: String?) {
         sb.append("app        : ")
             .append(Update.clientVersion())
             .append(" (")
@@ -208,18 +253,7 @@ object CrashReport {
             .append(Runtime.getRuntime().freeMemory() / 1024L / 1024L)
             .append("MB\n")
         sb.append("threads    : ").append(Thread.activeCount()).append('\n')
-        sb.append("snapshot   : ").append(dir.absolutePath).append('\n')
-        sb.append('\n')
-
-        sb.append("== logs ==\n")
-        val day = Dates.of("yyyy-MM-dd", Locale.US).format(Date(at))
-        val logs = runCatching { Logs.read(day) }.getOrDefault("")
-        if (logs.isBlank()) {
-            sb.append("(no log lines for ").append(day).append(")\n")
-        } else {
-            sb.append(logs.trimEnd().lines().takeLast(LOG_LINES).joinToString("\n")).append('\n')
-        }
-        return sb.toString()
+        if (snapshotPath != null) sb.append("snapshot   : ").append(snapshotPath).append('\n')
     }
 
     private fun describe(e: Throwable): String {

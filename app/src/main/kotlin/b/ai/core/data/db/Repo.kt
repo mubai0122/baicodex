@@ -19,7 +19,7 @@ import android.content.Context
 import android.database.Cursor
 import b.ai.agent.memory.MemRow
 import b.ai.core.cfg.io.Paths
-import b.ai.core.data.io.Backup
+import b.ai.core.data.io.backup.Backup
 import b.ai.core.data.usage.RawDay
 import b.ai.core.data.usage.RawDayModel
 import b.ai.core.data.usage.RawGroup
@@ -27,7 +27,7 @@ import b.ai.core.data.usage.RawHour
 import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.ChatMsg
 import b.ai.core.model.chat.MsgMeta
-import b.ai.core.model.chat.PrivMode
+import b.ai.core.model.chat.opt.PrivMode
 import b.ai.core.model.chat.SessionRow
 import b.ai.core.model.chat.StarHit
 import b.ai.core.model.chat.ToolCall
@@ -38,12 +38,56 @@ import java.io.FileOutputStream
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
+import b.ai.core.data.db.stat.StatDb
+import b.ai.core.data.db.stat.Sums
 
 object Repo {
     private var helper: Db? = null
     private var statHelper: StatDb? = null
     private val UUID_RE =
         Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+    // A CursorWindow holds about 2 MB, so one oversized row makes the whole query throw
+    // SQLiteBlobTooBigException. Write and read clamp to the same character caps below, so a
+    // clamped row is stable across round trips; even four byte characters stay inside the window.
+    private const val MAX_CONTENT_CHARS = 100_000
+    private const val MAX_REASONING_CHARS = 30_000
+    private const val SMALL_COL_CHARS = 12_000
+    private const val META_COL_CHARS = 4_000
+    private const val PREVIEW_CHARS = 200
+    private const val STAR_CONTENT_CHARS = 400
+    private const val STAR_REASONING_CHARS = 200
+    private const val SEARCH_LEAD_CHARS = 120
+    private const val SEARCH_WINDOW_CHARS = 800
+
+    // Per character byte ceiling of UTF-8, used to prove the row still fits the window
+    private const val BYTES_PER_CHAR = 4
+
+    // JSON quoting overhead per list entry and per tool call object
+    private const val LIST_ITEM_CHARS = 3
+
+    private const val CALL_OVERHEAD_CHARS = 8
+
+    // Marker appended wherever a stored value had to be cut, matched by ToolCut
+    private const val CUT_MARK = "…已截断"
+
+    // Column order shared by rowOf: the sixteen MSG_COLS fields, then lengths and created_at
+    private val NARROW_COLS =
+        "_id,role,substr(content,1,$MAX_CONTENT_CHARS),substr(IFNULL(tool_calls,''),1,$SMALL_COL_CHARS)," +
+            "tool_call_id,tool_name,error,substr(IFNULL(reasoning,''),1,$MAX_REASONING_CHARS)," +
+            "substr(IFNULL(images,''),1,$SMALL_COL_CHARS),substr(IFNULL(meta,''),1,$META_COL_CHARS),starred," +
+            "IFNULL(parent_id,0),substr(IFNULL(files,''),1,$SMALL_COL_CHARS),IFNULL(tool_ms,0)," +
+            "IFNULL(err_kind,''),IFNULL(truncated,0),substr(IFNULL(suggests,''),1,$SMALL_COL_CHARS)," +
+            "length(content),length(IFNULL(reasoning,'')),IFNULL(created_at,0)"
+
+    // Reachable-message walk used by every history read
+    private const val PATH_CTE =
+        "WITH RECURSIVE path(id) AS (" +
+            "SELECT IFNULL((SELECT head_id FROM session WHERE id=?)," +
+            "(SELECT IFNULL(MAX(_id),0) FROM message WHERE session_id=?)) " +
+            "UNION ALL " +
+            "SELECT IFNULL(m.parent_id,0) FROM message m JOIN path p ON m._id=p.id " +
+            "WHERE IFNULL(m.parent_id,0)>0) "
 
     // Never-saved private chats: rows and messages that exist only while the process lives
     private val memRows = LinkedHashMap<String, SessionRow>()
@@ -86,7 +130,7 @@ object Repo {
         checkpoint()
         val dir = File(Paths.ensure(), "backup").also { runCatching { it.mkdirs() } }
         val stamp = Dates.of("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
-        val f = File(dir, "premigrate-$stamp" + b.ai.core.data.io.BackupCrypt.EXT)
+        val f = File(dir, "premigrate-$stamp" + b.ai.core.data.io.backup.BackupCrypt.EXT)
         FileOutputStream(f).use { out -> if (Backup.export(ctx, out)) f.absolutePath else null }
     }
         .getOrNull()
@@ -404,9 +448,11 @@ object Repo {
 
     fun sessions(): List<SessionRow> {
         val out = ArrayList<SessionRow>()
+        // The preview is cut inside SQLite: pulling one full tool reply into the window used to
+        // overflow it and take down the whole session list
         val sql =
             "SELECT s.id,s.title,s.category,s.descr,s.updated_at," +
-                "IFNULL(m.content,''),IFNULL(g.cnt,0)," +
+                "substr(IFNULL(m.content,''),1,$PREVIEW_CHARS),IFNULL(g.cnt,0)," +
                 "s.pinned,s.persona,s.workspace,s.profile," +
                 "s.archived,s.locked,s.lock_policy,s.priv," +
                 "CASE WHEN EXISTS(SELECT 1 FROM message x WHERE x.session_id=s.id AND x.role='user') THEN 1 ELSE 0 END AS used " +
@@ -616,12 +662,18 @@ object Repo {
         if (key.isBlank()) return emptyList()
         val like = "%$key%"
         val cap = limit.coerceIn(1, 50)
+        // The hit is only a snippet around the keyword, so the full body never enters the window
         val sql =
             StringBuilder(
-                "SELECT m.session_id, IFNULL(s.title,''), m.role, m.content, m.created_at, m._id " +
+                "SELECT m.session_id, IFNULL(s.title,''), m.role, m.created_at, m._id, " +
+                    "substr(m.content,1,$SEARCH_LEAD_CHARS), " +
+                    // lower() keeps the offset in step with the ASCII case-insensitive LIKE above
+                    "substr(m.content,max(1,instr(lower(m.content),lower(?))-$SEARCH_LEAD_CHARS)," +
+                    "$SEARCH_WINDOW_CHARS) " +
                     "FROM message m LEFT JOIN session s ON s.id = m.session_id WHERE m.content LIKE ?",
             )
-        val args = ArrayList<String>(listOf(like))
+        // Keyword first for the snippet window, then the LIKE pattern
+        val args = ArrayList<String>(listOf(key, like))
         val r = role.trim().lowercase()
         if (r == "user" || r == "assistant") {
             sql.append(" AND m.role = ?")
@@ -651,12 +703,12 @@ object Repo {
             while (c.moveToNext()) {
                 out.add(
                     MsgHit(
-                        id = c.getLong(5),
+                        id = c.getLong(4),
                         sessionId = c.getString(0) ?: "",
                         title = c.getString(1) ?: "",
                         role = c.getString(2) ?: "",
-                        content = c.getString(3) ?: "",
-                        at = c.getLong(4),
+                        content = snippet(c.getString(5), c.getString(6)),
+                        at = c.getLong(3),
                         compressed = (c.getString(2) ?: "") == "summary",
                     ),
                 )
@@ -665,26 +717,31 @@ object Repo {
         return out
     }
 
+    // Head of the message joined with the window around the keyword, so a hit still reads well
+    private fun snippet(lead: String?, win: String?): String {
+        val head = lead ?: ""
+        val body = win ?: ""
+        if (body.isBlank() || head.contains(body)) return head
+        return (head + CUT_MARK + body).take(SEARCH_LEAD_CHARS + SEARCH_WINDOW_CHARS + CUT_MARK.length)
+    }
+
     private fun normMs(v: Long): Long =
         if (v <= 0L) 0L else if (v < 100_000_000_000L) v * 1000 else v
 
     fun messages(sessionId: String): List<ChatMsg> {
         memMsgs[sessionId]?.let { return it.toList() }
-        val out = ArrayList<ChatMsg>()
-        val sql =
-            "WITH RECURSIVE path(id) AS (" +
-                "SELECT IFNULL((SELECT head_id FROM session WHERE id=?)," +
-                "(SELECT IFNULL(MAX(_id),0) FROM message WHERE session_id=?)) " +
-                "UNION ALL " +
-                "SELECT IFNULL(m.parent_id,0) FROM message m JOIN path p ON m._id=p.id " +
-                "WHERE IFNULL(m.parent_id,0)>0) " +
-                "SELECT _id,role,content,tool_calls,tool_call_id,tool_name,error,reasoning,images,meta,starred," +
-                "IFNULL(parent_id,0),files,IFNULL(tool_ms,0),IFNULL(err_kind,'')," +
-                "IFNULL(truncated,0),suggests FROM message " +
-                "WHERE _id IN (SELECT id FROM path WHERE id>0) ORDER BY _id ASC"
-        r().rawQuery(sql, arrayOf(sessionId, sessionId)).use { c ->
-            while (c.moveToNext()) out.add(rowOf(c, sessionId))
-        }
+        val ids =
+            ArrayList<Long>().also { list ->
+                r().rawQuery(
+                        PATH_CTE + "SELECT id FROM path WHERE id>0 ORDER BY id ASC",
+                        arrayOf(sessionId, sessionId),
+                    )
+                    .use { c -> while (c.moveToNext()) list.add(c.getLong(0)) }
+            }
+        if (ids.isEmpty()) return emptyList()
+        val out = ArrayList<ChatMsg>(ids.size)
+        // One id per read keeps every row well under the window budget, no matter how wide it is
+        ids.forEach { id -> readMessage(id, sessionId)?.let { out.add(it) } }
         if (out.isEmpty()) return out
         val slots = branchSlots(sessionId)
         if (slots.isEmpty()) return out
@@ -694,18 +751,60 @@ object Repo {
         }
     }
 
+    // Single row read with every wide column clamped, so one huge legacy row can never throw
+    private fun readMessage(id: Long, sessionId: String): ChatMsg? {
+        val full =
+            runCatching {
+                    r().rawQuery(
+                            "SELECT $NARROW_COLS FROM message WHERE _id=?",
+                            arrayOf(id.toString()),
+                        )
+                        .use { c -> if (c.moveToFirst()) rowOf(c, sessionId) else null }
+                }
+                .getOrNull()
+        if (full != null) return full
+        // Even the clamped row could not be loaded: keep the chain alive with a stub instead of
+        // silently dropping the message, and let the cut marker explain what happened
+        return runCatching {
+                r().rawQuery(
+                        "SELECT _id,role,IFNULL(created_at,0) FROM message WHERE _id=?",
+                        arrayOf(id.toString()),
+                    )
+                    .use { c ->
+                        if (c.moveToFirst()) {
+                            ChatMsg(
+                                id = c.getLong(0),
+                                role = c.getString(1) ?: "",
+                                content = CUT_MARK,
+                                truncated = true,
+                            )
+                        } else {
+                            null
+                        }
+                    }
+            }
+            .getOrNull()
+    }
+
+    // Maps a NARROW_COLS cursor; the trailing length columns decide where the cut marker goes
     private fun rowOf(c: Cursor, sessionId: String): ChatMsg {
         val role = c.getString(1)
         val raw = c.getString(2) ?: ""
+        val base = if (role == "summary") Sums.open(sessionId, raw) else raw
         return ChatMsg(
             id = c.getLong(0),
             role = role,
-            content = if (role == "summary") Sums.open(sessionId, raw) else raw,
+            content = if (c.getInt(17) > MAX_CONTENT_CHARS) base + CUT_MARK else base,
             toolCalls = parseCalls(c.getString(3)),
             toolCallId = c.getString(4),
             toolName = c.getString(5),
             isError = c.getInt(6) == 1,
-            reasoning = c.getString(7) ?: "",
+            reasoning =
+                if (c.getInt(18) > MAX_REASONING_CHARS) {
+                    (c.getString(7) ?: "") + CUT_MARK
+                } else {
+                    c.getString(7) ?: ""
+                },
             images = parseList(c.getString(8)),
             meta = parseMeta(c.getString(9)),
             starred = c.getInt(10) == 1,
@@ -758,14 +857,13 @@ object Repo {
         }
         val ids = up.asReversed() + down
         val out = ArrayList<CtxRow>(ids.size)
+        // Narrow projection: a neighbour with a multi megabyte body would break the whole read
         ids.forEach { id ->
             r().rawQuery(
-                    "SELECT _id,role,content,tool_calls,tool_call_id,tool_name,error,reasoning,images,meta,starred," +
-                        "IFNULL(parent_id,0),files,IFNULL(tool_ms,0),IFNULL(err_kind,'')," +
-                        "IFNULL(truncated,0),suggests,IFNULL(created_at,0) FROM message WHERE _id=?",
+                    "SELECT $NARROW_COLS FROM message WHERE _id=?",
                     arrayOf(id.toString()),
                 )
-                .use { c -> if (c.moveToFirst()) out.add(CtxRow(rowOf(c, sid), c.getLong(17))) }
+                .use { c -> if (c.moveToFirst()) out.add(CtxRow(rowOf(c, sid), c.getLong(19))) }
         }
         return out
     }
@@ -773,7 +871,7 @@ object Repo {
     fun updateSummary(id: Long, text: String) {
         w().update(
             "message",
-            ContentValues().apply { put("content", text) },
+            ContentValues().apply { put("content", cutChars(text, MAX_CONTENT_CHARS)) },
             "_id=?",
             arrayOf(id.toString()),
         )
@@ -790,8 +888,10 @@ object Repo {
 
     fun starred(limit: Int = 300): List<StarHit> {
         val out = ArrayList<StarHit>()
+        // Only a short excerpt is shown per star, so the bodies are cut before they reach the window
         val sql =
-            "SELECT m._id,m.role,m.content,m.created_at,m.session_id,s.title,m.reasoning " +
+            "SELECT m._id,m.role,substr(m.content,1,$STAR_CONTENT_CHARS),m.created_at,m.session_id," +
+                "s.title,substr(IFNULL(m.reasoning,''),1,$STAR_REASONING_CHARS) " +
                 "FROM message m LEFT JOIN session s ON s.id=m.session_id " +
                 "WHERE m.starred=1 ORDER BY m.created_at DESC LIMIT ?"
         r().rawQuery(sql, arrayOf(limit.toString())).use { c ->
@@ -1003,14 +1103,9 @@ object Repo {
             list.add(saved)
             return saved
         }
-        val calls =
-            if (m.toolCalls.isEmpty()) null
-            else
-                JSONArray()
-                    .also { a ->
-                        m.toolCalls.forEach { a.put(it.toJson()) }
-                    }
-                    ?.toString()
+// Every outgoing row is clamped first so no stored row can ever break a window read
+        val row = fitRow(m)
+        val calls = callsJson(row.toolCalls)
         val parent = if (m.parentId > 0L) m.parentId else headOf(sessionId)
         val id =
             w().insert(
@@ -1018,30 +1113,86 @@ object Repo {
                 null,
                 ContentValues().apply {
                     put("session_id", sessionId)
-                    put("role", m.role)
-                    put("content", m.content)
-                    put("reasoning", m.reasoning)
+                    put("role", row.role)
+                    put("content", row.content)
+                    put("reasoning", row.reasoning)
                     put("tool_calls", calls)
-                    put("tool_call_id", m.toolCallId)
-                    put("tool_name", m.toolName)
-                    put("error", if (m.isError) 1 else 0)
-                    put("images", if (m.images.isEmpty()) null else JSONArray(m.images).toString())
-                    put("files", if (m.files.isEmpty()) null else JSONArray(m.files).toString())
-                    put("tool_ms", m.toolMs)
-                    put("err_kind", m.errKind.ifBlank { null })
-                    put("truncated", if (m.truncated) 1 else 0)
-                    put(
-                        "suggests",
-                        if (m.suggests.isEmpty()) null else JSONArray(m.suggests).toString(),
-                    )
-                    put("meta", m.meta?.toJson()?.toString())
+                    put("tool_call_id", row.toolCallId)
+                    put("tool_name", row.toolName)
+                    put("error", if (row.isError) 1 else 0)
+                    put("images", jsonList(row.images))
+                    put("files", jsonList(row.files))
+                    put("tool_ms", row.toolMs)
+                    put("err_kind", row.errKind.ifBlank { null })
+                    put("truncated", if (row.truncated) 1 else 0)
+                    put("suggests", jsonList(row.suggests))
+                    put("meta", row.meta?.toJson()?.toString()?.let { cutChars(it, META_COL_CHARS) })
                     put("parent_id", parent)
                     put("created_at", System.currentTimeMillis())
                 },
             )
         setHead(sessionId, id)
         touch(sessionId)
-        return m.copy(id = id, parentId = parent)
+        return row.copy(id = id, parentId = parent)
+    }
+
+    // Clamp a message to the same character caps the read projection uses, so the stored row
+    // always fits one CursorWindow
+    private fun fitRow(m: ChatMsg): ChatMsg {
+        val calls = callsJson(m.toolCalls)
+        val reasoning = cutChars(m.reasoning, MAX_REASONING_CHARS)
+        val content = cutChars(m.content, MAX_CONTENT_CHARS)
+        val cut =
+            content != m.content ||
+                reasoning != m.reasoning ||
+                bytes(calls) > SMALL_COL_CHARS * BYTES_PER_CHAR
+        return m.copy(
+            content = content,
+            reasoning = reasoning,
+            // A clamped tool reply must surface as truncated so the card explains the cut
+            truncated = m.truncated || (cut && m.role == "tool"),
+        )
+    }
+
+    // Serialize the tool calls, cutting the argument bodies so the JSON stays inside the cap
+    private fun callsJson(calls: List<ToolCall>): String? {
+        if (calls.isEmpty()) return null
+        val arr = JSONArray()
+        var left = SMALL_COL_CHARS
+        for (c in calls) {
+            if (left <= 0) break
+            val args = cutChars(c.arguments, left)
+            arr.put(JSONObject().put("id", c.id).put("name", c.name).put("arguments", args))
+            left -= args.length + CALL_OVERHEAD_CHARS
+        }
+        return if (arr.length() == 0) null else arr.toString()
+    }
+
+    // Serialize the leading entries that fit the cap, always producing valid JSON
+    private fun jsonList(items: List<String>): String? {
+        if (items.isEmpty()) return null
+        val arr = JSONArray()
+        var left = SMALL_COL_CHARS
+        for (s in items) {
+            if (left <= 0) break
+            val one = cutChars(s, left)
+            arr.put(one)
+            left -= one.length + LIST_ITEM_CHARS
+        }
+        return if (arr.length() == 0) null else arr.toString()
+    }
+
+    // UTF-8 byte length used to keep a row inside the window budget
+    private fun bytes(s: String?): Int = s?.toByteArray(Charsets.UTF_8)?.size ?: 0
+
+    // Cut a string down to at most [cap] characters, closing with the truncation marker
+    private fun cutChars(s: String, cap: Int): String {
+        if (s.length <= cap) return s
+        val room = (cap - CUT_MARK.length).coerceAtLeast(0)
+        // A high surrogate must not be left dangling, so back off one character in that case
+        val end =
+            if (room > 0 && Character.isHighSurrogate(s[room - 1])) room - 1 else room
+        return s.substring(0, end) + CUT_MARK
     }
 
     fun recordUsage(

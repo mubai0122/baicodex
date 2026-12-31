@@ -27,6 +27,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.net.api.llm.think.ThinkCaps
 
 @RunWith(AndroidJUnit4::class)
 class ThinkCapsTest {

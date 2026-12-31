@@ -36,6 +36,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.agent.tool.exec.flow.chatContext
+import b.ai.agent.tool.exec.flow.roleWord
+import b.ai.agent.tool.exec.flow.snippetOf
+import b.ai.agent.tool.schema.fn
+import b.ai.agent.tool.schema.params
 
 @RunWith(AndroidJUnit4::class)
 class ChatContextToolTest {
@@ -74,7 +79,7 @@ class ChatContextToolTest {
     // The definition has to advertise the one required field, or the model will call it blind
     @Test
     fun schemaDeclaresMessageIdAsRequired() {
-        val defs = Tools.definitions()
+        val defs = Tools.allDefinitions()
         var found: JSONObject? = null
         for (i in 0 until defs.length()) {
             val o = defs.optJSONObject(i) ?: continue

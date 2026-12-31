@@ -190,6 +190,9 @@
     <string name="ms_no_base">base_url なし</string>
     <string name="ms_pick_provider">プロバイダーを選択</string>
     <string name="ms_pick_provider_sub">選択すると base_url がフォームに入ります。変更も可能</string>
+    <string name="ms_pick_config">設定を選択</string>
+    <string name="ms_pick_config_sub">設定をタップすると切り替わります。新規作成は右のプラスボタンから</string>
+    <string name="ms_group_count">%1$d 件の設定</string>
     <string name="ms_pick_model">モデルを選択</string>
     <string name="ms_model_count">{base_url}/models から %1$d 件</string>
     <string name="ms_new_cfg">新規設定</string>
@@ -282,6 +285,9 @@
     <string name="cs_collapse">閉じる</string>
     <string name="cs_expand">展開</string>
     <string name="cs_part_diff">部分変更</string>
+    <string name="cs_diff_same">文字の差分はありません</string>
+    <string name="cs_diff_title">変更差分</string>
+    <string name="cs_diff_count">%1$d 件の変更</string>
     <string name="cs_no_output">（出力なし）</string>
     <string name="cs_fail">失敗</string>
     <string name="cs_tool_fold">%1$d 個のツールを呼び出し</string>
@@ -558,7 +564,7 @@
     <string name="se_047">エージェントの役割</string>
     <string name="se_048">カスタムシステムプロンプト</string>
     <string name="se_049">スキル</string>
-    <string name="se_050">ツール権限</string>
+    <string name="se_050">ツール</string>
     <string name="se_051">ビルドツールチェーン</string>
     <string name="se_052">Linux 環境</string>
     <string name="se_053">同梱 Ubuntu</string>
@@ -1188,16 +1194,15 @@
     <string name="se_bg_plain">単色</string>
     <string name="se_bg_grad">柔らかいグラデーション</string>
     <string name="se_bg_dots">ドット</string>
-    <string name="se_bk">バックアップと復元</string>
-    <string name="se_bk_d">すべてを 1 つの zip に書き出します。機種変更や初期化の前に</string>
+    <string name="se_bk">設定管理</string>
+    <string name="se_bk_d">機種変更や初期化の前に、設定全体をバックアップ・復元します</string>
     <string name="se_bk_doing">処理中…</string>
     <string name="se_bk_ok">選択した場所に書き出しました</string>
     <string name="se_bk_fail">書き出しに失敗しました。別の場所でお試しください</string>
     <string name="se_bk_imported">読み込みました。アプリを再起動すると反映されます</string>
     <string name="se_bk_bad">この zip は BaiAgent のバックアップではありません</string>
-    <string name="se_bk_export">バックアップを書き出す</string>
-    <string name="se_bk_import">バックアップを読み込む</string>
-    <string name="se_bk_note">データベース・すべての設定・スキル / ペルソナ / モデル一覧・アバターを含みます。ワークスペースのファイルと Linux 環境は含みません</string>
+    <string name="se_bk_export">設定を書き出す</string>
+    <string name="se_bk_import">設定を読み込む</string>
     <string name="dw_memory">記憶</string>
     <string name="mem_title">永久記憶</string>
     <string name="mem_hint">ここに書いた内容は毎回 AI に送られます。削除すると送られなくなります。</string>
@@ -2510,6 +2515,44 @@
     <string name="se_bk_secrets_d" formatted="false">API キー、SSH パスワード、GitHub トークン、スキル秘密鍵をまとめて梱包し、別端末で復元できます。暗号文のままで、同じバージョンの Baicodex だけが開けます</string>
     <string name="se_bk_fail_x" >書き出しに失敗：%1$s</string>
     <string name="se_bk_bad_x" >読み込みに失敗：%1$s</string>
+    <string name="bk_exp_d">設定全体を 1 つの暗号化ファイルに書き出します</string>
+    <string name="bk_imp_d">バックアップファイルから設定全体を復元します</string>
+    <string name="bk_safe_t">書き出し前の注意</string>
+    <string name="bk_safe_b1">書き出した設定ファイルは誰でも利用できます。API キー、GitHub 認証情報、SSH 認証情報などの機密情報が含まれます</string>
+    <string name="bk_safe_b2">自分だけが使えるようにしたい場合は、次の機能を有効にできます（任意）</string>
+    <string name="bk_safe_p">パスワード確認を有効にする</string>
+    <string name="bk_safe_pd">有効にすると読み込み時にパスワードの確認が必要になります</string>
+    <string name="bk_safe_d">端末バインドを有効にする</string>
+    <string name="bk_safe_dd">この端末に紐付け、他の端末からは読み込めなくなります。ごく稀に端末確認に失敗するため、不要なら有効にしないでください</string>
+    <string name="bk_safe_n">2 つのスイッチは併用できます。両方有効な場合はパスワード確認のあとに端末確認を行います</string>
+    <string name="bk_safe_go">書き出す</string>
+    <string name="bk_pass_t">パスワードを入力</string>
+    <string name="bk_pass_ph">読み込み用パスワード</string>
+    <string name="bk_pass_bad">パスワードが違うため読み込めません</string>
+    <string name="bk_pass_set">対象パスワードを設定</string>
+    <string name="bk_pass_need">パスワードは必須です</string>
+    <string name="bk_dev_bad">端末確認に失敗しました：このファイルは別の端末に紐付いています</string>
+    <string name="bk_box_bad">ファイルが破損しているか改変されています</string>
+    <string name="bk_sh_row">設定の共有</string>
+    <string name="bk_sh_row_d">共有する設定項目を選び、圧縮ファイルとして書き出します</string>
+    <string name="bk_sh_t">共有する設定を選択</string>
+    <string name="bk_sh_d">書き出したファイルにはチェックした項目だけが含まれます</string>
+    <string name="bk_sh_g1">外観のカスタマイズ</string>
+    <string name="bk_sh_g2">ジェスチャー</string>
+    <string name="bk_sh_g3">組版</string>
+    <string name="bk_sh_g4">エージェントのペルソナ</string>
+    <string name="bk_sh_g5">追加のシステムプロンプト</string>
+    <string name="bk_sh_go">書き出す</string>
+    <string name="bk_sh_busy">書き出し中…</string>
+    <string name="bk_sh_ok">書き出しました</string>
+    <string name="bk_sh_copy">パスをコピー</string>
+    <string name="bk_sh_open">他のアプリで開く</string>
+    <string name="bk_sh_send">圧縮ファイルを共有</string>
+    <string name="bk_sh_copied">パスをコピーしました</string>
+    <string name="bk_sh_fail">エクスポートに失敗しました。ストレージ権限を確認して再試行してください</string>
+    <string name="ms_del_cur">この設定を削除</string>
+    <string name="ms_del_msg">設定「%1$s」を削除しますか。元に戻せません。</string>
+    <string name="ms_del_last">設定は最低 1 つ必要なので削除できません</string>
     <string name="se_366" formatted="false">正確な位置の注入</string>
     <string name="se_367" formatted="false">毎回測位し直すため、前回の記録より正確</string>
     <string name="se_368" formatted="false">オフ：前回の位置のみ使用し、能動的な測位はしない</string>
@@ -2640,7 +2683,7 @@
     <string name="cs_max_on" formatted="false">最大 · オン</string>
     <string name="cs_queue_title" formatted="false">送信待ちキュー</string>
     <string name="cs_more_rounds" >さらに前の %1$d ターンを表示</string>
-    <string name="cs_queue_tip" formatted="false">返信中に入力した内容はここに並び、このターンが終わると順に送信されます</string>
+    <string name="cs_queue_tip" formatted="false">返信中に入力した内容はここに並びます。長押しで並べ替え、送信を押すとすぐ送信されます</string>
     <string name="cs_draft_keep_edit" formatted="false">編集中の下書きを保存</string>
     <string name="cs_draft_keep_edit_on" formatted="false">既定でオン：離れて戻っても編集状態が残り、送信すると元のメッセージを書き換えます</string>
     <string name="cs_draft_keep_edit_off" formatted="false">オフ：セッションを離れると編集は解除され、送信すると新しいメッセージになります</string>
@@ -2650,7 +2693,6 @@
     <string name="cs_ask_resume" formatted="false">回答を自動送信</string>
     <string name="cs_ask_resume_on" formatted="false">質問したターンが既に終了している場合（アプリ再起動や停止）、回答はユーザーメッセージとしてモデルに送信されます</string>
     <string name="cs_ask_resume_off" formatted="false">オフ：回答は入力欄に入るだけで、送信はご自身で行います</string>
-    <string name="ag_queue_next" formatted="false">先頭に移動：このターンが終わり次第すぐ送信</string>
     <string name="ag_queue_other" formatted="false">これは別の会話のものです。戻ってから送信できます</string>
     <string name="ag_par_fmt" >ツール %1$d 件を並列実行</string>
     <string name="ag_par_done" >並列実行の完了 %1$d/%2$d</string>
@@ -2689,8 +2731,8 @@
     <string name="se_pg_emoji_sub" formatted="false">分類、画像の差し替え、リセット。返信内のマーカーから描画</string>
     <string name="se_pg_ui_theme" formatted="false">外観</string>
     <string name="se_pg_ui_theme_sub" formatted="false">言語、テーマ色、文字サイズ、背景、ガラス質感、カードと入力欄</string>
-    <string name="se_pg_md" formatted="false">Markdown レイアウト</string>
-    <string name="se_pg_md_sub" formatted="false">本文サイズ、行間、段落間隔、リストの字下げ、左右余白、コードサイズ。ライブプレビュー付き</string>
+    <string name="se_pg_md" formatted="false">レンダリングとレイアウト</string>
+    <string name="se_pg_md_sub" formatted="false">本文サイズ、行間、段落間隔、リストの字下げ、左右余白、コードサイズ</string>
     <string name="se_pg_ui_nav" formatted="false">フローティングとジェスチャー</string>
     <string name="se_pg_ui_nav_sub" formatted="false">フローティングチャットの権限・サイズ・位置、戻るジェスチャー</string>
     <string name="se_pg_ui_input" formatted="false">入力</string>
@@ -3257,9 +3299,15 @@
     <string name="dw_grp_old">1年以前</string>
     <string name="se_new_style_t">新しいスタイルを使用</string>
     <string name="se_new_render_t">新しい描画スタイルを使用</string>
-    <string name="se_new_render_d">オンにすると、チャット内のコードブロック・引用・表・返信下の候補が入力欄と同じぼかし薄ガラスになり、白い塊ではなくなります。既定でオン</string>
+    <string name="se_new_render_d">オンにすると、チャット内のコードブロック・引用・表・返信下の候補が入力欄と同じぼかし薄ガラスになり、白い塊ではなくなります</string>
     <string name="se_new_charge_t">新しい思考強度スライダーを使用</string>
-    <string name="se_new_charge_d">オンにすると思考強度スライダーが Codex 風になり、青から紫への連続グラデーションのトラック、上位レベルでの星屑パーティクル、最高レベルでの星のバーストが付きます。レベルは指を離したときに適用。既定でオン</string>
+    <string name="se_new_charge_d">オンにすると思考強度スライダーが Codex 風になり、青から紫への連続グラデーションのトラック、上位レベルでの星屑パーティクル、最高レベルでの星のバーストが付きます。レベルは指を離したときに適用</string>
+    <string name="se_new_glow_t">入力欄の入力グロー</string>
+    <string name="se_new_glow_d">オンにすると、思考の段階が最上位のときだけ入力中の入力欄に光が溜まり、止まると自然に消えます。色は上のスライダーの配色に従います</string>
+    <string name="se_glow_always_t">入力グローを常時オン</string>
+    <string name="se_glow_always_d">オンにすると思考段階に関係なく、思考スイッチが入っていればどの段階でも入力中に光ります。オフにすると最上位の段階のみ</string>
+    <string name="se_new_diff_t">新しい diff スタイルを使用</string>
+    <string name="se_new_diff_d">オンにするとツールの変更を 1 つのインライン diff として表示します。削除は取り消し線、追加は色付きで、閲覧のみで内容は変更しません</string>
     <string name="se_charge_cfg_t">スライダー設定</string>
     <string name="se_charge_cfg_sub">手触り・目盛り・配色・星屑エフェクト</string>
     <string name="se_charge_preview_t">ライブプレビュー</string>
@@ -3505,6 +3553,12 @@
     <string name="se_tool_stamp_batt_sub">呼び出し時点の電池残量と充電状態を書き込みます</string>
     <string name="se_tool_pref">ツールの設定</string>
     <string name="se_tool_pref_sub">ファイルの変更・削除前にスナップショットを自動保存</string>
+    <string name="se_tool_inject">ツール注入</string>
+    <string name="se_tool_inject_sub">どのツールに完全なパラメータ表を下発するかを決めます。残りは名前と一行の説明のみです</string>
+    <string name="se_inject_all">すべて注入</string>
+    <string name="se_inject_partial">一部注入</string>
+    <string name="se_inject_names">名前のみ注入</string>
+    <string name="se_inject_tool_desc">完全なパラメータ表を下発します。オフにすると名前と一行の説明だけが送られます</string>
 
     <!-- Reasoning level fallback -->
     <string name="think_no_level">現在のモデルは推論強度の段階を提供していません（モデル設定 → 思考段階で宣言できます）</string>
@@ -4015,6 +4069,8 @@
     <string name="mdl_ds_scan_empty">このパッケージに読み込める会話がありません</string>
     <string name="se_think_full_t">新しい思考展開スタイルを使う</string>
     <string name="se_think_full_d">オン：思考を高さ制限なく全展開。オフ：高さ制限付きのスクロール表示。</string>
+    <string name="se_lattice_glow_t">思考ラティスの既定のグロー</string>
+    <string name="se_lattice_glow_d">オン：明るいマスに淡い光の輪が付く。オフ：マスのみ表示。</string>
     <string name="se_search_cite_t">検索結果の引用を表示</string>
     <string name="se_search_cite_d">オン：回答内の [n] をタップ可能な出典チップに変換。オフ：プロンプトで引用を求めず、表示もしません。</string>
     <string name="se_tool_fold_t">ツール呼び出しを自動で折りたたむ</string>
@@ -4444,6 +4500,20 @@
     <string name="glb_conf_saved">設定を保存しました</string>
     <string name="glb_conf_reset">既定に戻す</string>
     <string name="glb_conf_reset_d">すべての設定を出荷時の値に戻します</string>
+    <string name="glb_conf_sec_overlay">オーバーレイ</string>
+    <string name="glb_conf_grid_div">グリッド分割</string>
+    <string name="glb_conf_grid_div_d">グリッドの分割数。偶数にすると中心線が原点に揃います</string>
+    <string name="glb_conf_compass">方位コンパス</string>
+    <string name="glb_conf_compass_d">左上に現在の向きを表示します</string>
+    <string name="glb_conf_zoom_pad">ズームボタン</string>
+    <string name="glb_conf_zoom_pad_d">画面に拡大と縮小のボタンを出します</string>
+    <string name="glb_conf_perf">パフォーマンスパネル</string>
+    <string name="glb_conf_perf_d">フレームレート、このプロセスの CPU 使用率とメモリを表示します</string>
+    <string name="glb_perf_fps">FPS</string>
+    <string name="glb_perf_cpu">CPU</string>
+    <string name="glb_perf_mem">メモリ</string>
+    <string name="glb_zoom_in">拡大</string>
+    <string name="glb_zoom_out">縮小</string>
     <string name="pin_delete">削除</string>
     <string name="pin_bio">指紋または顔で認証</string>
     <string name="bio_title">本人確認</string>
@@ -4527,4 +4597,46 @@
     <string name="qb_fail_none">エンドポイントがクォータ情報を返しませんでした</string>
     <string name="qb_fail_net">ネットワークが利用できません。後で再試行してください</string>
     <string name="qb_fail_http">このアカウントはクォータを取得できません</string>
+    <string name="bk_im_row">共有設定をインポート</string>
+    <string name="bk_im_row_d">共有されたアーカイブから設定項目を読み込みます</string>
+    <string name="bk_im_ok">インポートしました。アプリを再起動すると反映されます</string>
+    <string name="bk_im_bad">このアーカイブにインポートできる設定はありません</string>
+    <string name="se_new_btn_t">新しいボタンスタイルを使う</string>
+    <string name="se_new_btn_d">通常のボタンとチップを入力欄と同じリキッドグラス質感にします</string>
+    <string name="se_new_prefix_t">新しいセクション見出しのアイコンを使う</string>
+    <string name="se_new_prefix_d">設定の各グループ見出しの前に小さなアイコンを表示します</string>
+    <string name="rf_queued">待機中</string>
+    <string name="rf_generating">生成中</string>
+    <string name="rf_refining">仕上げ中</string>
+    <string name="rf_complete">完成</string>
+    <string name="rf_error">失敗</string>
+    <string name="rf_retry">再試行</string>
+    <string name="rs_entry_t">設定を初期値に戻す</string>
+    <string name="rs_entry_d">復元する分類を選び、工場出荷時の値に戻します</string>
+    <string name="rs_title">設定を初期値に戻す</string>
+    <string name="rs_sub">分類ごとに初期値へ戻し、進捗を表示します</string>
+    <string name="rs_all">すべて選択</string>
+    <string name="rs_none">すべて解除</string>
+    <string name="rs_go">初期値に戻す</string>
+    <string name="rs_busy">復元中</string>
+    <string name="rs_progress">復元済み %1$d / %2$d</string>
+    <string name="rs_done">完了：%1$d / %2$d 件を復元しました</string>
+    <string name="rs_sel">%1$d 件選択中</string>
+    <string name="rs_empty">先に復元する分類を選択してください</string>
+    <string name="rs_tip">選択した分類のみ消去され、チャット履歴や記憶、キーは影響を受けません</string>
+    <string name="rs_restart">言語やフォントは再起動後に完全に反映されます</string>
+    <string name="rs_misc_t">その他の設定</string>
+    <string name="rs_count">%1$d 件</string>
+    <string name="m3dr_engine">レンダリングエンジン</string>
+    <string name="m3dr_engine_d">glb・gltf・stl のプレビューはすべてこのエンジンを使い、未接続の段階は WebView で描画されます</string>
+    <string name="m3dr_nowebview">未接続のため、現在は WebView が描画します</string>
+    <string name="m3dr_webview">WebView（既定）</string>
+    <string name="m3dr_webview_d">同梱の three.js ページ、互換性が最も高い</string>
+    <string name="m3dr_opengl">OpenGL</string>
+    <string name="m3dr_opengl_d">OpenGL ES 2 パイプラインで直接描画、WebView 不要</string>
+    <string name="m3dr_openes">OpenES</string>
+    <string name="m3dr_openes_d">モダンな OpenGL ES 3 経路で直接描画、WebView 不要</string>
+    <string name="m3dr_vulkan">Vulkan</string>
+    <string name="m3dr_vulkan_d">Vulkan ネイティブパイプライン、WebView 不要</string>
+    <string name="glb_gone_t">モデルを開けません</string>
 </resources>

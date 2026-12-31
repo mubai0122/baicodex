@@ -30,6 +30,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import b.ai.ui.screen.chat.main.bar.DrawerKeyHitSize
+import b.ai.ui.screen.chat.main.bar.DrawerKeyIconSize
+import b.ai.ui.screen.chat.main.bar.DrawerKeyScale
+import b.ai.ui.screen.chat.main.bar.DrawerKeySize
 
 @RunWith(AndroidJUnit4::class)
 class DrawerKeySizeTest {

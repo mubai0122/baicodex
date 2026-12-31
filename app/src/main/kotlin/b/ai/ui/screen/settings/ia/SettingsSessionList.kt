@@ -51,23 +51,38 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import b.ai.App
 import b.ai.R
+import b.ai.core.cfg.app.Cfg
 import b.ai.agent.memory.Memory
 import b.ai.agent.run.Agent
-import b.ai.agent.run.SessionOps
+import b.ai.agent.run.turn.SessionOps
 import b.ai.core.data.db.SessionIo
 import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.SessionRow
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.about.cfg.*
+import b.ai.ui.screen.settings.about.upd.*
 import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.agent.dev.*
+import b.ai.ui.screen.settings.agent.dsh.*
+import b.ai.ui.screen.settings.agent.sec.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.core.se.*
+import b.ai.ui.screen.settings.core.ui.*
 import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.kit.sec.*
+import b.ai.ui.screen.settings.model.card.prov.*
+import b.ai.ui.screen.settings.model.card.sec.*
+import b.ai.ui.screen.settings.model.local.*
+import b.ai.ui.screen.settings.model.local.dlg.*
+import b.ai.ui.screen.settings.model.setup.*
+import b.ai.ui.screen.settings.model.setup.pick.*
 import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.perm.a11y.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.sec.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BorderGray
@@ -77,18 +92,21 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.LocalPicker
-import b.ai.ui.widget.PickItem
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.Tag
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.LocalPicker
+import b.ai.ui.widget.base.PickItem
+import b.ai.ui.widget.base.PrimaryButton
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
+import b.ai.ui.widget.base.Tag
+import b.ai.ui.widget.base.tap
 import java.io.File
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal fun sessTime(t: Long): String {
     if (t <= 0L) return ""
@@ -123,21 +141,27 @@ fun LazyListScope.sessionListSec() {
         val importLauncher =
             rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
                 if (uri != null) {
-                    val txt = runCatching {
-                        ctx.contentResolver.openInputStream(uri)?.use {
-                            it.readBytes().toString(Charsets.UTF_8)
+                    // Reading the picked file and importing it both touch disk and the database
+                    scope.launch {
+                        val txt = withContext(Dispatchers.IO) {
+                            runCatching {
+                                    ctx.contentResolver.openInputStream(uri)?.use {
+                                        it.readBytes().toString(Charsets.UTF_8)
+                                    }
+                                }
+                                .getOrNull()
                         }
-                    }
-                        .getOrNull()
-                    if (txt == null) {
-                        toast(App.self.getString(R.string.ia_sess_no_file))
-                    } else {
-                        val tmp = File(ctx.cacheDir, "session-import.json")
-                        runCatching { tmp.writeText(txt) }
-                        val msg = SessionIo.import(tmp)
-                        runCatching { tmp.delete() }
-                        Agent.refreshSessions()
-                        toast(msg)
+                        if (txt == null) {
+                            toast(App.self.getString(R.string.ia_sess_no_file))
+                        } else {
+                            val tmp = File(ctx.cacheDir, "session-import.json")
+                            val msg = withContext(Dispatchers.IO) {
+                                runCatching { tmp.writeText(txt) }
+                                SessionIo.import(tmp).also { runCatching { tmp.delete() } }
+                            }
+                            Agent.refreshSessions()
+                            toast(msg)
+                        }
                     }
                 }
             }
@@ -146,6 +170,7 @@ fun LazyListScope.sessionListSec() {
         SectionTitle(
             App.self.getString(R.string.ia_sess_list),
             App.self.getString(R.string.ia_sess_total, sorted.size),
+            icon = seSecIconOn(Cfg.seNewPrefix, R.string.ia_sess_list),
         )
         SeCard {
             if (sorted.isEmpty()) {
@@ -230,9 +255,15 @@ fun LazyListScope.sessionListSec() {
                                     val fmts =
                                         SessionIo.Fmt.entries.map { fmt ->
                                             PickItem(fmt.label, false) {
-                                                val (f, msg) = SessionIo.exportAs(listOf(s.id), fmt)
-                                                toast(msg)
-                                                if (f == null) Unit
+                                                // Export walks the whole history, so it runs in a coroutine
+                                                scope.launch {
+                                                    val (f, msg) =
+                                                        withContext(Dispatchers.IO) {
+                                                            SessionIo.exportAs(listOf(s.id), fmt)
+                                                        }
+                                                    toast(msg)
+                                                    if (f == null) Unit
+                                                }
                                             }
                                         }
                                     picker(

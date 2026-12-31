@@ -89,7 +89,7 @@ import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.ScrimBlack
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.tap
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -206,6 +206,20 @@ internal fun chargeInkAt(pct: Float, palette: ChargePalette = DefaultChargePalet
 internal fun chargeKnobLeft(pct: Float, width: Float, knobPx: Float): Float =
     ((width - knobPx).coerceAtLeast(0f) * pct.coerceIn(0f, 1f))
 
+// The top tier turns violet: label and knob borrow the palette ink on the last step
+internal fun chargeTopInk(atTop: Boolean, fallback: Color, palette: ChargePalette): Color =
+    if (atTop) palette.ink else fallback
+
+// Knob fill switches to the violet ink on the top tier so the last step stands apart
+internal fun chargeKnobFill(atTop: Boolean, palette: ChargePalette): Color =
+    if (atTop) palette.ink else OnAccent
+
+// The top step is reached when the rounded index hits the last level of the ladder
+internal fun chargeAtTop(pct: Float, count: Int): Boolean {
+    val c = count.coerceAtLeast(2)
+    return (pct.coerceIn(0f, 1f) * (c - 1)).roundToInt() >= c - 1
+}
+
 internal fun chargeStarPhase(index: Int): Float = ((index + 1) * GoldenRatio) % 1f
 
 internal fun chargeSnapRatio(pct: Float, count: Int, motion: String): Float {
@@ -295,7 +309,7 @@ internal fun CodexChargeSlider(
     val shape = chargeShapeOf(Cfg.chargeShape)
     val burstOn = Cfg.chargeBurst
     val energy = chargeEnergy(ratio)
-    val atTop = (ratio * span).roundToInt() >= count - 1
+    val atTop = chargeAtTop(ratio, count)
     val burst = remember { Animatable(0f) }
     LaunchedEffect(atTop, burstOn) {
         if (atTop && burstOn) {
@@ -349,7 +363,7 @@ internal fun CodexChargeSlider(
             Text(
                 levels[(ratio * span).roundToInt().coerceIn(0, count - 1)].uppercase(),
                 fontSize = 10.sp,
-                color = chargeInkAt(ratio, palette),
+                color = chargeTopInk(atTop, chargeInkAt(ratio, palette), palette),
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -433,7 +447,11 @@ internal fun CodexChargeSlider(
                         IntOffset(chargeKnobLeft(ratio, barPx.toFloat(), knobPx).roundToInt(), 0)
                     }
                     .size(knobDp)
-                    .background(OnAccent, CircleShape),
+                    .background(chargeKnobFill(atTop, palette), CircleShape)
+                    .then(
+                        if (atTop) Modifier.border(2.dp, palette.ink.copy(alpha = 0.45f), CircleShape)
+                        else Modifier
+                    ),
             )
         }
     }

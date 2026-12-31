@@ -31,6 +31,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.core.model.chat.aux.AiSumModel
 
 class AiSumModelTest {
 

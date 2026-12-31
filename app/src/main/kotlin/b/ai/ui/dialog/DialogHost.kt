@@ -66,11 +66,11 @@ import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.perm.Perms
 import b.ai.net.api.llm.text
-import b.ai.ui.glass.LocalCardSlot
-import b.ai.ui.glass.LocalOverlayBackdrop
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.glass.panelGlass
+import b.ai.ui.glass.fx.LocalCardSlot
+import b.ai.ui.glass.fx.LocalOverlayBackdrop
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
+import b.ai.ui.glass.panel.panelGlass
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.DangerRed
@@ -81,9 +81,9 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.WarnAmber
 import b.ai.ui.theme.WarnAmberSoft
-import b.ai.ui.widget.Tag
-import b.ai.ui.widget.ToolIcon
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.Tag
+import b.ai.ui.widget.base.ToolIcon
+import b.ai.ui.widget.base.tap
 import org.json.JSONObject
 
 object Overlay {

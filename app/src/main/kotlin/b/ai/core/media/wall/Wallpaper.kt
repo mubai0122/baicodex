@@ -20,7 +20,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.store.Layout
 import b.ai.core.misc.state.MainStateMap
 import b.ai.native.media.Blur
 import java.io.BufferedOutputStream

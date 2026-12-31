@@ -31,6 +31,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import b.ai.agent.tool.exec.device.backup
+import b.ai.agent.tool.schema.fn
 
 class BackupToolTest {
 
@@ -142,7 +144,7 @@ class BackupToolTest {
     // The backup definition must appear exactly once and document the restore action.
     @Test
     fun definitionIsPresentOnce() {
-        val arr = Tools.definitions()
+        val arr = Tools.allDefinitions()
         val names = ArrayList<String>()
         var hits = 0
         for (i in 0 until arr.length()) {

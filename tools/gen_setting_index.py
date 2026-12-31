@@ -66,6 +66,13 @@ DIALOG_OWNER = {
     "PinDialog.kt": "chat_session",
 }
 
+# Files outside the scanned settings tree whose strings a settings page still renders through a
+# registry. The render tier picker resolves its labels from the device model registry, so without
+# this the tier names and descriptions never reach the page that shows them.
+EXTRA_OWNER = {
+    "/app/src/main/kotlin/b/ai/device/model/GlbEngine.kt": "ui_md",
+}
+
 
 def block_of(text, start):
     """Brace matching from the first opening brace after start, empty when there is none."""
@@ -221,6 +228,15 @@ def main():
         if not match or pid not in out:
             continue
         for r in RES_RE.findall(io.open(match[0], encoding="utf-8").read()):
+            if r not in covered:
+                out[pid].append(r)
+                covered.add(r)
+    # Whole files owned by one settings page, they live outside the scanned settings tree
+    for suffix, pid in EXTRA_OWNER.items():
+        path = BASE + suffix
+        if pid not in out or not os.path.isfile(path):
+            continue
+        for r in RES_RE.findall(io.open(path, encoding="utf-8").read()):
             if r not in covered:
                 out[pid].append(r)
                 covered.add(r)

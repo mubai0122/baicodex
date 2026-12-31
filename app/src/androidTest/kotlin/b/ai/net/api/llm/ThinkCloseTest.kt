@@ -34,6 +34,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.net.api.llm.think.ThinkRules
 
 @RunWith(AndroidJUnit4::class)
 class ThinkCloseTest {
@@ -99,7 +100,9 @@ class ThinkCloseTest {
 
     @Test
     fun alwaysOnCannotOverrideTheChatSwitch() {
-        // A user rule that asks to always think must still lose against an explicit close
+        // A user rule that asks to always think must still lose against an explicit close. The
+        // values stay quoted on purpose: that is the shape an older build saved to disk, so the
+        // load path still has to unquote them before they reach the request body.
         val rules = JSONArray().put(
             JSONObject()
                 .put("id", "force")

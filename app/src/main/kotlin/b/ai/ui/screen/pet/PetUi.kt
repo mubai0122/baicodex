@@ -69,8 +69,8 @@ import b.ai.ui.theme.PetBubbleDark
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.PrimaryButton
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.PrimaryButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 

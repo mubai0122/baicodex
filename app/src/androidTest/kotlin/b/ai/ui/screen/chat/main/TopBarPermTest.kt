@@ -25,6 +25,11 @@ import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.Settings
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import b.ai.ui.screen.chat.main.bar.ShieldOutline
+import b.ai.ui.screen.chat.main.bar.permMenuIconOf
+import b.ai.ui.screen.chat.main.bar.permMenuLabelRes
+import b.ai.ui.screen.chat.main.bar.permQuickIds
+import b.ai.ui.screen.chat.main.bar.permQuickModeOf
 
 class TopBarPermTest {
 

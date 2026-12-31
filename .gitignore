@@ -75,13 +75,9 @@ Baicodex.zip
 
 .config/
 
-windows/_egui-prototype/.cargo/
+windows/
 
-installer/build/
-installer/dist/
-installer/server/
-installer/build.sh
-installer/README.md
+installer/
 
 build.log
 
@@ -90,3 +86,4 @@ package.json
 package-lock.json
 format-all-kt.mjs
 strip-kt-comments.mjs
+

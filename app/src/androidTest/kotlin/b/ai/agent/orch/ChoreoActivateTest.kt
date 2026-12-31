@@ -24,8 +24,8 @@
 
 package b.ai.agent.orch
 
-import b.ai.agent.run.PromptStore
-import b.ai.agent.tool.Choreo
+import b.ai.agent.run.prompt.PromptStore
+import b.ai.agent.tool.exec.flow.Choreo
 import b.ai.agent.tool.Tools
 import b.ai.prompt.PromptTestBase
 import org.junit.Assert.assertEquals

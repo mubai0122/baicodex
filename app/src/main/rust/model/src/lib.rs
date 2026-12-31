@@ -6,6 +6,7 @@
 //! flip / clear / info. Every op returns `{"ok":true,...}` or `{"ok":false,"err":...}`
 //! and never panics, so a malformed script degrades to a readable tool error.
 
+pub mod engine;
 pub mod mesh;
 
 use mesh::Mesh;

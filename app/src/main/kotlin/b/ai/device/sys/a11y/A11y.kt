@@ -34,7 +34,7 @@ import b.ai.core.cfg.app.Cfg
 import b.ai.device.pet.Pet
 import b.ai.device.sys.host.Capsule
 import b.ai.net.api.llm.text
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.tap
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.CountDownLatch

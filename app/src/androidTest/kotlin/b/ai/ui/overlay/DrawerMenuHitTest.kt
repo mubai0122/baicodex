@@ -27,6 +27,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.overlay.drawer.MenuAct
+import b.ai.ui.overlay.drawer.menuActOf
+import b.ai.ui.overlay.drawer.menuHit
 
 @RunWith(AndroidJUnit4::class)
 class DrawerMenuHitTest {

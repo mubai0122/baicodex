@@ -14,7 +14,7 @@
 
 package b.ai.core.plugin.skill
 
-import b.ai.agent.run.PromptI18n
+import b.ai.agent.run.prompt.PromptI18n
 import b.ai.core.model.chat.AuthStyle
 import b.ai.core.model.chat.Provider
 

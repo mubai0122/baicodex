@@ -16,7 +16,7 @@ package b.ai.net.api.update
 
 import android.util.Log
 import b.ai.App
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.store.Layout
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL

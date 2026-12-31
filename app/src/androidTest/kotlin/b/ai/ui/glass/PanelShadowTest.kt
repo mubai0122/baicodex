@@ -25,6 +25,7 @@ package b.ai.ui.glass
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import b.ai.ui.glass.panel.panelShadowOf
 
 class PanelShadowTest {
 

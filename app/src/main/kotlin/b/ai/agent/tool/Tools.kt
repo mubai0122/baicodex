@@ -28,9 +28,94 @@ import b.ai.net.api.llm.text
 import b.ai.net.mcp.Mcp
 import b.ai.net.mm.Mm
 import b.ai.net.mm.MmKind
-import b.ai.net.search.Search
+import b.ai.net.search.agg.Search
 import org.json.JSONArray
 import org.json.JSONObject
+import b.ai.agent.tool.exec.clip
+import b.ai.agent.tool.exec.device
+import b.ai.agent.tool.exec.device.SET_ACT_REPLACE_KEY
+import b.ai.agent.tool.exec.device.appSetting
+import b.ai.agent.tool.exec.device.backup
+import b.ai.agent.tool.exec.device.execLinux
+import b.ai.agent.tool.exec.device.execShell
+import b.ai.agent.tool.exec.device.flashModule
+import b.ai.agent.tool.exec.device.plcDraw
+import b.ai.agent.tool.exec.device.proj
+import b.ai.agent.tool.exec.device.refactorTool
+import b.ai.agent.tool.exec.device.sshTool
+import b.ai.agent.tool.exec.device.termSend
+import b.ai.agent.tool.exec.device.termView
+import b.ai.agent.tool.exec.device.zipOp
+import b.ai.agent.tool.exec.flow.Choreo
+import b.ai.agent.tool.exec.flow.a2a
+import b.ai.agent.tool.exec.flow.chatContext
+import b.ai.agent.tool.exec.flow.chatSearch
+import b.ai.agent.tool.exec.flow.extra
+import b.ai.agent.tool.exec.flow.feedback
+import b.ai.agent.tool.exec.flow.flowAuto
+import b.ai.agent.tool.exec.flow.flowList
+import b.ai.agent.tool.exec.flow.flowSave
+import b.ai.agent.tool.exec.flow.mcpCall
+import b.ai.agent.tool.exec.flow.planClose
+import b.ai.agent.tool.exec.flow.planCreate
+import b.ai.agent.tool.exec.flow.planFind
+import b.ai.agent.tool.exec.flow.planStatus
+import b.ai.agent.tool.exec.jsRun
+import b.ai.agent.tool.exec.jsTool
+import b.ai.agent.tool.exec.mediaControl
+import b.ai.agent.tool.exec.memoryDelete
+import b.ai.agent.tool.exec.memorySave
+import b.ai.agent.tool.exec.memorySearch
+import b.ai.agent.tool.exec.model3d
+import b.ai.agent.tool.exec.net.apk
+import b.ai.agent.tool.exec.net.browse
+import b.ai.agent.tool.exec.net.fxRate
+import b.ai.agent.tool.exec.net.genImage
+import b.ai.agent.tool.exec.net.genSpeech
+import b.ai.agent.tool.exec.net.genVideo
+import b.ai.agent.tool.exec.net.httpFetch
+import b.ai.agent.tool.exec.net.lanTool
+import b.ai.agent.tool.exec.net.miAction
+import b.ai.agent.tool.exec.net.miDevices
+import b.ai.agent.tool.exec.net.miRead
+import b.ai.agent.tool.exec.net.miScan
+import b.ai.agent.tool.exec.net.miWrite
+import b.ai.agent.tool.exec.net.musicCache
+import b.ai.agent.tool.exec.net.musicLogin
+import b.ai.agent.tool.exec.net.musicPlats
+import b.ai.agent.tool.exec.net.netCurl
+import b.ai.agent.tool.exec.net.netPage
+import b.ai.agent.tool.exec.net.netPing
+import b.ai.agent.tool.exec.net.qqRate
+import b.ai.agent.tool.exec.net.rail
+import b.ai.agent.tool.exec.net.search
+import b.ai.agent.tool.exec.net.worldTime
+import b.ai.agent.tool.exec.noti
+import b.ai.agent.tool.exec.openLink
+import b.ai.agent.tool.exec.renderMedia
+import b.ai.agent.tool.exec.screen
+import b.ai.agent.tool.exec.skillExec
+import b.ai.agent.tool.exec.skillRead
+import b.ai.agent.tool.exec.toolHelp
+import b.ai.agent.tool.schema.device.appSettingSchema
+import b.ai.agent.tool.schema.device.fsSchema
+import b.ai.agent.tool.schema.device.modSchema
+import b.ai.agent.tool.schema.device.plcSchema
+import b.ai.agent.tool.schema.device.shellSchema
+import b.ai.agent.tool.schema.flow.dataSchema
+import b.ai.agent.tool.schema.flow.feedbackSchema
+import b.ai.agent.tool.schema.flow.flowSchema
+import b.ai.agent.tool.schema.flow.planSchema
+import b.ai.agent.tool.schema.fn
+import b.ai.agent.tool.schema.helpSchema
+import b.ai.agent.tool.schema.mediaCtlSchema
+import b.ai.agent.tool.schema.mediaSchema
+import b.ai.agent.tool.schema.model3dSchema
+import b.ai.agent.tool.schema.net.ioTSchema
+import b.ai.agent.tool.schema.net.lookupSchema
+import b.ai.agent.tool.schema.net.netSchema
+import b.ai.agent.tool.schema.net.qqSchema
+import b.ai.agent.tool.schema.str
 
 object Tools {
     const val READ = "read_file"
@@ -122,6 +207,8 @@ object Tools {
     const val CHOREO = "choreography"
     const val MOD = "flash_module"
     const val HELP = "tool_help"
+    const val SETTING = "app_setting"
+    const val FEEDBACK = "feedback"
 
     val all: List<String>
         get() {
@@ -202,6 +289,8 @@ object Tools {
                     MODEL3D,
                     PLC_DRAW,
                     HELP,
+                    SETTING,
+                    FEEDBACK,
                 ),
             )
             if (b.ai.device.sys.mod.Mod.available()) l.add(MOD)
@@ -266,6 +355,8 @@ object Tools {
             MODEL3D,
             PLC_DRAW,
             RENDER_MEDIA,
+            SETTING,
+            FEEDBACK,
         )
 
     internal val MIN_SET = setOf(READ, WRITE, MAKE_DIR, DELETE, SHELL, HELP)
@@ -383,6 +474,8 @@ object Tools {
             CHOREO -> "启用编排"
             MOD -> "刷入模块"
             HELP -> "查工具用法"
+            SETTING -> "应用设置"
+            FEEDBACK -> "反馈给开发者"
             else ->
                 SkillPacks.find(name)?.let { "${it.skill}·${it.name}" }
                     ?: if (Js.has(name)) "JS·$name" else mcpLabel(name)
@@ -396,14 +489,89 @@ object Tools {
 
     // Risk of one tool call
     // Every tool can write a file, drive the shell or reach the network, so all of them are
-    // at least HIGH and the dialog always warns. Only the root module flash writes into the
-    // system partition, so it is the single EXTREME tool
-    fun risk(name: String): ToolRisk = if (name == MOD) ToolRisk.EXTREME else ToolRisk.HIGH
+    // at least HIGH and the dialog always warns. The root module flash writes into the system
+    // partition and the credential replacement of app_setting overwrites a stored secret, so
+    // those two are EXTREME. The level of app_setting only depends on action, which is why the
+    // overload below takes the arguments; without arguments it stays at the safe default
+    fun risk(name: String): ToolRisk = risk(name, null)
+    fun risk(name: String, args: JSONObject?): ToolRisk =
+        if (name == MOD || extremeCall(name, args)) ToolRisk.EXTREME else ToolRisk.HIGH
+    // True when this very call is an extreme action, currently only the credential replacement
+    private fun extremeCall(name: String, args: JSONObject?): Boolean =
+        name == SETTING && args?.optString("action").orEmpty().trim().equals(SET_ACT_REPLACE_KEY, true)
+    // Tools that own at least one extreme action, used by the per tool risk label in settings
+    fun canBeExtreme(name: String): Boolean = name == MOD || name == SETTING
+    // Extreme calls ignore a stored allow and ask again on every single call
+    fun alwaysConfirm(name: String): Boolean = alwaysConfirm(name, null)
+    fun alwaysConfirm(name: String, args: JSONObject?): Boolean = risk(name, args) == ToolRisk.EXTREME
 
-    // Extreme tools ignore a stored allow and ask again on every single call
-    fun alwaysConfirm(name: String): Boolean = risk(name) == ToolRisk.EXTREME
+    // Tool names injected as schema under the current injection mode
+    fun injected(name: String): Boolean =
+        when (Cfg.toolInjectMode) {
+            Cfg.INJECT_ALL -> true
+            Cfg.INJECT_NAMES -> name == HELP
+            else -> Cfg.toolInjectSchema(name)
+        }
 
-    fun definitions(): JSONArray {
+    // True when the tool ships a name and a one line summary but no parameter table.
+    // Only partial mode trims a tool down, names mode still drops everything but tool_help
+    fun briefed(name: String): Boolean =
+        Cfg.toolInjectMode == Cfg.INJECT_PARTIAL && !injected(name)
+
+    // Longest one line summary kept on a trimmed definition
+    private const val BRIEF_MAX = 60
+
+    // First sentence of a full description, flattened into a single line
+    private fun briefText(desc: String): String {
+        val flat = desc.replace("\n", " ").replace(Regex("\\s+"), " ").trim()
+        var cut = flat.length
+        listOf("。", "；", ". ", "; ", "，", ", ").forEach { sep ->
+            val i = flat.indexOf(sep)
+            if (i > 0 && i < cut) cut = i
+        }
+        val head = flat.take(cut).trim()
+        return if (head.length <= BRIEF_MAX) head else head.take(BRIEF_MAX) + "…"
+    }
+
+    // A trimmed definition: name and a one line summary with an empty parameter table. The
+    // parameters block stays as an empty object because every wire format validates its shape,
+    // and the model reads the real parameters with tool_help before calling one of these
+    private fun briefDef(o: JSONObject, name: String): JSONObject {
+        val fn = o.optJSONObject("function") ?: o
+        val desc = briefText(fn.optString("description")) + "（参数用 tool_help 查）"
+        return JSONObject()
+            .put("type", "function")
+            .put(
+                "function",
+                JSONObject()
+                    .put("name", name)
+                    .put("description", desc)
+                    .put(
+                        "parameters",
+                        JSONObject().put("type", "object").put("properties", JSONObject()),
+                    ),
+            )
+    }
+
+    // Shapes one definition for the request under the current injection mode: the full entry
+    // with the timeout knob, a trimmed entry with an empty table, or null when the tool must
+    // not reach the model at all
+    fun shape(o: JSONObject, name: String): JSONObject? =
+        when {
+            injected(name) -> withTimeoutKnob(o)
+            briefed(name) -> briefDef(o, name)
+            else -> null
+        }
+
+
+    // Full schema table, no injection filter. tool_help and sub agents read this one so a tool
+    // that lost its schema in partial mode can still be looked up
+    fun allDefinitions(): JSONArray = definitions(inject = false)
+
+    // Schema table handed to the model, filtered by the injection preference
+    fun definitions(): JSONArray = definitions(inject = true)
+
+    private fun definitions(inject: Boolean): JSONArray {
         val arr = JSONArray()
         fsSchema(arr)
         shellSchema(arr)
@@ -420,6 +588,8 @@ object Tools {
         mediaSchema(arr)
         mediaCtlSchema(arr)
         helpSchema(arr)
+        appSettingSchema(arr)
+        feedbackSchema(arr)
 
         SkillPacks.funcs.forEach { f ->
             val props = JSONObject()
@@ -455,10 +625,18 @@ object Tools {
                 Log.w("Tools", "工具定义重名，已丢弃后一条：$n")
                 continue
             }
-            if (allowed(n)) out.put(withTimeoutKnob(o))
+            if (!allowed(n)) continue
+            // Trimming only applies to the table handed to the model, the lookup table stays whole
+            val shaped = if (inject) shape(o, n) ?: continue else withTimeoutKnob(o)
+            out.put(shaped)
         }
         return out
     }
+
+    // Tools the model may call but which lost their parameter table this turn. Under partial
+    // injection these still reach the model with a name and a summary, under names mode they do not
+    fun nameOnly(): List<String> =
+        all.filter { allowed(it) && !injected(it) }
 
     const val TIMEOUT_KEY = "timeout_sec"
     const val TIMEOUT_PIN_KEY = "timeout_pin"
@@ -686,6 +864,8 @@ object Tools {
             }
             MOD -> flashModule(args).governed()
             HELP -> toolHelp(args).governed()
+            SETTING -> appSetting(args).governed()
+            FEEDBACK -> feedback(args).governed()
             else ->
                 SkillPacks.find(name)?.let { skillExec(it, args) }?.governed()
                     ?: jsTool(name, args)

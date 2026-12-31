@@ -91,16 +91,34 @@ import b.ai.device.pet.PetSvc
 import b.ai.net.api.llm.text
 import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.gesture.HorizontalDragGate
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.panel.ChipBtnRadius
+import b.ai.ui.glass.panel.btnGlass
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.about.cfg.*
+import b.ai.ui.screen.settings.about.upd.*
 import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.agent.dev.*
+import b.ai.ui.screen.settings.agent.dsh.*
+import b.ai.ui.screen.settings.agent.sec.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.core.se.*
+import b.ai.ui.screen.settings.core.ui.*
 import b.ai.ui.screen.settings.ia.*
-import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.ia.hub.*
+import b.ai.ui.screen.settings.ia.term.*
+import b.ai.ui.screen.settings.model.card.prov.*
+import b.ai.ui.screen.settings.model.card.sec.*
+import b.ai.ui.screen.settings.model.local.*
+import b.ai.ui.screen.settings.model.local.dlg.*
+import b.ai.ui.screen.settings.model.setup.*
+import b.ai.ui.screen.settings.model.setup.pick.*
 import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.perm.a11y.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.sec.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BorderGray
@@ -113,19 +131,21 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.inkPresetSwatches
 import b.ai.ui.theme.parseInk
-import b.ai.ui.widget.AvatarPick
-import b.ai.ui.widget.AvatarView
-import b.ai.ui.widget.ChoiceRow
-import b.ai.ui.widget.Field
-import b.ai.ui.widget.MdText
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SeSwitch
-import b.ai.ui.widget.SeSwitchDefaults
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.SelectField
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.AvatarPick
+import b.ai.ui.widget.base.AvatarView
+import b.ai.ui.widget.base.ChoiceRow
+import b.ai.ui.widget.base.Field
+import b.ai.ui.widget.doc.md.MdText
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.set.SeSwitch
+import b.ai.ui.widget.base.set.SeSwitchDefaults
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
+import b.ai.ui.widget.base.SelectField
+import b.ai.ui.widget.base.tap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import b.ai.ui.screen.settings.kit.sec.M3drBody
 
 @Composable
 internal fun PersonaRow(p: Persona, selected: Boolean, onSelect: () -> Unit, onEdit: () -> Unit) {
@@ -154,8 +174,9 @@ internal fun PersonaRow(p: Persona, selected: Boolean, onSelect: () -> Unit, onE
                     if (p.profileId.isNotBlank()) {
                         stringResource(
                             R.string.se2_bind_fmt,
-                            Profiles.list.firstOrNull { it.id == p.profileId }?.label
-                                ?: stringResource(R.string.se_267),
+                            Profiles.list.firstOrNull { it.id == p.profileId }?.let {
+                                    profileCapsule(it, stringResource(R.string.ms_no_model))
+                                } ?: stringResource(R.string.se_267),
                         )
                     } else "",
                 fontSize = 10.sp,
@@ -275,7 +296,11 @@ internal fun PersonaDialog(
                 singleLine = false,
                 minLines = 3,
             )
-            val boundName = Profiles.list.firstOrNull { it.id == profileId }?.label.orEmpty()
+            // The bound config names its model, an empty config reads the placeholder not the vendor
+            val boundName =
+                Profiles.list.firstOrNull { it.id == profileId }?.let {
+                    profileCapsule(it, stringResource(R.string.ms_no_model))
+                }.orEmpty()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.se_288) +
@@ -381,10 +406,12 @@ internal fun PolicyChip(
         textAlign = TextAlign.Center,
         modifier =
             modifier
-                .liquidBg(
-                    RoundedCornerShape(8.dp),
+                // A selected chip keeps its tint, the shell follows the button glass switch
+                .btnGlass(
+                    ChipBtnRadius,
+                    veil = 0.12f,
                     tint = if (selected) AccentBlueSoft else SurfaceMuted,
-                    gate = 0.dp,
+                    flatBorder = false,
                 )
                 .tap { onClick() }
                 .padding(horizontal = 6.dp, vertical = 6.dp),
@@ -740,6 +767,7 @@ internal fun LazyListScope.mdSec() {
         SectionTitle(
             stringResource(R.string.tx_ae6b6416),
             stringResource(R.string.tx_8539beb4),
+            icon = seSecIconOn(Cfg.seNewPrefix, R.string.tx_ae6b6416),
         )
         SeCard {
             GlassSlider(
@@ -811,6 +839,7 @@ internal fun LazyListScope.mdSec() {
         SectionTitle(
             stringResource(R.string.md_weight_title),
             stringResource(R.string.md_weight_desc),
+            icon = seSecIconOn(Cfg.seNewPrefix, R.string.md_weight_title),
         )
         SeCard {
             val steps =
@@ -825,7 +854,7 @@ internal fun LazyListScope.mdSec() {
             }
         }
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.md_ink_title), stringResource(R.string.md_ink_desc))
+        SectionTitle(stringResource(R.string.md_ink_title), stringResource(R.string.md_ink_desc), icon = seSecIconOn(Cfg.seNewPrefix, R.string.md_ink_title))
         SeCard {
             InkSwatchRow(Cfg.mdInk) { Cfg.mdInk = it }
             Spacer(Modifier.height(8.dp))
@@ -849,32 +878,32 @@ internal fun LazyListScope.mdSec() {
             }
         }
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.md_math_title), stringResource(R.string.md_math_desc))
+        SectionTitle(stringResource(R.string.md_math_title), stringResource(R.string.md_math_desc), icon = seSecIconOn(Cfg.seNewPrefix, R.string.md_math_title))
         SeCard {
             ChoiceRow(
                 stringResource(R.string.md_math_katex),
                 stringResource(R.string.md_math_katex_sub),
-                Cfg.mdMath == b.ai.ui.widget.MathKit.KATEX,
+                Cfg.mdMath == b.ai.ui.widget.doc.md.MathKit.KATEX,
             ) {
-                Cfg.mdMath = b.ai.ui.widget.MathKit.KATEX
+                Cfg.mdMath = b.ai.ui.widget.doc.md.MathKit.KATEX
             }
             ChoiceRow(
                 stringResource(R.string.md_math_jlatex),
                 stringResource(R.string.md_math_jlatex_sub),
-                Cfg.mdMath == b.ai.ui.widget.MathKit.JLATEX,
+                Cfg.mdMath == b.ai.ui.widget.doc.md.MathKit.JLATEX,
             ) {
-                Cfg.mdMath = b.ai.ui.widget.MathKit.JLATEX
+                Cfg.mdMath = b.ai.ui.widget.doc.md.MathKit.JLATEX
             }
             ChoiceRow(
                 stringResource(R.string.md_math_off),
                 stringResource(R.string.md_math_off_sub),
-                Cfg.mdMath == b.ai.ui.widget.MathKit.OFF,
+                Cfg.mdMath == b.ai.ui.widget.doc.md.MathKit.OFF,
             ) {
-                Cfg.mdMath = b.ai.ui.widget.MathKit.OFF
+                Cfg.mdMath = b.ai.ui.widget.doc.md.MathKit.OFF
             }
         }
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.md_mm_title), stringResource(R.string.md_mm_desc))
+        SectionTitle(stringResource(R.string.md_mm_title), stringResource(R.string.md_mm_desc), icon = seSecIconOn(Cfg.seNewPrefix, R.string.md_mm_title))
         SeCard {
             GlassSlider(
                 stringResource(R.string.md_mm_font),
@@ -992,6 +1021,7 @@ internal fun LazyListScope.mdSec() {
         SectionTitle(
             stringResource(R.string.md_chart_title),
             stringResource(R.string.md_chart_desc),
+            icon = seSecIconOn(Cfg.seNewPrefix, R.string.md_chart_title),
         )
         SeCard {
             val mode = if (Cfg.mdChartScroll) 1 else 0
@@ -1056,6 +1086,7 @@ internal fun LazyListScope.mdSec() {
         SectionTitle(
             stringResource(R.string.md_md_blocks),
             stringResource(R.string.md_md_blocks_desc),
+            icon = seSecIconOn(Cfg.seNewPrefix, R.string.md_md_blocks),
         )
         SeCard {
             Text(
@@ -1067,5 +1098,8 @@ internal fun LazyListScope.mdSec() {
             Spacer(Modifier.height(6.dp))
             MdText(MD_PREVIEW)
         }
+        Spacer(Modifier.height(14.dp))
+        // The render engine tier sits at the very bottom of this page and shares glb.json
+        M3drBody()
     }
 }

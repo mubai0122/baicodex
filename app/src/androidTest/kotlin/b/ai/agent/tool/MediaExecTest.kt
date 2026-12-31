@@ -29,6 +29,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import b.ai.agent.tool.exec.renderMedia
 
 @RunWith(AndroidJUnit4::class)
 class MediaExecTest {

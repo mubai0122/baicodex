@@ -16,12 +16,14 @@ package b.ai.agent.tool
 
 import b.ai.App
 import b.ai.R
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.store.Layout
 import b.ai.core.model.chat.Route
 import b.ai.device.model.Model3dConf
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
+import b.ai.agent.tool.exec.clip
+import b.ai.agent.tool.exec.device.proj
 
 internal enum class ToolTestState {
     IDLE,
@@ -605,6 +607,22 @@ internal object ToolTestKit {
         add(
             ToolTestCase(
                 Tools.FLOW_SAVE,
+                ToolTestGroup.AGENT,
+                skipRes = R.string.se_tt_skip_danger,
+            ),
+        )
+        // The read only catalog action is safe to run, every write action stays on skip
+        add(
+            ToolTestCase(
+                Tools.SETTING,
+                ToolTestGroup.AGENT,
+                args = { JSONObject().put("action", "list").put("limit", 1) },
+            ),
+        )
+        // A real submission reaches the developer, so the page only shows it on skip
+        add(
+            ToolTestCase(
+                Tools.FEEDBACK,
                 ToolTestGroup.AGENT,
                 skipRes = R.string.se_tt_skip_danger,
             ),

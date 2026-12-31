@@ -19,6 +19,7 @@ package b.ai.ui.screen.chat.main
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.screen.chat.main.input.CtxMix
 class CtxSliceTest {
     // Half of the ring is filled: the cached slice on top, the fresh input slice after it
     private val half = CtxMix(cache = 0.25f, input = 0.25f, write = 0.0f, output = 0.0f)

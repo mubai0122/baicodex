@@ -20,6 +20,7 @@
 pub mod bytes;
 pub mod clock;
 pub mod err;
+pub mod fault;
 pub mod fsx;
 pub mod ids;
 pub mod key;

@@ -25,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.net.api.llm.wire.AnthropicStream
 
 @RunWith(AndroidJUnit4::class)
 class AnthropicStreamTest {

@@ -1,0 +1,1468 @@
+{
+  "meta": {
+    "title": "Baicodex — Android 上的全能开源 Agent",
+    "description": "Baicodex 是运行在 Android 上的全能 Agent。一句话跑超长任务，内置 Ubuntu 24.04 沙箱，支持 Shizuku / Root、原生建模、多模型协议与本地推理。",
+    "skip": "跳转到主要内容"
+  },
+  "nav": {
+    "features": "核心亮点",
+    "marathon": "超长实测",
+    "build": "移动构建",
+    "capabilities": "全能力",
+    "stats": "使用数据",
+    "download": "立即下载",
+    "docs": "使用教程",
+    "github": "GitHub",
+    "openMenu": "打开导航菜单",
+    "closeMenu": "关闭导航菜单"
+  },
+  "ui": {
+    "themeToLight": "切换到浅色模式",
+    "themeToDark": "切换到深色模式",
+    "accent": "主题色",
+    "language": "界面语言",
+    "close": "关闭",
+    "copy": "复制",
+    "copied": "已复制",
+    "copyFailed": "复制失败，请手动复制",
+    "refresh": "刷新数据",
+    "loading": "正在同步",
+    "backToTop": "回到顶部",
+    "learnMore": "深入了解",
+    "liveDot": "实时同步",
+    "snapshotDot": "离线快照"
+  },
+  "hero": {
+    "pill": "v4.5.0 正式发布 · Codex / Claude 账号直连与 Plan 可视化",
+    "pillAction": "查看版本",
+    "eyebrow": "OPEN SOURCE · ANDROID 7.1 — 18 · AGPL-3.0",
+    "titleLine1": "不只写代码，",
+    "titleLine2": "在手机上",
+    "titleAccent": "把事做完。",
+    "desc": "Baicodex 是运行在 Android 设备上的全能 Agent。你说「帮我做个软件并构建」「定位这个报错」，它会自己看屏幕、拆步骤、调工具、写代码、建模、编译构建——做完再把结果交给你。",
+    "downloadBtn": "下载 Android 版",
+    "downloadSub": "{version} · 免费开源 · 无需电脑",
+    "githubBtn": "GitHub 开源仓库",
+    "docsBtn": "使用教程",
+    "trust": [
+      "模型直连 · 不经过中转",
+      "普通 / Shizuku / Root",
+      "内置 Ubuntu 24.04",
+      "完全免费 · AGPL-3.0"
+    ],
+    "stats": [
+      {
+        "value": 7.2,
+        "decimals": 1,
+        "suffix": "h",
+        "label": "超长任务持续实测"
+      },
+      {
+        "value": 32,
+        "decimals": 0,
+        "suffix": "+",
+        "label": "建模预览输出格式"
+      },
+      {
+        "value": 12,
+        "decimals": 0,
+        "suffix": "",
+        "label": "搜索引擎自由切换"
+      },
+      {
+        "value": 3,
+        "decimals": 0,
+        "suffix": "",
+        "label": "主流模型通用协议"
+      }
+    ],
+    "stageLabel": "INTERACTIVE AGENT · 可交互任务模拟",
+    "floatBuild": "APK 构建完成",
+    "floatModel": "Blender → .glb",
+    "floatPriv": "AES-256-GCM",
+    "floatRoot": "普通 / Shizuku / Root",
+    "compareCodex": "为移动端任务而生",
+    "compareNote": "不同于以桌面终端为中心的 Agent，Baicodex 从屏幕、权限、沙箱到系统 API 都为 Android 原生执行而设计。"
+  },
+  "phone": {
+    "header": "Baicodex",
+    "session": "超长任务执行舱",
+    "statusRunning": "Agent 正在执行",
+    "statusDone": "任务已交付",
+    "statusReady": "准备就绪",
+    "permLabel": "权限通道",
+    "perms": {
+      "normal": "普通",
+      "shizuku": "Shizuku",
+      "root": "Root"
+    },
+    "scenarioLabel": "选择实测场景，或输入你自己的任务：",
+    "replay": "重播",
+    "pause": "暂停",
+    "play": "继续",
+    "speed": "倍速",
+    "contextKept": "关键结论与路径已锚定",
+    "rounds": "{n} 轮上下文",
+    "inputPlaceholder": "输入一句话任务，试试让 Baicodex 执行…",
+    "send": "发送并执行模拟",
+    "sandboxLabel": "proot · Ubuntu 24.04",
+    "resultTag": "执行结果已回传",
+    "scenarios": [
+      {
+        "id": "model",
+        "short": "3D 建模 + App",
+        "prompt": "帮我建模一个复杂涡轮结构，开发 Android 深度预览 App 并打包测试",
+        "steps": [
+          {
+            "tool": "plan_create",
+            "text": "拆解建模、工程与测试里程碑"
+          },
+          {
+            "tool": "blender -b -P",
+            "text": "BlenderPython 生成参数化涡轮网格"
+          },
+          {
+            "tool": "export .glb",
+            "text": "导出轻量化模型并接入原生预览"
+          },
+          {
+            "tool": "./gradlew assembleDebug",
+            "text": "在 Ubuntu 沙箱内编译 Android 应用"
+          },
+          {
+            "tool": "a11y + screenshot",
+            "text": "自动巡检 UI 样式并迭代修复偏差"
+          }
+        ],
+        "terminal": [
+          "[blender] mesh vertices: 48,216 → optimized 12,840",
+          "[gradle] :app:assembleDebug ... OK",
+          "[a11y] 14 screens checked · 2 layout gaps fixed",
+          "[done] app-debug.apk generated"
+        ],
+        "resultTitle": "涡轮预览 App 已构建",
+        "resultMeta": "model.glb 内嵌 · 0 errors · APK ready",
+        "resultKind": "model"
+      },
+      {
+        "id": "linux",
+        "short": "Linux 编译与 EXE",
+        "prompt": "在沙箱里拉取 C++ 项目，安装依赖编译运行，再测试一个 Windows exe",
+        "steps": [
+          {
+            "tool": "proot enter",
+            "text": "进入私有目录 Ubuntu 24.04 rootfs"
+          },
+          {
+            "tool": "apt install -y",
+            "text": "安装 build-essential 与依赖包"
+          },
+          {
+            "tool": "cmake --build",
+            "text": "C/C++ 编译与单元测试执行"
+          },
+          {
+            "tool": "wine app.exe",
+            "text": "在隔离沙箱中运行 Windows 程序"
+          },
+          {
+            "tool": "fs sync",
+            "text": "将构建产物同步回 Android 目录"
+          }
+        ],
+        "terminal": [
+          "[proot] Ubuntu 24.04 LTS (aarch64) ready",
+          "[apt] 42 packages configured · ok",
+          "[cmake] 100% tests passed, 0 tests failed",
+          "[sync] dist/toolkit.zip → /sdcard/Baicodex/"
+        ],
+        "resultTitle": "跨平台产物已交付",
+        "resultMeta": "ELF 二进制 + Windows 测试报告 + ZIP 包",
+        "resultKind": "terminal"
+      },
+      {
+        "id": "ui",
+        "short": "屏幕接管与修复",
+        "prompt": "看看这个 App 为什么闪退，读日志定位问题，修好并自动验证界面",
+        "steps": [
+          {
+            "tool": "a11y.dump",
+            "text": "无障碍直连读取节点树与控件坐标"
+          },
+          {
+            "tool": "logcat + file.read",
+            "text": "抓取崩溃堆栈并定位源码行号"
+          },
+          {
+            "tool": "file.patch",
+            "text": "局部修改代码而不破坏原有分支"
+          },
+          {
+            "tool": "shell build",
+            "text": "重新构建并安装测试包"
+          },
+          {
+            "tool": "tap / swipe / input",
+            "text": "自动点击滑动复现路径并验证修复"
+          }
+        ],
+        "terminal": [
+          "[a11y] 128 nodes dumped · target #btn_submit",
+          "[logcat] NullPointerException at MainActivity:84",
+          "[patch] +3 -1 lines · applied cleanly",
+          "[verify] regression path passed · 0 crash"
+        ],
+        "resultTitle": "缺陷已修复并通过回归",
+        "resultMeta": "截图 + 控件树双路确认 · 无需 Root",
+        "resultKind": "ui"
+      },
+      {
+        "id": "home",
+        "short": "一句话跨生态协作",
+        "prompt": "放一首网易云的纯音乐，把客厅空调调到 26 度，顺便把桌面脚本跑完",
+        "steps": [
+          {
+            "tool": "music_login / play",
+            "text": "连接网易云音乐并播放纯音乐"
+          },
+          {
+            "tool": "mijia_write",
+            "text": "局域网直连客厅空调设定 26°C"
+          },
+          {
+            "tool": "exec_shell",
+            "text": "并行执行桌面批处理脚本"
+          },
+          {
+            "tool": "memory.save",
+            "text": "记住你的温度与音乐偏好"
+          },
+          {
+            "tool": "report",
+            "text": "汇总三项执行状态并回复"
+          }
+        ],
+        "terminal": [
+          "[music] 网易云 · 纯音乐播放中 ♫",
+          "[mijia] LAN device living-room-ac → 26.0°C",
+          "[shell] task #4821 exit code 0 (2.4s)",
+          "[memory] preference stored locally"
+        ],
+        "resultTitle": "一句话联动 3 个系统",
+        "resultMeta": "音乐播放中 · 空调 26°C · 脚本已完成",
+        "resultKind": "home"
+      }
+    ]
+  },
+  "marquee": [
+    "Chat Completions",
+    "Responses API",
+    "Anthropic Messages",
+    "Ubuntu 24.04 rootfs",
+    "proot Sandbox",
+    "Blender · OpenSCAD · CadQuery",
+    "llama.cpp 本地推理",
+    "DeepSeek Harness 内核",
+    "MCP 双向桥",
+    "A2A Agent 互联",
+    "无障碍屏幕接管",
+    "Shizuku · Root · 普通三档",
+    "12 搜索引擎",
+    "原生 PPT / PDF",
+    "米家 · 网易云联动",
+    "局域网多机协作",
+    "SSH · GitHub 技能包",
+    "AES-256-GCM · Keystore"
+  ],
+  "sectionCommon": {
+    "drag": "拖拽探索",
+    "live": "实时交互",
+    "new": "NEW",
+    "experimental": "实验性"
+  },
+  "bento": {
+    "eyebrow": "WHY BAICODEX",
+    "title": "桌面 Agent 的强项在终端，",
+    "titleAccent": "Baicodex 的战场在掌心。",
+    "desc": "不只是把对话框搬进手机，而是把操作系统、Linux 沙箱、建模工具链与多模型能力真正交到大模型手里。",
+    "sandbox": {
+      "tag": "BUILT-IN LINUX SANDBOX",
+      "title": "内置 Ubuntu 24.04，能写更能跑",
+      "desc": "proot + 自解包 Ubuntu 24.04 rootfs 安装在应用私有目录，免 Root 可用。apt 装依赖，gcc / node / Rust / Go 直接编译，Windows exe 也能跑。",
+      "tryLabel": "点击命令，在模拟沙箱中运行",
+      "cmds": [
+        {
+          "id": "gcc",
+          "label": "gcc 编译",
+          "cmd": "gcc main.c -O2 -o app && ./app",
+          "out": [
+            "[proot] ubuntu24.04 aarch64 · isolated fs",
+            "Compiling main.c with optimization O2...",
+            "Hello from Baicodex Linux! exit=0",
+            "✓ 编译与执行完成，宿主机未受影响"
+          ]
+        },
+        {
+          "id": "apt",
+          "label": "apt 依赖",
+          "cmd": "apt update && apt install -y nodejs git",
+          "out": [
+            "Get:1 http://ports.ubuntu.com noble InRelease",
+            "Fetched 31.2 MB in 1.8s",
+            "Setting up nodejs (24.x) and git ...",
+            "✓ 依赖安装完成 · 私有 rootfs 持久保存"
+          ]
+        },
+        {
+          "id": "exe",
+          "label": "Windows EXE",
+          "cmd": "wine tools/converter.exe --input a.dxf",
+          "out": [
+            "[sandbox] launching Windows PE binary ...",
+            "converter.exe: parsing a.dxf (1,284 entities)",
+            "exported preview.glb (412 KB)",
+            "✓ Windows 程序在沙箱内运行成功"
+          ]
+        },
+        {
+          "id": "blender",
+          "label": "Blender 建模",
+          "cmd": "blender -b -P make_cone.py -- --out cone.glb",
+          "out": [
+            "Blender 4.x (background mode)",
+            "Creating mesh: vertices=64 faces=62",
+            "Saved: cone.glb (18.4 KB)",
+            "✓ 0.13s 生成完成 · CPU 峰值约 15%"
+          ]
+        }
+      ],
+      "chips": [
+        "免 Root 可用",
+        "不怕执行 rm /*",
+        "重置即恢复干净",
+        "理论上可跑 Android Studio"
+      ]
+    },
+    "permissions": {
+      "tag": "THREE-TIER ACCESS",
+      "title": "三档权限，同一张工具表自动选路",
+      "desc": "三档不是互斥开关：普通、Shizuku、Root 三条通道并存，工具内部按能力与授权自动选择最优路径。",
+      "needLabel": "解锁条件",
+      "capsLabel": "核心能力",
+      "routeLabel": "自动选路演示",
+      "routeTask": "读取界面并执行命令",
+      "laneNormal": "App 沙箱通道",
+      "laneShizuku": "系统服务通道",
+      "laneRoot": "su 特权通道",
+      "autoTag": "优先",
+      "modes": [
+        {
+          "id": "normal",
+          "name": "普通用户",
+          "need": "装完就能用 · 无需授权",
+          "caps": [
+            "对话、文件读写与命令执行",
+            "无障碍屏幕操作（点击/滑动/输入）",
+            "联网工具与内置浏览器",
+            "零宽文件通道读写 App data*"
+          ],
+          "route": "无障碍直连 + 应用私有沙箱 + 零宽映射*"
+        },
+        {
+          "id": "shizuku",
+          "name": "Shizuku",
+          "need": "Shizuku 授权 · 免 Root",
+          "caps": [
+            "系统级 shell 与 screencap",
+            "uiautomator dump 控件树",
+            "后台应用管理与深读 data",
+            "更完整的 Linux 沙箱能力"
+          ],
+          "route": "Shizuku 系统服务优先 · 普通通道兜底"
+        },
+        {
+          "id": "root",
+          "name": "Root（su）",
+          "need": "设备已 Root",
+          "caps": [
+            "系统目录读写与全局操作",
+            "pm 静默安装与卸载",
+            "工具内部优先走 su",
+            "彻底解锁底层执行链路"
+          ],
+          "route": "su 优先通道 + Shizuku / 普通自动回退"
+        }
+      ],
+      "footnote": "* 普通身份的零宽文件通道并非所有机型都支持，装机后在 App 内实测为准。"
+    },
+    "protocols": {
+      "tag": "UNIVERSAL MODEL PROTOCOLS",
+      "title": "三大模型协议，全部原生支持",
+      "desc": "无论是官方接口、自建网关还是第三方供应商，一套配置自由组合。v4.5.0 更进一步支持账号直连与配额可视化。",
+      "items": [
+        {
+          "name": "Chat Completions",
+          "sub": "OpenAI 兼容全系接口",
+          "color": "#22d3ee"
+        },
+        {
+          "name": "Responses API",
+          "sub": "新一代状态化推理接口",
+          "color": "#818cf8"
+        },
+        {
+          "name": "Anthropic Messages",
+          "sub": "Claude 原生流式协议",
+          "color": "#f59e0b"
+        }
+      ],
+      "accountTitle": "v4.5.0 编程工具与账号登录",
+      "accounts": [
+        "Codex 支持 ChatGPT 账号登录（PKCE 授权 + 自动续期）",
+        "Claude Code 支持 Claude 账号登录，Anthropic Messages 含流式",
+        "内置 Codex / Claude Code / OpenCode 供应商，Responses / Messages / Chat 随心切"
+      ],
+      "extras": [
+        "配额限额卡 · 进度条与重置倒计时",
+        "思考字段库 · 持续推理 persistent reasoning",
+        "BaseURL / Key / 思考档位 / 温度自由配"
+      ]
+    },
+    "context": {
+      "tag": "CONTEXT COMPRESSION",
+      "title": "100 轮压缩后，关键记忆依然在线",
+      "desc": "自研压缩 Prompt 与排序算法，安全边界强制保留结论、文件路径等关键锚点；配合上下文查找工具，长任务不「失忆」。",
+      "sliderLabel": "拖动查看多轮压缩模拟",
+      "roundLabel": "已对话轮数",
+      "rawLabel": "原始 Token 量",
+      "compressedLabel": "压缩后占用",
+      "savedLabel": "节省上下文空间",
+      "anchorTitle": "强制保留的锚点",
+      "anchors": [
+        "关键结论",
+        "文件路径",
+        "接口约定",
+        "未完成任务"
+      ],
+      "findTool": "上下文查找工具 · 按需检索早期细节",
+      "memoryTitle": "长期记忆独立入库",
+      "memoryDesc": "模型判断值得长期记住的偏好与结论会单独存储，每轮随系统提示下发，侧边栏可逐条管理，不随压缩消失。",
+      "aboutYou": "还能记住「你」：整理你的偏好，支持手动习题测试与性格特点定义。"
+    },
+    "modeling": {
+      "tag": "NATIVE 3D & CAD STUDIO",
+      "title": "原生建模 + 32 种以上预览格式",
+      "desc": "不只是生成一段描述，而是调用真正的专业建模工具，直接在手机上产出可旋转、可预览、可集成的三维模型。",
+      "shapes": [
+        {
+          "id": "turbine",
+          "label": "参数叶轮"
+        },
+        {
+          "id": "gear",
+          "label": "精密齿轮"
+        },
+        {
+          "id": "cone",
+          "label": "圆锥体"
+        },
+        {
+          "id": "torus",
+          "label": "环面体"
+        }
+      ],
+      "dragHint": "按住拖拽旋转 · 实时着色网格",
+      "autoRotate": "自动旋转",
+      "benchmark": "0.13s",
+      "benchmarkLabel": "实测生成圆锥并导出 .glb",
+      "cpuLabel": "CPU 仅约 15%（16GB 内存实测）",
+      "tools": [
+        "Blender / BlenderPython",
+        "OpenSCAD / CadQuery",
+        "CAD",
+        "CPU 面板",
+        "PLC"
+      ],
+      "formatsTitle": "输出与预览",
+      "formats": [
+        ".glb 轻量化原生预览",
+        "32+ 预览格式",
+        "深度预览面板",
+        "集成建模文件与 App",
+        "支持集成到 Unity"
+      ]
+    },
+    "search": {
+      "tag": "12 SEARCH ENGINES & WEB IMPORT",
+      "title": "12 个搜索引擎 + 网页会话导入",
+      "desc": "除了模型内置搜索，还接入 Tavily、Bing、Google 等 12 个引擎；部分引擎无需填写 Key，可无限次使用。",
+      "freeBadge": "部分免 Key · 无限次",
+      "engines": [
+        "模型内置",
+        "Tavily",
+        "Bing",
+        "Google",
+        "DuckDuckGo",
+        "Brave Search",
+        "Baidu",
+        "Sogou",
+        "360 Search",
+        "Yandex",
+        "Startpage",
+        "Mojeek"
+      ],
+      "importTitle": "网页端聊过的，一键搬进手机",
+      "importDesc": "支持导入网页端会话并自动添加来源标记，让手机上的 Agent 接着之前的思路继续干。",
+      "sources": [
+        "DeepSeek",
+        "Grok",
+        "豆包",
+        "Gemini",
+        "ChatGPT"
+      ],
+      "importDetail": "DeepSeek 支持账号会话导入；Grok / ChatGPT / Gemini 支持分享链接导入与自动标记。",
+      "webTool": "内置 BrowserWebView：读取渲染后的正文、列链接、按文字点按、填表、翻页、跑 JS、过验证。"
+    }
+  },
+  "marathon": {
+    "eyebrow": "7.2 HOURS · REAL-WORLD ENDURANCE TEST",
+    "title": "一句话，连续跑了",
+    "hours": "7.2",
+    "unit": "小时",
+    "titleEnd": "不中断。",
+    "desc": "在实测中，基于高级权限，Baicodex 在 7.2 小时里持续完成复杂 3D 建模、Android 应用开发构建与官方搭建，集成建模文件与深度预览，并自动测试 UI 样式、逐步优化。",
+    "scrubTitle": "任务时间轴回放",
+    "scrubHint": "拖动滑块或使用方向键，查看 7.2 小时各阶段发生了什么",
+    "play": "自动回放",
+    "pause": "暂停回放",
+    "elapsed": "已运行",
+    "remaining": "剩余",
+    "hoursShort": "h",
+    "progressLabel": "任务连续执行进度",
+    "alive": "进程存活 · 上下文接续正常",
+    "phases": [
+      {
+        "range": "00:00 — 00:40",
+        "start": 0,
+        "end": 0.67,
+        "code": "01 · PLAN & SCAFFOLD",
+        "title": "需求拆解与工程初始化",
+        "desc": "从一句话目标拆解出建模、App、官网三条支线，建立 Plan 状态机与验收清单，初始化 Android 工程与构建环境。",
+        "logs": [
+          "plan_create: 3 tracks / 28 milestones",
+          "proot: Ubuntu 24.04 toolchain ready",
+          "gradle wrapper initialized from APK assets"
+        ],
+        "metric": "28 个里程碑建档"
+      },
+      {
+        "range": "00:40 — 02:20",
+        "start": 0.67,
+        "end": 2.33,
+        "code": "02 · 3D MODELING",
+        "title": "复杂 3D 建模与拓扑优化",
+        "desc": "调用 Blender / BlenderPython 构建复杂几何结构，生成建模源文件并导出轻量化 .glb，多轮校验法线与面数预算。",
+        "logs": [
+          "blender -b -P scene_builder.py",
+          "mesh optimize: decimate & normal check",
+          "exported model_v12.glb · ready for preview"
+        ],
+        "metric": "建模文件持续版本化"
+      },
+      {
+        "range": "02:20 — 04:40",
+        "start": 2.33,
+        "end": 4.67,
+        "code": "03 · ANDROID BUILD",
+        "title": "Android 应用开发与深度预览",
+        "desc": "编写原生界面与三维渲染预览，将建模文件集成进 App，在 Ubuntu 沙箱里反复执行编译、定位报错并自动修复。",
+        "logs": [
+          "create_android_project --template compose",
+          "./gradlew assembleDebug → compiling Kotlin",
+          "integrate model.glb + depth preview panel"
+        ],
+        "metric": "建模文件 + 深度预览内嵌"
+      },
+      {
+        "range": "04:40 — 06:00",
+        "start": 4.67,
+        "end": 6.0,
+        "code": "04 · OFFICIAL SITE",
+        "title": "官方网站搭建与联调",
+        "desc": "为项目搭建官方展示站点，接入模型介绍与下载结构，把 App、模型资产与网页内容串成一致的产品交付。",
+        "logs": [
+          "scaffold web project · assets linked",
+          "embed interactive 3D preview and download cards",
+          "http health-check 200 · links verified"
+        ],
+        "metric": "App + 模型 + 官网一体交付"
+      },
+      {
+        "range": "06:00 — 07:12",
+        "start": 6.0,
+        "end": 7.2,
+        "code": "05 · UI SELF-ITERATION",
+        "title": "自动测试 UI 样式，逐步优化",
+        "desc": "通过屏幕截图与无障碍节点树自动巡检界面，发现间距、材质、对比度与溢出问题后自动改样式、重新构建、再截图比对。",
+        "logs": [
+          "screencap → vision diff · 18 issues found",
+          "fix spacing / glass material / contrast ratio",
+          "rebuild → retest → pass rate 100%"
+        ],
+        "metric": "视觉巡检闭环直至验收"
+      }
+    ],
+    "conditionsTitle": "实测环境条件",
+    "conditions": [
+      {
+        "label": "测试系统",
+        "value": "Android 17"
+      },
+      {
+        "label": "使用模型",
+        "value": "Kimi 3.1 Pro"
+      },
+      {
+        "label": "测试设备",
+        "value": "闲置测试手机"
+      },
+      {
+        "label": "供电与亮屏",
+        "value": "不息屏 · 持续充电"
+      }
+    ],
+    "disclaimer": "* 以上来自特定条件下的真实实测：闲置手机保持不息屏并持续充电，基于高级权限运行。实际时长与表现受机型、权限档位、模型能力和任务复杂度影响。",
+    "pillars": [
+      {
+        "title": "上下文压缩不掉链",
+        "desc": "多轮压缩后仍保留结论与文件路径，早期细节用查找工具召回。"
+      },
+      {
+        "title": "屏幕与工具闭环",
+        "desc": "写代码 → 构建 → 安装 → 截图与节点树检查 → 修改，全程自己跑。"
+      },
+      {
+        "title": "模型直连不受中转限制",
+        "desc": "对话与文件留在本机，直连模型供应商，状态与成果落本地 SQLite。"
+      }
+    ]
+  },
+  "build": {
+    "eyebrow": "FROM PROMPT TO APK · ON DEVICE",
+    "title": "解决移动端最大的痛点：",
+    "titleAccent": "只能写应用，不能构建。",
+    "desc": "Baicodex 在移动端采用 proot + Ubuntu 24.04 rootfs 虚拟终端方案，解决 Android 对直接执行二进制与 ./ 脚本的不兼容；配合内置工程脚手架与 Gradle Wrapper，在手机上完成真正的编译构建。",
+    "leftTitle": "create_android_project",
+    "leftSub": "内置工具 · 在设备上生成可直接构建的工程",
+    "templateLabel": "选择工程模板",
+    "filesLabel": "生成的工程结构",
+    "buildCmdLabel": "在 proot Ubuntu 24.04（linux_shell）中执行",
+    "runBuild": "模拟构建 APK",
+    "building": "正在沙箱中构建…",
+    "buildOk": "BUILD SUCCESSFUL",
+    "buildOkSub": "APK 已生成并可直接安装 · 全程在手机上完成",
+    "resetBuild": "重新演示",
+    "templates": [
+      {
+        "id": "compose",
+        "label": "Compose",
+        "name": "Kotlin + Jetpack Compose",
+        "desc": "现代声明式 UI，无布局 XML，适合原生 Android 应用与 3D 预览壳。",
+        "files": [
+          "app/",
+          "├── build.gradle.kts",
+          "├── src/main/AndroidManifest.xml",
+          "└── src/main/kotlin/.../MainActivity.kt",
+          "build.gradle.kts · settings.gradle.kts",
+          "gradlew · gradlew.bat · gradle/wrapper/*"
+        ],
+        "cmd": "./gradlew assembleDebug",
+        "logs": [
+          "> Task :app:compileDebugKotlin",
+          "> Task :app:mergeDebugResources",
+          "> Task :app:packageDebug",
+          "BUILD SUCCESSFUL in 14s · app-debug.apk"
+        ]
+      },
+      {
+        "id": "kotlin",
+        "label": "Kotlin XML",
+        "name": "Kotlin + XML + ViewBinding",
+        "desc": "经典 Kotlin 与 XML 布局组合，开启 ViewBinding，稳定易维护。",
+        "files": [
+          "app/",
+          "├── build.gradle.kts",
+          "├── src/main/res/layout/activity_main.xml",
+          "└── src/main/kotlin/.../MainActivity.kt",
+          "build.gradle.kts · settings.gradle.kts",
+          "gradlew · gradlew.bat · gradle/wrapper/*"
+        ],
+        "cmd": "./gradlew assembleDebug",
+        "logs": [
+          "> Task :app:generateDebugViewBinding",
+          "> Task :app:compileDebugKotlin",
+          "> Task :app:assembleDebug",
+          "BUILD SUCCESSFUL in 12s · app-debug.apk"
+        ]
+      },
+      {
+        "id": "java",
+        "label": "Java",
+        "name": "Java 源码 + XML + ViewBinding",
+        "desc": "纯 Java 源码工程，适合传统项目结构或 Java 教学与工具开发。",
+        "files": [
+          "app/",
+          "├── build.gradle.kts",
+          "├── src/main/res/layout/activity_main.xml",
+          "└── src/main/java/.../MainActivity.java",
+          "build.gradle.kts · settings.gradle.kts",
+          "gradlew · gradlew.bat · gradle/wrapper/*"
+        ],
+        "cmd": "./gradlew assembleDebug",
+        "logs": [
+          "> Task :app:compileDebugJavaWithJavac",
+          "> Task :app:dexBuilderDebug",
+          "> Task :app:assembleDebug",
+          "BUILD SUCCESSFUL in 11s · app-debug.apk"
+        ]
+      },
+      {
+        "id": "cpp",
+        "label": "C++ / NDK",
+        "name": "Kotlin + XML + NDK C++ 模块",
+        "desc": "额外生成 CMake 接线的 C++ 原生模块；需在沙箱内安装 NDK。",
+        "files": [
+          "app/",
+          "├── build.gradle.kts",
+          "└── src/main/",
+          "    ├── cpp/CMakeLists.txt",
+          "    ├── cpp/native-lib.cpp",
+          "    └── kotlin/.../MainActivity.kt",
+          "gradlew + wrapper (APK 内置写出)"
+        ],
+        "cmd": "./gradlew assembleDebug",
+        "logs": [
+          "> Task :app:configureCMakeDebug[arm64-v8a]",
+          "> Task :app:buildCMakeDebug[arm64-v8a]",
+          "> Task :app:packageDebug",
+          "BUILD SUCCESSFUL · native .so + APK"
+        ]
+      },
+      {
+        "id": "rust",
+        "label": "Rust",
+        "name": "Kotlin + XML + Rust cdylib",
+        "desc": "通过 cargo-ndk 构建 Rust 动态库；额外提供 cargoBuild 任务。",
+        "files": [
+          "app/",
+          "├── build.gradle.kts",
+          "├── src/main/rust/",
+          "│   ├── Cargo.toml",
+          "│   └── src/lib.rs (cdylib)",
+          "└── src/main/kotlin/.../MainActivity.kt",
+          "gradlew + wrapper (APK 内置写出)"
+        ],
+        "cmd": "./gradlew cargoBuild assembleDebug",
+        "logs": [
+          "> Task :app:cargoBuild (aarch64-linux-android)",
+          "Compiling baicodex_native v0.1.0",
+          "> Task :app:packageDebug",
+          "BUILD SUCCESSFUL · Rust cdylib + APK"
+        ]
+      }
+    ],
+    "wrapperTitle": "Gradle Wrapper 三件套，直接从 APK 写出",
+    "wrapperDesc": "gradlew、gradlew.bat 与 gradle-wrapper.jar 全部来自 App 内置资产——不需要本机预装 Gradle，也不用联网下载 Wrapper。",
+    "noOverwrite": "防覆盖保护：目标目录已存在 app/build.gradle.kts 时直接拒绝，不碰你的真实项目。",
+    "sandboxCardTitle": "隔离沙箱，不是裸奔在系统上",
+    "sandboxItems": [
+      {
+        "title": "私有目录运行，不动宿主机",
+        "desc": "沙箱不是直接跑在 Android 宿主环境里，跑坏了重置即恢复干净。"
+      },
+      {
+        "title": "与 Android 文件双向互通",
+        "desc": "模型与构建产物可以在两个世界间流转，并支持开启额外审计确认。"
+      },
+      {
+        "title": "Windows exe 也能在沙箱跑",
+        "desc": "除 C/C++、Rust、Go、Node 外，Windows 的 exe 包同样可以在沙箱中运行。"
+      }
+    ],
+    "guardTitle": "执行节奏由你掌控",
+    "guardModes": [
+      {
+        "name": "询问",
+        "desc": "敏感操作逐项弹窗确认"
+      },
+      {
+        "name": "允许",
+        "desc": "授权后自动连续执行"
+      },
+      {
+        "name": "拒绝",
+        "desc": "明确封禁指定工具动作"
+      }
+    ],
+    "planMode": "计划模式（Plan Mode）：只读命令放行、禁止任何文件修改，允许输出可审计的计划——v4.5.0 还带来了可视化 Plan 侧边栏。",
+    "pipeline": [
+      {
+        "title": "一句话提出目标",
+        "sub": "无需电脑陪跑"
+      },
+      {
+        "title": "生成可构建工程",
+        "sub": "create_android_project · 5 种模板"
+      },
+      {
+        "title": "写入 Gradle Wrapper",
+        "sub": "gradlew + wrapper.jar 内置资产写出"
+      },
+      {
+        "title": "进入 Ubuntu 沙箱",
+        "sub": "proot 环境执行 ./gradlew"
+      },
+      {
+        "title": "交付 APK 产物",
+        "sub": "自动测试界面并迭代优化"
+      }
+    ]
+  },
+  "showcase": {
+    "eyebrow": "REAL INTERFACE · LIQUID GLASS",
+    "title": "既有硬核内核，也有好看的皮囊。",
+    "desc": "液态玻璃卡片、miuix 全新 Hyper4 风格玻璃、思考充能滑块与细腻动画——官方界面在浅色与深色下都经得起细看。",
+    "darkTab": "深色界面",
+    "lightTab": "浅色界面",
+    "darkCaption": "思考档位、原生工具调用、附件面板 · 液态玻璃质感",
+    "lightCaption": "角色卡切换、多模型配置矩阵 · 清爽半透材质",
+    "official": "图片来自 Baicodex 官方仓库实机截图",
+    "features": [
+      {
+        "title": "材质与配色随心换",
+        "desc": "纯色 / 柔光渐变 / 点阵背景、自定义壁纸、主题配色与字体字号全部可定制。"
+      },
+      {
+        "title": "液态玻璃与 Hyper4",
+        "desc": "卡片、输入框、悬浮底栏、弹窗支持液态玻璃；miuix 带来全新 Hyper4 玻璃风格。"
+      },
+      {
+        "title": "桌宠与悬浮聊天",
+        "desc": "大肥鱼 ovo 桌宠陪伴，支持在其他 App 上层开启可配置样式的悬浮聊天窗。"
+      },
+      {
+        "title": "插件广场与会话管理",
+        "desc": "浏览、安装、上传插件并查看版本历史与评论；会话置顶、多选、收藏与独立草稿一应俱全。"
+      }
+    ]
+  },
+  "matrix": {
+    "eyebrow": "FULL CAPABILITY MATRIX",
+    "title": "能力很多，而且每一项都是真执行。",
+    "desc": "从 DAG 子智能体编排到本地 llama.cpp，从米家与网易云到安卓逆向——用分类或关键词找到你关心的能力。",
+    "searchPlaceholder": "搜索能力，如：MCP、PDF、NFC、记忆、逆向…",
+    "resultText": "显示 {shown} / {total} 项能力",
+    "noResult": "没有找到匹配的能力，换个关键词试试。",
+    "clear": "清空搜索",
+    "categories": [
+      {
+        "id": "all",
+        "label": "全部能力"
+      },
+      {
+        "id": "model",
+        "label": "模型与对话"
+      },
+      {
+        "id": "agent",
+        "label": "编排与工具"
+      },
+      {
+        "id": "creative",
+        "label": "多模态与创作"
+      },
+      {
+        "id": "connect",
+        "label": "互联与设备"
+      },
+      {
+        "id": "ui",
+        "label": "界面与体验"
+      },
+      {
+        "id": "secure",
+        "label": "安全与本地"
+      }
+    ],
+    "items": [
+      {
+        "cat": "model",
+        "icon": "MessageSquareCode",
+        "title": "消息分支与 SSE 流式",
+        "desc": "重新生成或编辑重发都不删旧回答，可随时切换分支；思考段可折叠，支持思考档位、最大模式、温度与附加参数。",
+        "tags": [
+          "SSE",
+          "分支对话",
+          "思考充能条"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "model",
+        "icon": "Gauge",
+        "title": "性能指标与环境感知",
+        "desc": "回答下方显示 token、tok/s、首响耗时、供应商与模型；可注入当前时间、电量、位置、通知与设备使用时长。",
+        "tags": [
+          "tok/s",
+          "首响耗时",
+          "环境注入"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "model",
+        "icon": "Users",
+        "title": "多智能体与角色卡",
+        "desc": "角色卡可换人设、场景、开场白与绑定模型，换角色就是换人格与说话方式；支持多 Prompt 与角色智能体切换。",
+        "tags": [
+          "角色卡",
+          "多 Prompt",
+          "人设绑定"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "model",
+        "icon": "Mic",
+        "title": "语音输入与语音转文字",
+        "desc": "说完直接发送语音指令，并支持配置独立的语音识别模型，解放双手。",
+        "tags": [
+          "语音输入",
+          "ASR"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "GitBranch",
+        "title": "DAG、步骤链与并发子智能体",
+        "desc": "支持 DAG 与步骤链编排、子智能体并发调用及内置工具调用限制；工作流可多步并行多流执行，更快更准。",
+        "tags": [
+          "DAG",
+          "子智能体并发",
+          "工作流"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "ScanTouch",
+        "title": "无障碍屏幕操作 · 无需 Root",
+        "desc": "dump 节点树、点击、长按、滑动、输入、按键、开应用；视觉节点树双路，模型能看截图也能读控件文字坐标，顶部常驻操作胶囊。",
+        "tags": [
+          "AccessibilityService",
+          "双路视觉",
+          "操作胶囊"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "Globe",
+        "title": "BrowserWebView 内置浏览器",
+        "desc": "读取真实渲染后的网页，取正文、列链接、按文字点按、填表、翻页、执行 JS 并处理验证。",
+        "tags": [
+          "渲染页读取",
+          "自动填表",
+          "执行 JS"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "Braces",
+        "title": "自己写工具，或让 AI 帮你写",
+        "desc": "内置 QuickJS 标准 JS 引擎，可自行编写工具扩展能力；支持私有协议与通用协议 Skill 技能包解析，AI 能帮你写技能包。",
+        "tags": [
+          "QuickJS",
+          "自定义 Skill",
+          "AI 写工具"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "TerminalSquare",
+        "title": "SSH、GitHub 与 A2A 互联",
+        "desc": "SSH 全套连接/读写/提权/上传下载且凭据复用；GitHub 查仓库、Issue、PR、提交文件；支持 A2A 与其他 Agent 协作。",
+        "tags": [
+          "SSH 全套",
+          "GitHub API",
+          "A2A"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "Puzzle",
+        "title": "MCP 双向标准桥",
+        "desc": "标准 JSON-RPC 2.0 over HTTP + REST 桥，直接连接 termux-mcp 等任意标准 MCP 服务；反过来，别的工具也能把 Baicodex 当 MCP 用。",
+        "tags": [
+          "JSON-RPC 2.0",
+          "termux-mcp",
+          "双向 MCP"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "Wrench",
+        "title": "丰富内置命令与定时任务",
+        "desc": "文件读写局部改、exec_shell、linux_shell、网络与 HTTP 直发、12306 查票方案、定时任务，应有尽有。",
+        "tags": [
+          "局部改文件",
+          "12306",
+          "定时任务"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "agent",
+        "icon": "ShieldCheck",
+        "title": "DeepSeek Harness 原生内核",
+        "desc": "原生支持 Deepseek Harness 引擎，在 Baicodex 上运行几乎无额外性能消耗，并兼容它的原生插件。",
+        "tags": [
+          "DeepSeek Harness",
+          "插件兼容"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "creative",
+        "icon": "Boxes",
+        "title": "不只是文字：全模态创作",
+        "desc": "多模态模型配置可填多个；支持生成图片、视频、语音、音乐音轨与语音转文字，还支持专门的决策模型做决策。",
+        "tags": [
+          "图片生成",
+          "视频生成",
+          "音乐音轨"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "creative",
+        "icon": "Sparkles",
+        "title": "纯文本模型也能创作",
+        "desc": "即便只接入纯文本模型，也能借助工具链创作图片、视频和音乐音轨（此功能仍处于实验性开发阶段）。",
+        "tags": [
+          "纯文本创作",
+          "工具链生成"
+        ],
+        "experimental": true
+      },
+      {
+        "cat": "creative",
+        "icon": "Presentation",
+        "title": "全套原生办公与科学渲染",
+        "desc": "支持原生 PPT 制作、PDF 制作；专业柱状图/折线图分析与渲染、多引擎数学公式、多模式思维导图，以及角色/旁白小说故事渲染。",
+        "tags": [
+          "原生 PPT / PDF",
+          "公式图表",
+          "思维导图"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "creative",
+        "icon": "Cpu",
+        "title": "原生建模工具全家桶",
+        "desc": "除 Blender 外，支持 CAD、CPU 面板、PLC 等多种专业建模工具，覆盖工程、电子与工业场景。",
+        "tags": [
+          "BlenderPython",
+          "PLC / CAD",
+          "CPU 面板"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "connect",
+        "icon": "HousePlug",
+        "title": "米家智能家居原生互联",
+        "desc": "原生扫描与操作小米智能设备，局域网和云端均支持：mijia_devices、mijia_scan、mijia_read、mijia_write、mijia_action。",
+        "tags": [
+          "局域网 + 云端",
+          "原生米家"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "connect",
+        "icon": "Music",
+        "title": "网易云音乐 × 米家一句话联动",
+        "desc": "网易云账号登录后可与米家共用工具：一句话就能「放歌 → 写代码 → 把客厅空调调到 26 度」。",
+        "tags": [
+          "music_platforms",
+          "账号登录",
+          "场景联动"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "connect",
+        "icon": "Network",
+        "title": "局域网多设备组队协作",
+        "desc": "UDP 广播发现与配对码握手，已配对设备探活；lan 工具支持派任务、取消任务与互传文件，端口与并发可配置。",
+        "tags": [
+          "UDP 发现",
+          "配对码握手",
+          "互传文件"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "connect",
+        "icon": "SmartphoneNfc",
+        "title": "设备底层 API 接管",
+        "desc": "接入设备底层接口，模型可调用闪光灯/手电筒、WiFi、闹钟日程、蓝牙、NFC、亮度、音量以及媒体播放控制。",
+        "tags": [
+          "NFC / 蓝牙",
+          "WiFi / 日程",
+          "媒体控制"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "connect",
+        "icon": "Bot",
+        "title": "QQBot 与 Android 逆向包",
+        "desc": "内置 QQBot 操作包与 Android 逆向工具包，覆盖机器人联动、应用分析与移动端极客玩法。",
+        "tags": [
+          "QQBot",
+          "Android 逆向"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "secure",
+        "icon": "CpuIcon",
+        "title": "llama.cpp 原生本地推理",
+        "desc": "无需联网也能在手机上跑大模型：自定义 GGUF 文件导入、部分设备支持 GPU 加速、八核并发推理速度增强。",
+        "tags": [
+          "llama.cpp",
+          "GGUF 导入",
+          "GPU / 八核"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "secure",
+        "icon": "KeyRound",
+        "title": "三层密钥与硬件级加密",
+        "desc": "凭据 AES-256-GCM 加密落盘，设备密钥由 Android Keystore 包裹；API Key、SSH、GitHub 与技能密钥全部存密文，明文不出硬件。",
+        "tags": [
+          "AES-256-GCM",
+          "Keystore",
+          "三层密钥"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "secure",
+        "icon": "EyeOff",
+        "title": "模型读不到 Key，出口全脱敏",
+        "desc": "开启高强度加密后，sk- / ghp_ / PEM / Bearer 在写日志、回灌模型或导出诊断包前全部抹掉，模型无法读取密钥原文。",
+        "tags": [
+          "sk- / ghp_ 脱敏",
+          "PEM / Bearer",
+          "日志脱敏"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "secure",
+        "icon": "DatabaseBackup",
+        "title": "本地双 SQLite 与加密备份",
+        "desc": "对话、角色、技能与用量全部存本机双 SQLite 库；支持整库加密备份与恢复，端对端加密云备份正在开发中。",
+        "tags": [
+          "本地双库",
+          "加密备份恢复"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "ui",
+        "icon": "Palette",
+        "title": "外观材质与主题个性化",
+        "desc": "纯色、柔光渐变、点阵背景与自定义壁纸；字体、版面、字号、深色模式主题配色均可自定义。",
+        "tags": [
+          "液态玻璃",
+          "自定义壁纸",
+          "字体主题"
+        ],
+        "experimental": false
+      },
+      {
+        "cat": "ui",
+        "icon": "Layers",
+        "title": "六语界面与全球化",
+        "desc": "App 内置简体中文、繁體中文、English、Русский、日本語、Français 六种语言，并欢迎社区通过 strings.xml 参与翻译。",
+        "tags": [
+          "六语界面",
+          "社区翻译"
+        ],
+        "experimental": false
+      }
+    ]
+  },
+  "stats": {
+    "eyebrow": "LIVE COMMUNITY PULSE",
+    "title": "每一台设备、每一次任务，都在真实发生。",
+    "desc": "直接读取 Baicodex 官方使用统计接口，支持切换指标、时间范围与图表样式。悬停或轻触折线，查看任意一天的详情。",
+    "live": "实时接口数据",
+    "snapshot": "内置快照数据",
+    "loading": "正在拉取最新统计…",
+    "refresh": "刷新统计",
+    "lastSync": "同步时间 {time}",
+    "snapshotNote": "当前显示 2026-12-29 抓取的官方接口快照；点击「刷新统计」可从浏览器直接拉取实时数据。",
+    "cards": {
+      "totalDevices": "累计设备数",
+      "totalLogins": "累计使用次数",
+      "todayDevices": "今日活跃设备",
+      "todayLogins": "今日使用次数",
+      "rangeSum": "区间累计使用",
+      "rangeDevices": "区间设备人次",
+      "peak": "区间单日峰值",
+      "average": "区间日均使用"
+    },
+    "today": "今日 ({date})",
+    "chartTitle": "每日使用趋势",
+    "chartSub": "数据来源：agent.ai.baiccb.cn/api/use",
+    "metricLogins": "使用次数",
+    "metricDevices": "活跃设备",
+    "range7": "近 7 天",
+    "range14": "近 14 天",
+    "range30": "近 30 天",
+    "rangeAll": "全部记录",
+    "curve": "曲线",
+    "bar": "柱状",
+    "avgLine": "平均线",
+    "peakLabel": "峰值",
+    "todayLabel": "今日",
+    "pinHint": "悬停查看详情 · 点击数据点可固定浮窗",
+    "pinned": "浮窗已固定",
+    "unpin": "取消固定",
+    "loginsUnit": "次",
+    "devicesUnit": "台",
+    "date": "日期",
+    "nullDevice": "早期记录未采集",
+    "emptyMetric": "当前范围暂无活跃设备数记录（早期历史点位未采集该字段）。",
+    "rawApi": "查看原始 API JSON",
+    "historyMeta": "历史区间 {from} 至 {to} · 共 {days} 天数据点",
+    "unitTip": "次"
+  },
+  "download": {
+    "eyebrow": "DOWNLOAD & OPEN SOURCE",
+    "title": "现在，把完整工作站装进口袋。",
+    "desc": "装上就能跑，不需要电脑陪跑。完全免费，源码开放，模型与数据都掌握在你自己手里。",
+    "heroCardTag": "ANDROID 安装包 · 官方签名 Release",
+    "latest": "最新版本",
+    "published": "发布于 {date}",
+    "archTitle": "选择适合手机的 CPU 架构",
+    "arch64": "ARM64 · v8a",
+    "arch64Sub": "推荐 · 绝大多数现代 64 位 Android 手机",
+    "arch32": "ARMv7 · v7a",
+    "arch32Sub": "兼容老旧 32 位设备",
+    "sizeLabel": "文件大小",
+    "shaTitle": "SHA-256 完整性校验",
+    "shaHint": "来自官方 Release 资产校验值，可用于验证 APK 未被篡改",
+    "copySha": "复制 SHA-256",
+    "downloadBtn": "下载 {tag} · {arch}",
+    "viewReleases": "在 GitHub 查看资产与校验",
+    "installTip": "下载后直接在手机文件管理或浏览器中打开 APK 安装。若不确定架构，现代手机优先选择 v8a。",
+    "statsTitle": "开源项目基本面",
+    "stars": "GitHub Stars",
+    "downloads": "累计下载量",
+    "topLang": "核心开发语言",
+    "license": "开源许可协议",
+    "platform": "支持系统",
+    "kotlinValue": "Kotlin (88.3%)",
+    "androidValue": "Android 7.1 — 18",
+    "licenseValue": "AGPL-3.0",
+    "quickTitle": "项目获取与社区入口",
+    "cards": [
+      {
+        "id": "repo",
+        "title": "GitHub 源代码",
+        "desc": "Kotlin / Rust / C++ / TypeScript 全栈开源，欢迎 Star、Issue 与 PR。",
+        "meta": "github.com/mubai0122/baicodex",
+        "action": "打开仓库"
+      },
+      {
+        "id": "docs",
+        "title": "官方使用教程",
+        "desc": "《如何精通 AndroidAgent》——从权限配置到沙箱构建的完整指南。",
+        "meta": "agent.ai.baiccb.cn/docs/",
+        "action": "阅读文档"
+      },
+      {
+        "id": "i18n",
+        "title": "参与六语翻译",
+        "desc": "只改 strings.xml 无需碰代码，运行占位符检查脚本即可提交 PR。",
+        "meta": "docs/contrib-i18n.md",
+        "action": "参与贡献"
+      },
+      {
+        "id": "build",
+        "title": "从源码自行编译",
+        "desc": "JDK 17+、Android SDK 37+；未配 local.properties 密钥时自动回退占位串。",
+        "meta": "./gradlew assembleRelease",
+        "action": "复制构建命令"
+      }
+    ],
+    "cloneLabel": "一行命令获取源码",
+    "copyClone": "复制 git clone 命令",
+    "buildDetails": "展开开发者构建说明",
+    "buildDetailsClose": "收起构建说明",
+    "buildCommands": [
+      "./gradlew assembleDebug",
+      "./gradlew assembleRelease",
+      "./gradlew assembleDebugAndroidTest"
+    ],
+    "buildNote": "字符串加密密钥与凭据从 local.properties 读取，模板见 local.properties.todo。seed.lan.code 默认不进包，自用构建可加 -PallowSeedCred=1。",
+    "historyTitle": "近期版本记录",
+    "historySubLive": "已通过 GitHub Releases 同步最新版本列表",
+    "historySubSnapshot": "内置 GitHub Releases 快照（可在浏览器端自动尝试实时同步）",
+    "allReleases": "查看全部 Releases",
+    "releaseBadge": "LATEST",
+    "assetsLabel": "{count} 个安装包资产",
+    "expand": "查看版本详情",
+    "collapse": "收起详情",
+    "assetDownload": "下载",
+    "genericSummary": "此版本包含功能新增、交互优化与缺陷修复，完整更新日志请点击查看 GitHub Release 详情。",
+    "thirdParty": "许可说明：Baicodex 本体采用 GNU AGPL-3.0（Copyright © 2026 沐白 mubai0122）；app/src/main/assets/linux/ 下的 proot 与 Ubuntu rootfs 属第三方组件，按各自 GPL / LGPL 等许可分发。",
+    "quickSteps": [
+      "安装 APK",
+      "填入模型 Key 或本地 GGUF",
+      "说一句话，开始执行"
+    ]
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "开始之前，你可能想问。",
+    "desc": "关于权限、隐私、沙箱安全与开源协议的常见疑问。",
+    "items": [
+      {
+        "q": "必须要 Root 才能使用 Baicodex 吗？",
+        "a": "完全不用。普通用户身份安装后就能对话、读写文件、运行命令并使用无障碍服务操作屏幕。授权 Shizuku 可以免 Root 获得系统级 shell、screencap、后台应用管理等能力；Root 用户则能进一步解锁系统目录读写、pm 静默安装卸载等。三档通道不是互斥开关，工具内部会自动选路。"
+      },
+      {
+        "q": "它和 Codex、Claude Code 等桌面 Agent 有什么区别？",
+        "a": "Codex、Claude Code 主要围绕电脑终端与代码仓库工作，而 Baicodex 原生生长在 Android 上：能看屏幕点控件、调系统底层 API（蓝牙/NFC/米家/日程等）、直接操作手机上的 App 与文件，并通过内置 Ubuntu 24.04 proot 沙箱在手机上编译构建 APK、跑 C/C++/Rust/Go 甚至 Windows exe——不需要一台电脑在旁边陪跑。"
+      },
+      {
+        "q": "我的对话记录和 API Key 会被上传到 Baicodex 服务器吗？",
+        "a": "不会。Baicodex 采用模型直连，对话、文件、密钥都留在本机，不经过中转服务器。凭据使用 AES-256-GCM 加密落盘，设备密钥由 Android Keystore 包裹；模型本身也读不到密钥原文，日志、回灌内容与诊断包导出前会统一脱敏。"
+      },
+      {
+        "q": "内置 Linux 沙箱安全吗？会不会弄坏手机系统？",
+        "a": "沙箱基于 proot 与自解包 Ubuntu 24.04 rootfs，运行在应用私有目录中，并非直接运行在宿主机系统上。即使在沙箱里执行破坏性命令，受影响的是虚拟环境，重置后就是干净系统。沙箱与 Android 文件系统双向互通时，还可以开启额外审计确认；工具本身也支持询问/允许/拒绝与只读计划模式。"
+      },
+      {
+        "q": "沙箱支持所有架构的 APK 吗？我该怎么选下载包？",
+        "a": "Releases 提供 v8a（ARM64）和 v7a（ARMv7）两种 APK 安装包。近年的 64 位手机请优先下载 v8a；只有较老旧的 32 位设备才需要 v7a。每个版本页面同时提供官方 SHA-256 校验值。"
+      },
+      {
+        "q": "Baicodex 真的免费吗？AGPL-3.0 意味着什么？",
+        "a": "Baicodex 完全免费并开源在 GitHub（mubai0122/baicodex），采用 GNU Affero General Public License v3.0（AGPL-3.0）协议。你可以自由使用、研究和修改源码；若修改后再分发或通过网络提供服务，需按 AGPL-3.0 要求向用户提供对应源代码。App 内置的 proot 与 Ubuntu rootfs 属第三方组件，遵循各自的 GPL/LGPL 等许可。"
+      }
+    ]
+  },
+  "cta": {
+    "eyebrow": "READY TO BUILD ON ANDROID?",
+    "title": "下一句话，",
+    "titleAccent": "让手机自己干完。",
+    "desc": "开源、免费、无需电脑。把建模、编程、构建、办公与智能生活交给 Baicodex。",
+    "primary": "免费下载 Baicodex",
+    "secondary": "在 GitHub 点亮 Star",
+    "note": "Android 7.1 — 18 · AGPL-3.0 · 持续维护中"
+  },
+  "footer": {
+    "tagline": "一个全能的 Android Agent 智能体。开源、便捷、隐私直连，持续进化。",
+    "groups": [
+      {
+        "title": "产品",
+        "links": [
+          {
+            "label": "核心亮点",
+            "href": "#features"
+          },
+          {
+            "label": "7.2 小时实测",
+            "href": "#marathon"
+          },
+          {
+            "label": "移动构建沙箱",
+            "href": "#build"
+          },
+          {
+            "label": "下载 APK",
+            "href": "#download"
+          }
+        ]
+      },
+      {
+        "title": "资源",
+        "links": [
+          {
+            "label": "官方使用教程",
+            "href": "https://agent.ai.baiccb.cn/docs/"
+          },
+          {
+            "label": "GitHub 仓库",
+            "href": "https://github.com/mubai0122/baicodex"
+          },
+          {
+            "label": "Releases 版本列表",
+            "href": "https://github.com/mubai0122/baicodex/releases"
+          },
+          {
+            "label": "Star History",
+            "href": "https://www.star-history.com/?repos=mubai0122%2Fbaicodex&type=date&legend=bottom-right"
+          }
+        ]
+      },
+      {
+        "title": "开放与数据",
+        "links": [
+          {
+            "label": "使用次数 API",
+            "href": "https://agent.ai.baiccb.cn/api/use/get.php?type=all"
+          },
+          {
+            "label": "历史趋势 API",
+            "href": "https://agent.ai.baiccb.cn/api/use/get.php?type=history&days=365"
+          },
+          {
+            "label": "GitHub Releases API",
+            "href": "https://api.github.com/repos/mubai0122/baicodex/releases?per_page=100"
+          },
+          {
+            "label": "AGPL-3.0 许可证",
+            "href": "https://github.com/mubai0122/baicodex/blob/main/LICENSE"
+          }
+        ]
+      }
+    ],
+    "copyright": "Copyright © 2026 沐白 (mubai0122) · Baicodex",
+    "licenseNote": "AGPL-3.0 · proot / Ubuntu rootfs 遵循各自第三方许可",
+    "top": "回到顶部"
+  },
+  "toast": {
+    "copied": "已复制到剪贴板",
+    "shaCopied": "SHA-256 已复制，可用于本地校验",
+    "cmdCopied": "命令已复制，可直接粘贴到终端执行",
+    "gitCopied": "git clone 命令已复制",
+    "refreshed": "使用统计已更新",
+    "refreshFallback": "实时接口暂不可达，已保留可用快照数据"
+  }
+}

@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -75,30 +76,47 @@ import b.ai.agent.persona.Personas
 import b.ai.agent.run.Agent
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.plugin.skill.Skills
-import b.ai.net.api.llm.ThinkRules
+import b.ai.net.api.llm.think.ThinkRules
 import b.ai.net.mcp.Mcp
-import b.ai.net.search.Search
-import b.ai.ui.dialog.FlowSheet
+import b.ai.net.search.agg.Search
+import b.ai.ui.dialog.sheet.FlowSheet
 import b.ai.ui.dialog.HostInOverlay
-import b.ai.ui.dialog.PackDialog
-import b.ai.ui.dialog.PermAsk
-import b.ai.ui.dialog.PermAskDialog
+import b.ai.ui.dialog.sheet.PackDialog
+import b.ai.ui.dialog.perm.PermAsk
+import b.ai.ui.dialog.perm.PermAskDialog
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.GlassPerf
-import b.ai.ui.glass.ProvideCardBackdrop
-import b.ai.ui.glass.backdropPageInset
-import b.ai.ui.glass.drawPageBg
-import b.ai.ui.glass.glassPageLayer
-import b.ai.ui.glass.liquidBg
-import b.ai.ui.glass.pageBg
+import b.ai.ui.glass.fx.GlassPerf
+import b.ai.ui.glass.panel.LocalGlassBtnBackdrop
+import b.ai.ui.glass.fx.ProvideCardBackdrop
+import b.ai.ui.glass.panel.backdropPageInset
+import b.ai.ui.glass.panel.drawPageBg
+import b.ai.ui.glass.fx.glassPageLayer
+import b.ai.ui.glass.fx.liquidBg
+import b.ai.ui.glass.panel.pageBg
+import b.ai.ui.glass.fx.rememberPageBgBackdrop
 import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.about.cfg.*
+import b.ai.ui.screen.settings.about.upd.*
 import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.agent.dev.*
+import b.ai.ui.screen.settings.agent.dsh.*
+import b.ai.ui.screen.settings.agent.sec.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.ia.hub.*
+import b.ai.ui.screen.settings.ia.term.*
 import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.kit.sec.*
+import b.ai.ui.screen.settings.model.card.prov.*
+import b.ai.ui.screen.settings.model.card.sec.*
+import b.ai.ui.screen.settings.model.local.*
+import b.ai.ui.screen.settings.model.local.dlg.*
+import b.ai.ui.screen.settings.model.setup.*
+import b.ai.ui.screen.settings.model.setup.pick.*
 import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.perm.a11y.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.sec.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BgGray
@@ -107,22 +125,25 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.FloatTab
-import b.ai.ui.widget.FloatTabBar
-import b.ai.ui.widget.PickSheet
-import b.ai.ui.widget.WsPurge
-import b.ai.ui.widget.WsPurgeDialog
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.kit.FloatTab
+import b.ai.ui.widget.kit.FloatTabBar
+import b.ai.ui.widget.base.PickSheet
+import b.ai.ui.widget.kit.sheet.WsPurge
+import b.ai.ui.widget.kit.sheet.WsPurgeDialog
+import b.ai.ui.widget.base.tap
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixBackdrop
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import b.ai.ui.screen.settings.core.se.SeHost
+import b.ai.ui.screen.settings.core.se.SeSearch
+import b.ai.ui.screen.settings.core.ui.SeNewBarExpanded
+import b.ai.ui.screen.settings.core.ui.SeNewTopBar
+import b.ai.ui.screen.settings.core.ui.captureSeBarBackdrop
 
 internal val SettingsTabs =
     listOf(
@@ -198,7 +219,7 @@ internal val PageHints =
         "ui_look" to
             "语言 主题色 字号 背景 玻璃质感 卡片 圆角 输入框 字体 深色 搜索引用 来源角标 language accent font size background glass card radius input font dark search citation source",
         "ui_md" to
-            "Markdown 行距 段间距 代码字号 留白 排版 公式 数学 LaTeX KaTeX JLaTeXMath 渲染引擎 markdown line spacing code size whitespace layout math latex katex renderer",
+            "Markdown 行距 段间距 代码字号 留白 排版 公式 数学 LaTeX KaTeX JLaTeXMath 渲染引擎 3D 模型 glb gltf stl WebView OpenGL OpenES Vulkan 预览 markdown line spacing code size whitespace layout math latex katex renderer model preview engine",
         "ui_person" to "头像 气泡 胶囊 极简 开屏 avatar bubble capsule minimal splash",
         "ui_nav" to
             "悬浮聊天窗 手势 预测性返回 底栏 导航 floating chat gesture predictive back bottom bar navigation",
@@ -210,7 +231,7 @@ internal val PageHints =
         "ext_link" to
             "接入 MCP A2A 节点 服务 新增 添加 编辑 刷新 测试 mcp a2a node service add new edit refresh test",
         "ext_tool" to
-            "工具 权限 开关 能力 路由 工具链 tool permission switch capability route chain 汇率 汇率换算 货币 兑换 世界时间 时间获取 时区 fx_rate world_time exchange rate currency timezone",
+            "工具 权限 注入 工具注入 参数表 全部注入 部分注入 只注入名称 开关 能力 路由 工具链 tool permission inject injection schema parameter switch capability route chain 汇率 汇率换算 货币 兑换 世界时间 时间获取 时区 fx_rate world_time exchange rate currency timezone",
         "ext_ws" to "工作区 目录 根目录 绑定 目录树 workspace directory root bind tree",
         "ext_linux" to
             "Linux Ubuntu 沙箱 终端 proot 镜像源 依赖 自检 测速 linux ubuntu sandbox terminal proot mirror dependency selftest speed",
@@ -337,7 +358,7 @@ internal val SettingIndex =
                 R.string.se_pg_md,
                 R.string.se_003,
                 hintRaw =
-                    "Markdown 行距 段间距 缩进 留白 代码字号 排版 预览 公式 数学 LaTeX KaTeX JLaTeXMath 渲染引擎 markdown line height spacing indent whitespace code size layout preview math latex katex renderer",
+                    "Markdown 行距 段间距 缩进 留白 代码字号 排版 预览 公式 数学 LaTeX KaTeX JLaTeXMath 渲染引擎 建模文件 3D 模型 glb gltf stl WebView OpenGL OpenES Vulkan 预览 markdown line height spacing indent whitespace code size layout preview math latex katex renderer model file engine",
                 pageId = "ui_md",
             ),
             SettingEntry(
@@ -537,14 +558,12 @@ fun SettingsScreen(
         drawRect(BgGray)
         drawContent()
     }
-    val barBackdrop: LayerBackdrop? =
-        if (isRuntimeShaderSupported())
-            rememberMiuixBackdrop {
-                drawPageBg(bgDensity)
-                drawContent()
-            }
-        else null
+    // The bar layer records the page background only, the buttons sampling it live inside the
+    // subtree this node hosts, so recording drawContent would make the layer its own ancestor
+    val barBackdrop: LayerBackdrop? = rememberPageBgBackdrop()
 
+    // The buttons borrow the same miuix page layer the new top bar samples
+    CompositionLocalProvider(LocalGlassBtnBackdrop provides barBackdrop) {
     ProvideCardBackdrop(cardBackdrop) {
         Box(
             Modifier.fillMaxSize().graphicsLayer {
@@ -755,6 +774,8 @@ fun SettingsScreen(
             }
         }
     }
+    }
+
     HostInOverlay(
         active =
             ModelDraft.asking ||

@@ -35,6 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.screen.chat.list.fold.MsgLongPress
 
 @RunWith(AndroidJUnit4::class)
 class MsgLongPressTest {

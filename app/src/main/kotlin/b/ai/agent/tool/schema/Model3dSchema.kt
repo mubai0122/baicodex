@@ -12,10 +12,11 @@
  * (at your option) any later version.
  */
 
-package b.ai.agent.tool
+package b.ai.agent.tool.schema
 
 import org.json.JSONArray
 import org.json.JSONObject
+import b.ai.agent.tool.Tools
 
 internal fun model3dSchema(arr: JSONArray) {
     val props =

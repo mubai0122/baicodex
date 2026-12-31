@@ -51,11 +51,16 @@ import b.ai.agent.tool.Tools
 import b.ai.core.model.chat.ChatMsg
 import b.ai.net.api.llm.text
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.chat.at.*
 import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.list.diff.*
+import b.ai.ui.screen.chat.list.fold.*
 import b.ai.ui.screen.chat.main.*
+import b.ai.ui.screen.chat.main.bar.*
+import b.ai.ui.screen.chat.main.input.*
+import b.ai.ui.screen.chat.main.menu.*
 import b.ai.ui.screen.chat.sheet.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.DangerRed
@@ -67,8 +72,8 @@ import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
 import b.ai.ui.theme.WarnAmber
 import b.ai.ui.theme.WarnAmberSoft
-import b.ai.ui.widget.Tag
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.Tag
+import b.ai.ui.widget.base.tap
 
 object ToolUi {
     var demo by mutableStateOf<ChatMsg?>(null)
@@ -190,7 +195,7 @@ internal fun ToolDetailDialog(
                     }
                     if (split.second.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
-                        DiffView(split.second, scroll = false)
+                        DiffView(split.second, scroll = false, file = diffFileOf(args))
                     }
                 }
             }

@@ -23,6 +23,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.agent.run.turn.regenAnchor
+import b.ai.agent.run.turn.wouldKeepToolResults
 
 /**
  * Pins the rule that "run it again" means the tool calls run again too.

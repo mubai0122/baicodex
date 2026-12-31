@@ -26,7 +26,7 @@ import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.HandlerThread
 import b.ai.App
-import b.ai.agent.run.PromptI18n
+import b.ai.agent.run.prompt.PromptI18n
 import b.ai.core.cfg.app.Bai
 import b.ai.core.cfg.app.Cfg
 import b.ai.native.security.Vault

@@ -58,11 +58,13 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import b.ai.MainActivity
 import b.ai.R
+import b.ai.core.cfg.app.Cfg
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SectionTitle
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
 
 object AppIcons {
 
@@ -132,7 +134,7 @@ object AppIcons {
 internal fun LazyListScope.appIconSec() {
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.tx_icon_title), stringResource(R.string.tx_icon_sub))
+        SectionTitle(stringResource(R.string.tx_icon_title), stringResource(R.string.tx_icon_sub), icon = seSecIconOn(Cfg.seNewPrefix, R.string.tx_icon_title))
         SeCard {
             AppIconBody()
         }

@@ -29,6 +29,16 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.overlay.drawer.ArchiveHintHeightDp
+import b.ai.ui.overlay.drawer.ArchiveHintPullDp
+import b.ai.ui.overlay.drawer.ArchivePullThresholdDp
+import b.ai.ui.overlay.drawer.archiveHintFraction
+import b.ai.ui.overlay.drawer.archiveHintHeightPx
+import b.ai.ui.overlay.drawer.archiveOpenFraction
+import b.ai.ui.overlay.drawer.archivePullOf
+import b.ai.ui.overlay.drawer.archiveShouldOpen
+import b.ai.ui.overlay.drawer.drawerActive
+import b.ai.ui.overlay.drawer.drawerArchived
 
 @RunWith(AndroidJUnit4::class)
 class DrawerArchiveTest {

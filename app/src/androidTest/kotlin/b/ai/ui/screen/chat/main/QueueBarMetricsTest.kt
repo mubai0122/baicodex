@@ -28,6 +28,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.screen.chat.main.input.QueueHitDp
+import b.ai.ui.screen.chat.main.input.inputCornerRadius
 
 @RunWith(AndroidJUnit4::class)
 class QueueBarMetricsTest {

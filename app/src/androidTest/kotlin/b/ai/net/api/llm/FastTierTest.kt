@@ -30,6 +30,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import b.ai.net.api.llm.call.FastTier
+import b.ai.net.api.llm.call.fastTierRejected
+import b.ai.net.api.llm.call.fastTierSend
+import b.ai.net.api.llm.call.fastTierSupported
 
 @RunWith(AndroidJUnit4::class)
 class FastTierTest {

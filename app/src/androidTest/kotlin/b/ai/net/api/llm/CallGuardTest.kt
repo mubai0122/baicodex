@@ -36,6 +36,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
+import b.ai.net.api.llm.call.CallGuard
 
 @RunWith(AndroidJUnit4::class)
 class CallGuardTest {

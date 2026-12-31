@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-accent="glacier">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#070b14" />
+    <meta name="description" content="Baicodex — 运行在 Android 上的全能开源 Agent。一句话跑超长任务，内置 Ubuntu 24.04 沙箱，支持 Shizuku / Root、原生建模、多模型协议与本地推理。" />
+    <meta property="og:title" content="Baicodex · Android 上的全能 Agent" />
+    <meta property="og:description" content="不只写代码，在手机上把事做完。开源、免费、模型直连，无需电脑陪跑。" />
+    <meta property="og:image" content="https://raw.githubusercontent.com/mubai0122/baicodex/main/docs/logo.png" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <title>Baicodex — Android 上的全能 Agent</title>
+    <script>
+      try {
+        var t = localStorage.getItem('baicodex-theme');
+        var a = localStorage.getItem('baicodex-accent');
+        var l = localStorage.getItem('baicodex-locale');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        if (a) document.documentElement.dataset.accent = a;
+        if (l) document.documentElement.lang = l;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

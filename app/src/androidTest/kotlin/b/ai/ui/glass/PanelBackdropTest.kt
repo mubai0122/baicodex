@@ -26,6 +26,8 @@ package b.ai.ui.glass
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.glass.panel.panelLayerRecordsContent
+import b.ai.ui.glass.panel.panelLayerRecordsPageBg
 
 class PanelBackdropTest {
 

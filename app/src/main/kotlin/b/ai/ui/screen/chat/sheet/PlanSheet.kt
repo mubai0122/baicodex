@@ -48,21 +48,26 @@ import b.ai.agent.run.PlanReq
 import b.ai.agent.run.PlanVerdict
 import b.ai.net.api.llm.text
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.chat.at.*
 import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.list.diff.*
+import b.ai.ui.screen.chat.list.fold.*
 import b.ai.ui.screen.chat.main.*
+import b.ai.ui.screen.chat.main.bar.*
+import b.ai.ui.screen.chat.main.input.*
+import b.ai.ui.screen.chat.main.menu.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.BorderGray
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.MdText
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.doc.md.MdText
+import b.ai.ui.widget.base.PrimaryButton
+import b.ai.ui.widget.base.tap
 
 @Composable
 fun PlanSheet(req: PlanReq) {

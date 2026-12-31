@@ -31,6 +31,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import b.ai.core.pet.say.pool.PetLines
+import b.ai.core.pet.say.pool.PetPool
 
 @RunWith(AndroidJUnit4::class)
 class PetLinesTest {

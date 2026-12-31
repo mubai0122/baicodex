@@ -30,6 +30,11 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.agent.tool.exec.model3d
+import b.ai.agent.tool.exec.modelEngine
+import b.ai.agent.tool.exec.modelFormat
+import b.ai.agent.tool.schema.model3dSchema
+import b.ai.agent.tool.schema.params
 
 class Model3dArgsTest {
 

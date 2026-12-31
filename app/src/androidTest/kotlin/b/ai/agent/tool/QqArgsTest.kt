@@ -30,6 +30,10 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.agent.tool.exec.net.qqBool
+import b.ai.agent.tool.exec.net.qqKind
+import b.ai.agent.tool.exec.net.qqTarget
+import b.ai.agent.tool.schema.net.qqSchema
 
 class QqArgsTest {
 

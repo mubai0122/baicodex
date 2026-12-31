@@ -23,7 +23,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.io.Prefs
-import b.ai.core.model.chat.Thinking
+import b.ai.core.model.chat.opt.Thinking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,6 +32,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.net.api.llm.think.ThinkAuto
+import b.ai.net.api.llm.think.ThinkCaps
+import b.ai.net.api.llm.think.ThinkWire
 @RunWith(AndroidJUnit4::class)
 class ThinkPersistentTest {
     private var persistentBefore = false

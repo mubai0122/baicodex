@@ -23,6 +23,10 @@ import b.ai.core.model.chat.ChatMsg
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.screen.chat.main.bar.FindHitLimit
+import b.ai.ui.screen.chat.main.bar.FindPopupMaxHeight
+import b.ai.ui.screen.chat.main.bar.FindPopupWidth
+import b.ai.ui.screen.chat.main.bar.findHits
 
 // Find page contract: case insensitive matching, centred snippet window, offsets survive folding
 class ChatFindTest {

@@ -15,12 +15,12 @@
 package b.ai.native.security
 
 import b.ai.App
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.store.Layout
 import java.io.File
 import org.json.JSONObject
 
 object Vault {
-    const val DIR = b.ai.core.data.io.Layout.CFG
+    const val DIR = b.ai.core.data.io.store.Layout.CFG
     private const val OLD = "configs"
     const val API = "apikeys.baicodex"
     const val USER = "usertokens.baicodex"

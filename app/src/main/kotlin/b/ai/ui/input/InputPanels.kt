@@ -91,16 +91,17 @@ import androidx.compose.ui.unit.sp
 import b.ai.App
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
-import b.ai.core.cfg.app.PromptTags
+import b.ai.core.cfg.app.lang.PromptTags
 import b.ai.core.data.profile.Profiles
-import b.ai.core.model.chat.Effort
+import b.ai.core.model.chat.opt.Effort
 import b.ai.core.plugin.skill.Providers
 import b.ai.core.plugin.skill.SkillPacks
 import b.ai.net.mcp.Mcp
 import b.ai.ui.dialog.BottomSheetCard
 import b.ai.ui.gesture.HorizontalDragGate
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
+import b.ai.ui.screen.settings.model.setup.pick.profileCapsule
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BorderGray
@@ -110,11 +111,11 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.BrandIcon
-import b.ai.ui.widget.IcClose
-import b.ai.ui.widget.IcInfo
-import b.ai.ui.widget.ModelLabel
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.kit.BrandIcon
+import b.ai.ui.widget.base.IcClose
+import b.ai.ui.widget.base.IcInfo
+import b.ai.ui.widget.base.ModelLabel
+import b.ai.ui.widget.base.tap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -341,7 +342,7 @@ internal fun CfgPanelBody() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.ip_think), fontSize = 12.sp, color = TextPrimary)
-                val forced = !Cfg.think && b.ai.net.api.llm.ThinkWire.forced(Cfg.baseUrl, Cfg.model)
+                val forced = !Cfg.think && b.ai.net.api.llm.think.ThinkWire.forced(Cfg.baseUrl, Cfg.model)
                 Text(
                     when {
                         // Persistent mode drops every effort field, so no tier is worth printing
@@ -395,7 +396,7 @@ internal fun CfgPanelBody() {
                 Cfg.thinkLevel = i + 1
             }
             if (Cfg.seNewCharge) {
-                val fastSupported = b.ai.net.api.llm.fastTierSupported(Cfg.model)
+                val fastSupported = b.ai.net.api.llm.call.fastTierSupported(Cfg.model)
                 CodexChargeSlider(
                     levels = effortLevels,
                     index = li,
@@ -679,7 +680,8 @@ internal fun ModelPanelBody(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            p.label,
+                            // Row title names the config, the vendor also sits on the brand icon
+                            profileCapsule(p, stringResource(R.string.ip_no_model)),
                             fontSize = 12.sp,
                             color = if (sel) AccentBlue else TextPrimary,
                             maxLines = 1,

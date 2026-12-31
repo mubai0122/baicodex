@@ -42,17 +42,18 @@ import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.pref.UserPref
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.pref.PrefUi
 import b.ai.ui.screen.settings.kit.CapSwitch
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SectionTitle
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.PrimaryButton
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
 
 object PrefDraft {
     var clearAsk by mutableStateOf(false)
@@ -61,7 +62,7 @@ object PrefDraft {
 internal fun LazyListScope.chatPrefSec() {
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.pre_page_t), stringResource(R.string.pre_page_d))
+        SectionTitle(stringResource(R.string.pre_page_t), stringResource(R.string.pre_page_d), icon = seSecIconOn(Cfg.seNewPrefix, R.string.pre_page_t))
         SeCard {
             CapSwitch(
                 stringResource(R.string.pre_inject_t),

@@ -16,7 +16,7 @@ package b.ai.core.cfg.env
 
 import android.content.Context
 import android.os.BatteryManager
-import b.ai.agent.run.PromptI18n
+import b.ai.agent.run.prompt.PromptI18n
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.usage.Usage
 import b.ai.core.misc.time.Dates

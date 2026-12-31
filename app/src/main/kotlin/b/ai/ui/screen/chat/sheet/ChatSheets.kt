@@ -41,19 +41,25 @@ import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.profile.Profiles
 import b.ai.core.plugin.skill.Skills
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.chat.at.*
 import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.list.diff.*
+import b.ai.ui.screen.chat.list.fold.*
 import b.ai.ui.screen.chat.main.*
+import b.ai.ui.screen.chat.main.bar.*
+import b.ai.ui.screen.chat.main.input.*
+import b.ai.ui.screen.chat.main.menu.*
 import b.ai.ui.screen.settings.kit.PolicyChip
+import b.ai.ui.screen.settings.model.setup.pick.profileCapsule
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.tap
 
 @Composable
 internal fun AttachSheet(
@@ -248,7 +254,8 @@ internal fun ChatCfgSheet(onClose: () -> Unit) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            p.label,
+                            // Row title names the config, an empty model falls back to the hint
+                            profileCapsule(p, stringResource(R.string.ch_no_model)),
                             fontSize = 12.sp,
                             color = if (sel) AccentBlue else TextPrimary,
                             maxLines = 1,
@@ -268,7 +275,7 @@ internal fun ChatCfgSheet(onClose: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.ch_think), fontSize = 13.sp, color = TextPrimary)
-                val forced = !Cfg.think && b.ai.net.api.llm.ThinkWire.forced(Cfg.baseUrl, Cfg.model)
+                val forced = !Cfg.think && b.ai.net.api.llm.think.ThinkWire.forced(Cfg.baseUrl, Cfg.model)
                 Text(
                     when {
                         Cfg.think -> stringResource(R.string.ch_effort, Cfg.thinkEffort)
@@ -287,7 +294,7 @@ internal fun ChatCfgSheet(onClose: () -> Unit) {
         }
 
         val thinkTable =
-            b.ai.core.model.chat.Effort.table(
+            b.ai.core.model.chat.opt.Effort.table(
                 Cfg.providerId,
                 Cfg.model,
                 Cfg.profThinkLevels,
@@ -309,7 +316,7 @@ internal fun ChatCfgSheet(onClose: () -> Unit) {
                     }
                 }
                 // Only the families that publish persistent mode get the extra chip
-                if (b.ai.core.model.chat.Thinking.persistent(Cfg.model)) {
+                if (b.ai.core.model.chat.opt.Thinking.persistent(Cfg.model)) {
                     PolicyChip(stringResource(R.string.think_persistent), false) {
                         Cfg.thinkPersistent = true
                         Cfg.think = true

@@ -25,6 +25,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.screen.chat.main.menu.LockPolicies
 
 // Session lock contract: policy list, salted hash shape and password verification
 class MenuLockTest {

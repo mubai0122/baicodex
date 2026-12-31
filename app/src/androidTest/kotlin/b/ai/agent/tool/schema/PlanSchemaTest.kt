@@ -28,12 +28,14 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.agent.tool.exec.net.rail
+import b.ai.agent.tool.schema.flow.planSchema
 @RunWith(AndroidJUnit4::class)
 class PlanSchemaTest {
     private val all = listOf(Tools.PLAN_CREATE, Tools.PLAN_FIND, Tools.PLAN_STATUS, Tools.PLAN_CLOSE)
     /** Pull the function object of one tool out of the whole surface. */
     private fun def(name: String): JSONObject? {
-        val arr = Tools.definitions()
+        val arr = Tools.allDefinitions()
         for (i in 0 until arr.length()) {
             val f = arr.optJSONObject(i)?.optJSONObject("function") ?: continue
             if (f.optString("name") == name) return f

@@ -20,7 +20,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.store.Layout
 import b.ai.native.net.Net
 import com.caverock.androidsvg.SVG
 import java.io.ByteArrayInputStream

@@ -31,4 +31,5 @@ seed.lan.code=
 seed.lan.port=
 seed.team.port=
 
-#提示词正文不在本文件：全部搬到 gradle/prompt.gradle.kts（模板 gradle/prompt.gradle.kts.todo，内容不入库）
+seed.usage.widevine=
+seed.usage.path=

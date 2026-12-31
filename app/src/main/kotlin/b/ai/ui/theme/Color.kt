@@ -151,8 +151,11 @@ val CardDivider: Color
     get() = if (DarkColors) GlassGlow.copy(alpha = 0.07f) else BorderGray.copy(alpha = 0.45f)
 
 fun cardAlphaK(): Float = Cfg.cardAlpha.coerceIn(0, 100) / 100f
-
-fun cardFace(base: Color = SurfaceCard): Color = base.copy(alpha = base.alpha * cardAlphaK())
+// Pure part of the card face so an inner row can be checked without a running Cfg store
+fun cardFaceAlpha(baseAlpha: Float, cardAlpha: Int): Float =
+    (baseAlpha * (cardAlpha.coerceIn(0, 100) / 100f)).coerceIn(0f, 1f)
+fun cardFace(base: Color = SurfaceCard): Color =
+    base.copy(alpha = cardFaceAlpha(base.alpha, Cfg.cardAlpha))
 
 val BorderGray: Color
     get() = if (DarkColors) DBorder else LBorder
@@ -178,6 +181,29 @@ val OkGreen: Color
     get() = if (DarkColors) DOk else LOk
 val OkGreenSoft: Color
     get() = if (DarkColors) DOkSoft else LOkSoft
+
+// Rewrite style diff inks and tints, derived from the semantic ok and danger families
+val DiffAddedInk: Color
+    get() = OkGreen
+val DiffRemovedInk: Color
+    get() = DangerRed
+// The capsule behind a changed run sits deeper than the reference draft so the chip still reads on
+// the small listing type, additions at 24 percent and removals at 22 percent
+val DiffAddedTint: Color
+    get() = OkGreen.copy(alpha = 0.24f)
+val DiffRemovedTint: Color
+    get() = DangerRed.copy(alpha = 0.22f)
+// Outer surface of the rewrite panel, opaque so the two corner radii stay readable
+val DiffSurface: Color
+    get() = if (DarkColors) lerp(DSurface, Color(tint.dark), 0.10f) else lerp(LSurface, LSurfaceMuted, 0.55f)
+// Inner well that holds the paragraph, deeper than the outer surface in the dark theme
+val DiffSurfaceWell: Color
+    get() = if (DarkColors) lerp(DSurface, Color.Black, 0.34f) else LSurface
+// Hairline of the panel, the dark theme leaves it transparent like the reference does
+val DiffHairline: Color
+    get() = if (DarkColors) Color.Transparent else BorderGray.copy(alpha = 0.55f)
+val DiffWellHairline: Color
+    get() = if (DarkColors) Color.Transparent else Color(0x0A000000)
 
 val OnAccent: Color
     get() = Color.White

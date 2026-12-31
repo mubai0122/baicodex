@@ -17,15 +17,15 @@ package b.ai.agent.sub
 import b.ai.App
 import b.ai.R
 import b.ai.agent.run.Agent
-import b.ai.agent.run.PromptStore
+import b.ai.agent.run.prompt.PromptStore
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.profile.Profiles
 import b.ai.core.perm.Perms
 import b.ai.core.plugin.skill.Providers
 import b.ai.net.api.llm.LlmClient
-import b.ai.net.api.llm.RateLimit
-import b.ai.net.api.llm.RateSpec
+import b.ai.net.api.llm.call.RateLimit
+import b.ai.net.api.llm.call.RateSpec
 import b.ai.net.api.llm.text
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
@@ -72,21 +72,36 @@ object SubAgents {
     private val SYS: String
         get() = PromptStore.subAgent
 
+    // Partial injection trims part of the table, so the sub agent needs the same lookup hint
+    // the main loop appends to its own system prompt
+    private fun sysOf(preset: AgentPreset?): String = buildString {
+        append(SYS)
+        if (preset != null && preset.promptExtra.isNotBlank()) {
+            append("\n\n").append(preset.promptExtra.trim())
+        }
+        if (Cfg.toolInjectMode == Cfg.INJECT_PARTIAL && Tools.nameOnly().isNotEmpty()) {
+            append("\n\n").append(PromptStore.toolNames)
+        }
+    }
+
     private val BLOCK = setOf(Tools.SUB, Tools.ASK, Tools.SCREEN)
 
     private val host
         get() = App.self
 
     private fun defs(preset: AgentPreset? = null): JSONArray {
-        val all = Tools.definitions()
         val white = preset?.allowed
         val out = JSONArray()
+        // A sub agent is a self contained loop, so it reads the full table and then applies
+        // the same injection preference the main loop uses
+        val all = Tools.allDefinitions()
         for (i in 0 until all.length()) {
             val o = all.optJSONObject(i) ?: continue
             val n = o.optJSONObject("function")?.optString("name").orEmpty()
             if (n in BLOCK) continue
             if (white != null && n !in white) continue
-            out.put(o)
+            // Partial injection trims the entry instead of dropping it, so shape decides
+            out.put(Tools.shape(o, n) ?: continue)
         }
         return out
     }
@@ -150,9 +165,7 @@ object SubAgents {
         preset: AgentPreset?,
         confirm: suspend (String, JSONObject, String) -> Boolean,
     ): SubOut {
-        val sys =
-            if (preset == null || preset.promptExtra.isBlank()) SYS
-            else SYS + "\n\n" + preset.promptExtra.trim()
+        val sys = sysOf(preset)
         val msgs =
             JSONArray()
                 .put(JSONObject().put("role", "system").put("content", sys))

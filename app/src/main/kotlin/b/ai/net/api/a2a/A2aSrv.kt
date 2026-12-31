@@ -316,7 +316,7 @@ object A2aSrv {
                     PermPolicy.decision(
                         PermQuick.FOLLOW,
                         Cfg.policyEff(name),
-                        Tools.risk(name) == ToolRisk.EXTREME,
+                        Tools.risk(name, args) == ToolRisk.EXTREME,
                     ) == PermPolicy.Decision.ALLOW
                 }
             }

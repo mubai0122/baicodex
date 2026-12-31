@@ -28,6 +28,8 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONObject
+import b.ai.core.model.voice.asr.AsrPresets
+import b.ai.core.model.voice.asr.SherpaAsr
 
 object Audio {
 

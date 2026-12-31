@@ -22,7 +22,7 @@ import android.os.Build
 import android.os.Process
 import android.provider.Settings
 import b.ai.App
-import b.ai.agent.run.PromptI18n
+import b.ai.agent.run.prompt.PromptI18n
 import java.util.Calendar
 
 object Usage {

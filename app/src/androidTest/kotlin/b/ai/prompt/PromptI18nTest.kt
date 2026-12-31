@@ -22,8 +22,8 @@
 package b.ai.prompt
 
 import b.ai.agent.run.PROMPT_ZH
-import b.ai.agent.run.PromptI18n
-import b.ai.core.cfg.app.Lang
+import b.ai.agent.run.prompt.PromptI18n
+import b.ai.core.cfg.app.lang.Lang
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -102,7 +102,7 @@ class PromptI18nTest : PromptTestBase() {
         // source tree, so the generated table is the only place they exist
         useLang("zh-CN")
         assertEquals("chinese must come from the generated table", PROMPT_ZH["title"], PromptI18n.pick("title", SOURCE))
-        assertTrue(PromptI18n.coverage().contains("entries=121"))
+        assertTrue(PromptI18n.coverage().contains("entries=131"))
     }
 
     @Test
@@ -148,9 +148,9 @@ class PromptI18nTest : PromptTestBase() {
     @Test
     fun coverageReportsTheActiveTable() {
         useLang("en")
-        assertEquals("prompt language: en, entries=121", PromptI18n.coverage())
+        assertEquals("prompt language: en, entries=131", PromptI18n.coverage())
         useLang("zh-TW")
-        assertTrue(PromptI18n.coverage().contains("entries=121"))
+        assertTrue(PromptI18n.coverage().contains("entries=131"))
     }
 
     // Resolve the tag for one raw setting

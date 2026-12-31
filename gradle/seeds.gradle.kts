@@ -52,6 +52,8 @@ val seedIndex: List<List<String>> = listOf(
     listOf("SEED_LAN_CODE", "seed.lan.code"),
     listOf("SEED_LAN_PORT", "seed.lan.port"),
     listOf("SEED_TEAM_PORT", "seed.team.port"),
+    listOf("SEED_USAGE_WIDEVINE", "seed.usage.widevine"),
+    listOf("SEED_USAGE_PATH", "seed.usage.path"),
     listOf("SEED_PROMPT_MODE_PLAN", "seed.prompt.mode.plan"),
     listOf("SEED_PROMPT_MODE_STANDARD", "seed.prompt.mode.standard"),
     listOf("SEED_PROMPT_MODE_CODE", "seed.prompt.mode.code"),

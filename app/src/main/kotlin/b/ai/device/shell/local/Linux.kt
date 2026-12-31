@@ -18,7 +18,7 @@ import android.content.Context
 import android.os.Process
 import b.ai.App
 import b.ai.core.cfg.app.Cfg
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.store.Layout
 import b.ai.core.model.chat.WorkMode
 import b.ai.device.shell.root.Root
 import b.ai.device.shell.root.Shiz

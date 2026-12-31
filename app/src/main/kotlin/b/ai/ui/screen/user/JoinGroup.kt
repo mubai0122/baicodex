@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.DangerRed
@@ -56,9 +56,9 @@ import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.IcCopy
-import b.ai.ui.widget.IcTick
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.IcCopy
+import b.ai.ui.widget.base.IcTick
+import b.ai.ui.widget.base.tap
 
 object JoinGroup {
     const val QUN = "533083707"

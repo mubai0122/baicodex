@@ -15,7 +15,7 @@
 /**
  * Registration tests for the currency conversion and world time tools.
  *
- * The model only ever sees what Tools.definitions() hands out and what Tools.all feeds into
+ * The model only ever sees what Tools.allDefinitions() hands out and what Tools.all feeds into
  * the permission page, so both surfaces are checked here. Only the argument validation paths
  * that fail before any socket is opened are exercised: a test that needs the network would
  * fail for reasons unrelated to the code under test.
@@ -35,7 +35,7 @@ class LookupToolTest {
 
     /** Pull the function object of one tool out of the whole surface. */
     private fun def(name: String): JSONObject? {
-        val arr = Tools.definitions()
+        val arr = Tools.allDefinitions()
         for (i in 0 until arr.length()) {
             val f = arr.optJSONObject(i)?.optJSONObject("function") ?: continue
             if (f.optString("name") == name) return f
@@ -94,7 +94,7 @@ class LookupToolTest {
 
     @Test
     fun bothDefinitionsAppearOnce() {
-        val arr = Tools.definitions()
+        val arr = Tools.allDefinitions()
         val names = ArrayList<String>()
         for (i in 0 until arr.length()) {
             val f = arr.optJSONObject(i)?.optJSONObject("function") ?: continue

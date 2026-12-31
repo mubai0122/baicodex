@@ -28,6 +28,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.core.dsh.pack.DshInstall
 
 @RunWith(AndroidJUnit4::class)
 class PnpmProgressTest {

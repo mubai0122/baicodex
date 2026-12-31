@@ -275,9 +275,26 @@ class OpenAiChatClient(
             )
         }.orEmpty()
 
+        val reasoning = reasoningOf(message).trim()
+        // A reasoning model can spend the whole output budget on hidden thinking and return no
+        // visible text at all, so that turn is a failure instead of a blank reply
+        if (text.isBlank() && calls.isEmpty()) {
+            val state =
+                root["choices"]?.jsonArray?.firstOrNull()?.jsonObject
+                    ?.get("finish_reason")
+                    ?.jsonPrimitive
+                    ?.contentOrNull
+                    .orEmpty()
+            throw IllegalStateException(
+                "响应为空：finish_reason=${state.ifBlank { "?" }}" +
+                    if (reasoning.isEmpty()) ""
+                    else "（思考 ${reasoning.length} 字已占满输出，正文 0 字；请降低思考强度或调高最大输出）",
+            )
+        }
+
         return ChatReply(
             text = text.trim(),
-            reasoning = reasoningOf(message).trim(),
+            reasoning = reasoning,
             toolCalls = calls,
             usage = usageOf(root["usage"] as? JsonObject),
         )

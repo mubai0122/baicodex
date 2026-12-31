@@ -190,6 +190,9 @@
     <string name="ms_no_base">無 base_url</string>
     <string name="ms_pick_provider">選擇廠商</string>
     <string name="ms_pick_provider_sub">選完會自動把 base_url 填進表單，可以再改</string>
+    <string name="ms_pick_config">選擇設定</string>
+    <string name="ms_pick_config_sub">點一個設定切過去，新建設定走右邊的加號</string>
+    <string name="ms_group_count">已有 %1$d 個設定</string>
     <string name="ms_pick_model">選擇模型</string>
     <string name="ms_model_count">共 %1$d 個，來自 {base_url}/models</string>
     <string name="ms_new_cfg">新設定</string>
@@ -282,6 +285,9 @@
     <string name="cs_collapse">收合</string>
     <string name="cs_expand">展開</string>
     <string name="cs_part_diff">部分修改</string>
+    <string name="cs_diff_same">內容沒有逐字差異</string>
+    <string name="cs_diff_title">改動差異</string>
+    <string name="cs_diff_count">%1$d 處改動</string>
     <string name="cs_no_output">（無輸出）</string>
     <string name="cs_fail">失敗</string>
     <string name="cs_tool_fold">呼叫了 %1$d 個工具</string>
@@ -558,7 +564,7 @@
     <string name="se_047">智慧體角色</string>
     <string name="se_048">自訂系統提示</string>
     <string name="se_049">技能專區</string>
-    <string name="se_050">工具權限</string>
+    <string name="se_050">工具</string>
     <string name="se_051">編譯工具鏈</string>
     <string name="se_052">Linux 環境</string>
     <string name="se_053">內建 Ubuntu</string>
@@ -1188,16 +1194,15 @@
     <string name="se_bg_plain">純色</string>
     <string name="se_bg_grad">柔光漸層</string>
     <string name="se_bg_dots">點陣</string>
-    <string name="se_bk">備份與還原</string>
-    <string name="se_bk_d">整庫匯出成一個 zip，換機或清資料前先備一份</string>
+    <string name="se_bk">設定管理</string>
+    <string name="se_bk_d">換機或清資料前，先把整份設定備份與還原</string>
     <string name="se_bk_doing">處理中…</string>
     <string name="se_bk_ok">已匯出到所選位置</string>
     <string name="se_bk_fail">匯出失敗，換個位置再試</string>
     <string name="se_bk_imported">已匯入，重新開啟 App 後生效</string>
     <string name="se_bk_bad">這個 zip 不是 BaiAgent 的備份</string>
-    <string name="se_bk_export">匯出備份</string>
-    <string name="se_bk_import">匯入備份</string>
-    <string name="se_bk_note">備份含資料庫、全部設定、技能 / 角色 / 模型清單與頭像；工作區檔案與 Linux 環境不打包</string>
+    <string name="se_bk_export">備份設定</string>
+    <string name="se_bk_import">還原設定</string>
     <string name="dw_memory">記憶</string>
     <string name="mem_title">永久記憶</string>
     <string name="mem_hint">這些內容每輪都會隨系統提示送給 AI；刪掉就不再送出。</string>
@@ -2511,6 +2516,44 @@
     <string name="se_bk_secrets_d" formatted="false">把 API Key / SSH / GitHub 權杖 / 技能金鑰等加密設定一起打包，換機後可一併還原；它們是密文，只有同版本的 Baicodex 能解開</string>
     <string name="se_bk_fail_x" >匯出失敗：%1$s</string>
     <string name="se_bk_bad_x" >匯入失敗：%1$s</string>
+    <string name="bk_exp_d">把整份設定匯出成一個加密檔案</string>
+    <string name="bk_imp_d">從備份檔還原整份設定</string>
+    <string name="bk_safe_t">安全性須知</string>
+    <string name="bk_safe_b1">設定檔匯出後，所有人都可以使用你的設定檔，包括但不限於 apikeys、github 憑證、ssh 憑證以及敏感資訊等</string>
+    <string name="bk_safe_b2">如果你需要，只有你可以使用，可以開啟如下功能（選填）</string>
+    <string name="bk_safe_p">開啟密碼校驗</string>
+    <string name="bk_safe_pd">開啟後匯入設定時需驗證密碼</string>
+    <string name="bk_safe_d">開啟裝置綁定</string>
+    <string name="bk_safe_dd">綁定你的裝置，其它裝置無法匯入這個檔案，但極小機率裝置校驗失敗，非必要不建議開啟</string>
+    <string name="bk_safe_n">兩個開關並不互斥，如果同時開啟需要先驗證密碼再進行裝置校驗</string>
+    <string name="bk_safe_go">匯出設定</string>
+    <string name="bk_pass_t">輸入密碼</string>
+    <string name="bk_pass_ph">匯入密碼</string>
+    <string name="bk_pass_bad">密碼不對，無法匯入</string>
+    <string name="bk_pass_set">設定匯出密碼</string>
+    <string name="bk_pass_need">密碼不能為空</string>
+    <string name="bk_dev_bad">裝置校驗失敗：這個檔案綁定了其它裝置</string>
+    <string name="bk_box_bad">檔案已損壞或被改動</string>
+    <string name="bk_sh_row">設定分享</string>
+    <string name="bk_sh_row_d">挑選要分享的設定項目，匯出成一個壓縮檔</string>
+    <string name="bk_sh_t">選擇要分享的設定</string>
+    <string name="bk_sh_d">匯出的檔案只包含你勾選的設定項目</string>
+    <string name="bk_sh_g1">外觀個人化</string>
+    <string name="bk_sh_g2">手勢</string>
+    <string name="bk_sh_g3">排版</string>
+    <string name="bk_sh_g4">智慧體角色</string>
+    <string name="bk_sh_g5">補充的系統提示詞</string>
+    <string name="bk_sh_go">匯出</string>
+    <string name="bk_sh_busy">匯出中…</string>
+    <string name="bk_sh_ok">已匯出</string>
+    <string name="bk_sh_copy">複製路徑</string>
+    <string name="bk_sh_open">用其他應用開啟</string>
+    <string name="bk_sh_send">分享壓縮檔</string>
+    <string name="bk_sh_copied">路徑已複製</string>
+    <string name="bk_sh_fail">匯出失敗，請檢查儲存權限後重試</string>
+    <string name="ms_del_cur">刪除目前設定</string>
+    <string name="ms_del_msg">確定刪除設定「%1$s」嗎，刪除後無法復原</string>
+    <string name="ms_del_last">至少要保留一個設定，無法再刪</string>
     <string name="se_366" formatted="false">精確位置注入</string>
     <string name="se_367" formatted="false">現取一次目前定位，比上次記錄更準</string>
     <string name="se_368" formatted="false">關閉：只用上次定位，不主動定位</string>
@@ -2641,7 +2684,7 @@
     <string name="cs_max_on" formatted="false">最大 · 開</string>
     <string name="cs_queue_title" formatted="false">待傳送佇列</string>
     <string name="cs_more_rounds" >展開更早的 %1$d 輪對話</string>
-    <string name="cs_queue_tip" formatted="false">傳送中又輸入的內容排在這裡，本輪結束後依序自動傳送</string>
+    <string name="cs_queue_tip" formatted="false">傳送中又輸入的內容排在這裡，長按拖曳排序，點傳送立即送出</string>
     <string name="cs_draft_keep_edit" formatted="false">編輯時儲存草稿</string>
     <string name="cs_draft_keep_edit_on" formatted="false">預設開啟：離開再回來仍是編輯狀態，傳送會改寫原來那則</string>
     <string name="cs_draft_keep_edit_off" formatted="false">關閉：離開對話即退出編輯，再傳送會是新的一則</string>
@@ -2651,7 +2694,6 @@
     <string name="cs_ask_resume" formatted="false">中斷後自動作答</string>
     <string name="cs_ask_resume_on" formatted="false">提問原本那一輪已結束（退出過應用或手動停止）時，提交的答案會自動作為一則訊息傳給 AI</string>
     <string name="cs_ask_resume_off" formatted="false">關閉：答案只填入輸入框，由你自己確認後傳送</string>
-    <string name="ag_queue_next" formatted="false">已提到佇列最前：本輪結束後立刻傳送</string>
     <string name="ag_queue_other" formatted="false">這則屬於別的對話，切回去才能傳送</string>
     <string name="ag_par_fmt" >並行執行 %1$d 個工具</string>
     <string name="ag_par_done" >並行完成 %1$d/%2$d</string>
@@ -2690,8 +2732,8 @@
     <string name="se_pg_emoji_sub" formatted="false">表情分類、換圖、重設，回覆裡按標記渲染</string>
     <string name="se_pg_ui_theme" formatted="false">外觀</string>
     <string name="se_pg_ui_theme_sub" formatted="false">語言、主題色、字級、背景、玻璃質感、卡片外觀與輸入框</string>
-    <string name="se_pg_md" formatted="false">Markdown 排版</string>
-    <string name="se_pg_md_sub" formatted="false">正文字級、行距、段間距、清單縮排、左右留白、程式碼字級，附即時預覽</string>
+    <string name="se_pg_md" formatted="false">渲染與排版</string>
+    <string name="se_pg_md_sub" formatted="false">正文字級、行距、段間距、清單縮排、左右留白、程式碼字級</string>
     <string name="se_pg_ui_nav" formatted="false">懸浮與手勢</string>
     <string name="se_pg_ui_nav_sub" formatted="false">懸浮聊天視窗的權限、尺寸與位置，返回手勢</string>
     <string name="se_pg_ui_input" formatted="false">輸入</string>
@@ -3258,9 +3300,15 @@
     <string name="dw_grp_old">一年前</string>
     <string name="se_new_style_t">使用新版的樣式</string>
     <string name="se_new_render_t">使用新版的渲染樣式</string>
-    <string name="se_new_render_d">開啟後聊天裡的程式碼區塊、引用區塊、表格與回覆下方的推薦改用輸入框同款的模糊薄玻璃底，不再顯示突兀的白色區塊，預設開啟</string>
+    <string name="se_new_render_d">開啟後聊天裡的程式碼區塊、引用區塊、表格與回覆下方的推薦改用輸入框同款的模糊薄玻璃底，不再顯示突兀的白色區塊</string>
     <string name="se_new_charge_t">使用新版的思考充能滑桿</string>
-    <string name="se_new_charge_d">開啟後思考強度滑桿改用 Codex 風格：藍到紫的連續漸層軌道、高檔位星塵粒子與最高檔迸發星光，放手才套用檔位，預設開啟</string>
+    <string name="se_new_charge_d">開啟後思考強度滑桿改用 Codex 風格：藍到紫的連續漸層軌道、高檔位星塵粒子與最高檔迸發星光，放手才套用檔位</string>
+    <string name="se_new_glow_t">輸入框打字光效</string>
+    <string name="se_new_glow_d">開啟後，只有在思考檔位拉到最高時，輸入框在打字時才會累積光暈，停頓後自然消散，顏色跟隨上方滑桿配色</string>
+    <string name="se_glow_always_t">永久開啟光效</string>
+    <string name="se_glow_always_d">開啟後不再判斷思考檔位，只要「思考」開著，任何檔位輸入時都會亮起光效；關閉後仍只在最高檔亮</string>
+    <string name="se_new_diff_t">使用新版的 diff 樣式</string>
+    <string name="se_new_diff_d">開啟後工具產生的改動以整段內嵌差異顯示，刪改加刪除線、新增加底色，僅供查看不改動內容</string>
     <string name="se_charge_cfg_t">滑桿設定</string>
     <string name="se_charge_cfg_sub">手感、刻度、配色與星塵特效</string>
     <string name="se_charge_preview_t">即時預覽</string>
@@ -3506,6 +3554,12 @@
     <string name="se_tool_stamp_batt_sub">寫入呼叫時的電量百分比與充電狀態</string>
     <string name="se_tool_pref">工具偏好</string>
     <string name="se_tool_pref_sub">修改 / 刪除檔案前自動留存快照</string>
+    <string name="se_tool_inject">工具注入</string>
+    <string name="se_tool_inject_sub">決定哪些工具下發完整參數表，其餘只給名稱和一句說明</string>
+    <string name="se_inject_all">全部注入</string>
+    <string name="se_inject_partial">部分注入</string>
+    <string name="se_inject_names">只注入名稱</string>
+    <string name="se_inject_tool_desc">把完整參數表下發給模型，關掉就只下發名稱和一句說明</string>
 
     <!-- Reasoning level fallback -->
     <string name="think_no_level">目前模型未提供推理強度檔次（可在 模型設定 → 思考檔次 裡宣告）</string>
@@ -4016,6 +4070,8 @@
     <string name="mdl_ds_scan_empty">包裡沒有可匯入的對話</string>
     <string name="se_think_full_t">使用新版的思考展開樣式</string>
     <string name="se_think_full_d">開啟後思考內容可完整展開、不限高度；關閉沿用限高捲動</string>
+    <string name="se_lattice_glow_t">思考格預設發光</string>
+    <string name="se_lattice_glow_d">開啟後思考格子的亮格帶柔和光暈；關閉只保留格子本體</string>
     <string name="se_search_cite_t">渲染搜尋結果引用</string>
     <string name="se_search_cite_d">開啟：回答裡的 [序號] 渲染成可點擊的來源角標；關閉：提示詞不再要求引用，介面也不渲染</string>
     <string name="se_tool_fold_t">工具呼叫自動收合</string>
@@ -4445,6 +4501,20 @@
     <string name="glb_conf_saved">配置已保存</string>
     <string name="glb_conf_reset">恢復默認</string>
     <string name="glb_conf_reset_d">把所有預覽配置還原為初始值</string>
+    <string name="glb_conf_sec_overlay">疊加層</string>
+    <string name="glb_conf_grid_div">網格分段</string>
+    <string name="glb_conf_grid_div_d">網格的格数，取偶數才讓中心線落在原點</string>
+    <string name="glb_conf_compass">方位羅盤</string>
+    <string name="glb_conf_compass_d">在畫面左上角顯示目前朝向</string>
+    <string name="glb_conf_zoom_pad">縮放按鈕</string>
+    <string name="glb_conf_zoom_pad_d">在畫面上給出放大與縮小按鈕</string>
+    <string name="glb_conf_perf">效能面板</string>
+    <string name="glb_conf_perf_d">即時顯示影格率、本程式 CPU 佔用與記憶體</string>
+    <string name="glb_perf_fps">影格率</string>
+    <string name="glb_perf_cpu">處理器</string>
+    <string name="glb_perf_mem">記憶體</string>
+    <string name="glb_zoom_in">放大</string>
+    <string name="glb_zoom_out">縮小</string>
     <string name="pin_delete">刪除</string>
     <string name="pin_bio">指紋或人臉驗證</string>
     <string name="bio_title">驗證身份</string>
@@ -4528,4 +4598,46 @@
     <string name="qb_fail_none">介面未回傳配額資訊</string>
     <string name="qb_fail_net">網路不可用，稍後重試</string>
     <string name="qb_fail_http">此帳號暫不支援查詢配額</string>
+    <string name="bk_im_row">匯入設定配置</string>
+    <string name="bk_im_row_d">從他人分享的壓縮檔匯入他挑好的設定項</string>
+    <string name="bk_im_ok">已匯入，重啟 App 後生效</string>
+    <string name="bk_im_bad">這個壓縮檔裡沒有可匯入的配置</string>
+    <string name="se_new_btn_t">使用新版的按鈕樣式</string>
+    <string name="se_new_btn_d">把設定裡的普通按鈕與標籤換成輸入框同款的液態玻璃質感</string>
+    <string name="se_new_prefix_t">使用新版的設定名稱前綴</string>
+    <string name="se_new_prefix_d">在設定頁的每個分組標題前加一個小圖示，圖示隨標題一起捲動</string>
+    <string name="rf_queued">排隊中</string>
+    <string name="rf_generating">生成中</string>
+    <string name="rf_refining">細化中</string>
+    <string name="rf_complete">完成</string>
+    <string name="rf_error">失敗</string>
+    <string name="rf_retry">重試</string>
+    <string name="rs_entry_t">恢復預設設定</string>
+    <string name="rs_entry_d">勾選設定分類，逐項恢復為出廠預設值</string>
+    <string name="rs_title">恢復預設設定</string>
+    <string name="rs_sub">逐項清除為出廠預設值，即時顯示進度</string>
+    <string name="rs_all">全選</string>
+    <string name="rs_none">全不選</string>
+    <string name="rs_go">恢復預設設定</string>
+    <string name="rs_busy">正在恢復</string>
+    <string name="rs_progress">已恢復 %1$d / %2$d</string>
+    <string name="rs_done">恢復完成：已恢復 %1$d / %2$d 項</string>
+    <string name="rs_sel">已選 %1$d 項</string>
+    <string name="rs_empty">請先勾選要恢復的分類</string>
+    <string name="rs_restart">語言、字體等外觀設定需要重啟應用後完全生效</string>
+    <string name="rs_tip">只清除所選分類的設定項，聊天記錄、記憶與金鑰不受影響</string>
+    <string name="rs_misc_t">其它設定</string>
+    <string name="rs_count">%1$d 項</string>
+    <string name="m3dr_engine">渲染引擎</string>
+    <string name="m3dr_engine_d">glb、gltf 與 stl 預覽統一使用這個引擎，未接入的檔位仍由 WebView 渲染</string>
+    <string name="m3dr_nowebview">還沒接入，目前仍由 WebView 渲染</string>
+    <string name="m3dr_webview">WebView（預設）</string>
+    <string name="m3dr_webview_d">內建 three.js 頁面，相容性最好</string>
+    <string name="m3dr_opengl">OpenGL</string>
+    <string name="m3dr_opengl_d">走 OpenGL ES 2 管線原生直出，不經 WebView</string>
+    <string name="m3dr_openes">OpenES</string>
+    <string name="m3dr_openes_d">現代 OpenGL ES 3 管線原生直出，不經 WebView</string>
+    <string name="m3dr_vulkan">Vulkan</string>
+    <string name="m3dr_vulkan_d">Vulkan 原生管線直出，不經 WebView</string>
+    <string name="glb_gone_t">無法開啟模型</string>
 </resources>

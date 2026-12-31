@@ -18,13 +18,13 @@ import android.content.Context
 import android.os.Build
 import b.ai.agent.run.Agent
 import b.ai.core.data.crash.CrashReport
-import b.ai.core.data.io.Opener
+import b.ai.core.data.io.store.Opener
 import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.ChatMsg
 import b.ai.core.model.chat.ToolCut
 import b.ai.net.api.update.Update
-import b.ai.ui.screen.chat.list.argsOf
-import b.ai.ui.screen.chat.list.splitDiff
+import b.ai.ui.screen.chat.list.diff.argsOf
+import b.ai.ui.screen.chat.list.diff.splitDiff
 import java.io.File
 import java.util.Date
 import java.util.Locale

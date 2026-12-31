@@ -21,6 +21,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.overlay.drawer.DrawerCloseSettleFraction
+import b.ai.ui.overlay.drawer.DrawerOpenSettleDp
+import b.ai.ui.overlay.drawer.drawerSettleThresholdPx
 
 /**
  * Pins the new settle rule: the old threshold was half of the panel width, so a short left swipe

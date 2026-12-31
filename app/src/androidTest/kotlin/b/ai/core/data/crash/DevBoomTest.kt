@@ -62,7 +62,7 @@ class DevBoomTest {
         assertEquals("exactly the two readable frames", 2, frames.size)
         assertEquals("b.ai.core.data.crash.DevBoom", frames[0].className)
         assertEquals("crash", frames[0].methodName)
-        assertEquals("b.ai.ui.screen.settings.agent.DevToolsPage", frames[1].className)
+        assertEquals("b.ai.ui.screen.settings.agent.dev.DevToolsPage", frames[1].className)
         assertEquals("onClick", frames[1].methodName)
     }
 

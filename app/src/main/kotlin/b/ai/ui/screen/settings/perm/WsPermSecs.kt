@@ -51,33 +51,53 @@ import b.ai.device.shell.root.Shiz
 import b.ai.device.sys.a11y.AutoA11y
 import b.ai.device.sys.keep.BgKeep
 import b.ai.device.sys.probe.Router
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.about.cfg.*
+import b.ai.ui.screen.settings.about.upd.*
 import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.agent.dev.*
+import b.ai.ui.screen.settings.agent.dsh.*
+import b.ai.ui.screen.settings.agent.sec.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.core.se.*
+import b.ai.ui.screen.settings.core.ui.*
 import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.ia.hub.*
+import b.ai.ui.screen.settings.ia.term.*
 import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.kit.sec.*
+import b.ai.ui.screen.settings.model.card.prov.*
+import b.ai.ui.screen.settings.model.card.sec.*
+import b.ai.ui.screen.settings.model.local.*
+import b.ai.ui.screen.settings.model.local.dlg.*
+import b.ai.ui.screen.settings.model.setup.*
+import b.ai.ui.screen.settings.model.setup.pick.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.sec.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.DangerRedSoft
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.ChoiceRow
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SeSwitch
-import b.ai.ui.widget.SeSwitchDefaults
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.WsPurge
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.ChoiceRow
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.set.SeSwitch
+import b.ai.ui.widget.base.set.SeSwitchDefaults
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOfText
+import b.ai.ui.widget.base.set.seSecIconOn
+import b.ai.ui.widget.kit.sheet.WsPurge
+import b.ai.ui.widget.base.tap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import b.ai.ui.screen.settings.perm.a11y.A11yQuietCard
+import b.ai.ui.screen.settings.perm.a11y.BgKeepCard
 
 @Composable
 internal fun WsSection() {
@@ -273,7 +293,7 @@ internal fun WsSection() {
 
 internal fun LazyListScope.permTab() {
     item {
-        SectionTitle(stringResource(R.string.se_025), stringResource(R.string.se_146))
+        SectionTitle(stringResource(R.string.se_025), stringResource(R.string.se_146), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_025))
         SeCard {
             val ctx = LocalContext.current
             val scope = rememberCoroutineScope()
@@ -344,21 +364,21 @@ internal fun LazyListScope.permTab() {
 
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_027), stringResource(R.string.se_147))
+        SectionTitle(stringResource(R.string.se_027), stringResource(R.string.se_147), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_027))
 
         SeCard { PermList() }
     }
 
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_029))
+        SectionTitle(stringResource(R.string.se_029), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_029))
 
         SeCard { A11yQuietCard() }
     }
 
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_hw_perm), stringResource(R.string.se_hw_perm_d))
+        SectionTitle(stringResource(R.string.se_hw_perm), stringResource(R.string.se_hw_perm_d), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_hw_perm))
 
         SeCard { HwPermBlock() }
     }
@@ -369,6 +389,7 @@ internal fun LazyListScope.permTab() {
             SectionTitle(
                 stringResource(R.string.bgkeep_title),
                 stringResource(R.string.bgkeep_desc),
+                icon = seSecIconOn(Cfg.seNewPrefix, R.string.bgkeep_title),
             )
             SeCard { BgKeepCard() }
         }
@@ -376,7 +397,7 @@ internal fun LazyListScope.permTab() {
 
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle("Shizuku", stringResource(R.string.tx_bd7451f2))
+        SectionTitle("Shizuku", stringResource(R.string.tx_bd7451f2), icon = seSecIconOfText(Cfg.seNewPrefix, "Shizuku"))
         SeCard {
             val ctx = LocalContext.current
             var st by remember { mutableStateOf(Shiz.probe(ctx)) }
@@ -448,7 +469,7 @@ internal fun LazyListScope.permTab() {
 
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_029))
+        SectionTitle(stringResource(R.string.se_029), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_029))
         SeCard {
             val ctx = LocalContext.current
 

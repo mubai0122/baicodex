@@ -26,8 +26,19 @@ import java.net.URL
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
+import b.ai.net.api.llm.call.CallGuard
+import b.ai.net.api.llm.call.FastTier
+import b.ai.net.api.llm.call.MaxTok
+import b.ai.net.api.llm.think.ThinkCaps
+import b.ai.net.api.llm.think.ThinkWire
+import b.ai.net.api.llm.wire.AnthropicStream
+import b.ai.net.api.llm.wire.AnthropicWire
+import b.ai.net.api.llm.wire.ReplyDiag
+import b.ai.net.api.llm.wire.ToolPair
+import b.ai.net.api.llm.wire.VendorAuth
 
-class LlmException(message: String) : Exception(message)
+// kind marks a failure the diagnostic log cares about, it stays empty for every other error
+class LlmException(message: String, val kind: String = "") : Exception(message)
 
 internal fun JSONObject.text(name: String, def: String = ""): String =
     if (isNull(name)) def else optString(name, def)
@@ -41,8 +52,6 @@ class LlmClient(
     private val sessionId: String = "",
 ) {
     companion object {
-        private const val MAX_CAP = 8192
-
         const val PROTO_CHAT = "chat"
 
         const val PROTO_RESPONSES = "responses"
@@ -88,6 +97,9 @@ class LlmClient(
 
     private val isOpenRouter: Boolean
         get() = ThinkCaps.isOpenRouter(base)
+
+    // Set once a venue refuses the anthropic ceiling guessed from the model name
+    @Volatile private var ceilBlocked: Boolean = false
 
     private val CACHE_BREAK_MODELS = listOf("anthropic/", "claude", "gemini", "google/")
 
@@ -174,7 +186,8 @@ class LlmClient(
             NativeSearch.CHAT,
         )
         if (Cfg.modelCreative) temperature?.let { body.put("temperature", it) }
-        val maxTok = if (Cfg.maxMode) maxOf(Cfg.maxTokens, MAX_CAP) else Cfg.maxTokens
+        // An unset cap stays out of the body, the upstream model then decides its own length
+        val maxTok = MaxTok.effective(Cfg.maxTokens, Cfg.maxMode)
         if (maxTok > 0) body.put("max_tokens", maxTok)
         val searchOn =
             NativeSearch.on(
@@ -186,7 +199,7 @@ class LlmClient(
 
         if (!strip && !searchOn) {
             val tbl =
-                b.ai.core.model.chat.Effort.table(
+                b.ai.core.model.chat.opt.Effort.table(
                     Cfg.providerId,
                     model,
                     Cfg.profThinkLevels,
@@ -196,7 +209,7 @@ class LlmClient(
             val lowest =
                 tbl.levels
                     .firstOrNull()
-                    ?.let { b.ai.core.model.chat.Effort.sendValue(tbl, it.label) }
+                    ?.let { b.ai.core.model.chat.opt.Effort.sendValue(tbl, it.label) }
                     .orEmpty()
                     .ifBlank { ThinkWire.NONE }
             ThinkWire.applyChat(
@@ -204,7 +217,7 @@ class LlmClient(
                 model,
                 think,
                 Cfg.thinkLevel,
-                b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort),
+                b.ai.core.model.chat.opt.Effort.sendValue(tbl, thinkEffort),
                 Cfg.modelReasoning,
                 ThinkWire.forced(Cfg.baseUrl, model),
                 lowest,
@@ -266,17 +279,55 @@ class LlmClient(
             choices.optJSONObject(0) ?: throw LlmException("响应缺失 choices[0]: ${raw.take(300)}")
         val msg =
             choice.optJSONObject("message") ?: throw LlmException("响应缺失 message: ${raw.take(300)}")
-        checkCalls(
-            msg.optJSONArray("tool_calls"),
-            choice.text("finish_reason") == "length",
-            "finish_reason=length",
-        )
+        val fin = choice.text("finish_reason")
+        val calls = msg.optJSONArray("tool_calls")
+        checkCalls(calls, fin == "length", "finish_reason=length")
+        // Same empty turn rule as the stream reader, a spent budget is a failure not a reply
+        val rz =
+            msg.optString("reasoning_content", "").ifBlank { msg.optString("reasoning", "") }
+        ReplyDiag.emptyOrNull(
+            msg.optString("content", ""),
+            rz,
+            calls?.length() ?: 0,
+            "finish_reason",
+            fin,
+        )?.let { throw LlmException(it, ReplyDiag.KIND_LIMIT) }
         UsageParse.map(obj.optJSONObject("usage"))?.let { msg.put("usage", it) }
         return msg
     }
 
     private fun checkCalls(calls: JSONArray?, truncated: Boolean, why: String = "") {
-        CallGuard.check(calls, truncated, why)?.let { throw LlmException(it) }
+        CallGuard.check(calls, truncated, why)?.let {
+            throw LlmException(it, ReplyDiag.KIND_LIMIT)
+        }
+    }
+
+    // One diagnostic line for a limit type failure, the fields tell truncation from an empty body
+    private fun noteFail(
+        e: LlmException,
+        model: String,
+        body: JSONObject,
+        think: Boolean,
+        thinkEffort: String,
+    ) {
+        val msg = e.message.orEmpty()
+        if (e.kind.isEmpty() && !ReplyDiag.isLimit(msg)) return
+        val cap = body.optInt("max_tokens", body.optInt("max_output_tokens", 0))
+        val state =
+            "on=" + think +
+                " lv=" + Cfg.thinkLevel +
+                " effort=" + thinkEffort +
+                " persist=" + Cfg.thinkPersistent
+        ReplyDiag.warn(
+            ReplyDiag.line(
+                proto,
+                model,
+                base,
+                if (cap > 0) cap.toString() else "none",
+                state,
+                msg,
+            ),
+        )
     }
 
     private fun responsesInput(messages: JSONArray): Pair<JSONArray, String> {
@@ -433,8 +484,9 @@ class LlmClient(
         val body = JSONObject().put("model", model).put("messages", msgs)
         val sys = AnthropicWire.system(sysText, oauth)
         if (sys.length() > 0) body.put("system", sys)
-        val maxTok = if (Cfg.maxMode) maxOf(Cfg.maxTokens, MAX_CAP) else Cfg.maxTokens
-        body.put("max_tokens", if (maxTok > 0) maxTok else AnthropicWire.DEFAULT_MAX)
+        // This api rejects a body without max_tokens, so an unset cap becomes the model ceiling
+        val maxTok = MaxTok.anthropic(Cfg.maxTokens, Cfg.maxMode, model, ceilBlocked)
+        body.put("max_tokens", maxTok)
         if (Cfg.modelToolCall) {
             val defs = AnthropicWire.tools(tools ?: Tools.definitions())
             if (defs.length() > 0) {
@@ -451,7 +503,7 @@ class LlmClient(
                 "thinking",
                 JSONObject()
                     .put("type", "enabled")
-                    .put("budget_tokens", minOf(4096, body.optInt("max_tokens", 4096))),
+                    .put("budget_tokens", MaxTok.budget(body.optInt("max_tokens", 0))),
             )
         }
         if (!extraParams.isNullOrBlank()) {
@@ -493,11 +545,12 @@ class LlmClient(
             NativeSearch.RESPONSES,
         )
         if (Cfg.modelCreative) temperature?.let { body.put("temperature", it) }
-        val maxTok = if (Cfg.maxMode) maxOf(Cfg.maxTokens, MAX_CAP) else Cfg.maxTokens
+        // Same as the chat shape, no cap means the field is not sent at all
+        val maxTok = MaxTok.effective(Cfg.maxTokens, Cfg.maxMode)
         if (maxTok > 0) body.put("max_output_tokens", maxTok)
         if (!strip && Cfg.modelReasoning) {
             val tbl =
-                b.ai.core.model.chat.Effort.table(
+                b.ai.core.model.chat.opt.Effort.table(
                     Cfg.providerId,
                     model,
                     Cfg.profThinkLevels,
@@ -506,14 +559,14 @@ class LlmClient(
             val lowest =
                 tbl.levels
                     .firstOrNull()
-                    ?.let { b.ai.core.model.chat.Effort.sendValue(tbl, it.label) }
+                    ?.let { b.ai.core.model.chat.opt.Effort.sendValue(tbl, it.label) }
                     .orEmpty()
                     .ifBlank { ThinkWire.NONE }
 
             ThinkWire.applyResponses(
                 body,
                 think,
-                b.ai.core.model.chat.Effort.sendValue(tbl, thinkEffort),
+                b.ai.core.model.chat.opt.Effort.sendValue(tbl, thinkEffort),
                 ThinkWire.forced(Cfg.baseUrl, model),
                 lowest,
                 isOpenRouter,
@@ -601,17 +654,13 @@ class LlmClient(
         val text = content.toString()
         val st = obj.text("status")
         val why = obj.optJSONObject("incomplete_details")?.text("reason").orEmpty()
+        // The field name is added by ReplyDiag, so this value stays free of the status prefix
+        val brief = st.ifBlank { "?" } + if (why.isNotBlank()) " reason=$why" else ""
         val truncated = st == "incomplete" || why.isNotBlank()
-        checkCalls(
-            calls,
-            truncated,
-            "status=" + st.ifBlank { "?" } + if (why.isNotBlank()) " reason=$why" else "",
-        )
-        if (text.isBlank() && calls.length() == 0) {
-            throw LlmException(
-                "响应为空：status=${st.ifBlank { "?" }}" + if (why.isNotBlank()) " reason=$why" else "",
-            )
-        }
+        checkCalls(calls, truncated, "status=$brief")
+        // Reasoning can eat the whole output budget, so name that in the failure text
+        ReplyDiag.emptyOrNull(text, reason.toString(), calls.length(), "status", brief)
+            ?.let { throw LlmException(it, ReplyDiag.KIND_LIMIT) }
         val msg =
             JSONObject()
                 .put("role", "assistant")
@@ -699,8 +748,14 @@ class LlmClient(
                 noteTier(model, body)
                 return msg
             } catch (e: LlmException) {
+                noteFail(e, model, body, think, thinkEffort)
                 // A venue that refuses the fast tier is retried once with a clean body
                 if (FastTier.noteReject(e.message.orEmpty(), body, model)) continue
+                // A venue that refuses the guessed anthropic ceiling is retried on the safe one
+                if (isAnth && !ceilBlocked && MaxTok.anthropicRejected(e.message.orEmpty())) {
+                    ceilBlocked = true
+                    continue
+                }
                 if (strip || !ThinkWire.rejectedBy(e.message.orEmpty(), body)) throw e
                 ThinkWire.reject(key)
                 strip = true
@@ -814,8 +869,14 @@ class LlmClient(
                 noteTier(model, body)
                 return out
             } catch (e: LlmException) {
+                noteFail(e, model, body, think, thinkEffort)
                 // A venue that refuses the fast tier is retried once with a clean body
                 if (FastTier.noteReject(e.message.orEmpty(), body, model)) continue
+                // A venue that refuses the guessed anthropic ceiling is retried on the safe one
+                if (isAnth && !ceilBlocked && MaxTok.anthropicRejected(e.message.orEmpty())) {
+                    ceilBlocked = true
+                    continue
+                }
                 if (strip || !ThinkWire.rejectedBy(e.message.orEmpty(), body)) throw e
                 ThinkWire.reject(key)
                 strip = true
@@ -903,6 +964,14 @@ class LlmClient(
                 )
             }
         checkCalls(arr, lastFin == "length", "finish_reason=length")
+        // A reasoning model can spend the whole budget on thinking and return no answer
+        ReplyDiag.emptyOrNull(
+            content.toString(),
+            reason.toString(),
+            arr.length(),
+            "finish_reason",
+            lastFin,
+        )?.let { throw LlmException(it, ReplyDiag.KIND_LIMIT) }
         return JSONObject()
             .put("content", content.toString())
             .put("reasoning_content", reason.toString())
@@ -1035,6 +1104,25 @@ class LlmClient(
             )
         }
         checkCalls(arr, truncated, "response.incomplete")
+        // The stream can end on an incomplete response with no visible text at all
+        val why =
+            fin?.optJSONObject("incomplete_details")?.text("reason").orEmpty().ifBlank {
+                fin?.text("status").orEmpty()
+            }
+        // The stream reader has no status object, so the value spells out what the last frame said
+        val brief =
+            when {
+                truncated && why.isNotBlank() -> "incomplete reason=$why"
+                truncated -> "incomplete"
+                else -> why.ifBlank { "?" }
+            }
+        ReplyDiag.emptyOrNull(
+            content.toString(),
+            reason.toString(),
+            arr.length(),
+            "status",
+            brief,
+        )?.let { throw LlmException(it, ReplyDiag.KIND_LIMIT) }
         return JSONObject()
             .put("content", content.toString())
             .put("reasoning_content", reason.toString())

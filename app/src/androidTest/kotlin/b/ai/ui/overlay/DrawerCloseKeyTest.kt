@@ -28,6 +28,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.overlay.drawer.DrawerCloseCardSize
+import b.ai.ui.overlay.drawer.DrawerCloseGlyphSize
 
 @RunWith(AndroidJUnit4::class)
 class DrawerCloseKeyTest {

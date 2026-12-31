@@ -28,6 +28,10 @@ object Seeds {
             "417629ec4ee341f56135fccf695280104e0312ecbda92557c93870114af6c9d05c4f7f0c3685b7a46bee255" +
             "932575cce10b424d813cfe4875d3e82047b97ddef52741d546b8e289dc6935b3ece0462db0a22b8e7"
 
+    // Canonical 8-4-4-4-12 uuid shape, the only seed form MediaDrm accepts
+    private val UUID_PATTERN =
+        Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
     private fun pick(v: String, def: String): String = v.trim().ifEmpty { def }
 
     fun neteasePreset(): String = pick(BuildConfig.SEED_NETEASE_PRESET, NT_PRESET)
@@ -45,6 +49,25 @@ object Seeds {
     fun lanPort(): Int = BuildConfig.SEED_LAN_PORT.trim().toIntOrNull() ?: 0
 
     fun teamPort(): Int = BuildConfig.SEED_TEAM_PORT.trim().toIntOrNull() ?: 0
+
+    // DRM uuid the usage report reads the device id through, empty disables the report
+    fun usageWidevine(): String = usageUuidOf(BuildConfig.SEED_USAGE_WIDEVINE)
+
+    // Path suffix the usage report posts to, empty disables the report
+    fun usagePath(): String = usagePathOf(BuildConfig.SEED_USAGE_PATH)
+
+    // A seed that is not a uuid would make MediaDrm throw on every boot, so it is dropped
+    fun usageUuidOf(raw: String): String {
+        val s = raw.trim()
+        return if (UUID_PATTERN.matches(s)) s.lowercase() else ""
+    }
+
+    // The host half comes from the host seed, so only the slash form is normalised here
+    fun usagePathOf(raw: String): String {
+        val p = raw.trim()
+        if (p.isEmpty()) return ""
+        return if (p.startsWith("/")) p else "/$p"
+    }
 
     fun apply() {
         val tok = a2aToken()
@@ -64,6 +87,8 @@ object Seeds {
         if (lanCode().isNotEmpty()) on.add("配对码")
         if (lanPort() in 1024..65535) on.add("发现端口")
         if (teamPort() in 1024..65535) on.add("接活端口")
+        if (usageWidevine().isNotEmpty()) on.add("用量 DRM uuid")
+        if (usagePath().isNotEmpty()) on.add("用量上报路径")
         return if (on.isEmpty()) "没有注入任何种子（local.properties 里 seed.* 全空）"
         else "已注入：" + on.joinToString("、")
     }

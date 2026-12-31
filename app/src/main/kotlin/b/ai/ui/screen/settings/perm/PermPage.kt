@@ -33,13 +33,13 @@ import androidx.compose.ui.unit.dp
 import b.ai.R
 import b.ai.core.perm.Perms
 import b.ai.device.sys.alarm.Alarms
-import b.ai.ui.widget.IcBattery
-import b.ai.ui.widget.IcBell
-import b.ai.ui.widget.IcClock
-import b.ai.ui.widget.IcFolder
-import b.ai.ui.widget.IcMic
-import b.ai.ui.widget.IcTap
-import b.ai.ui.widget.IcWindow
+import b.ai.ui.widget.base.IcBattery
+import b.ai.ui.widget.base.IcBell
+import b.ai.ui.widget.base.IcClock
+import b.ai.ui.widget.base.IcFolder
+import b.ai.ui.widget.base.IcMic
+import b.ai.ui.widget.base.IcTap
+import b.ai.ui.widget.base.IcWindow
 import kotlinx.coroutines.delay
 
 @Composable

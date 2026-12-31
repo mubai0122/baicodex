@@ -53,32 +53,47 @@ import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.io.Paths
 import b.ai.device.fs.Workspace
-import b.ai.ui.glass.GlassPerf
-import b.ai.ui.glass.ProvideCardBackdrop
-import b.ai.ui.glass.backdropPageInset
-import b.ai.ui.glass.drawPageBg
-import b.ai.ui.glass.glassPageLayer
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.pageBg
+import b.ai.ui.glass.fx.GlassPerf
+import b.ai.ui.glass.fx.ProvideCardBackdrop
+import b.ai.ui.glass.panel.backdropPageInset
+import b.ai.ui.glass.panel.drawPageBg
+import b.ai.ui.glass.fx.glassPageLayer
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.panel.pageBg
 import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.about.cfg.*
+import b.ai.ui.screen.settings.about.upd.*
 import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.agent.dev.*
+import b.ai.ui.screen.settings.agent.dsh.*
+import b.ai.ui.screen.settings.agent.sec.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.core.*
-import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.core.se.*
+import b.ai.ui.screen.settings.core.ui.*
 import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.kit.sec.*
+import b.ai.ui.screen.settings.model.card.prov.*
+import b.ai.ui.screen.settings.model.card.sec.*
+import b.ai.ui.screen.settings.model.local.*
+import b.ai.ui.screen.settings.model.local.dlg.*
+import b.ai.ui.screen.settings.model.setup.*
+import b.ai.ui.screen.settings.model.setup.pick.*
 import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.perm.a11y.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.sec.*
 import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.Field
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.GlassBackKey
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.WsPickerBody
+import b.ai.ui.widget.base.Field
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.kit.GlassBackKey
+import b.ai.ui.widget.base.PrimaryButton
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
+import b.ai.ui.widget.kit.sheet.WsPickerBody
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
@@ -180,6 +195,7 @@ internal fun WorkspaceScreen(backProgress: Float = 0f, onBack: () -> Unit) {
                             SectionTitle(
                                 stringResource(R.string.wp_title),
                                 stringResource(R.string.wp_title_d),
+                                icon = seSecIconOn(Cfg.seNewPrefix, R.string.wp_title),
                             )
                             SeCard {
                                 CapSwitch(
@@ -225,7 +241,7 @@ internal fun WorkspaceScreen(backProgress: Float = 0f, onBack: () -> Unit) {
                                 )
                             }
                             Spacer(Modifier.height(14.dp))
-                            SectionTitle(stringResource(R.string.wp_path))
+                            SectionTitle(stringResource(R.string.wp_path), icon = seSecIconOn(Cfg.seNewPrefix, R.string.wp_path))
                             SeCard {
                                 Field(
                                     stringResource(R.string.wp_path),
@@ -283,7 +299,7 @@ internal fun WorkspaceScreen(backProgress: Float = 0f, onBack: () -> Unit) {
                                 }
                             }
                             Spacer(Modifier.height(14.dp))
-                            SectionTitle(stringResource(R.string.wp_tree))
+                            SectionTitle(stringResource(R.string.wp_tree), icon = seSecIconOn(Cfg.seNewPrefix, R.string.wp_tree))
                             SeCard {
                                 Text(
                                     when {

@@ -64,12 +64,17 @@ import b.ai.core.data.db.SessionIo
 import b.ai.core.misc.time.Dates
 import b.ai.core.model.chat.SessionRow
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.chat.at.*
 import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.list.diff.*
+import b.ai.ui.screen.chat.list.fold.*
 import b.ai.ui.screen.chat.main.*
+import b.ai.ui.screen.chat.main.bar.*
+import b.ai.ui.screen.chat.main.input.*
+import b.ai.ui.screen.chat.main.menu.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BorderGray
@@ -79,10 +84,10 @@ import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.Field
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.Tag
+import b.ai.ui.widget.base.Field
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.PrimaryButton
+import b.ai.ui.widget.base.Tag
 import java.io.File
 import java.util.Date
 import java.util.Locale
@@ -112,12 +117,14 @@ private fun scanMarks(): SessMarks {
 
 @Composable
 fun SessionSheet(onClose: () -> Unit) {
-    var list by remember { mutableStateOf(Repo.sessions()) }
+    // The sheet opens empty and fills in once the query runs off the main thread
+    var list by remember { mutableStateOf(emptyList<SessionRow>()) }
 
     var marks by remember { mutableStateOf(SessMarks(emptySet(), emptyMap())) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         marks = withContext(Dispatchers.IO) { scanMarks() }
+        list = withContext(Dispatchers.IO) { Repo.sessions() }
     }
     var editing by remember { mutableStateOf<SessionRow?>(null) }
     var draft by remember { mutableStateOf("") }
@@ -141,18 +148,24 @@ fun SessionSheet(onClose: () -> Unit) {
             if (txt == null) {
                 note = App.self.getString(R.string.ia_sess_no_file)
             } else {
-                val tmp = java.io.File(ctx.cacheDir, "session-import.json")
-                runCatching { tmp.writeText(txt) }
-                note = SessionIo.import(tmp)
-                runCatching { tmp.delete() }
-                list = Repo.sessions()
+                // Parsing the file writes into the database, so it runs off the main thread
+                scope.launch {
+                    val tmp = java.io.File(ctx.cacheDir, "session-import.json")
+                    val msg =
+                        withContext(Dispatchers.IO) {
+                            runCatching { tmp.writeText(txt) }
+                            SessionIo.import(tmp).also { runCatching { tmp.delete() } }
+                        }
+                    note = msg
+                    list = withContext(Dispatchers.IO) { Repo.sessions() }
+                }
             }
         }
 
     fun reload() {
-        list = Repo.sessions()
-
+        // Every refresh reads the session table, keep it on the IO dispatcher
         scope.launch {
+            list = withContext(Dispatchers.IO) { Repo.sessions() }
             marks = withContext(Dispatchers.IO) { scanMarks() }
         }
     }
@@ -404,9 +417,13 @@ fun SessionSheet(onClose: () -> Unit) {
                     }
                     Spacer(Modifier.width(10.dp))
                     GhostButton(stringResource(R.string.tx_462400c7)) {
-                        val (f, msg) = SessionIo.export(picked.toList())
-                        note = msg
-                        if (f != null) picked.clear()
+                        // Export reads every message of every picked session, run it off the main thread
+                        val ids = picked.toList()
+                        scope.launch {
+                            val (f, msg) = withContext(Dispatchers.IO) { SessionIo.export(ids) }
+                            note = msg
+                            if (f != null) picked.clear()
+                        }
                     }
                     Spacer(Modifier.width(10.dp))
                     GhostButton(

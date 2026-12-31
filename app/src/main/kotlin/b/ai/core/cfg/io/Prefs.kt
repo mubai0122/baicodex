@@ -17,8 +17,8 @@ package b.ai.core.cfg.io
 import android.content.Context
 import android.os.Build
 import b.ai.BuildConfig
-import b.ai.core.data.io.BackupCrypt
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.backup.BackupCrypt
+import b.ai.core.data.io.store.Layout
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption

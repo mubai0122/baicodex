@@ -48,8 +48,8 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
-import b.ai.ui.glass.GlassPerf
-import b.ai.ui.glass.drawPageBg
+import b.ai.ui.glass.fx.GlassPerf
+import b.ai.ui.glass.panel.drawPageBg
 import b.ai.ui.theme.BgGray
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry

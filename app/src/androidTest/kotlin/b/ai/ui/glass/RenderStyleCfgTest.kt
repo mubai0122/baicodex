@@ -15,7 +15,7 @@
 /**
  * Guards the new render style switch and its gate.
  *
- * The switch ships on by default and only styles the white blocks inside a chat reply and the
+ * The switch ships off and only styles the white blocks inside a chat reply and the
  * follow-up suggestion chips. chatGlassActive() is the single pure predicate that gates the
  * glass face, so a regression in the switch or in any of the three runtime conditions shows up
  * here first.
@@ -30,6 +30,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import b.ai.ui.glass.panel.chatGlassActive
 
 class RenderStyleCfgTest {
 
@@ -48,8 +49,9 @@ class RenderStyleCfgTest {
     }
 
     @Test
-    fun theNewRenderStyleShipsOnByDefault() {
-        assertTrue("the new render style must default to on", Cfg.seNewRender)
+    fun theNewRenderStyleShipsOffByDefault() {
+        assertFalse("the new render style must default to off", Cfg.seNewRender)
+        assertFalse("the shipped constant must stay off", Cfg.SeDefaults.NewRender)
     }
 
     @Test

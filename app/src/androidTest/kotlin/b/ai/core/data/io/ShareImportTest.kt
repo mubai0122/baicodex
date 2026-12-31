@@ -26,6 +26,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.core.data.io.import.ShareImport
+import b.ai.core.data.io.store.ShareLine
+import b.ai.core.data.io.store.SharePlatform
 
 class ShareImportTest {
 

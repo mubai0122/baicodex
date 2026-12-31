@@ -45,7 +45,9 @@ object GlbConf {
     const val DIST_MAX = 200
     const val DPR_MIN = 1
     const val DPR_MAX = 3
-
+    const val GRID_MIN = 4
+    const val GRID_MAX = 40
+    const val GRID_STEP = 2
     data class Cfg(
         val bg: Int = BG_DEFAULT,
         val drawerW: Int = 236,
@@ -66,6 +68,11 @@ object GlbConf {
         val loop: Boolean = true,
         val pollMs: Int = 500,
         val exitConfirm: Boolean = true,
+        val engine: String = GlbEngines.WEBVIEW,
+        val gridDiv: Int = 10,
+        val compass: Boolean = false,
+        val zoomPad: Boolean = false,
+        val perfPanel: Boolean = false,
     )
 
     @Volatile private var cache: Cfg? = null
@@ -82,7 +89,12 @@ object GlbConf {
             clipPos = c.clipPos.coerceIn(0, 100),
             explode = c.explode.coerceIn(0, 100),
             pollMs = c.pollMs.coerceIn(POLL_MIN, POLL_MAX),
+            gridDiv = normGridDiv(c.gridDiv),
+            engine = GlbEngines.norm(c.engine),
         )
+    // The grid has to stay even, otherwise the two centre lines never line up with the origin
+    fun normGridDiv(v: Int): Int =
+        ((v / GRID_STEP) * GRID_STEP).coerceIn(GRID_MIN, GRID_MAX)
 
     fun load(): Cfg {
         cache?.let {
@@ -113,6 +125,11 @@ object GlbConf {
                     loop = o?.optBoolean("loop", d.loop) ?: d.loop,
                     pollMs = o?.optInt("pollMs", d.pollMs) ?: d.pollMs,
                     exitConfirm = o?.optBoolean("exitConfirm", d.exitConfirm) ?: d.exitConfirm,
+                    engine = o?.optString("engine", d.engine) ?: d.engine,
+                    gridDiv = o?.optInt("gridDiv", d.gridDiv) ?: d.gridDiv,
+                    compass = o?.optBoolean("compass", d.compass) ?: d.compass,
+                    zoomPad = o?.optBoolean("zoomPad", d.zoomPad) ?: d.zoomPad,
+                    perfPanel = o?.optBoolean("perfPanel", d.perfPanel) ?: d.perfPanel,
                 )
             )
         cache = c
@@ -143,6 +160,11 @@ object GlbConf {
                 .put("loop", n.loop)
                 .put("pollMs", n.pollMs)
                 .put("exitConfirm", n.exitConfirm)
+                .put("engine", n.engine)
+                .put("gridDiv", n.gridDiv)
+                .put("compass", n.compass)
+                .put("zoomPad", n.zoomPad)
+                .put("perfPanel", n.perfPanel)
         if (!Store.write(FILE, o.toString())) return "配置写不进磁盘"
         cache = null
         return ""
@@ -160,6 +182,14 @@ object GlbConf {
             append("&aa=").append(if (n.antialias) 1 else 0)
             append("&play=").append(if (n.autoPlay) 1 else 0)
             append("&loop=").append(if (n.loop) 1 else 0)
+            // The page only logs the tier and reports it in its probe; an unwired tier keeps
+            // running on the WebView pipeline, the host states that on the settings page
+            append("&engine=").append(n.engine)
+            append("&gridDiv=").append(n.gridDiv)
+            // Overlay switches only the page honours, the host keeps its own copies as well
+            append("&compass=").append(if (n.compass) 1 else 0)
+            append("&zoomPad=").append(if (n.zoomPad) 1 else 0)
+            append("&perf=").append(if (n.perfPanel) 1 else 0)
         }
     }
 
@@ -174,6 +204,10 @@ object GlbConf {
             clipPos = c.clipPos.coerceIn(0, 100) / 100f,
             explode = c.explode.coerceIn(0, 100) / 100f,
             flat = c.flat,
+            gridDiv = normGridDiv(c.gridDiv),
+            compass = c.compass,
+            zoomPad = c.zoomPad,
+            perfPanel = c.perfPanel,
         )
 }
 
@@ -187,4 +221,8 @@ data class GlbToolsSeed(
     val clipPos: Float = 0.5f,
     val explode: Float = 0f,
     val flat: Boolean = false,
+    val gridDiv: Int = 10,
+    val compass: Boolean = false,
+    val zoomPad: Boolean = false,
+    val perfPanel: Boolean = false,
 )

@@ -67,6 +67,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -112,59 +113,66 @@ import b.ai.BuildConfig
 import b.ai.R
 import b.ai.agent.persona.Personas
 import b.ai.agent.run.Agent
-import b.ai.agent.run.AskInbox
-import b.ai.agent.run.RetryInfo
+import b.ai.agent.run.aux.ask.AskInbox
+import b.ai.agent.run.aux.RetryInfo
 import b.ai.agent.run.RunningTool
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.io.Drafts
 import b.ai.core.data.db.Repo
-import b.ai.core.data.io.Attach
-import b.ai.core.data.io.Pastes
+import b.ai.core.data.io.store.Attach
+import b.ai.core.data.io.store.Pastes
 import b.ai.core.data.profile.Profiles
 import b.ai.core.media.img.Images
 import b.ai.core.model.chat.ChatMsg
-import b.ai.core.model.chat.PrivMode
-import b.ai.core.model.voice.Speak
+import b.ai.core.model.chat.opt.PrivMode
+import b.ai.core.model.voice.asr.Speak
 import b.ai.core.model.voice.Voice
 import b.ai.net.api.llm.text
 import b.ai.ui.app.AgentAppTheme
-import b.ai.ui.app.AppearanceSettings
-import b.ai.ui.app.AppearanceThemeMode
-import b.ai.ui.app.LocalTopLayer
+import b.ai.ui.app.theme.AppearanceSettings
+import b.ai.ui.app.theme.AppearanceThemeMode
+import b.ai.ui.app.theme.LocalTopLayer
 import b.ai.ui.app.TopLayer
 import b.ai.ui.app.TopLayerHost
 import b.ai.ui.app.TopLayerState
 import b.ai.ui.dialog.HostInOverlay
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.LocalChatGlassBackdrop
-import b.ai.ui.glass.LocalPageBackdrop
-import b.ai.ui.glass.ProvideCardBackdrop
-import b.ai.ui.glass.backdropPageInset
-import b.ai.ui.glass.drawPageBg
-import b.ai.ui.glass.glassLazyListState
-import b.ai.ui.glass.glassPageLayer
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.HiRefresh
+import b.ai.ui.HiRefreshIdleTag
+import b.ai.ui.HiRefreshTag
+import b.ai.ui.glass.panel.LocalChatGlassBackdrop
+import b.ai.ui.glass.fx.LocalPageBackdrop
+import b.ai.ui.glass.fx.ProvideCardBackdrop
+import b.ai.ui.glass.panel.backdropPageInset
+import b.ai.ui.glass.fx.capturePageBgBackdrop
+import b.ai.ui.glass.panel.drawPageBg
+import b.ai.ui.glass.fx.glassLazyListState
+import b.ai.ui.glass.fx.glassPageLayer
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
+import b.ai.ui.glass.fx.rememberPageBgBackdrop
 import b.ai.ui.input.AttachPanel
 import b.ai.ui.input.CfgPanel
 import b.ai.ui.input.ModelPanel
 import b.ai.ui.input.SkillPanel
 import b.ai.ui.input.TagPanel
-import b.ai.ui.overlay.Ime
+import b.ai.ui.overlay.ime.Ime
 import b.ai.ui.screen.chat.at.*
 import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.list.diff.*
+import b.ai.ui.screen.chat.list.fold.*
 import b.ai.ui.screen.chat.miuix.ChatTopBarBackdrop
 import b.ai.ui.screen.chat.miuix.captureChatBackdrop
 import b.ai.ui.screen.chat.miuix.rememberChatBackdrop
 import b.ai.ui.screen.chat.sheet.*
 import b.ai.ui.screen.pet.ModelIntroDialog
 import b.ai.ui.screen.pet.PetInApp
-import b.ai.ui.screen.settings.agent.IntentInbox
+import b.ai.ui.screen.settings.agent.dev.IntentInbox
 import b.ai.ui.screen.settings.core.SeNav
 import b.ai.ui.screen.settings.core.sePage
-import b.ai.ui.screen.settings.perm.A11yPermDialog
+import b.ai.ui.screen.settings.perm.a11y.A11yPermDialog
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BgGray
@@ -176,24 +184,24 @@ import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.AvatarView
-import b.ai.ui.widget.EdgeGlow
-import b.ai.ui.widget.IcClose
-import b.ai.ui.widget.IcTick
-import b.ai.ui.widget.ImgView
-import b.ai.ui.widget.ImgViewerDialog
-import b.ai.ui.widget.ImgPagerDialog
-import b.ai.ui.widget.MediaAttach
-import b.ai.ui.widget.MediaView
-import b.ai.ui.widget.MediaViewerDialog
-import b.ai.ui.widget.PinVerifyDialog
-import b.ai.ui.widget.PlainPopup
-import b.ai.ui.widget.ScrollDownButton
-import b.ai.ui.widget.ScrollJumpPanel
-import b.ai.ui.widget.ScrollJumpPill
-import b.ai.ui.widget.ScrollUpKeySlot
-import b.ai.ui.widget.Tag
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.AvatarView
+import b.ai.ui.widget.kit.EdgeGlow
+import b.ai.ui.widget.base.IcClose
+import b.ai.ui.widget.base.IcTick
+import b.ai.ui.widget.view.media.ImgView
+import b.ai.ui.widget.view.media.ImgViewerDialog
+import b.ai.ui.widget.view.media.ImgPagerDialog
+import b.ai.ui.widget.view.media.MediaAttach
+import b.ai.ui.widget.view.media.MediaView
+import b.ai.ui.widget.view.media.MediaViewerDialog
+import b.ai.ui.widget.kit.dlg.PinVerifyDialog
+import b.ai.ui.widget.kit.dlg.PlainPopup
+import b.ai.ui.widget.kit.ScrollDownButton
+import b.ai.ui.widget.kit.ScrollJumpPanel
+import b.ai.ui.widget.kit.ScrollJumpPill
+import b.ai.ui.widget.kit.ScrollUpKeySlot
+import b.ai.ui.widget.base.Tag
+import b.ai.ui.widget.base.tap
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import java.io.File
@@ -204,11 +212,44 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixBackdrop
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import b.ai.ui.screen.chat.main.bar.EmptyState
+import b.ai.ui.screen.chat.main.bar.FindPopupMaxHeight
+import b.ai.ui.screen.chat.main.bar.FindPopupWidth
+import b.ai.ui.screen.chat.main.bar.MenuPage
+import b.ai.ui.screen.chat.main.bar.MenuRowState
+import b.ai.ui.screen.chat.main.bar.MenuRowsMaxHeightDp
+import b.ai.ui.screen.chat.main.bar.PermPopupMaxHeight
+import b.ai.ui.screen.chat.main.bar.PermPopupWidth
+import b.ai.ui.screen.chat.main.bar.PersonaPanel
+import b.ai.ui.screen.chat.main.bar.TopBar
+import b.ai.ui.screen.chat.main.bar.TopBarMenuAction
+import b.ai.ui.screen.chat.main.bar.TopBarMenuAnchorGlyph
+import b.ai.ui.screen.chat.main.bar.TopBarMenuPages
+import b.ai.ui.screen.chat.main.bar.topBarMenuActionOf
+import b.ai.ui.screen.chat.main.bar.topBarShowsTempNote
+import b.ai.ui.screen.chat.main.input.CtxCard
+import b.ai.ui.screen.chat.main.input.FullInputDialog
+import b.ai.ui.screen.chat.main.input.InputBar
+import b.ai.ui.screen.chat.main.input.QueueBar
+import b.ai.ui.screen.chat.main.input.ROUND_PAGE
+import b.ai.ui.screen.chat.main.input.RunningCard
+import b.ai.ui.screen.chat.main.input.RunningToolDialog
+import b.ai.ui.screen.chat.main.input.StreamingMsg
+import b.ai.ui.screen.chat.main.input.captureIntent
+import b.ai.ui.screen.chat.main.input.ctxStat
+import b.ai.ui.screen.chat.main.input.hasCameraApp
+import b.ai.ui.screen.chat.main.menu.ChatIntentInbox
+import b.ai.ui.screen.chat.main.menu.LockSetDialog
+import b.ai.ui.screen.chat.main.menu.LockVerifyDialog
+import b.ai.ui.screen.chat.main.menu.PrivPickDialog
+import b.ai.ui.screen.chat.main.menu.PrivVaultDialog
+import b.ai.ui.screen.chat.main.menu.SessionShortcut
 
 internal fun hintPool(ctx: Context): List<String> {
     val custom = Cfg.hintText.lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -274,15 +315,15 @@ fun ChatScreen(
     val imeLift = remember { Animatable(0f) }
     var bottomGapPx by remember { mutableIntStateOf(0) }
 
-    val imeTrack = remember { b.ai.ui.overlay.ImeTrack() }
-    val drawerShiftPx = b.ai.ui.overlay.LocalDrawerShift.current
+    val imeTrack = remember { b.ai.ui.overlay.ime.ImeTrack() }
+    val drawerShiftPx = b.ai.ui.overlay.drawer.LocalDrawerShift.current
     val rootView = androidx.compose.ui.platform.LocalView.current
     var winNavPx by remember { mutableIntStateOf(0) }
     val diagCtx = androidx.compose.ui.platform.LocalContext.current
     val diagFile = remember(diagCtx) { java.io.File(diagCtx.cacheDir, "chatview.log") }
-    val diag = remember(diagFile) { b.ai.ui.screen.chat.main.DiagLog(diagFile) }
+    val diag = remember(diagFile) { b.ai.ui.screen.chat.main.input.DiagLog(diagFile) }
 
-    val imeFollow = remember { b.ai.ui.overlay.ImeFollow() }
+    val imeFollow = remember { b.ai.ui.overlay.ime.ImeFollow() }
     LaunchedEffect(Unit) {
         snapshotFlow { Ime.inset }
             .collect { px ->
@@ -316,11 +357,9 @@ fun ChatScreen(
 
     val chatGlassBackdrop = rememberMiuixBackdrop { drawContent() }
     val topLayer = remember { TopLayerState() }
-    val bgDensity = LocalDensity.current
-    val glassBtnBackdrop = rememberMiuixBackdrop {
-        drawPageBg(bgDensity)
-        drawContent()
-    }
+    // The top bar and its buttons live inside the layer node that captures this backdrop, so the
+    // layer records the page background only and can never walk into its own subtree
+    val glassBtnBackdrop: LayerBackdrop? = rememberPageBgBackdrop()
     var attachKind by remember { mutableStateOf(ctx.getString(R.string.cs_attach)) }
     var pendingImgs by remember { mutableStateOf<List<String>>(emptyList()) }
     var pendingFiles by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -376,8 +415,10 @@ fun ChatScreen(
             (if (topBarH > 0) topBarH else 56.dp.roundToPx() + sbPx).toDp()
         }
     val inputBarDp = with(den) { inputH.toDp() }
+    // The input bar pill names the model alone, a config that has not picked one yet falls back
+    // to the running model name and then to the pick prompt instead of the vendor name
     val modelLabel =
-        Profiles.list.firstOrNull { it.id == Cfg.profileId }?.label
+        Profiles.list.firstOrNull { it.id == Cfg.profileId }?.displayName?.ifBlank { null }
             ?: Cfg.model.ifBlank { stringResource(R.string.cs_pick_model) }
     var cardBottomIdle by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(inputCardRect.bottom, rootBottom, winNavPx) {
@@ -643,6 +684,8 @@ fun ChatScreen(
                 }
             }
     }
+
+    // The follow scroll chases the tail, the think area itself rolls with the eased curve
     LaunchedEffect(Agent.sessionId, follow) {
         if (!follow) return@LaunchedEffect
         snapshotFlow {
@@ -659,6 +702,12 @@ fun ChatScreen(
             }
     }
 
+    // The eased scrolls and the lattice both want the fastest panel mode, it drops once they idle
+    LaunchedEffect(Agent.busy, ThinkOpen.count) {
+        HiRefresh.hold(HiRefreshTag, Agent.busy || ThinkOpen.count > 0)
+    }
+    DisposableEffect(Unit) { onDispose { HiRefresh.hold(HiRefreshTag, false) } }
+
     // An expanded think block settles the chat back to the bottom once the screen is left alone
     LaunchedEffect(Agent.sessionId, ThinkOpen.count, touchTick) {
         if (!thinkIdleScrollWanted(ThinkOpen.count > 0, listState.isScrollInProgress)) {
@@ -669,7 +718,14 @@ fun ChatScreen(
         follow = true
         scope.launch {
             val i = scrollBottomIndex(listState.layoutInfo.totalItemsCount)
-            if (i >= 0) listState.animateScrollToItem(i, ScrollBottomOffset)
+            if (i >= 0) {
+                HiRefresh.hold(HiRefreshIdleTag, true)
+                try {
+                    listState.animateScrollToItem(i, ScrollBottomOffset)
+                } finally {
+                    HiRefresh.hold(HiRefreshIdleTag, false)
+                }
+            }
         }
     }
 
@@ -765,7 +821,7 @@ fun ChatScreen(
                     )
                     .glassPageLayer(pageBackdrop)
                     .captureChatBackdrop(chatBackdrop)
-                    .miuixLayerBackdrop(glassBtnBackdrop),
+                    .capturePageBgBackdrop(glassBtnBackdrop),
             ) {
                 BackHandler(enabled = panelOpen) {
                     panel = InfoPanel.None
@@ -1101,6 +1157,7 @@ fun ChatScreen(
                             },
                             onSendNow = { Agent.promoteQueued(it) },
                             onDrop = { Agent.dropQueued(it) },
+                            onMove = { from, to -> Agent.moveQueued(from, to) },
                         )
                     }
                     AnimatedVisibility(
@@ -1298,14 +1355,16 @@ fun ChatScreen(
                                     backdrop = chatBackdrop,
                                     onPick = { cmd ->
                                         input = ""
-                                        val msg =
-                                            execSlash(
-                                                cmd,
-                                                ctx,
-                                                onOpenSettings,
-                                                persona = { showPersona = true },
-                                            )
-                                        if (msg.isNotEmpty()) hint = msg
+                                        scope.launch {
+                                            val msg =
+                                                execSlash(
+                                                    cmd,
+                                                    ctx,
+                                                    onOpenSettings,
+                                                    persona = { showPersona = true },
+                                                )
+                                            if (msg.isNotEmpty()) hint = msg
+                                        }
                                     },
                                     onPickMention = { text -> input = text },
                                 )
@@ -1862,14 +1921,17 @@ fun ChatScreen(
                             TopBarMenuAction.Share -> {
                                 showMenu = false
                                 menuPage = MenuPage.Rows
-                                Agent.exportCurrent()?.let { p ->
-                                    b.ai.core.data.io.Opener.share(ctx, p)?.let { msg ->
-                                        android.widget.Toast.makeText(
-                                                ctx,
-                                                msg,
-                                                android.widget.Toast.LENGTH_SHORT,
-                                            )
-                                            .show()
+                                // Export reads the history and writes a file, so it runs in a coroutine
+                                scope.launch {
+                                    Agent.exportCurrent()?.let { p ->
+                                        b.ai.core.data.io.store.Opener.share(ctx, p)?.let { msg ->
+                                            android.widget.Toast.makeText(
+                                                    ctx,
+                                                    msg,
+                                                    android.widget.Toast.LENGTH_SHORT,
+                                                )
+                                                .show()
+                                        }
                                     }
                                 }
                             }

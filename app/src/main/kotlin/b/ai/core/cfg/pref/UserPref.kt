@@ -14,7 +14,7 @@
 
 package b.ai.core.cfg.pref
 
-import b.ai.agent.run.PromptI18n
+import b.ai.agent.run.prompt.PromptI18n
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.profile.Profiles
 import b.ai.core.plugin.skill.Providers

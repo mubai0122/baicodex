@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import b.ai.R
+import b.ai.core.cfg.app.Cfg
 import b.ai.agent.tool.ToolTestCase
 import b.ai.agent.tool.ToolTestGroup
 import b.ai.agent.tool.ToolTestKit
@@ -53,18 +54,19 @@ import b.ai.agent.tool.Tools
 import b.ai.core.perm.Perms
 import b.ai.device.shell.root.Root
 import b.ai.device.shell.root.Shiz
-import b.ai.ui.screen.settings.agent.SelfCheckRow
+import b.ai.ui.screen.settings.agent.sec.SelfCheckRow
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.OkGreen
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SeDivider
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.PrimaryButton
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.set.SeDivider
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
+import b.ai.ui.widget.base.tap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -124,7 +126,7 @@ internal fun ToolTestBody() {
         results.values.count { it.state != ToolTestState.RUNNING && it.state != ToolTestState.IDLE }
 
     Column(Modifier.fillMaxWidth()) {
-        SectionTitle(stringResource(R.string.se_tt_title), stringResource(R.string.se_tt_sub))
+        SectionTitle(stringResource(R.string.se_tt_title), stringResource(R.string.se_tt_sub), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_tt_title))
 
         Spacer(Modifier.height(8.dp))
         Text(

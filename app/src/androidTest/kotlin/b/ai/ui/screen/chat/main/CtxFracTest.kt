@@ -18,6 +18,7 @@
 package b.ai.ui.screen.chat.main
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import b.ai.ui.screen.chat.main.input.ctxFracOf
 class CtxFracTest {
     @Test
     fun ratioFollowsTokensOverBudget() {

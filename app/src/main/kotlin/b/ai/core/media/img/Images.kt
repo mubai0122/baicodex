@@ -21,7 +21,7 @@ import android.net.Uri
 import android.util.Base64
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.store.Layout
 import java.io.File
 import java.io.FileOutputStream
 

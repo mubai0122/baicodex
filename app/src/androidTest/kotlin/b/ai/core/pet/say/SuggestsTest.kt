@@ -26,6 +26,7 @@ package b.ai.core.pet.say
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.core.pet.say.pool.Suggests
 
 class SuggestsTest {
 

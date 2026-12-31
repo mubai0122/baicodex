@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,41 +48,61 @@ import androidx.compose.ui.unit.sp
 import b.ai.App
 import b.ai.R
 import b.ai.agent.run.Agent
-import b.ai.agent.run.StartPick
+import b.ai.agent.run.aux.ask.StartPick
 import b.ai.core.cfg.app.Cfg
 import b.ai.core.cfg.env.Env
 import b.ai.core.data.db.Repo
 import b.ai.core.data.profile.Profiles
-import b.ai.core.model.chat.PrivAccessChoices
-import b.ai.core.model.chat.PrivMode
+import b.ai.core.model.chat.opt.PrivAccessChoices
+import b.ai.core.model.chat.opt.PrivMode
 import b.ai.core.place.geo.PlaceIp
 import b.ai.core.task.hook.Noti
-import b.ai.ui.dialog.PermAsk
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.dialog.perm.PermAsk
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.settings.about.*
+import b.ai.ui.screen.settings.about.cfg.*
+import b.ai.ui.screen.settings.about.upd.*
 import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.agent.dev.*
+import b.ai.ui.screen.settings.agent.dsh.*
+import b.ai.ui.screen.settings.agent.sec.*
 import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.core.se.*
+import b.ai.ui.screen.settings.core.ui.*
 import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.ia.hub.*
+import b.ai.ui.screen.settings.ia.term.*
 import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.kit.sec.*
+import b.ai.ui.screen.settings.model.card.prov.*
+import b.ai.ui.screen.settings.model.card.sec.*
+import b.ai.ui.screen.settings.model.local.*
+import b.ai.ui.screen.settings.model.local.dlg.*
+import b.ai.ui.screen.settings.model.setup.*
+import b.ai.ui.screen.settings.model.setup.pick.*
 import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.perm.a11y.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.sec.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.DangerRed
 import b.ai.ui.theme.SurfaceWhite
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.Field
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SeSwitch
-import b.ai.ui.widget.SeSwitchDefaults
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.SelectField
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.Field
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.set.SeSwitch
+import b.ai.ui.widget.base.set.SeSwitchDefaults
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
+import b.ai.ui.widget.base.SelectField
+import b.ai.ui.widget.base.tap
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val SUM_VARS =
     listOf(
@@ -110,7 +131,7 @@ internal val CTX_MAX_CHOICES = listOf(64_000, 128_000, 200_000, 256_000, 512_000
 
 internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
     item {
-        SectionTitle(stringResource(R.string.se_090), stringResource(R.string.se_091))
+        SectionTitle(stringResource(R.string.se_090), stringResource(R.string.se_091), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_090))
         SeCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -224,21 +245,24 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             Spacer(Modifier.height(8.dp))
             SelectField(
                 stringResource(R.string.tx_ecc33185),
-                b.ai.core.model.chat.Sum.levelName(Cfg.summaryLevel),
+                b.ai.core.model.chat.aux.Sum.levelName(Cfg.summaryLevel),
                 listOf(0, 1, 2),
-                optionLabel = { b.ai.core.model.chat.Sum.levelName(it) },
+                optionLabel = { b.ai.core.model.chat.aux.Sum.levelName(it) },
                 isSelected = { Cfg.summaryLevel == it },
                 onSelect = { Cfg.summaryLevel = it },
             )
             Spacer(Modifier.height(8.dp))
+            // Both dropdowns name the model, an empty config reads the placeholder not the vendor
             val sumProfiles = Profiles.list
+            val sumNoModel = App.self.getString(R.string.ms_no_model)
             val sumCur = sumProfiles.firstOrNull { it.id == Cfg.summaryProfileId }
             SelectField(
                 stringResource(R.string.tx_637321f6),
-                sumCur?.label ?: App.self.getString(R.string.tx_929ea71b),
+                sumCur?.let { profileCapsule(it, sumNoModel) }
+                    ?: App.self.getString(R.string.tx_929ea71b),
                 listOf("") + sumProfiles.map { it.id },
                 optionLabel = { id ->
-                    sumProfiles.firstOrNull { it.id == id }?.label
+                    sumProfiles.firstOrNull { it.id == id }?.let { profileCapsule(it, sumNoModel) }
                         ?: App.self.getString(R.string.tx_929ea71b)
                 },
                 isSelected = { it == Cfg.summaryProfileId },
@@ -248,10 +272,11 @@ internal fun LazyListScope.chatCtxSec(stats: Pair<Int, Int>) {
             val titleCur = sumProfiles.firstOrNull { it.id == Cfg.titleProfileId }
             SelectField(
                 stringResource(R.string.tx_3c70a377),
-                titleCur?.label ?: App.self.getString(R.string.tx_929ea71b),
+                titleCur?.let { profileCapsule(it, sumNoModel) }
+                    ?: App.self.getString(R.string.tx_929ea71b),
                 listOf("") + sumProfiles.map { it.id },
                 optionLabel = { id ->
-                    sumProfiles.firstOrNull { it.id == id }?.label
+                    sumProfiles.firstOrNull { it.id == id }?.let { profileCapsule(it, sumNoModel) }
                         ?: App.self.getString(R.string.tx_929ea71b)
                 },
                 isSelected = { it == Cfg.titleProfileId },
@@ -333,7 +358,7 @@ private fun applyDeviceMode(precise: Boolean = Cfg.injectPrecise, geo: Boolean =
 @Composable
 internal fun InjectBlock() {
     Spacer(Modifier.height(14.dp))
-    SectionTitle(stringResource(R.string.se_017), stringResource(R.string.se_104))
+    SectionTitle(stringResource(R.string.se_017), stringResource(R.string.se_104), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_017))
     SeCard {
         val ctx = LocalContext.current
         val locPerm =
@@ -530,7 +555,7 @@ internal fun LazyListScope.chatSessionSec(
 ) {
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_021), stringResource(R.string.se_129))
+        SectionTitle(stringResource(R.string.se_021), stringResource(R.string.se_129), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_021))
         SeCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -581,7 +606,7 @@ internal fun LazyListScope.chatSessionSec(
 
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_023), stringResource(R.string.se_132))
+        SectionTitle(stringResource(R.string.se_023), stringResource(R.string.se_132), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_023))
         WsSection()
     }
 }
@@ -592,6 +617,7 @@ internal fun LazyListScope.chatPrivSec() {
         SectionTitle(
             App.self.getString(R.string.priv_sec_title),
             App.self.getString(R.string.priv_sec_sub),
+            icon = seSecIconOn(Cfg.seNewPrefix, R.string.priv_sec_title),
         )
         SeCard {
             SelectField(
@@ -656,9 +682,14 @@ internal fun LazyListScope.chatStarSec(onOpenChat: (String, Long) -> Unit) {
         SectionTitle(
             App.self.getString(R.string.star_title),
             App.self.getString(R.string.cs2_star_sub),
+            icon = seSecIconOn(Cfg.seNewPrefix, R.string.star_title),
         )
         SeCard {
-            val hits = remember { Repo.starred() }
+            // Starred rows come from the database, load them off the main thread
+            var hits by remember { mutableStateOf(emptyList<b.ai.core.model.chat.StarHit>()) }
+            LaunchedEffect(Unit) {
+                hits = withContext(Dispatchers.IO) { Repo.starred() }
+            }
             if (hits.isEmpty()) {
                 Text(
                     App.self.getString(R.string.cs2_star_empty2),
@@ -729,6 +760,7 @@ internal fun LazyListScope.chatInOutSec() {
         SectionTitle(
             App.self.getString(R.string.cs2_sec_input),
             stringResource(R.string.tx_b472edb3),
+            icon = seSecIconOn(Cfg.seNewPrefix, R.string.cs2_sec_input),
         )
         SeCard {
             GlassSlider(
@@ -818,6 +850,7 @@ internal fun LazyListScope.chatInOutSec() {
         SectionTitle(
             App.self.getString(R.string.cs2_sec_output),
             stringResource(R.string.tx_1e4ab751),
+            icon = seSecIconOn(Cfg.seNewPrefix, R.string.cs2_sec_output),
         )
         SeCard {
             MetaFold()
@@ -924,7 +957,7 @@ internal fun LazyListScope.chatInOutSec() {
 internal fun LazyListScope.chatRetrySec() {
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.se_pg_retry), stringResource(R.string.se_pg_retry_sub))
+        SectionTitle(stringResource(R.string.se_pg_retry), stringResource(R.string.se_pg_retry_sub), icon = seSecIconOn(Cfg.seNewPrefix, R.string.se_pg_retry))
         SeCard {
             CapSwitch(
                 stringResource(R.string.se_retry_on_t),
@@ -1224,7 +1257,7 @@ private fun toneLabel(key: String): String =
 internal fun LazyListScope.chatPromptSec() {
     item {
         Spacer(Modifier.height(14.dp))
-        SectionTitle(stringResource(R.string.tx_a2d86e87), stringResource(R.string.tx_0e48617f))
+        SectionTitle(stringResource(R.string.tx_a2d86e87), stringResource(R.string.tx_0e48617f), icon = seSecIconOn(Cfg.seNewPrefix, R.string.tx_a2d86e87))
         SeCard {
             CapSwitch(
                 App.self.getString(R.string.se_pg_prompt),
@@ -1237,12 +1270,16 @@ internal fun LazyListScope.chatPromptSec() {
             FollowBlock(Cfg.promptOptOn) {
                 val profiles = Profiles.list
                 val cur = profiles.firstOrNull { it.id == Cfg.promptOptProfileId }
+                // The option text names the model, so a config without a model never reads as its
+                // vendor name and falls back to the placeholder instead
+                val noModelOpt = App.self.getString(R.string.ms_no_model)
                 SelectField(
                     stringResource(R.string.tx_c7049188),
-                    cur?.label ?: App.self.getString(R.string.tx_929ea71b),
+                    cur?.let { profileCapsule(it, noModelOpt) }
+                        ?: App.self.getString(R.string.tx_929ea71b),
                     listOf("") + profiles.map { it.id },
                     optionLabel = { id ->
-                        profiles.firstOrNull { it.id == id }?.label
+                        profiles.firstOrNull { it.id == id }?.let { profileCapsule(it, noModelOpt) }
                             ?: App.self.getString(R.string.tx_929ea71b)
                     },
                     isSelected = { it == Cfg.promptOptProfileId },

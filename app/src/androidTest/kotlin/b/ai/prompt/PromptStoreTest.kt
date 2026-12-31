@@ -20,8 +20,8 @@
 
 package b.ai.prompt
 
-import b.ai.agent.run.PromptI18n
-import b.ai.agent.run.PromptStore
+import b.ai.agent.run.prompt.PromptI18n
+import b.ai.agent.run.prompt.PromptStore
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

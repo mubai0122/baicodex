@@ -18,7 +18,7 @@ import android.util.Log
 import b.ai.App
 import b.ai.agent.tool.Tools
 import b.ai.core.cfg.io.Paths
-import b.ai.core.data.io.Layout
+import b.ai.core.data.io.store.Layout
 import b.ai.net.api.llm.text
 import java.io.File
 import org.json.JSONArray

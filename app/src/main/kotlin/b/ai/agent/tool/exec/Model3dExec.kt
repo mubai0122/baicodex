@@ -12,7 +12,7 @@
  * (at your option) any later version.
  */
 
-package b.ai.agent.tool
+package b.ai.agent.tool.exec
 
 import b.ai.core.cfg.io.Paths
 import b.ai.core.model.chat.Route
@@ -25,6 +25,7 @@ import java.io.File
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
+import b.ai.agent.tool.ToolOutcome
 
 internal fun modelEngine(raw: String): String? {
     val s = raw.trim().lowercase(Locale.ROOT)

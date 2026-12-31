@@ -30,6 +30,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.screen.chat.main.input.DiagLog
 
 @RunWith(AndroidJUnit4::class)
 class DiagLogTest {

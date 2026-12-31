@@ -28,6 +28,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.net.api.llm.call.RateLimit
+import b.ai.net.api.llm.call.RateSpec
 
 @RunWith(AndroidJUnit4::class)
 class RateLimitPermitTest {

@@ -25,6 +25,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.agent.run.aux.keyShouldFreeze
+import b.ai.agent.run.aux.nextLiveIdx
 
 @RunWith(AndroidJUnit4::class)
 class KeyRotationTest {

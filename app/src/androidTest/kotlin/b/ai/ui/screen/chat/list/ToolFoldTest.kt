@@ -23,6 +23,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.screen.chat.list.fold.ChatRow
+import b.ai.ui.screen.chat.list.fold.foldToolRuns
+import b.ai.ui.screen.chat.list.fold.isToolCarrier
 
 /** Covers the fold threshold: only runs longer than the limit collapse, everything else stays. */
 @RunWith(AndroidJUnit4::class)

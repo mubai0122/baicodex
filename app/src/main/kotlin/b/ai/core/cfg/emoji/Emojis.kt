@@ -14,7 +14,7 @@
 
 package b.ai.core.cfg.emoji
 
-import b.ai.agent.run.PromptI18n
+import b.ai.agent.run.prompt.PromptI18n
 import b.ai.core.cfg.io.Paths
 import b.ai.core.cfg.io.Store
 import java.io.File

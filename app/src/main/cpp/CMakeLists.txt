@@ -37,6 +37,7 @@ set_target_properties(bzip2 PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON POSI
 
 add_library(baicodex SHARED
         core/base/bytes.cpp
+        core/base/crash.cpp
         core/base/kv.cpp
         core/base/marks.cpp
         core/base/text.cpp
@@ -63,8 +64,15 @@ add_library(baicodex SHARED
         runtime/secret.cpp
         jni/blur_jni.cpp
         jni/calc_jni.cpp
+        jni/crash_jni.cpp
         core/feature/archive/tarbz2.cpp
         core/feature/llm/llm.cpp
+        core/feature/model/engine.cpp
+        core/feature/model/mesh_io.cpp
+        core/feature/model/tex_decode.cpp
+        core/feature/model/gl_scene.cpp
+        core/feature/model/vk_scene.cpp
+        jni/model_gl_jni.cpp
         jni/llm_jni.cpp
         jni/crypto_jni.cpp
         jni/dsl_jni.cpp
@@ -84,7 +92,9 @@ target_include_directories(baicodex PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/jni
         ${CMAKE_CURRENT_SOURCE_DIR}/js
         ${CMAKE_CURRENT_SOURCE_DIR}/net
-        ${CMAKE_CURRENT_SOURCE_DIR}/runtime)
+        ${CMAKE_CURRENT_SOURCE_DIR}/runtime
+        ${CMAKE_CURRENT_SOURCE_DIR}/_third_party/cgltf
+        ${CMAKE_CURRENT_SOURCE_DIR}/_third_party/llama.cpp/vendor/stb)
 
 set(OSSL ${CMAKE_CURRENT_SOURCE_DIR}/_third_party/android_openssl-master/ssl_3)
 target_include_directories(baicodex PRIVATE ${OSSL}/include)
@@ -158,7 +168,6 @@ set(LLAMA_BUILD_SERVER OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_APP OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_MTMD OFF CACHE BOOL "" FORCE)
 set(LLAMA_ALL_WARNINGS OFF CACHE BOOL "" FORCE)
-#v7a 没有 v8.2 FP16 NEON 指令（vld1q_f16），llamafile sgemm 在 v7a 上编不过，按 ABI 分别开
 if(ANDROID_ABI STREQUAL "arm64-v8a")
     set(GGML_LLAMAFILE ON CACHE BOOL "" FORCE)
 else()
@@ -169,4 +178,4 @@ target_link_libraries(baicodex PRIVATE
         ${OSSL}/${CMAKE_ANDROID_ARCH_ABI}/libssl.a
         ${OSSL}/${CMAKE_ANDROID_ARCH_ABI}/libcrypto.a
         llama ggml
-        quickjs bzip2 m log z)
+        quickjs bzip2 EGL GLESv2 vulkan android m log z)

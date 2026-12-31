@@ -21,6 +21,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.agent.run.aux.MentionCatalog
+import b.ai.agent.run.aux.MentionRef
+import b.ai.agent.run.aux.hasMention
+import b.ai.agent.run.aux.mentionHint
+import b.ai.agent.run.aux.mentionTokens
+import b.ai.agent.run.aux.resolveMention
 
 /**
  * Covers the resolution rules and the wording the model depends on.

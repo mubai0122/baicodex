@@ -1,0 +1,388 @@
+{
+  "all": {
+    "code": 200,
+    "msg": "ok",
+    "data": {
+      "today": {
+        "date": "2026-12-29",
+        "loginCount": 43,
+        "activeDevices": 11
+      },
+      "total": {
+        "devices": 973,
+        "loginCount": 13506
+      }
+    }
+  },
+  "history": {
+    "code": 200,
+    "msg": "ok",
+    "data": {
+      "history": {
+        "days": 365,
+        "from": "2026-10-20",
+        "to": "2026-12-29",
+        "sum": 13314,
+        "sumDevices": 3542,
+        "points": [
+          {
+            "date": "2026-10-20",
+            "loginCount": 63,
+            "deviceCount": null
+          },
+          {
+            "date": "2026-10-21",
+            "loginCount": 60,
+            "deviceCount": null
+          },
+          {
+            "date": "2026-10-22",
+            "loginCount": 22,
+            "deviceCount": null
+          },
+          {
+            "date": "2026-10-23",
+            "loginCount": 15,
+            "deviceCount": null
+          },
+          {
+            "date": "2026-10-24",
+            "loginCount": 100,
+            "deviceCount": null
+          },
+          {
+            "date": "2026-10-25",
+            "loginCount": 195,
+            "deviceCount": null
+          },
+          {
+            "date": "2026-10-26",
+            "loginCount": 175,
+            "deviceCount": null
+          },
+          {
+            "date": "2026-10-27",
+            "loginCount": 316,
+            "deviceCount": 59
+          },
+          {
+            "date": "2026-10-28",
+            "loginCount": 328,
+            "deviceCount": 59
+          },
+          {
+            "date": "2026-10-29",
+            "loginCount": 159,
+            "deviceCount": 47
+          },
+          {
+            "date": "2026-10-30",
+            "loginCount": 100,
+            "deviceCount": 38
+          },
+          {
+            "date": "2026-10-31",
+            "loginCount": 151,
+            "deviceCount": 38
+          },
+          {
+            "date": "2026-11-01",
+            "loginCount": 105,
+            "deviceCount": 30
+          },
+          {
+            "date": "2026-11-02",
+            "loginCount": 112,
+            "deviceCount": 29
+          },
+          {
+            "date": "2026-11-03",
+            "loginCount": 125,
+            "deviceCount": 45
+          },
+          {
+            "date": "2026-11-04",
+            "loginCount": 92,
+            "deviceCount": 34
+          },
+          {
+            "date": "2026-11-05",
+            "loginCount": 141,
+            "deviceCount": 26
+          },
+          {
+            "date": "2026-11-06",
+            "loginCount": 150,
+            "deviceCount": 33
+          },
+          {
+            "date": "2026-11-07",
+            "loginCount": 145,
+            "deviceCount": 36
+          },
+          {
+            "date": "2026-11-08",
+            "loginCount": 131,
+            "deviceCount": 38
+          },
+          {
+            "date": "2026-11-09",
+            "loginCount": 174,
+            "deviceCount": 50
+          },
+          {
+            "date": "2026-11-10",
+            "loginCount": 141,
+            "deviceCount": 45
+          },
+          {
+            "date": "2026-11-11",
+            "loginCount": 135,
+            "deviceCount": 43
+          },
+          {
+            "date": "2026-11-12",
+            "loginCount": 81,
+            "deviceCount": 31
+          },
+          {
+            "date": "2026-11-13",
+            "loginCount": 90,
+            "deviceCount": 30
+          },
+          {
+            "date": "2026-11-14",
+            "loginCount": 127,
+            "deviceCount": 51
+          },
+          {
+            "date": "2026-11-15",
+            "loginCount": 110,
+            "deviceCount": 49
+          },
+          {
+            "date": "2026-11-16",
+            "loginCount": 131,
+            "deviceCount": 39
+          },
+          {
+            "date": "2026-11-17",
+            "loginCount": 111,
+            "deviceCount": 49
+          },
+          {
+            "date": "2026-11-18",
+            "loginCount": 157,
+            "deviceCount": 52
+          },
+          {
+            "date": "2026-11-19",
+            "loginCount": 140,
+            "deviceCount": 47
+          },
+          {
+            "date": "2026-11-20",
+            "loginCount": 215,
+            "deviceCount": 58
+          },
+          {
+            "date": "2026-11-21",
+            "loginCount": 214,
+            "deviceCount": 62
+          },
+          {
+            "date": "2026-11-22",
+            "loginCount": 285,
+            "deviceCount": 71
+          },
+          {
+            "date": "2026-11-23",
+            "loginCount": 149,
+            "deviceCount": 50
+          },
+          {
+            "date": "2026-11-24",
+            "loginCount": 230,
+            "deviceCount": 52
+          },
+          {
+            "date": "2026-11-25",
+            "loginCount": 132,
+            "deviceCount": 46
+          },
+          {
+            "date": "2026-11-26",
+            "loginCount": 101,
+            "deviceCount": 40
+          },
+          {
+            "date": "2026-11-27",
+            "loginCount": 225,
+            "deviceCount": 55
+          },
+          {
+            "date": "2026-11-28",
+            "loginCount": 203,
+            "deviceCount": 64
+          },
+          {
+            "date": "2026-11-29",
+            "loginCount": 234,
+            "deviceCount": 68
+          },
+          {
+            "date": "2026-11-30",
+            "loginCount": 209,
+            "deviceCount": 52
+          },
+          {
+            "date": "2026-12-01",
+            "loginCount": 216,
+            "deviceCount": 65
+          },
+          {
+            "date": "2026-12-02",
+            "loginCount": 240,
+            "deviceCount": 54
+          },
+          {
+            "date": "2026-12-03",
+            "loginCount": 194,
+            "deviceCount": 54
+          },
+          {
+            "date": "2026-12-04",
+            "loginCount": 160,
+            "deviceCount": 61
+          },
+          {
+            "date": "2026-12-05",
+            "loginCount": 437,
+            "deviceCount": 79
+          },
+          {
+            "date": "2026-12-06",
+            "loginCount": 304,
+            "deviceCount": 70
+          },
+          {
+            "date": "2026-12-07",
+            "loginCount": 324,
+            "deviceCount": 60
+          },
+          {
+            "date": "2026-12-08",
+            "loginCount": 274,
+            "deviceCount": 64
+          },
+          {
+            "date": "2026-12-09",
+            "loginCount": 240,
+            "deviceCount": 63
+          },
+          {
+            "date": "2026-12-10",
+            "loginCount": 258,
+            "deviceCount": 63
+          },
+          {
+            "date": "2026-12-11",
+            "loginCount": 226,
+            "deviceCount": 73
+          },
+          {
+            "date": "2026-12-12",
+            "loginCount": 261,
+            "deviceCount": 61
+          },
+          {
+            "date": "2026-12-13",
+            "loginCount": 264,
+            "deviceCount": 77
+          },
+          {
+            "date": "2026-12-14",
+            "loginCount": 199,
+            "deviceCount": 57
+          },
+          {
+            "date": "2026-12-15",
+            "loginCount": 300,
+            "deviceCount": 74
+          },
+          {
+            "date": "2026-12-16",
+            "loginCount": 218,
+            "deviceCount": 67
+          },
+          {
+            "date": "2026-12-17",
+            "loginCount": 178,
+            "deviceCount": 67
+          },
+          {
+            "date": "2026-12-18",
+            "loginCount": 189,
+            "deviceCount": 67
+          },
+          {
+            "date": "2026-12-19",
+            "loginCount": 251,
+            "deviceCount": 79
+          },
+          {
+            "date": "2026-12-20",
+            "loginCount": 205,
+            "deviceCount": 80
+          },
+          {
+            "date": "2026-12-21",
+            "loginCount": 221,
+            "deviceCount": 72
+          },
+          {
+            "date": "2026-12-22",
+            "loginCount": 283,
+            "deviceCount": 68
+          },
+          {
+            "date": "2026-12-23",
+            "loginCount": 290,
+            "deviceCount": 77
+          },
+          {
+            "date": "2026-12-24",
+            "loginCount": 238,
+            "deviceCount": 75
+          },
+          {
+            "date": "2026-12-25",
+            "loginCount": 231,
+            "deviceCount": 70
+          },
+          {
+            "date": "2026-12-26",
+            "loginCount": 312,
+            "deviceCount": 82
+          },
+          {
+            "date": "2026-12-27",
+            "loginCount": 314,
+            "deviceCount": 74
+          },
+          {
+            "date": "2026-12-28",
+            "loginCount": 165,
+            "deviceCount": 62
+          },
+          {
+            "date": "2026-12-29",
+            "loginCount": 43,
+            "deviceCount": 11
+          }
+        ]
+      }
+    }
+  },
+  "snapshotAt": "2026-12-29T03:38:00+08:00"
+}

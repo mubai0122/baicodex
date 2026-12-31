@@ -41,7 +41,7 @@ class GlbConfTest {
     // Restores the store so the tests never leave a hand edited preview behind
     @After
     fun restore() {
-        if (original.isNullOrBlank()) Store.write("glb.json", "") else Store.write("glb.json", original!!)
+        if (original.isNullOrBlank()) Store.write("glb.json", "") else Store.write("glb.json", original)
     }
 
     @Test
@@ -148,6 +148,7 @@ class GlbConfTest {
         assertTrue(q.contains("aa=0"))
         assertTrue(q.contains("play=1"))
         assertTrue(q.contains("loop=0"))
+        assertTrue(q.contains("engine=webview"))
         assertTrue(q.startsWith("?"))
     }
 
@@ -158,6 +159,29 @@ class GlbConfTest {
         assertTrue(q.contains("dpr=" + GlbConf.DPR_MIN))
     }
 
+    @Test
+    fun gridDivisionStaysEvenAndInRange() {
+        // An odd division would put a grid line off the origin, so the store rounds down to even
+        GlbConf.save(GlbConf.Cfg(gridDiv = 13))
+        assertEquals(12, GlbConf.load().gridDiv)
+        GlbConf.save(GlbConf.Cfg(gridDiv = 1))
+        assertEquals(GlbConf.GRID_MIN, GlbConf.load().gridDiv)
+        GlbConf.save(GlbConf.Cfg(gridDiv = 999))
+        assertEquals(GlbConf.GRID_MAX, GlbConf.load().gridDiv)
+    }
+    @Test
+    fun pageQueryCarriesTheOverlaySwitches() {
+        val q =
+            GlbConf.pageQuery(
+                GlbConf.Cfg(gridDiv = 18, compass = true, zoomPad = true, perfPanel = true),
+            )
+        assertTrue(q.contains("gridDiv=18"))
+        assertTrue(q.contains("compass=1"))
+        assertTrue(q.contains("zoomPad=1"))
+        assertTrue(q.contains("perf=1"))
+        val off = GlbConf.pageQuery(GlbConf.Cfg())
+        assertTrue(off.contains("compass=0") && off.contains("zoomPad=0") && off.contains("perf=0"))
+    }
     @Test
     fun drawerSeedFollowsTheStoredSwitches() {
         val c =
@@ -203,6 +227,11 @@ class GlbConfTest {
                 "loop",
                 "pollMs",
                 "exitConfirm",
+                "engine",
+                "gridDiv",
+                "compass",
+                "zoomPad",
+                "perfPanel",
             ),
             o.keys().asSequence().toSet(),
         )

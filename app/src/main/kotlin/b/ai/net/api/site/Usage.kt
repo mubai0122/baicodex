@@ -19,6 +19,7 @@ import android.os.Build
 import android.util.Log
 import b.ai.App
 import b.ai.core.cfg.app.Bai
+import b.ai.core.cfg.seed.Seeds
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -27,12 +28,16 @@ import java.util.UUID
 import org.json.JSONObject
 
 object Usage {
+    // Empty when no report path was injected, an unreleased build then reports nothing
     private val ENDPOINT: String
-        get() = Bai.api("/api/use/put.php")
+        get() = Seeds.usagePath().takeIf { it.isNotEmpty() }?.let { Bai.api(it) }.orEmpty()
 
     private const val TAG = "bai.usage"
 
-    private val WIDEVINE = UUID.fromString("edef8ba9-79d6-4ace-a3c8-27dcd51d21ed")
+    // The DRM uuid comes from the seed, null when the build injected none
+    private val widevine: UUID? by lazy {
+        Seeds.usageWidevine().takeIf { it.isNotEmpty() }?.let { UUID.fromString(it) }
+    }
 
     fun deviceCode(): String {
         val raw = "${drmId()}:${Build.MODEL}:${App.self.packageName}"
@@ -40,19 +45,28 @@ object Usage {
         return d.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
     }
 
-    private fun drmId(): String = runCatching {
-        val drm = MediaDrm(WIDEVINE)
-        try {
-            drm.getPropertyByteArray(MediaDrm.PROPERTY_DEVICE_UNIQUE_ID).joinToString("") {
-                "%02x".format(it.toInt() and 0xFF)
+    private fun drmId(): String {
+        // Without an injected DRM uuid the device id stays empty instead of throwing
+        val uuid = widevine ?: return ""
+        return runCatching {
+            val drm = MediaDrm(uuid)
+            try {
+                drm.getPropertyByteArray(MediaDrm.PROPERTY_DEVICE_UNIQUE_ID).joinToString("") {
+                    "%02x".format(it.toInt() and 0xFF)
+                }
+            } finally {
+                runCatching { drm.release() }
             }
-        } finally {
-            runCatching { drm.release() }
         }
+            .getOrDefault("")
     }
-        .getOrDefault("")
 
     fun reportOnce() {
+        // A build without an injected endpoint reports nothing at all
+        if (ENDPOINT.isEmpty()) {
+            Log.i(TAG, "未注入上报种子，跳过上报")
+            return
+        }
         Thread {
             runCatching { post(deviceCode(), 1) }
                 .onSuccess { Log.i(TAG, "上报成功 $it") }

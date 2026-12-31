@@ -36,6 +36,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import b.ai.core.data.io.import.DeepSeekImport
 
 @RunWith(AndroidJUnit4::class)
 class DeepSeekImportPickTest {

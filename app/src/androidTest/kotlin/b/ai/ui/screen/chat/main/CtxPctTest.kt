@@ -22,6 +22,9 @@ package b.ai.ui.screen.chat.main
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import b.ai.ui.screen.chat.main.input.ctxOverBudget
+import b.ai.ui.screen.chat.main.input.ctxPctOf
+import b.ai.ui.screen.chat.main.input.ringPctFontOf
 
 class CtxPctTest {
 

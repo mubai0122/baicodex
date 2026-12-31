@@ -16,6 +16,7 @@
 
 #include <string>
 
+#include "core/feature/model/engine.h"
 #include "jni_util.h"
 
 // JNI shell for the baimodel Rust mesh kernel. The session owns the mesh; this
@@ -23,6 +24,10 @@
 //
 // Handles are jlongs holding the Rust Box pointer. Kotlin owns the lifetime and
 // must call nativeClose, otherwise one mesh buffer leaks per call.
+//
+// The render engine registry answers from the Rust table when the Rust layer is
+// linked in, otherwise from the C++ mirror, so the probe never reports a
+// different set of ids depending on the ABI.
 
 using jni::back;
 using jni::jstr;
@@ -38,6 +43,8 @@ void bam_close(void *s);
 char *bam_op(void *s, const char *json);
 char *bam_notes(void *s);
 int bam_export(void *s, const char *fmt, unsigned char **out, size_t *len);
+int bam_engine_probe(const char *id);
+char *bam_engine_list(void);
 void bam_free(char *p);
 void bam_free_buf(unsigned char *p, size_t len);
 }
@@ -108,6 +115,16 @@ Java_b_ai_native_model_ModelKernel_nativeExport(JNIEnv *env, jobject, jlong hand
     return out;
 }
 
+JNIEXPORT jint JNICALL
+Java_b_ai_native_model_ModelKernel_nativeEngineProbe(JNIEnv *env, jobject, jstring id) {
+    return static_cast<jint>(bam_engine_probe(jstr(env, id).c_str()));
+}
+
+JNIEXPORT jstring JNICALL
+Java_b_ai_native_model_ModelKernel_nativeEngineList(JNIEnv *env, jobject) {
+    return take(env, bam_engine_list());
+}
+
 } // extern "C"
 
 #else
@@ -142,6 +159,19 @@ Java_b_ai_native_model_ModelKernel_nativeNotes(JNIEnv *env, jobject, jlong) {
 JNIEXPORT jbyteArray JNICALL
 Java_b_ai_native_model_ModelKernel_nativeExport(JNIEnv *, jobject, jlong, jstring) {
     return nullptr;
+}
+
+// Without the Rust layer the registry answers straight from the C++ mirror, so the
+// settings page still sees the same five ids instead of an empty list.
+
+JNIEXPORT jint JNICALL
+Java_b_ai_native_model_ModelKernel_nativeEngineProbe(JNIEnv *env, jobject, jstring id) {
+    return static_cast<jint>(model_engine::probe(jstr(env, id)));
+}
+
+JNIEXPORT jstring JNICALL
+Java_b_ai_native_model_ModelKernel_nativeEngineList(JNIEnv *env, jobject) {
+    return back(env, model_engine::list());
 }
 
 } // extern "C"

@@ -42,20 +42,25 @@ import b.ai.R
 import b.ai.agent.run.Agent
 import b.ai.core.cfg.app.AgentMode
 import b.ai.core.cfg.app.Cfg
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.input.SheetHead
 import b.ai.ui.input.SheetShell
 import b.ai.ui.screen.chat.at.*
 import b.ai.ui.screen.chat.dialog.*
 import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.list.diff.*
+import b.ai.ui.screen.chat.list.fold.*
 import b.ai.ui.screen.chat.main.*
+import b.ai.ui.screen.chat.main.bar.*
+import b.ai.ui.screen.chat.main.input.*
+import b.ai.ui.screen.chat.main.menu.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.IcInfo
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.IcInfo
+import b.ai.ui.widget.base.tap
 
 @Composable
 internal fun ModeCard(onClose: () -> Unit) {

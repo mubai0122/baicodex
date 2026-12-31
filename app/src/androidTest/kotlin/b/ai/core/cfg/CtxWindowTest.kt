@@ -57,11 +57,12 @@ class CtxWindowTest {
         Cfg.profCtxTotal = savedProf
     }
 
-    // A per-profile window wins over the global default and over max mode
+    // Max mode outranks the model window, the model window outranks the global default
     @Test
-    fun profileWindowWinsOverEverything() {
+    fun maxModeOutranksTheModelWindow() {
+        assertEquals(200_000, Cfg.ctxWinOf(32_000, true, 64_000, 200_000))
         assertEquals(200_000, Cfg.ctxWinOf(200_000, false, 64_000, 100_000))
-        assertEquals(32_000, Cfg.ctxWinOf(32_000, true, 64_000, 200_000))
+        assertEquals(64_000, Cfg.ctxWinOf(0, false, 64_000, 100_000))
     }
 
     // Max mode swaps in the max window instead of the default

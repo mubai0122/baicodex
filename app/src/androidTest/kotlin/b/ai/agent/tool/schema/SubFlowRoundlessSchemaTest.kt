@@ -27,12 +27,13 @@ import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Test
+import b.ai.agent.tool.schema.params
 
 class SubFlowRoundlessSchemaTest {
 
     /** Pull one function definition out of the whole tool surface by name */
     private fun definition(name: String): JSONObject? {
-        val arr = Tools.definitions()
+        val arr = Tools.allDefinitions()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             val f = o.optJSONObject("function") ?: continue
@@ -67,7 +68,7 @@ class SubFlowRoundlessSchemaTest {
     // Nothing on the whole surface may name the retired knob
     @Test
     fun noToolAdvertisesRoundsAnyMore() {
-        val arr = Tools.definitions()
+        val arr = Tools.allDefinitions()
         val offenders = ArrayList<String>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue

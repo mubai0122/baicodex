@@ -52,6 +52,13 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.platformDynamicColors
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
+import b.ai.ui.app.theme.AppearanceAccentColor
+import b.ai.ui.app.theme.AppearancePaletteStyle
+import b.ai.ui.app.theme.AppearanceSettings
+import b.ai.ui.app.theme.AppearanceThemeMode
+import b.ai.ui.app.theme.LocalAppearanceSettings
+import b.ai.ui.app.theme.LocalGlassSceneBackdrop
+import b.ai.ui.app.theme.LocalTopLayer
 
 @Composable
 fun AgentAppTheme(

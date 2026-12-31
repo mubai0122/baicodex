@@ -54,8 +54,8 @@ import b.ai.core.cfg.app.Cfg
 import b.ai.core.data.db.Repo
 import b.ai.device.fs.Workspace
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.DangerRed
@@ -64,8 +64,8 @@ import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.tap
 import java.io.File
 import kotlin.system.exitProcess
 import kotlinx.coroutines.Dispatchers

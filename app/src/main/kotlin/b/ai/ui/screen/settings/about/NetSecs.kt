@@ -59,25 +59,40 @@ import b.ai.net.api.llm.text
 import b.ai.net.doc.MaskRules
 import b.ai.net.mcp.Mcp
 import b.ai.net.mcp.McpServer
-import b.ai.ui.dialog.GuardBusyDialog
-import b.ai.ui.dialog.GuardOffDialog
-import b.ai.ui.dialog.GuardProgressDialog
-import b.ai.ui.dialog.GuardWarnDialog
+import b.ai.ui.dialog.perm.GuardBusyDialog
+import b.ai.ui.dialog.perm.GuardOffDialog
+import b.ai.ui.dialog.perm.GuardProgressDialog
+import b.ai.ui.dialog.perm.GuardWarnDialog
 import b.ai.ui.dialog.HostInOverlay
-import b.ai.ui.dialog.MaskWarnDialog
+import b.ai.ui.dialog.perm.MaskWarnDialog
 import b.ai.ui.dialog.ScrimCard
 import b.ai.ui.dialog.SimpleDialog
-import b.ai.ui.dialog.guardStateText
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.dialog.perm.guardStateText
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.settings.agent.*
+import b.ai.ui.screen.settings.agent.dev.*
+import b.ai.ui.screen.settings.agent.dsh.*
+import b.ai.ui.screen.settings.agent.sec.*
 import b.ai.ui.screen.settings.chat.*
 import b.ai.ui.screen.settings.core.*
+import b.ai.ui.screen.settings.core.se.*
+import b.ai.ui.screen.settings.core.ui.*
 import b.ai.ui.screen.settings.ia.*
+import b.ai.ui.screen.settings.ia.hub.*
+import b.ai.ui.screen.settings.ia.term.*
 import b.ai.ui.screen.settings.kit.*
-import b.ai.ui.screen.settings.model.*
+import b.ai.ui.screen.settings.kit.sec.*
+import b.ai.ui.screen.settings.model.card.prov.*
+import b.ai.ui.screen.settings.model.card.sec.*
+import b.ai.ui.screen.settings.model.local.*
+import b.ai.ui.screen.settings.model.local.dlg.*
+import b.ai.ui.screen.settings.model.setup.*
+import b.ai.ui.screen.settings.model.setup.pick.*
 import b.ai.ui.screen.settings.perm.*
+import b.ai.ui.screen.settings.perm.a11y.*
 import b.ai.ui.screen.settings.ui.*
+import b.ai.ui.screen.settings.ui.sec.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.DangerRed
@@ -87,14 +102,15 @@ import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.Field
-import b.ai.ui.widget.GhostButton
-import b.ai.ui.widget.IcLink
-import b.ai.ui.widget.SeCard
-import b.ai.ui.widget.SeSwitch
-import b.ai.ui.widget.SeSwitchDefaults
-import b.ai.ui.widget.SectionTitle
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.Field
+import b.ai.ui.widget.base.GhostButton
+import b.ai.ui.widget.base.IcLink
+import b.ai.ui.widget.base.set.SeCard
+import b.ai.ui.widget.base.set.SeSwitch
+import b.ai.ui.widget.base.set.SeSwitchDefaults
+import b.ai.ui.widget.base.SectionTitle
+import b.ai.ui.widget.base.set.seSecIconOn
+import b.ai.ui.widget.base.tap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -335,7 +351,7 @@ internal fun McpSection(onEdit: (McpServer) -> Unit) {
     var tip by remember { mutableStateOf("") }
     var tipOk by remember { mutableStateOf(false) }
 
-    SectionTitle(stringResource(R.string.mcp_title), stringResource(R.string.mcp_sub))
+    SectionTitle(stringResource(R.string.mcp_title), stringResource(R.string.mcp_sub), icon = seSecIconOn(Cfg.seNewPrefix, R.string.mcp_title))
     SeCard {
         val list = Mcp.list
         if (list.isEmpty()) {

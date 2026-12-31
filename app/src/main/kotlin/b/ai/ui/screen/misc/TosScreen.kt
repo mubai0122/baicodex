@@ -47,19 +47,19 @@ import androidx.compose.ui.unit.sp
 import b.ai.App
 import b.ai.R
 import b.ai.core.cfg.app.Cfg
-import b.ai.core.cfg.app.Lang
+import b.ai.core.cfg.app.lang.Lang
 import b.ai.net.api.llm.text
 import b.ai.net.doc.TosDoc
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.IcTick
-import b.ai.ui.widget.PrimaryButton
-import b.ai.ui.widget.tap
+import b.ai.ui.widget.base.IcTick
+import b.ai.ui.widget.base.PrimaryButton
+import b.ai.ui.widget.base.tap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -70,7 +70,7 @@ object Tos {
     var doc: b.ai.net.doc.TosDoc.Doc? = null
 
     fun langKey(): String {
-        val t = Cfg.lang.ifBlank { b.ai.core.cfg.app.Lang.systemTag() }
+        val t = Cfg.lang.ifBlank { b.ai.core.cfg.app.lang.Lang.systemTag() }
         return when {
             t.startsWith("zh") -> "zh"
             t.startsWith("ja") -> "ja"

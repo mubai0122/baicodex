@@ -24,7 +24,7 @@ package b.ai.core.data.db
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import b.ai.core.model.chat.ChatMsg
-import b.ai.core.model.chat.PrivMode
+import b.ai.core.model.chat.opt.PrivMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

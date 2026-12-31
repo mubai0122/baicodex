@@ -22,6 +22,8 @@ package b.ai.ui.screen.chat.main
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.screen.chat.main.input.lumOf
+import b.ai.ui.screen.chat.main.input.ringToneOn
 
 class CtxRingToneTest {
 

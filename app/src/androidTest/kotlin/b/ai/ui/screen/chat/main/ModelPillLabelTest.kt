@@ -25,6 +25,9 @@ package b.ai.ui.screen.chat.main
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.screen.chat.main.bar.ModelNameMaxChars
+import b.ai.ui.screen.chat.main.input.ModelPillMaxChars
+import b.ai.ui.screen.chat.main.input.clipModelPill
 
 class ModelPillLabelTest {
 

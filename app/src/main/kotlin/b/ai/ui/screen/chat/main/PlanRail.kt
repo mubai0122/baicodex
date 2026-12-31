@@ -97,8 +97,8 @@ import b.ai.agent.plan.PlanRailGeo
 import b.ai.agent.plan.PlanStatus
 import b.ai.agent.plan.Plans
 import b.ai.ui.gesture.HorizontalDragGate
-import b.ai.ui.glass.panelGlass
-import b.ai.ui.overlay.LocalDrawerShift
+import b.ai.ui.glass.panel.panelGlass
+import b.ai.ui.overlay.drawer.LocalDrawerShift
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.BorderGray
 import b.ai.ui.theme.DangerRed

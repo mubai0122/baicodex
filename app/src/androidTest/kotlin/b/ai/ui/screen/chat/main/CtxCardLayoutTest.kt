@@ -19,6 +19,9 @@ package b.ai.ui.screen.chat.main
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.ui.screen.chat.main.input.CTX_IN_STIFFNESS
+import b.ai.ui.screen.chat.main.input.ctxAnimMs
+import b.ai.ui.screen.chat.main.input.ctxCardY
 class CtxCardLayoutTest {
     // Enough room above the anchor keeps the card above it, one gap away
     @Test

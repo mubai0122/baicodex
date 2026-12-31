@@ -50,11 +50,16 @@ import b.ai.core.model.chat.ChatMsg
 import b.ai.net.api.llm.text
 import b.ai.ui.dialog.BottomSheetCard
 import b.ai.ui.dialog.ScrimCard
-import b.ai.ui.glass.glassScrollState
-import b.ai.ui.glass.liquidBg
+import b.ai.ui.glass.fx.glassScrollState
+import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.screen.chat.at.*
 import b.ai.ui.screen.chat.list.*
+import b.ai.ui.screen.chat.list.diff.*
+import b.ai.ui.screen.chat.list.fold.*
 import b.ai.ui.screen.chat.main.*
+import b.ai.ui.screen.chat.main.bar.*
+import b.ai.ui.screen.chat.main.input.*
+import b.ai.ui.screen.chat.main.menu.*
 import b.ai.ui.screen.chat.sheet.*
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
@@ -62,9 +67,9 @@ import b.ai.ui.theme.OnAccent
 import b.ai.ui.theme.SurfaceMuted
 import b.ai.ui.theme.TextPrimary
 import b.ai.ui.theme.TextSecondary
-import b.ai.ui.widget.IcCopy
-import b.ai.ui.widget.tap
-import b.ai.ui.widget.tapLong
+import b.ai.ui.widget.base.IcCopy
+import b.ai.ui.widget.base.tap
+import b.ai.ui.widget.base.tapLong
 import org.json.JSONObject
 
 internal fun prettyJson(raw: String): String = runCatching {

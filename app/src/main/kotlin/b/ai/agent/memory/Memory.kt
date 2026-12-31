@@ -16,7 +16,7 @@ package b.ai.agent.memory
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import b.ai.agent.run.PromptI18n
+import b.ai.agent.run.prompt.PromptI18n
 import b.ai.core.data.db.Repo
 import b.ai.core.misc.state.MainState
 import b.ai.net.api.llm.text

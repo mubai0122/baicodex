@@ -13,25 +13,53 @@
  */
 
 /**
- * Pins the two level risk model of the whole tool surface: the root module flash is the
- * single extreme tool that asks on every call, everything else is high risk and still
- * follows the stored policy.
+ * Pins the two level risk model of the whole tool surface: the root module flash is extreme
+ * on every call, app_setting is extreme only for its credential replace action, and
+ * everything else stays high risk and still follows the stored policy.
  */
 
 package b.ai.agent.tool
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import b.ai.agent.tool.exec.net.search
 
 class ToolRiskTest {
 
-    // Only the root module flash may be extreme
+    // Only the root module flash may be extreme without looking at the arguments
     @Test
     fun moduleFlashIsTheSingleExtremeTool() {
         assertEquals(ToolRisk.EXTREME, Tools.risk(Tools.MOD))
         assertTrue(Tools.alwaysConfirm(Tools.MOD))
+    }
+
+    // Replacing a stored credential is the one action that must ask on every single call
+    @Test
+    fun credentialReplaceIsExtremeOnlyWithThatAction() {
+        val replace = JSONObject().put("action", "replace_key")
+        assertEquals(ToolRisk.EXTREME, Tools.risk(Tools.SETTING, replace))
+        assertTrue(Tools.alwaysConfirm(Tools.SETTING, replace))
+        // The same tool stays plain high risk for the ordinary actions
+        listOf("list", "search", "get", "set", "reset").forEach { action ->
+            val args = JSONObject().put("action", action)
+            assertEquals("$action must stay high risk", ToolRisk.HIGH, Tools.risk(Tools.SETTING, args))
+            assertFalse("$action must not force a re-confirm", Tools.alwaysConfirm(Tools.SETTING, args))
+        }
+        // Missing arguments fall back to the plain high risk level
+        assertEquals(ToolRisk.HIGH, Tools.risk(Tools.SETTING))
+        assertEquals(ToolRisk.HIGH, Tools.risk(Tools.SETTING, null))
+    }
+
+    // Only the tools that own an extreme action are flagged as potentially extreme
+    @Test
+    fun canBeExtremeCoversToolsWithExtremeActions() {
+        assertTrue(Tools.canBeExtreme(Tools.MOD))
+        assertTrue(Tools.canBeExtreme(Tools.SETTING))
+        assertFalse(Tools.canBeExtreme(Tools.SHELL))
+        assertFalse(Tools.canBeExtreme(Tools.HELP))
     }
 
     // Shell style tools are high risk, never extreme: a stored allow still applies to them

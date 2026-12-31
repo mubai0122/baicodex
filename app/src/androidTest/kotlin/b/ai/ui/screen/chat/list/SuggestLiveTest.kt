@@ -24,11 +24,12 @@
 package b.ai.ui.screen.chat.list
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import b.ai.agent.run.TurnSeq
+import b.ai.agent.run.turn.TurnSeq
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.ui.screen.chat.list.fold.SuggestLive
 
 @RunWith(AndroidJUnit4::class)
 class SuggestLiveTest {

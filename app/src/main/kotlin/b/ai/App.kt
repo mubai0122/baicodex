@@ -28,9 +28,9 @@ import b.ai.core.cfg.io.Paths
 import b.ai.core.cfg.io.Prefs
 import b.ai.core.cfg.secret.Secret
 import b.ai.core.data.db.Repo
-import b.ai.core.data.io.Backup
-import b.ai.core.data.io.Layout
-import b.ai.core.data.io.Pastes
+import b.ai.core.data.io.backup.Backup
+import b.ai.core.data.io.store.Layout
+import b.ai.core.data.io.store.Pastes
 import b.ai.core.data.profile.Prices
 import b.ai.core.data.profile.Profiles
 import b.ai.core.media.wall.Wallpaper
@@ -58,8 +58,8 @@ import b.ai.net.api.a2a.A2aSrv
 import b.ai.net.api.site.Usage
 import b.ai.net.doc.MaskRules
 import b.ai.net.mcp.Mcp
-import b.ai.ui.glass.GlassPerf
-import b.ai.ui.overlay.PerfProbe
+import b.ai.ui.glass.fx.GlassPerf
+import b.ai.ui.overlay.ime.PerfProbe
 
 class App : Application() {
     override fun attachBaseContext(base: Context) {
@@ -82,7 +82,7 @@ class App : Application() {
         val t0 = android.os.SystemClock.uptimeMillis()
         android.util.Log.w("Boot", "onCreate start")
         self = this
-        runCatching { b.ai.core.data.io.Pastes.purge() }
+        runCatching { b.ai.core.data.io.store.Pastes.purge() }
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {
                 override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
@@ -117,7 +117,7 @@ class App : Application() {
         b.ai.device.pet.Pet.attachApp(this)
         b.ai.device.app.FChat.attach(this)
         Paths.ensure()
-        runCatching { b.ai.core.data.io.Layout.migrate(this) }
+        runCatching { b.ai.core.data.io.store.Layout.migrate(this) }
         runCatching { Backup.applyPending(this) }
         val guardOk = runCatching { b.ai.native.security.Guard.boot() }.getOrDefault(false)
         android.util.Log.w("Boot", "Guard.boot=" + guardOk + " on=" + b.ai.native.security.Guard.on)
@@ -206,7 +206,7 @@ class App : Application() {
             )
             .apply { isDaemon = true }
             .start()
-        b.ai.ui.overlay.PerfProbe.install()
+        b.ai.ui.overlay.ime.PerfProbe.install()
         android.util.Log.w(
             "Boot",
             "onCreate end +" + (android.os.SystemClock.uptimeMillis() - t0) + "ms",
@@ -215,7 +215,7 @@ class App : Application() {
                 {
                     runCatching {
                         Thread.sleep(1200)
-                        b.ai.ui.glass.GlassPerf.ready = true
+                        b.ai.ui.glass.fx.GlassPerf.ready = true
                     }
                 },
                 "glass-ready",

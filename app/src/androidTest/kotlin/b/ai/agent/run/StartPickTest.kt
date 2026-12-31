@@ -15,6 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import b.ai.agent.run.aux.ask.StartPick
 
 // Pure decision logic behind the launch-time session pick, no database access needed.
 @RunWith(AndroidJUnit4::class)
