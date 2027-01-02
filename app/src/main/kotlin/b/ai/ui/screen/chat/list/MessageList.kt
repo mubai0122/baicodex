@@ -817,6 +817,11 @@ internal fun tokText(n: Int): String =
 internal fun secText(ms: Long): String =
     if (ms < 10_000L) String.format(Locale.US, "%.1f", ms / 1000.0) else (ms / 1000L).toString()
 
+// The thinking wave only runs while the newest block of a live run still has no body text. As soon
+// as the answer starts the wave stops and the header switches to the measured duration
+internal fun thinkWorking(latest: Boolean, busy: Boolean, bodyEmpty: Boolean): Boolean =
+    latest && busy && bodyEmpty
+
 internal fun msText(ms: Long): String = String.format(Locale.US, "%.3f ms", ms / 1000.0)
 
 internal fun latestReasonId(msgs: List<ChatMsg>): Long? =
@@ -844,11 +849,17 @@ internal fun ThinkBlock(m: ChatMsg, onCard: Boolean = false, latest: Boolean = t
             .padding(if (Cfg.chatCardStyle == 2) 0.dp else 9.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // The lattice shows a running wave while the last thought still grows and a quiet
-            // check once the answer is written, the header text stays the same either way
+            // The wave only runs while the answer body is still empty. Once body text exists the
+            // thought is finished and the header reports how long it took
+            val thinkMs = m.meta?.thinkMs ?: 0L
+            val working = thinkWorking(latest, Agent.busy, m.content.isEmpty())
+            val doneTitle =
+                if (thinkMs > 0L) stringResource(R.string.cs_think_done_fmt, secText(thinkMs))
+                else stringResource(R.string.cs_think_proc)
             LatticeLoader(
                 label = stringResource(R.string.cs_think_proc),
-                status = if (latest && Agent.busy) LatticeStatusWorking else LatticeStatusDone,
+                doneLabel = doneTitle,
+                status = if (working) LatticeStatusWorking else LatticeStatusDone,
                 doneColor = TextSecondary,
                 fontSize = 10.sp,
                 cellSize = 2.5.dp,

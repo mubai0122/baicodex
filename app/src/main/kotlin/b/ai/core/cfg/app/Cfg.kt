@@ -1453,6 +1453,13 @@ object Cfg {
             put("bubble_capsule", v)
         }
 
+    var toolCapsule: Boolean
+        get() = mem("tool_capsule", true).value
+        set(v) {
+            mem("tool_capsule", true).value = v
+            put("tool_capsule", v)
+        }
+
     var bubblePadH: Int
         get() = mem("bubble_pad_h", 12).value
         set(v) {
@@ -2134,6 +2141,13 @@ object Cfg {
             put("island_done_sec", v)
         }
 
+    var doneNotify: Boolean
+        get() = mem("done_notify", true).value
+        set(v) {
+            mem("done_notify", true).value = v
+            put("done_notify", v)
+        }
+
     var bkSecrets: Boolean
         get() = mem("bk_secrets", true).value
         set(v) {
@@ -2262,9 +2276,9 @@ object Cfg {
         }
 
     var seNewUi: Boolean
-        get() = mem("se_new_ui", false).value
+        get() = mem("se_new_ui", true).value
         set(v) {
-            mem("se_new_ui", false).value = v
+            mem("se_new_ui", true).value = v
             put("se_new_ui", v)
         }
 
@@ -2344,28 +2358,42 @@ object Cfg {
             mem("se_new_render", SeDefaults.NewRender).value = v
             put("se_new_render", v)
         }
+
+    /**
+     * Extreme performance mode: every glass surface drops its refraction sampling, rim, edge and
+     * colour blend passes and turns into a flat blurred plane, and the animations that drive glass
+     * sampling stop. The backdrop blur itself stays on.
+     */
+    var seNewPerf: Boolean
+        get() = mem("se_new_perf", SeDefaults.NewPerf).value
+        set(v) {
+            mem("se_new_perf", SeDefaults.NewPerf).value = v
+            put("se_new_perf", v)
+        }
+
     /** Shipped defaults of the opt-in new style switches, kept so the tests can pin them */
     object SeDefaults {
         const val NewRender = false
         const val NewDiff = false
-        const val NewDrawer = false
-        const val ThinkFull = false
+        const val NewDrawer = true
+        const val ThinkFull = true
+        const val NewPerf = false
     }
 
 
     /** Ghost buttons and policy chips borrow the input box glass instead of the flat fill */
     var seNewBtn: Boolean
-        get() = mem("se_new_btn", false).value
+        get() = mem("se_new_btn", true).value
         set(v) {
-            mem("se_new_btn", false).value = v
+            mem("se_new_btn", true).value = v
             put("se_new_btn", v)
         }
 
     /** Settings section titles render a stock material icon in front of the heading text */
     var seNewPrefix: Boolean
-        get() = mem("se_new_prefix", false).value
+        get() = mem("se_new_prefix", true).value
         set(v) {
-            mem("se_new_prefix", false).value = v
+            mem("se_new_prefix", true).value = v
             put("se_new_prefix", v)
         }
 
@@ -2401,8 +2429,8 @@ object Cfg {
         }
 
     object ChargeDefaults {
-        const val NewSlider = false
-        const val Glow = false
+        const val NewSlider = true
+        const val Glow = true
         const val GlowAlways = false
         const val Motion = "full"
         const val Ticks = "hidden"
@@ -3656,6 +3684,7 @@ object Cfg {
             "file_info",
             "move_path",
             "zip_op",
+            "archive_op",
             "exec_shell",
             "linux_shell",
             "ask_user",

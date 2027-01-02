@@ -110,8 +110,8 @@ class CodexChargeCfgTest {
     }
 
     @Test
-    fun theNewSliderShipsOffByDefault() {
-        assertFalse("the new effort slider must default to off", Cfg.ChargeDefaults.NewSlider)
+    fun theNewSliderShipsOnByDefault() {
+        assertTrue("the new effort slider must default to on", Cfg.ChargeDefaults.NewSlider)
     }
 
     @Test

@@ -97,6 +97,8 @@ data class MsgMeta(
     val at: Long = 0L,
     val ms: Long = 0L,
     val firstMs: Long = 0L,
+    // Milliseconds from the request to the first body token, the thinking phase length
+    val thinkMs: Long = 0L,
     val promptTokens: Int = 0,
     val completionTokens: Int = 0,
     val cachedTokens: Int = 0,
@@ -113,6 +115,7 @@ data class MsgMeta(
             at = if (b.at > 0L) b.at else at,
             ms = ms + b.ms,
             firstMs = if (firstMs > 0L) firstMs else b.firstMs,
+            thinkMs = if (b.thinkMs > 0L) b.thinkMs else thinkMs,
             promptTokens = promptTokens + b.promptTokens,
             completionTokens = completionTokens + b.completionTokens,
             cachedTokens = cachedTokens + b.cachedTokens,
@@ -133,6 +136,7 @@ data class MsgMeta(
             .put("at", at)
             .put("ms", ms)
             .put("firstMs", firstMs)
+            .put("thinkMs", thinkMs)
             .put("promptTokens", promptTokens)
             .put("completionTokens", completionTokens)
             .put("cachedTokens", cachedTokens)
@@ -147,6 +151,7 @@ data class MsgMeta(
                 at = o.optLong("at", 0L),
                 ms = o.optLong("ms", 0L),
                 firstMs = o.optLong("firstMs", 0L),
+                thinkMs = o.optLong("thinkMs", 0L),
                 promptTokens = o.optInt("promptTokens", 0),
                 completionTokens = o.optInt("completionTokens", 0),
                 cachedTokens = o.optInt("cachedTokens", 0),

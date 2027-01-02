@@ -2767,6 +2767,10 @@
     <string name="island_running" formatted="false">En cours…</string>
     <string name="island_bg_keep" formatted="false">La tâche continue en arrière-plan</string>
     <string name="island_done" formatted="false">Tâche terminée</string>
+    <string name="done_ch_name">Alertes de fin de tâche</string>
+    <string name="done_ch_desc">Notification système quand une tâche en arrière-plan se termine, un appui ramène à cette conversation</string>
+    <string name="se_done_notify_t">Notifier à la fin</string>
+    <string name="se_done_notify_d">Quand l\'application est en arrière-plan, une notification système part dès qu\'une tâche se termine, un appui ramène à cette conversation</string>
     <string name="ag_err_unknown" formatted="false">Échec de l\'envoi pour une raison inconnue</string>
     <string name="cs_fail_title" formatted="false">Échec de l\'envoi</string>
     <string name="cs_fail_more" formatted="false">Envoyer quand même</string>
@@ -3300,6 +3304,8 @@
     <string name="se_new_style_t">Utiliser le nouveau style</string>
     <string name="se_new_render_t">Utiliser le nouveau style de rendu</string>
     <string name="se_new_render_d">Activé, les blocs de code, les citations, les tableaux et les puces de suivi du chat passent au verre fin flouté du champ de saisie au lieu de blancs tranchés</string>
+    <string name="se_new_perf_t">Performances extrêmes</string>
+    <string name="se_new_perf_d">Supprime tous les échantillonnages de réfraction et contours du verre en gardant le flou : le verre devient un plan plat ; les boucles du halo et du tiroir s\'arrêtent aussi</string>
     <string name="se_new_charge_t">Utiliser le nouveau curseur d\'effort de réflexion</string>
     <string name="se_new_charge_d">Activé, le curseur d\'effort de réflexion passe au style Codex : piste en dégradé continu du bleu au violet, particules d\'étoiles dans les niveaux élevés et éclat au niveau maximal ; le niveau est appliqué au relâchement</string>
     <string name="se_new_glow_t">Halo de saisie du composeur</string>
@@ -4639,4 +4645,7 @@ Arguments bruts : %2$s</string>
     <string name="m3dr_vulkan">Vulkan</string>
     <string name="m3dr_vulkan_d">Pipeline Vulkan natif, sans WebView</string>
     <string name="glb_gone_t">Impossible d\'ouvrir le modèle</string>
+    <string name="cs_think_done_fmt">Réflexion terminée en %1$s s</string>
+    <string name="se_tool_capsule_t">Afficher la capsule flottante pendant l\'exécution</string>
+    <string name="se_tool_capsule_d">Désactivé, aucune capsule flottante n\'apparaît pendant une commande, la progression reste dans le chat</string>
 </resources>

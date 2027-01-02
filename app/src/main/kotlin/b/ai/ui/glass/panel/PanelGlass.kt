@@ -49,8 +49,14 @@ fun Modifier.panelGlass(
     ignorePerfGate: Boolean = false,
 ): Modifier {
     val shape = remember(radius) { GlassShape(radius) }
-    val perfOk = ignorePerfGate || GlassPerf.heavy
+    val perfOk = ignorePerfGate || GlassPerf.body
     val glassOn = backdrop != null && isRuntimeShaderSupported() && perfOk
+    if (glassOn && GlassPerf.flat) {
+        // Extreme performance mode keeps the backdrop blur and drops every glass sampling pass,
+        // so the panel stays a flat blurred plane instead of a refracting glass body
+        val flatShape = remember(radius) { RoundedCornerShape(radius) }
+        return this.glassFlatBlur(backdrop!!, flatShape)
+    }
     if (glassOn) {
         return this.glassPanel(
             backdrop = backdrop!!,

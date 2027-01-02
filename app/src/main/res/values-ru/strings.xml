@@ -1993,6 +1993,10 @@
     <string name="island_running">Задача выполняется…</string>
     <string name="island_bg_keep">Задача продолжает работать в фоне</string>
     <string name="island_done">Задача выполнена</string>
+    <string name="done_ch_name">Оповещение о завершении</string>
+    <string name="done_ch_desc">Системное уведомление о завершении фоновой задачи, нажатие возвращает в этот чат</string>
+    <string name="se_done_notify_t">Уведомлять по завершении</string>
+    <string name="se_done_notify_d">Когда приложение не на переднем плане, после завершения задачи приходит системное уведомление, нажатие возвращает в этот чат</string>
     <string name="ag_err_unknown">Отправка не удалась, причина неизвестна</string>
     <string name="cs_fail_title">Отправка не удалась</string>
     <string name="cs_fail_more">Всё равно отправить</string>
@@ -5079,6 +5083,8 @@
     <string name="se_new_style_t">Использовать новый стиль</string>
     <string name="se_new_render_t">Использовать новый стиль отрисовки</string>
     <string name="se_new_render_d">При включении блоки кода, цитаты, таблицы и подсказки под ответом в чате переходят на размытое тонкое стекло поля ввода вместо резких белых пятен</string>
+    <string name="se_new_perf_t">Предельная производительность</string>
+    <string name="se_new_perf_d">Отключает все выборки преломления и контурные обводки стекла, оставляя только размытие: стекло становится плоским. Покадровые анимации свечения поля ввода и шторки также останавливаются</string>
     <string name="se_new_charge_t">Использовать новый ползунок интенсивности размышления</string>
     <string name="se_new_charge_d">При включении ползунок интенсивности переходит на стиль Codex: непрерывная градиентная шкала от синего к фиолетовому, звёздные частицы на высоких уровнях и вспышка на максимальном; уровень применяется после отпускания</string>
     <string name="se_new_glow_t">Свечение поля ввода при наборе</string>
@@ -8541,4 +8547,7 @@
     <string name="m3dr_vulkan">Vulkan</string>
     <string name="m3dr_vulkan_d">Нативный конвейер Vulkan, без WebView</string>
     <string name="glb_gone_t">Не удалось открыть модель</string>
+    <string name="cs_think_done_fmt">Размышление заняло %1$s с</string>
+    <string name="se_tool_capsule_t">Показывать плавающую капсулу при выполнении</string>
+    <string name="se_tool_capsule_d">Если выключено, плавающая капсула не появляется при выполнении команд, прогресс виден только в чате</string>
 </resources>

@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -60,6 +61,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import b.ai.ui.gesture.HorizontalDragGate
+import b.ai.ui.glass.fx.GlassPerf
 import b.ai.ui.theme.BgGray
 import b.ai.ui.theme.ScrimBlack
 import b.ai.ui.widget.base.tap
@@ -136,6 +138,14 @@ internal fun drawerSelfHealNeeded(
     if (!targetValueMatches) return false
     if (!offset.isFinite() || !wantPos.isFinite()) return true
     return abs(offset - wantPos) >= 0.5f
+}
+
+// A drawer counts as in flight while its offset sits strictly between the two anchors, that is
+// the only window where its panel may drop the glass sampling passes
+internal fun drawerInFlight(offset: Float, panelWidthPx: Float): Boolean {
+    if (!offset.isFinite() || !panelWidthPx.isFinite() || panelWidthPx <= 0f) return false
+    val off = offset.coerceIn(0f, panelWidthPx)
+    return off > 0.5f && off < panelWidthPx - 0.5f
 }
 
 private data class Mirror(val progress: Float, val settled: DrawerAnchor?, val offset: Float)
@@ -287,6 +297,17 @@ fun DrawerHost(
                     }
                 }
         }
+
+        // The glass gate drops its sampling passes exactly while the panel sits between the two
+        // anchors, so the spring back and the bounce read the same blurred body as the idle state.
+        // The flag is only raised in extreme performance mode, the normal mode keeps its glass
+        LaunchedEffect(dragState, panelWidthPx) {
+            snapshotFlow { drawerInFlight(dragState.offset, panelWidthPx) && GlassPerf.flat }
+                .distinctUntilChanged()
+                .collect { GlassPerf.drawer = it }
+        }
+
+        DisposableEffect(Unit) { onDispose { GlassPerf.drawer = false } }
 
         val revealed by
             produceState(initialValue = ctl.activeState.value, ctl) {

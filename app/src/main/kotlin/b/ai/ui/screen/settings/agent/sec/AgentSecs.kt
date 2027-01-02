@@ -446,6 +446,14 @@ internal fun LazyListScope.extAutoSec(
                 }
                 Text(stringResource(R.string.tx_8c7432b9), fontSize = 10.sp, color = TextSecondary)
             }
+            Spacer(Modifier.height(10.dp))
+            CapSwitch(
+                stringResource(R.string.se_done_notify_t),
+                stringResource(R.string.se_done_notify_d),
+                Cfg.doneNotify,
+            ) {
+                Cfg.doneNotify = it
+            }
         }
     }
 }

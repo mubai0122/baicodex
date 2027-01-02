@@ -109,7 +109,44 @@ object Images {
         if (!f.isFile) return null
         val src = modelCopy(f)
         val bytes = runCatching { src.readBytes() }.getOrNull() ?: return null
-        return "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+        // The header has to match the bytes, anthropic and gemini reject a png labelled as jpeg
+        return "data:" + mimeOf(src, bytes) + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+    }
+
+    // Reads the real picture type off the magic bytes first, the extension is only a fallback
+    private fun mimeOf(f: File, bytes: ByteArray): String {
+        if (bytes.size >= 8 &&
+            bytes[0] == 0x89.toByte() &&
+            bytes[1] == 0x50.toByte() &&
+            bytes[2] == 0x4E.toByte() &&
+            bytes[3] == 0x47.toByte()
+        ) {
+            return "image/png"
+        }
+        if (bytes.size >= 3 &&
+            bytes[0] == 0xFF.toByte() &&
+            bytes[1] == 0xD8.toByte() &&
+            bytes[2] == 0xFF.toByte()
+        ) {
+            return "image/jpeg"
+        }
+        if (bytes.size >= 6) {
+            val head = String(bytes, 0, 6, Charsets.US_ASCII)
+            if (head == "GIF87a" || head == "GIF89a") return "image/gif"
+        }
+        if (bytes.size >= 12) {
+            val riff = String(bytes, 0, 4, Charsets.US_ASCII)
+            val webp = String(bytes, 8, 4, Charsets.US_ASCII)
+            if (riff == "RIFF" && webp == "WEBP") return "image/webp"
+        }
+        // A file the magic bytes do not recognise falls back to the extension, then jpeg
+        return when (f.extension.lowercase()) {
+            "png" -> "image/png"
+            "gif" -> "image/gif"
+            "webp" -> "image/webp"
+            "bmp" -> "image/bmp"
+            else -> "image/jpeg"
+        }
     }
 
     private fun modelCopy(src: File): File {

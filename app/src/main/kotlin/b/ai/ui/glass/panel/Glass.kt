@@ -104,7 +104,7 @@ fun GlassPanel(
 
     val bd = LocalCardBackdrop.current ?: CardBackdropHolder.current
 
-    val gOn = glass && bd != null && GlassPerf.heavy
+    val gOn = glass && bd != null && GlassPerf.body
     var touch by remember { mutableStateOf(Offset(-1f, -1f)) }
     var pressed by remember { mutableStateOf(false) }
     Column(

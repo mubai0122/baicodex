@@ -137,13 +137,36 @@ private fun modelRun(args: JSONObject): ToolOutcome {
                 Route.SANDBOX,
             )
     val out = modelOutPath(args.optString("out").trim(), fmt)
+    // An existing source model can be imported, a missing one is reported before any engine boots
+    val inPath = modelInPath(args.optString("path"))
+    if (inPath is Import.Missing) {
+        return ToolOutcome(false, "要导入的源模型不存在：${inPath.path}", Route.SANDBOX)
+    }
+    val src = (inPath as? Import.Found)?.path
     return when (id) {
         Model3dEnv.MESH -> runMesh(args, fmt, out)
-        Model3dEnv.BLENDER -> runBlender(args, out)
-        Model3dEnv.OPENSCAD -> runOpenscad(args, fmt, out)
-        Model3dEnv.CADQUERY -> runCadquery(args, out)
+        Model3dEnv.BLENDER -> runBlender(args, out, src)
+        Model3dEnv.OPENSCAD -> runOpenscad(args, fmt, out, src)
+        Model3dEnv.CADQUERY -> runCadquery(args, out, src)
         else -> ToolOutcome(false, "引擎 $id 没有执行器", Route.SANDBOX)
     }
+}
+
+// Outcome of reading the optional path argument, only blender, cadquery and openscad import
+private sealed interface Import {
+    data object None : Import
+
+    data class Found(val path: String) : Import
+
+    data class Missing(val path: String) : Import
+}
+
+// Resolves the optional path argument against the current workspace, blank means no import
+private fun modelInPath(raw: String): Import {
+    val t = raw.trim().trim('"').trim('\'')
+    if (t.isEmpty()) return Import.None
+    val p = Workspace.resolve(t)
+    return if (File(p).isFile) Import.Found(p) else Import.Missing(p)
 }
 
 private fun runMesh(args: JSONObject, fmt: String, out: String): ToolOutcome {
@@ -182,38 +205,40 @@ private fun runMesh(args: JSONObject, fmt: String, out: String): ToolOutcome {
     }
 }
 
-private fun runBlender(args: JSONObject, out: String): ToolOutcome {
+private fun runBlender(args: JSONObject, out: String, inPath: String?): ToolOutcome {
     val src = args.optString("script")
     if (src.isBlank())
         return ToolOutcome(false, "blender 需要 script（Python 脚本，用 bpy）", Route.SANDBOX)
     val run = writeRunner(src)
     if (!run.ok) return ToolOutcome(false, "脚本写不进去：${run.out.take(300)}", Route.SANDBOX)
     val cmd =
-        "BAI_OUT='${out.replace("'", "'\\''")}' BAI_SRC='${run.outFile}' " +
+        "BAI_OUT='${out.replace("'", "'\\''")}' BAI_SRC='${run.outFile}' BAI_IN='${inPath.orEmpty().replace("'", "'\\''")}' " +
             "blender -b --python '${run.wrapperFile}' 2>&1 | tail -40"
     val r = Linux.run(cmd, 1_200_000L)
     return finishEngine("Blender", out, r.ok, r.out)
 }
 
-private fun runOpenscad(args: JSONObject, fmt: String, out: String): ToolOutcome {
+private fun runOpenscad(args: JSONObject, fmt: String, out: String, inPath: String?): ToolOutcome {
     val src = args.optString("script")
     if (src.isBlank()) return ToolOutcome(false, "openscad 需要 script（.scad 源码）", Route.SANDBOX)
     val name = "model-" + System.currentTimeMillis()
-    val w = Linux.writeGuest("root/bai-model/$name.scad", src)
+    // OpenSCAD has no variable for an imported file, so the import is prepended to the source
+    val body = if (inPath == null) src else "import(\"$inPath\");\n$src"
+    val w = Linux.writeGuest("root/bai-model/$name.scad", body)
     if (!w.ok) return ToolOutcome(false, "脚本写不进去：${w.out.take(300)}", Route.SANDBOX)
     val cmd = "openscad -o '$out' '/root/bai-model/$name.scad' 2>&1 | tail -20"
     val r = Linux.run(cmd, 900_000L)
     return finishEngine("OpenSCAD", out, r.ok, r.out)
 }
 
-private fun runCadquery(args: JSONObject, out: String): ToolOutcome {
+private fun runCadquery(args: JSONObject, out: String, inPath: String?): ToolOutcome {
     val src = args.optString("script")
     if (src.isBlank())
         return ToolOutcome(false, "cadquery 需要 script（Python 脚本，用 cadquery）", Route.SANDBOX)
     val run = writeRunner(src)
     if (!run.ok) return ToolOutcome(false, "脚本写不进去：${run.out.take(300)}", Route.SANDBOX)
     val cmd =
-        "BAI_OUT='${out.replace("'", "'\\''")}' BAI_SRC='${run.outFile}' " +
+        "BAI_OUT='${out.replace("'", "'\\''")}' BAI_SRC='${run.outFile}' BAI_IN='${inPath.orEmpty().replace("'", "'\\''")}' " +
             "/root/cqenv/bin/python '${run.wrapperFile}' 2>&1 | tail -40"
     val r = Linux.run(cmd, 1_200_000L)
     return finishEngine("CadQuery", out, r.ok, r.out)
@@ -250,10 +275,11 @@ private fun writeRunner(src: String): Runner {
         """
         |import os
         |out_path = os.environ.get("BAI_OUT", "")
+        |in_path = os.environ.get("BAI_IN", "")
         |src_path = os.environ.get("BAI_SRC", "")
         |with open(src_path, "r", encoding="utf-8") as fh:
         |    code = fh.read()
-        |exec(compile(code, "user_script.py", "exec"), {"__name__": "__main__", "__file__": src_path, "out_path": out_path})
+        |exec(compile(code, "user_script.py", "exec"), {"__name__": "__main__", "__file__": src_path, "out_path": out_path, "in_path": in_path})
         |"""
             .trimMargin()
     val w2 = Linux.writeGuest("root/bai-model/$id-run.py", body)

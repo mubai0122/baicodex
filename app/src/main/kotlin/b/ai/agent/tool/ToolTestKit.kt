@@ -76,6 +76,12 @@ internal object ToolTestKit {
             File(d, "Sample.kt")
                 .writeText("package demo\n\nclass Sample {\n    fun hi(): Int = 1\n}\n")
             File(d, "Other.kt").writeText("package demo\n\nimport demo.Sample\n\nclass Other\n")
+            // Tiny drawing used by the svg_view case, no external reference so it renders offline
+            File(d, "view.svg")
+                .writeText(
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\">" +
+                        "<rect width=\"64\" height=\"64\" fill=\"#1f6feb\"/></svg>",
+                )
         }
     }
 
@@ -298,6 +304,18 @@ internal object ToolTestKit {
         )
         add(
             ToolTestCase(
+                Tools.ARCHIVE,
+                ToolTestGroup.FILE,
+                args = {
+                    JSONObject()
+                        .put("action", "create")
+                        .put("paths", p("seed.txt"))
+                        .put("out", p("pack7.zip"))
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
                 Tools.DELETE,
                 ToolTestGroup.FILE,
                 args = { JSONObject().put("path", p("del.txt")) },
@@ -405,6 +423,20 @@ internal object ToolTestKit {
         )
         add(
             ToolTestCase(
+                Tools.SPEED,
+                ToolTestGroup.NET,
+                args = {
+                    JSONObject()
+                        .put("action", "ping")
+                        .put("host", "223.5.5.5")
+                        .put("port", 443)
+                        .put("count", 1)
+                        .put("timeout", 2000)
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
                 Tools.HTTP,
                 ToolTestGroup.NET,
                 args = { JSONObject().put("url", "https://example.com") },
@@ -494,6 +526,18 @@ internal object ToolTestKit {
                             JSONArray()
                                 .put(JSONObject().put("op", "clear").put("color", "#1f6feb")),
                         )
+                },
+            ),
+        )
+        add(
+            ToolTestCase(
+                Tools.VIEW,
+                ToolTestGroup.MEDIA,
+                args = {
+                    JSONObject()
+                        .put("path", p("view.svg"))
+                        .put("action", "svg")
+                        .put("out", p("view.png"))
                 },
             ),
         )

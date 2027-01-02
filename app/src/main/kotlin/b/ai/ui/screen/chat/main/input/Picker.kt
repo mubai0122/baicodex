@@ -81,6 +81,7 @@ import b.ai.ui.widget.view.media.FileChips
 import b.ai.ui.widget.base.IcClose
 import b.ai.ui.widget.view.media.ImgThumbs
 import b.ai.ui.widget.view.fx.LatticeLoader
+import b.ai.ui.widget.view.fx.LatticeStatusDone
 import b.ai.ui.widget.view.fx.LatticeStatusWorking
 import b.ai.ui.widget.doc.md.MdText
 import b.ai.ui.widget.base.tap
@@ -253,13 +254,22 @@ internal fun StreamingMsg(text: String, reason: String) {
             }
             Column(Modifier.fillMaxWidth().tap { open = !open }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Body text arriving ends the thinking phase, the wave stops and the header
+                    // switches to the measured duration
+                    val thinkMs = Agent.streamThinkMs
+                    val thinking = text.isBlank()
                     LatticeLoader(
                         label = stringResource(R.string.cs_think_proc),
-                        status = LatticeStatusWorking,
+                        doneLabel =
+                            if (thinkMs > 0L)
+                                stringResource(R.string.cs_think_done_fmt, secText(thinkMs))
+                            else stringResource(R.string.cs_think_proc),
+                        status = if (thinking) LatticeStatusWorking else LatticeStatusDone,
                         fontSize = 10.sp,
                         cellSize = 2.5.dp,
                         gap = 1.dp,
                         showTimer = true,
+                        elapsedMs = if (thinking) null else thinkMs.takeIf { it > 0L },
                     )
                     Spacer(Modifier.weight(1f))
                     Text(

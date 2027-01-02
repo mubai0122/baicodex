@@ -67,6 +67,8 @@ import b.ai.core.plugin.skill.Providers
 import b.ai.core.plugin.skill.SkillPacks
 import b.ai.core.plugin.skill.Workflows
 import b.ai.device.fs.Workspace
+import b.ai.device.sys.done.DoneNote
+import b.ai.device.sys.done.doneNoteAllowed
 import b.ai.device.sys.island.Island
 import b.ai.device.sys.keep.Keep
 import b.ai.device.sys.probe.Router
@@ -161,6 +163,8 @@ data class RunningTool(
     val fromSub: Boolean = false,
     val callId: String = "",
     val argsLen: Int = 0,
+    val percent: Int = -1,
+    val speed: Long = 0L,
 )
 
 object Agent {
@@ -412,6 +416,9 @@ object Agent {
 
     val streamReason: String
         get() = curRun?.streamReason ?: ""
+
+    val streamThinkMs: Long
+        get() = curRun?.streamThinkMs ?: 0L
 
     val typing: Boolean
         get() = curRun?.typing == true
@@ -1132,6 +1139,10 @@ object Agent {
         var streamReason by MainState("")
             private set
 
+        // Thinking span of the live turn, zero while the thinking phase is still running
+        var streamThinkMs by MainState(0L)
+            private set
+
         var busySince by MainState(0L)
             private set
 
@@ -1705,6 +1716,19 @@ object Agent {
             clearTools()
             if (isFront())
                 runCatching { Island.taskDone(curTitle(), host.getString(R.string.island_done)) }
+            // The shade reminder only fires when the app is not on screen, so a visible run stays quiet
+            if (doneNoteAllowed(Cfg.doneNotify, App.visible)) {
+                val doneSid = sid
+                val known = if (isFront()) curTitle() else ""
+                scope.launch {
+                    val t =
+                        known.ifBlank {
+                            withContext(Dispatchers.IO) { Repo.session(doneSid)?.title.orEmpty() }
+                        }
+                    // The gate is re-read inside, a user coming back in time still wins
+                    runCatching { DoneNote.taskDone(host, t, doneSid) }
+                }
+            }
             Checkpoint.clear(sid)
             holdKeep(false)
             pump()
@@ -2036,14 +2060,23 @@ object Agent {
                 val payload = withContext(Dispatchers.IO) { inCtx { buildPayload() } }
                 val t0 = System.currentTimeMillis()
                 val firstAt = java.util.concurrent.atomic.AtomicLong(0L)
+                // The thinking phase ends when the first body token arrives, its span is persisted
+                val firstContentAt = java.util.concurrent.atomic.AtomicLong(0L)
                 sContent.setLength(0)
                 sReason.setLength(0)
+                streamThinkMs = 0L
                 chunks.value = "" to ""
                 status = host.getString(R.string.ag_ask_model)
                 busySince = System.currentTimeMillis()
                 val emit: (String, String) -> Unit = { t, r ->
                     if (t.isNotEmpty() || r.isNotEmpty()) {
                         if (firstAt.get() == 0L) firstAt.set(System.currentTimeMillis())
+                    }
+                    if (t.isNotEmpty() && firstContentAt.get() == 0L) {
+                        val now = System.currentTimeMillis()
+                        firstContentAt.set(now)
+                        // The thinking phase is over, publish its length for the live card
+                        streamThinkMs = (now - t0).coerceAtLeast(0L)
                     }
                     val keepReason = bk.think && r.isNotEmpty()
                     if (t.isNotEmpty()) sContent.append(t)
@@ -2251,7 +2284,9 @@ object Agent {
                         .ifBlank { streamedReason }
                 val calls = parseCalls(resp)
                 val t1 = System.currentTimeMillis()
-                val meta = metaOf(resp, payload, content, reason, t0, t1, firstAt.get())
+                val doneAt = firstContentAt.get().let { if (it > 0L) it else t1 }
+                val thinkMs = (doneAt - t0).coerceAtLeast(0L)
+                val meta = metaOf(resp, payload, content, reason, t0, t1, firstAt.get(), thinkMs)
                 b.ai.net.api.llm.call.RateLimit.settle(
                     ratePermit,
                     meta.promptTokens + meta.completionTokens,
@@ -2531,7 +2566,7 @@ object Agent {
                                 calls.size,
                             )
                         busySince = System.currentTimeMillis()
-                        if (!quietCall(c.name, args)) {
+                        if (!quietCall(c.name, args) && Cfg.toolCapsule) {
                             if (isFront())
                                 b.ai.device.sys.host.Capsule.show(
                                     host.getString(R.string.ag_capsule_fmt, Tools.label(c.name)),
@@ -2544,7 +2579,11 @@ object Agent {
                                 guardTool(c.name, args) {
                                     inCtx {
                                         runInterruptible(Dispatchers.IO) {
-                                            Tools.execute(c.name, Tools.stripTimeout(args))
+                                            b.ai.core.misc.state.ToolProgress.scoped(
+                                                { snap -> setToolProgress(seqs[i], snap.percent, snap.speed) },
+                                            ) {
+                                                Tools.execute(c.name, Tools.stripTimeout(args))
+                                            }
                                         }
                                     }
                                 }
@@ -2636,7 +2675,7 @@ object Agent {
                             ready.add(i)
                         }
                         if (ready.size == 1) {
-                            val o = execOne(calls[ready[0]])
+                            val o = execOne(calls[ready[0]], seqs[ready[0]])
                             appendToolMsg(calls[ready[0]], o.text, o.route, !o.ok, o.ms)
                         } else if (ready.size > 1) {
                             status = host.getString(R.string.ag_par_fmt, ready.size)
@@ -2647,7 +2686,7 @@ object Agent {
                                     .map { i ->
                                         async {
                                             sem.withPermit {
-                                                val o = execOne(calls[i])
+                                                val o = execOne(calls[i], seqs[i])
                                                 status =
                                                     host.getString(
                                                         R.string.ag_par_done,
@@ -2705,7 +2744,7 @@ object Agent {
             val ms: Long,
         )
 
-        private suspend fun execOne(c: ToolCall): ToolOut {
+        private suspend fun execOne(c: ToolCall, seq: Long = 0L): ToolOut {
             val args = parseArgs(c) ?: return ToolOut(badArgsText(c), Route.SANDBOX, false, 0)
             val t0 = System.currentTimeMillis()
             val secOne = Tools.timeoutFor(args)
@@ -2713,7 +2752,11 @@ object Agent {
                 guardTool(c.name, args) {
                     inCtx {
                         runInterruptible(Dispatchers.IO) {
-                            Tools.execute(c.name, Tools.stripTimeout(args))
+                            b.ai.core.misc.state.ToolProgress.scoped(
+                                { snap -> setToolProgress(seq, snap.percent, snap.speed) },
+                            ) {
+                                Tools.execute(c.name, Tools.stripTimeout(args))
+                            }
                         }
                     }
                 }
@@ -2950,6 +2993,7 @@ object Agent {
             t0: Long,
             t1: Long,
             firstAt: Long,
+            thinkMs: Long = 0L,
         ): MsgMeta {
             val u = resp.optJSONObject("usage")
             val pTok = u?.optInt("prompt_tokens", 0) ?: 0
@@ -2966,6 +3010,7 @@ object Agent {
                 at = t1,
                 ms = t1 - t0,
                 firstMs = if (firstAt > 0L) firstAt - t0 else 0L,
+                thinkMs = thinkMs,
                 promptTokens = prompt,
                 completionTokens = completion,
                 cachedTokens = cached.coerceIn(0, prompt),
@@ -3009,6 +3054,16 @@ object Agent {
 
         internal fun endTool(seq: Long) {
             synchronized(runLock) { runningTools = runningTools.filterNot { it.seq == seq } }
+        }
+
+        // Live progress of one running tool, percent is -1 while the tool reports nothing
+        internal fun setToolProgress(seq: Long, percent: Int, speed: Long) {
+            if (seq <= 0L) return
+            synchronized(runLock) {
+                runningTools = runningTools.map {
+                    if (it.seq == seq) it.copy(percent = percent, speed = speed) else it
+                }
+            }
         }
 
         internal fun setToolArgs(seq: Long, args: String) {
@@ -3125,6 +3180,8 @@ object Agent {
                 Tools.QQ_BOT -> Route.SANDBOX
                 Tools.MODEL3D -> Route.SANDBOX
                 Tools.PLC_DRAW -> Route.SANDBOX
+                // Rendering runs inside the app sandbox, the source path never needs root
+                Tools.VIEW -> Route.SANDBOX
                 Tools.DEVICE ->
                     if (b.ai.device.sys.hw.Hw.appLevel(args.optString("action").orEmpty()))
                         Route.SANDBOX
@@ -3330,6 +3387,19 @@ object Agent {
                     )
                 }
             val open = LinkedHashMap<String, String>()
+            // Rendered pictures of the newest tool batch, sent as one synthetic user turn
+            val shots = ArrayList<String>()
+            fun flushShots() {
+                if (shots.isEmpty()) return
+                val paths = shots.toList()
+                shots.clear()
+                // A blind model gets nothing from the picture, the tool text already names the path
+                if (!vision) return
+                // Marks the turn as machine made so the model never reads it as the user speaking
+                val note = "（以下不是用户发言，是刚才 svg_view 渲染出的图片，请据此判断画面）"
+                val m = ChatMsg(role = "user", content = note, images = paths)
+                arr.put(m.toApiJson(vision = vision))
+            }
             fun flush(reason: String) {
                 open.forEach { (id, name) ->
                     arr.put(
@@ -3356,6 +3426,8 @@ object Agent {
                     "assistant" -> {
                         if (m.isError) return@forEach
                         flush(PromptI18n.pick("body.reason"))
+                        // The picture of the finished tool batch goes in before the next thought
+                        flushShots()
                         arr.put(m.toApiJson())
                         m.toolCalls.forEach { open[it.id] = it.name }
                     }
@@ -3364,15 +3436,23 @@ object Agent {
                         if (id != null && open.containsKey(id)) {
                             open.remove(id)
                             arr.put(clipTool(m))
+                            // A rendered picture cannot ride inside a tool reply, so it is queued
+                            if (!m.isError) shotPathOf(m)?.let { p ->
+                                shots.add(p)
+                                while (shots.size > IMG_KEEP) shots.removeAt(0)
+                            }
                         }
                     }
                     else -> {
                         flush(PromptI18n.pick("body.reason"))
+                        // An older turn keeps only its text, so pictures never pile up across rounds
+                        shots.clear()
                         arr.put(userApi(m, keepImgs, m.id in descIds, vision))
                     }
                 }
             }
             flush("对话历史已结束")
+            flushShots()
             val pick =
                 if (myMode.noInject) ""
                 else
@@ -3429,6 +3509,9 @@ object Agent {
 
         private val IMG_KEEP = 2
 
+        // Line a rendered picture path lands on in the svg_view reply
+        private val SHOT_LINE = "图片路径:"
+
         private fun clipTool(m: ChatMsg): JSONObject {
             val o = m.toApiJson()
             val raw = m.content
@@ -3446,6 +3529,16 @@ object Agent {
                 head + "\n\n" + omit + "\n\n" + tail,
             )
             return o
+        }
+
+        // Pulls the rendered PNG back out of a svg_view reply, the tool prints it on its own line
+        private fun shotPathOf(m: ChatMsg): String? {
+            if (m.toolName != Tools.VIEW || m.role != "tool") return null
+            val line =
+                m.content.lineSequence().firstOrNull { it.startsWith(SHOT_LINE) }?.trim() ?: return null
+            val path = line.removePrefix(SHOT_LINE).trim()
+            if (path.isEmpty() || !File(path).isFile) return null
+            return path
         }
 
         private fun hasMedia(m: ChatMsg): Boolean =

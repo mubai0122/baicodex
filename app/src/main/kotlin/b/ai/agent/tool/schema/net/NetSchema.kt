@@ -113,13 +113,19 @@ internal fun netSchema(arr: JSONArray) {
                         .put("description", "action=extract/crawl：每页正文最多返回多少字，默认 4000"),
                 )
                 .put("out", str("action=download：保存到本机的绝对路径；留空则存到工作区 downloads/ 下"))
+                .put(
+                    "threads",
+                    JSONObject()
+                        .put("type", "integer")
+                        .put("description", "action=download：并发线程数 1-8，默认 4"),
+                )
         arr.put(
             fn(
                 Tools.WEB_SEARCH,
                 "联网搜索与抓取（已启用平台：$labels）。action：search 查最新信息，并发查全部已启用平台并" +
                     "合并去重，返回统一编号的结果，每条含 标题 / 链接 / 摘要 / 来源；" +
                     "extract 抓一组网址的正文（只读文章/文档用它，最快）；crawl 从起始网址顺链接爬整站；" +
-                    "download 把文件（zip/apk/pdf/图片）下载到本机。" +
+                    "download 用多线程并发把文件（zip/apk/pdf/图片）下载到本机，会先校验 url 再分段并发拉取。" +
                     (if (Cfg.searchCite)
                         "回答里引用某条搜索结果时，在该句末尾标上对应的 [序号]（如 [1]），" + "界面会把它渲染成可点击的来源角标。"
                     else "") +
@@ -240,6 +246,49 @@ internal fun netSchema(arr: JSONArray) {
                         ),
                 )
                 .put("required", JSONArray().put("host")),
+        ),
+    )
+
+    arr.put(
+        fn(
+            Tools.SPEED,
+            "网络测速：action=all（默认）先测 TCP 建连延迟再测下载速度；action=ping 只测延迟；" +
+                "action=download 只测下载。下载测速会在默认测速地址里挑一个可用的，也可以用 url 指定。" +
+                "用户问「网速多少」「测个速」时用它，结果给出平均与峰值速率。",
+            JSONObject()
+                .put("type", "object")
+                .put(
+                    "properties",
+                    JSONObject()
+                        .put("action", str("all（默认）/ ping 只测延迟 / download 只测下载"))
+                        .put("host", str("仅 ping：测哪个域名的端口，默认 www.baidu.com"))
+                        .put(
+                            "port",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "仅 ping：端口，默认 443"),
+                        )
+                        .put(
+                            "count",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "仅 ping：测几次，1-10，默认 4"),
+                        )
+                        .put(
+                            "seconds",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "仅 download：测多少秒，2-60，默认 10"),
+                        )
+                        .put("url", str("仅 download：自定义测速地址，留空自动挑一个"))
+                        .put(
+                            "timeout",
+                            JSONObject()
+                                .put("type", "integer")
+                                .put("description", "仅 ping：单次超时毫秒，默认 3000"),
+                        ),
+                )
+                .put("required", JSONArray()),
         ),
     )
 

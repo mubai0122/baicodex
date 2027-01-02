@@ -40,10 +40,23 @@ internal object VendorAuth {
     // The backend only accepts these first party originators and checks the user agent with them
     private const val ORIGINATOR = "codex_cli_rs"
 
-    private const val AGENT_UA = "codex_cli_rs/0.0.1"
+    // Codex CLI release the wire shape matches, the catalog endpoint validates it as a query param
+    const val CLIENT_VERSION = "0.180.0"
+
+    private const val AGENT_UA = "codex_cli_rs/$CLIENT_VERSION"
 
     fun isCodex(base: String): Boolean =
         base.contains(CODEX_HOST, true) && base.contains(CODEX_PATH, true)
+
+    // The codex model catalog endpoint rejects a request without the client_version query parameter,
+    // every other endpoint keeps the plain url
+    fun urlFor(base: String, path: String): String {
+        val url = base + path
+        if (!isCodex(base) || !path.startsWith("/models")) return url
+        if (url.contains("client_version=")) return url
+        val sep = if (url.contains('?')) "&" else "?"
+        return url + sep + "client_version=" + CLIENT_VERSION
+    }
 
     fun isAnthropic(base: String): Boolean = base.contains(ANTHROPIC_HOST, true)
 

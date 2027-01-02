@@ -2770,6 +2770,10 @@
     <string name="island_running" formatted="false">Running…</string>
     <string name="island_bg_keep" formatted="false">The task continues in the background</string>
     <string name="island_done" formatted="false">Task finished</string>
+    <string name="done_ch_name">Task finished alerts</string>
+    <string name="done_ch_desc">System notification when a background task finishes, tapping returns to that chat</string>
+    <string name="se_done_notify_t">Notify when finished</string>
+    <string name="se_done_notify_d">While the app is in the background, post a system notification as soon as a task finishes, tapping returns to that chat</string>
     <string name="ag_err_unknown" formatted="false">Send failed for an unknown reason</string>
     <string name="cs_fail_title" formatted="false">Send failed</string>
     <string name="cs_fail_more" formatted="false">Send anyway</string>
@@ -3417,6 +3421,8 @@
     <string name="se_new_style_t">Use the new style</string>
     <string name="se_new_render_t">Use the new rendering style</string>
     <string name="se_new_render_d">When on, code blocks, quotes, tables and the follow-up chips in chat switch to the composer\'s blurred thin glass instead of stark white patches</string>
+    <string name="se_new_perf_t">Extreme performance</string>
+    <string name="se_new_perf_d">Drops every glass refraction sample and edge stroke while keeping the blur, so glass turns into a flat plane; the composer glow and drawer frame loops stop too</string>
     <string name="se_new_charge_t">Use the new thinking-effort slider</string>
     <string name="se_new_charge_d">When on, the thinking effort slider switches to the Codex style: a continuous blue to violet gradient track, stardust particles on high levels and a burst at the top level; the level is applied on release</string>
     <string name="se_new_glow_t">Composer typing glow</string>
@@ -4625,4 +4631,7 @@ Raw arguments: %2$s</string>
     <string name="m3dr_vulkan">Vulkan</string>
     <string name="m3dr_vulkan_d">Native Vulkan pipeline, no WebView involved</string>
     <string name="glb_gone_t">Cannot open the model</string>
+    <string name="cs_think_done_fmt">Thought finished in %1$s s</string>
+    <string name="se_tool_capsule_t">Show the floating capsule while running</string>
+    <string name="se_tool_capsule_d">When off, no floating capsule appears while a command runs, progress shows in the chat only</string>
 </resources>

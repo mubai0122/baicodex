@@ -2767,6 +2767,10 @@
     <string name="island_running" formatted="false">実行中…</string>
     <string name="island_bg_keep" formatted="false">タスクはバックグラウンドで継続します</string>
     <string name="island_done" formatted="false">タスク完了</string>
+    <string name="done_ch_name">タスク完了通知</string>
+    <string name="done_ch_desc">バックグラウンドのタスクが終わったらシステム通知を出し、タップでその会話に戻ります</string>
+    <string name="se_done_notify_t">完了時に通知</string>
+    <string name="se_done_notify_d">アプリが前面にないとき、タスクが終わり次第システム通知を出します。タップでその会話に戻ります</string>
     <string name="ag_err_unknown" formatted="false">送信に失敗しました。原因不明です</string>
     <string name="cs_fail_title" formatted="false">送信に失敗</string>
     <string name="cs_fail_more" formatted="false">そのまま送信</string>
@@ -3300,6 +3304,8 @@
     <string name="se_new_style_t">新しいスタイルを使用</string>
     <string name="se_new_render_t">新しい描画スタイルを使用</string>
     <string name="se_new_render_d">オンにすると、チャット内のコードブロック・引用・表・返信下の候補が入力欄と同じぼかし薄ガラスになり、白い塊ではなくなります</string>
+    <string name="se_new_perf_t">究極のパフォーマンス</string>
+    <string name="se_new_perf_d">ガラスの屈折サンプリングと縁のストロークをすべて止め、ぼかしだけを残してガラスを平面にします。入力欄の光とドロワーの毎フレームアニメーションも停止します</string>
     <string name="se_new_charge_t">新しい思考強度スライダーを使用</string>
     <string name="se_new_charge_d">オンにすると思考強度スライダーが Codex 風になり、青から紫への連続グラデーションのトラック、上位レベルでの星屑パーティクル、最高レベルでの星のバーストが付きます。レベルは指を離したときに適用</string>
     <string name="se_new_glow_t">入力欄の入力グロー</string>
@@ -4639,4 +4645,7 @@
     <string name="m3dr_vulkan">Vulkan</string>
     <string name="m3dr_vulkan_d">Vulkan ネイティブパイプライン、WebView 不要</string>
     <string name="glb_gone_t">モデルを開けません</string>
+    <string name="cs_think_done_fmt">思考完了 %1$s 秒</string>
+    <string name="se_tool_capsule_t">実行中はフローティングカプセルを表示</string>
+    <string name="se_tool_capsule_d">オフにするとコマンド実行中にフローティングカプセルを出さず、進捗はチャット内だけに表示します</string>
 </resources>

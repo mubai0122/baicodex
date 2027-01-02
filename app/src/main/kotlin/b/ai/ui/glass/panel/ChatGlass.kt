@@ -50,7 +50,7 @@ fun chatGlassOn(): Boolean =
         seNewRender = Cfg.seNewRender,
         hasBackdrop = LocalChatGlassBackdrop.current != null,
         shaderSupported = isRuntimeShaderSupported(),
-        heavy = GlassPerf.heavy,
+        heavy = GlassPerf.body,
     )
 
 @Composable
@@ -61,9 +61,13 @@ fun Modifier.chatGlassSurface(radius: Dp, tint: Color): Modifier {
             seNewRender = Cfg.seNewRender,
             hasBackdrop = backdrop != null,
             shaderSupported = isRuntimeShaderSupported(),
-            heavy = GlassPerf.heavy,
+            heavy = GlassPerf.body,
         )
     if (!on) return flatSurface(radius, tint)
+    if (GlassPerf.flat) {
+        // Extreme performance mode keeps the blur only, the surface turns into a flat plane
+        return this.glassFlatBlur(backdrop!!, RoundedCornerShape(radius))
+    }
     return this.glassPanel(
         backdrop = backdrop!!,
         shape = remember(radius) { GlassShape(radius) },

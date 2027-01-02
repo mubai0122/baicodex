@@ -72,12 +72,17 @@ fun slashCmds(ctx: Context) =
     )
 
 fun slashToken(input: String): String? {
-    val t = input.trimStart()
-    if (!t.startsWith("/")) return null
-    if (t.contains(' ') || t.contains('\n')) return null
-
-    if (t.length > 40) return null
-    return t
+    // Leading whitespace is skipped by index, trimStart would copy a huge draft on every keystroke
+    var at = 0
+    while (at < input.length && input[at].isWhitespace()) at++
+    if (at >= input.length || input[at] != '/') return null
+    // The token may not run past 40 chars, bail out before touching the rest of the draft
+    if (input.length - at > 40) return null
+    for (i in at until input.length) {
+        val c = input[i]
+        if (c == ' ' || c == '\n') return null
+    }
+    return input.substring(at)
 }
 
 data class SlashPick(val name: String, val label: String, val desc: String, val insert: String)

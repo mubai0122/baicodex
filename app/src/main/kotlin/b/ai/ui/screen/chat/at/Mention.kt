@@ -75,8 +75,10 @@ internal val PANEL_RADIUS = 20.dp
 fun mentionOf(text: String): Mention? {
     val at = text.lastIndexOf('@')
     if (at < 0) return null
+    // Check the tail length before cutting it, a huge draft would copy megabytes per keystroke
+    if (text.length - at - 1 > 120) return null
     val tail = text.substring(at + 1)
-    if (tail.contains('\n') || tail.length > 120) return null
+    if (tail.contains('\n')) return null
     val fileMode = tail == "files" || tail.startsWith("files ")
 
     if (!fileMode && tail.contains(' ')) return null
@@ -325,30 +327,104 @@ internal fun sizeText(n: Long): String =
 
 val MENTION_RE = Regex("@[^\\s@]{1,40}")
 
-fun mentionVisual(): androidx.compose.ui.text.input.VisualTransformation =
-    androidx.compose.ui.text.input.VisualTransformation { text ->
-        val sb = androidx.compose.ui.text.AnnotatedString.Builder(text)
-        MENTION_RE.findAll(text).forEach { m ->
-            sb.addStyle(
-                androidx.compose.ui.text.SpanStyle(
-                    color = b.ai.ui.theme.AccentBlue,
-                    background = b.ai.ui.theme.AccentBlueSoft,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                m.range.first,
-                m.range.last + 1,
-            )
+// Chars that end a mention token, the exact equivalent of the regex class [^\\s@]
+private fun mentionStop(c: Char): Boolean =
+    c == '@' ||
+        c == ' ' ||
+        c == '\t' ||
+        c == '\n' ||
+        c == '\u000B' ||
+        c == '\u000C' ||
+        c == '\r'
+
+// Mention ranges of one text in a single linear pass, a huge draft would make the regex engine
+// the hottest spot of every keystroke
+internal fun mentionRanges(text: String): List<IntRange> {
+    var out: MutableList<IntRange>? = null
+    val n = text.length
+    var i = 0
+    while (i < n) {
+        if (text[i] == '@') {
+            var j = i + 1
+            while (j < n && j - i <= 40 && !mentionStop(text[j])) j++
+            // A lone '@' is not a mention, the token needs at least one char after it
+            if (j > i + 1) {
+                (out ?: ArrayList<IntRange>(4).also { out = it }).add(i until j)
+                i = j
+                continue
+            }
         }
-        androidx.compose.ui.text.input.TransformedText(
-            sb.toAnnotatedString(),
-            androidx.compose.ui.text.input.OffsetMapping.Identity,
-        )
+        i++
     }
+    return out ?: emptyList()
+}
+
+// The mention token that covers the index, the walk stays inside the 40 char payload window so a
+// huge single line draft never gets scanned back from end to start
+internal fun mentionAt(text: String, index: Int): IntRange? {
+    if (index < 0 || index >= text.length) return null
+    // Removing the '@' itself removes the token it opens
+    val at =
+        if (text[index] == '@') index
+        else {
+            if (mentionStop(text[index])) return null
+            val floor = maxOf(0, index - 39)
+            var s = index
+            while (s > floor && !mentionStop(text[s - 1])) s--
+            if (s == 0 || text[s - 1] != '@') return null
+            s - 1
+        }
+    var e = at + 1
+    while (e < text.length && e - at <= 40 && !mentionStop(text[e])) e++
+    // A lone '@' carries no payload and was never a mention
+    if (e == at + 1) return null
+    return at until e
+}
+
+private val MentionStyle =
+    androidx.compose.ui.text.SpanStyle(
+        color = b.ai.ui.theme.AccentBlue,
+        background = b.ai.ui.theme.AccentBlueSoft,
+        fontWeight = FontWeight.SemiBold,
+    )
+
+// Stateless transformation, one shared instance keeps the text field stable across recomposition.
+// The last result is memoized because Compose filters the same text twice per frame. Text and
+// result sit in one reference so a concurrent second text field can never read a mismatched pair
+private object MentionVisual : androidx.compose.ui.text.input.VisualTransformation {
+
+    @Volatile private var last: Pair<String, androidx.compose.ui.text.input.TransformedText>? = null
+
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString) = filterRaw(text.text)
+
+    // Filter a plain string, tests reach this without building an annotated string first
+    fun filterRaw(raw: String): androidx.compose.ui.text.input.TransformedText {
+        val memo = last
+        // Identity hits first: Compose hands the same String over twice per frame, and testing the
+        // length up front keeps a huge draft from being compared char by char on every lookup
+        if (memo != null && (memo.first === raw || memo.first == raw)) return memo.second
+        val spans =
+            mentionRanges(raw).map {
+                androidx.compose.ui.text.AnnotatedString.Range(MentionStyle, it.first, it.last + 1)
+            }
+        // The annotated string keeps the source string, no char copy of a huge draft
+        val out =
+            androidx.compose.ui.text.input.TransformedText(
+                androidx.compose.ui.text.AnnotatedString(raw, spans),
+                androidx.compose.ui.text.input.OffsetMapping.Identity,
+            )
+        last = raw to out
+        return out
+    }
+}
+
+fun mentionVisual(): androidx.compose.ui.text.input.VisualTransformation = MentionVisual
 
 fun atomicMentionDelete(old: String, new: String): String {
     if (old.length != new.length + 1) return new
     var i = 0
     while (i < new.length && old[i] == new[i]) i++
-    val hit = MENTION_RE.findAll(old).firstOrNull { i in it.range } ?: return new
-    return old.removeRange(hit.range.first, hit.range.last + 1)
+    // Only the token around the removed char can change, no need to rescan the whole draft
+    val hit = mentionAt(old, i) ?: return new
+    return old.removeRange(hit.first, hit.last + 1)
 }

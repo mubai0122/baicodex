@@ -290,6 +290,9 @@ internal fun CodexChargeSlider(
     val liveRatio = rememberUpdatedState(ratio)
     val liveFast = rememberUpdatedState(fastOn)
     LaunchedEffect(Unit) {
+        // Extreme performance mode parks the star sweep, the frame loop would otherwise keep
+        // the slider repainting every frame for a purely decorative clock
+        if (Cfg.seNewPerf) return@LaunchedEffect
         var last = 0L
         while (true) {
             withFrameNanos { now ->

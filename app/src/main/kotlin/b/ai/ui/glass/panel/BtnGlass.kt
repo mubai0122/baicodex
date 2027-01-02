@@ -71,7 +71,7 @@ fun Modifier.btnGlass(
             switchOn = Cfg.seNewBtn,
             hasBackdrop = backdrop != null,
             shaderOk = isRuntimeShaderSupported(),
-            heavy = GlassPerf.heavy,
+            heavy = GlassPerf.body,
         )
     if (on) {
         // The tint sits under the glass so a selected chip keeps its colour through the blur

@@ -250,11 +250,11 @@ class ComposerGlowTest {
         assertFalse("the switch can be turned back off", Cfg.seGlowAlways)
     }
 
-    // The light ships off and can be turned on by hand
+    // The light ships on and can be turned off by hand
     @Test
-    fun theGlowSwitchShipsOffByDefault() {
-        assertFalse("the typing light must default to off", Cfg.ChargeDefaults.Glow)
-        assertFalse(Cfg.seNewGlow)
+    fun theGlowSwitchShipsOnByDefault() {
+        assertTrue("the typing light must default to on", Cfg.ChargeDefaults.Glow)
+        assertTrue(Cfg.seNewGlow)
         Cfg.seNewGlow = false
         assertFalse("turning the switch off must persist", Cfg.seNewGlow)
         Cfg.seNewGlow = true

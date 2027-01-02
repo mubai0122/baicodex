@@ -853,21 +853,32 @@ private fun ChargeSlider(
             settling = false
         }
     }
-    val burn = rememberInfiniteTransition(label = "charge-burn")
-    val deepT by
-        burn.animateFloat(
-            0f,
-            1f,
-            infiniteRepeatable(tween(1100), RepeatMode.Reverse),
-            label = "charge-burn-deep",
-        )
-    val coreT by
-        burn.animateFloat(
-            0f,
-            1f,
-            infiniteRepeatable(tween(700), RepeatMode.Reverse),
-            label = "charge-burn-core",
-        )
+    // Extreme performance mode freezes the burn sweep, the infinite transition would otherwise
+    // keep the slider redrawing every frame while no glass sampling is on
+    val deepT: Float
+    val coreT: Float
+    if (Cfg.seNewPerf) {
+        deepT = 0f
+        coreT = 0f
+    } else {
+        val burn = rememberInfiniteTransition(label = "charge-burn")
+        deepT =
+            burn.animateFloat(
+                    0f,
+                    1f,
+                    infiniteRepeatable(tween(1100), RepeatMode.Reverse),
+                    label = "charge-burn-deep",
+                )
+                .value
+        coreT =
+            burn.animateFloat(
+                    0f,
+                    1f,
+                    infiniteRepeatable(tween(700), RepeatMode.Reverse),
+                    label = "charge-burn-core",
+                )
+                .value
+    }
     val burning = (ratio * span).roundToInt() >= count - 1
     val deepColor = if (burning) lerp(ChargeDeep, ChargeCore, deepT) else ChargeDeep
     val coreColor = if (burning) lerp(ChargeCore, OnAccent, coreT) else ChargeCore

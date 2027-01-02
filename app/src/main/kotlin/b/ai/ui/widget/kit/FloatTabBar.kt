@@ -64,6 +64,7 @@ import b.ai.core.cfg.app.Cfg
 import b.ai.ui.glass.fx.GlassPerf
 import b.ai.ui.glass.fx.lens
 import b.ai.ui.glass.fx.vibrancy
+import b.ai.ui.glass.panel.glassFlatBlur
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
 import b.ai.ui.theme.BorderGray
@@ -87,6 +88,33 @@ import kotlin.math.sign
 import kotlinx.coroutines.launch
 
 private const val PILL_GROW = 0.387f
+
+// Geometry of the selection pill, kept pure so the bounds clamp can be pinned by a test
+internal data class FloatPill(val x: Float, val width: Float)
+
+// Horizontal pill rect: the pill keeps the cell width plus the press growth, and the whole rect
+// stays inside the bar so a pressed or rubber banded pill never paints past the capsule edge
+internal fun floatPillRect(
+    tabPx: Float,
+    offset: Float,
+    panelPx: Float,
+    press: Float,
+    barLeftPx: Float,
+    barWidthPx: Float,
+    cellPadPx: Float,
+): FloatPill {
+    if (tabPx <= 0f || barWidthPx <= 0f) return FloatPill(barLeftPx, 0f)
+    val grow = tabPx * PILL_GROW * press.coerceIn(0f, 1f)
+    val w = (tabPx + grow).coerceAtMost(barWidthPx)
+    val cellLeft = barLeftPx + cellPadPx + offset * tabPx
+    val raw = cellLeft - grow / 2f + panelPx
+    val x = raw.coerceIn(barLeftPx, (barLeftPx + barWidthPx - w).coerceAtLeast(barLeftPx))
+    return FloatPill(x, w)
+}
+
+// Vertical pill height: the press growth is capped at the bar height so the pill stays inside
+internal fun floatPillHeight(basePx: Float, extraPx: Float, barHeightPx: Float, press: Float): Float =
+    (basePx + extraPx * press.coerceIn(0f, 1f)).coerceAtMost(barHeightPx)
 
 data class FloatTab(val labelRes: Int, val icon: @Composable (Color) -> Unit)
 
@@ -152,7 +180,7 @@ fun FloatTabBar(
                             blur(Cfg.glassBlur.dp.toPx())
                         }
 
-                        if (Cfg.glassLens > 0) {
+                        if (!GlassPerf.flat && Cfg.glassLens > 0) {
                             padding = maxOf(padding, 40.dp.toPx())
                             lens(24.dp.toPx(), 24.dp.toPx())
                         }
@@ -200,26 +228,38 @@ fun FloatTabBar(
 
         if (tabPx > 0f) {
             val p = press.value
-
-            val w0 = tabDp + 14.dp
-            val grow = w0 * (PILL_GROW * p)
+            // The pill keeps the exact cell width and is clamped inside the bar, so neither the
+            // press growth nor the rubber band displacement can paint past the capsule edge
+            val barLeftPx = with(density) { 20.dp.toPx() }
+            val barHeightPx = with(density) { 64.dp.toPx() }
+            val barBoxHeightPx = with(density) { (64.dp + gap).toPx() }
+            val pillHeightPx =
+                floatPillHeight(
+                    with(density) { 62.dp.toPx() },
+                    with(density) { 24.dp.toPx() },
+                    barHeightPx,
+                    p,
+                )
+            val pillRect = floatPillRect(tabPx, offset.value, panelPx, p, barLeftPx, totalPx, padPx)
+            val pillWidthDp = with(density) { pillRect.width.toDp() }
+            val pillHeightDp = with(density) { pillHeightPx.toDp() }
             Box(
                 Modifier.align(Alignment.BottomStart)
                     .offset {
-                        val dy = with(density) { (12.dp * p - 19.dp).toPx() }
-
-                        val x = 17.dp.toPx() + offset.value * tabPx + panelPx - grow.toPx() / 2f
-                        IntOffset(x.roundToInt(), dy.roundToInt())
+                        // BottomStart alignment already puts the pill at barBox height minus its own
+                        // height, so the delta centers it inside the 64dp bar face
+                        val dy = (barHeightPx + pillHeightPx) / 2f - barBoxHeightPx
+                        IntOffset(pillRect.x.roundToInt(), dy.roundToInt())
                     }
-                    .requiredWidth(w0 + grow)
-                    .requiredHeight(62.dp + 24.dp * p)
+                    .requiredWidth(pillWidthDp)
+                    .requiredHeight(pillHeightDp)
                     .then(
                         if (Cfg.glassBar && combined != null && soft) {
                             Modifier.drawBackdrop(
                                 backdrop = combined,
                                 shape = { CircleShape },
                                 effects = {
-                                    if (Cfg.glassLens > 0) {
+                                    if (!GlassPerf.flat && Cfg.glassLens > 0) {
                                         lens(
                                             refractionHeight = 10.dp.toPx(),
                                             refractionAmount = 14.dp.toPx(),
@@ -321,7 +361,9 @@ fun FloatTabBar(
                                     vibrancy()
                                     blur(Cfg.glassBlur.dp.toPx())
                                 }
-                                if (Cfg.glassLens > 0) lens(24.dp.toPx(), 24.dp.toPx())
+                                if (!GlassPerf.flat && Cfg.glassLens > 0) {
+                                    lens(24.dp.toPx(), 24.dp.toPx())
+                                }
                             },
                             onDrawSurface = {},
                         ),

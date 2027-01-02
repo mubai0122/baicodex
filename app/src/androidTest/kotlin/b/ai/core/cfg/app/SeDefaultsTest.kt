@@ -2,7 +2,7 @@
  * Project:    Baicodex
  * Author:     by 沐白/Baix
  * License:    AGPL-3.0 (GNU Affero General Public License v3.0)
- * Date:       2026-12-30
+ * Date:       2027-01-03
  * Repository: https://github.com/mubai0122/Baicodex
  * Website:    https://agent.ai.baiccb.cn/
  *
@@ -15,9 +15,9 @@
 /**
  * Pins the shipped defaults of every new style switch.
  *
- * All the opt-in new style switches now ship off, so a fresh install keeps the classic look until
- * the user opts in. The four constants in Cfg.SeDefaults back the switches whose stored key is read
- * through them, so a regression in either side shows up here first.
+ * The 4.6.1 baseline turns the new settings UI, its buttons and prefixes, the new drawer, the new
+ * effort slider with its typing light, and the full height thinking block on for a fresh install.
+ * The render style, the rewrite diff and the extreme performance mode stay opt-in.
  */
 
 package b.ai.core.cfg.app
@@ -25,6 +25,7 @@ package b.ai.core.cfg.app
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -45,6 +46,7 @@ class SeDefaultsTest {
                 "glow" to Cfg.seNewGlow,
                 "diff" to Cfg.seNewDiff,
                 "drawer" to Cfg.seNewDrawer,
+                "perf" to Cfg.seNewPerf,
                 "thinkFull" to Cfg.thinkFull,
             )
     }
@@ -62,33 +64,42 @@ class SeDefaultsTest {
                 "glow" -> Cfg.seNewGlow = value
                 "diff" -> Cfg.seNewDiff = value
                 "drawer" -> Cfg.seNewDrawer = value
+                "perf" -> Cfg.seNewPerf = value
                 "thinkFull" -> Cfg.thinkFull = value
             }
         }
     }
 
-    // No new style switch is on for a fresh install
+    // The new settings UI, its buttons and prefixes, the drawer, the slider, the light and the full
+    // height thinking block ship on for a fresh install
     @Test
-    fun everyNewStyleSwitchShipsOff() {
-        assertFalse("se_new_ui must default to off", Cfg.seNewUi)
-        assertFalse("se_new_render must default to off", Cfg.seNewRender)
-        assertFalse("se_new_btn must default to off", Cfg.seNewBtn)
-        assertFalse("se_new_prefix must default to off", Cfg.seNewPrefix)
-        assertFalse("se_new_charge must default to off", Cfg.seNewCharge)
-        assertFalse("se_new_glow must default to off", Cfg.seNewGlow)
-        assertFalse("se_new_diff must default to off", Cfg.seNewDiff)
-        assertFalse("se_new_drawer must default to off", Cfg.seNewDrawer)
-        assertFalse("think_full must default to off", Cfg.thinkFull)
+    fun theNewStyleSwitchesShipOn() {
+        assertTrue("se_new_ui must default to on", Cfg.seNewUi)
+        assertTrue("se_new_btn must default to on", Cfg.seNewBtn)
+        assertTrue("se_new_prefix must default to on", Cfg.seNewPrefix)
+        assertTrue("se_new_charge must default to on", Cfg.seNewCharge)
+        assertTrue("se_new_glow must default to on", Cfg.seNewGlow)
+        assertTrue("se_new_drawer must default to on", Cfg.seNewDrawer)
+        assertTrue("think_full must default to on", Cfg.thinkFull)
     }
 
-    // The shipped constants behind the switches stay off as well
+    // The render style, the rewrite diff and the extreme performance mode stay opt-in
     @Test
-    fun theShippedConstantsStayOff() {
+    fun theHeavyVisualSwitchesStayOff() {
+        assertFalse("se_new_render must default to off", Cfg.seNewRender)
+        assertFalse("se_new_diff must default to off", Cfg.seNewDiff)
+        assertFalse("se_new_perf must default to off", Cfg.seNewPerf)
+    }
+
+    // The shipped constants behind the switches match the declared defaults
+    @Test
+    fun theShippedConstantsMatchTheSwitches() {
         assertFalse(Cfg.SeDefaults.NewRender)
         assertFalse(Cfg.SeDefaults.NewDiff)
-        assertFalse(Cfg.SeDefaults.NewDrawer)
-        assertFalse(Cfg.SeDefaults.ThinkFull)
-        assertFalse(Cfg.ChargeDefaults.NewSlider)
-        assertFalse(Cfg.ChargeDefaults.Glow)
+        assertFalse(Cfg.SeDefaults.NewPerf)
+        assertTrue(Cfg.SeDefaults.NewDrawer)
+        assertTrue(Cfg.SeDefaults.ThinkFull)
+        assertTrue(Cfg.ChargeDefaults.NewSlider)
+        assertTrue(Cfg.ChargeDefaults.Glow)
     }
 }

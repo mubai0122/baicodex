@@ -251,6 +251,17 @@ import b.ai.ui.screen.chat.main.menu.PrivPickDialog
 import b.ai.ui.screen.chat.main.menu.PrivVaultDialog
 import b.ai.ui.screen.chat.main.menu.SessionShortcut
 
+// Everything the draft store needs from the screen in one comparable key, so the autosave flow can
+// tell a real change from an unrelated recomposition without reading the text during composition
+private data class DraftsKey(
+    val sid: String?,
+    val ready: Boolean,
+    val text: String,
+    val imgs: List<String>,
+    val files: List<String>,
+    val edit: Long?,
+)
+
 internal fun hintPool(ctx: Context): List<String> {
     val custom = Cfg.hintText.lines().map { it.trim() }.filter { it.isNotEmpty() }
     return custom.ifEmpty { listOf(ctx.getString(R.string.cs_hint)) }
@@ -265,7 +276,10 @@ fun ChatScreen(
     onOpenFeedback: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
-    var input by remember { mutableStateOf("") }
+    // The draft lives in a State holder so the composer subscribes to it alone, reading the value
+    // straight inside this screen body would recompose the chat list on every keystroke
+    val inputHolder = remember { mutableStateOf("") }
+    var input by inputHolder
     var draftReady by remember { mutableStateOf(false) }
     val hintWords = hintPool(LocalContext.current)
     var hint by remember(hintWords) { mutableStateOf(hintWords.random()) }
@@ -383,19 +397,40 @@ fun ChatScreen(
     LaunchedEffect(Agent.sessionId) {
         val sid = Agent.sessionId.orEmpty()
         draftReady = false
-        Drafts.sweep()
-        val d = withContext(Dispatchers.IO) { Drafts.load(sid) }
-        input = d.text
-        pendingImgs = d.images
-        pendingFiles = d.files
-        editFor = d.editId.takeIf { id -> id != 0L && Agent.messages.any { it.id == id } }
+        withContext(Dispatchers.IO) {
+            Drafts.sweep()
+            Drafts.load(sid)
+        }
+            .also { d ->
+                input = d.text
+                pendingImgs = d.images
+                pendingFiles = d.files
+                editFor = d.editId.takeIf { id -> id != 0L && Agent.messages.any { it.id == id } }
+            }
         draftReady = true
     }
-    LaunchedEffect(input, pendingImgs, pendingFiles, editFor, Agent.sessionId) {
-        val sid = Agent.sessionId ?: return@LaunchedEffect
-        if (!draftReady) return@LaunchedEffect
-        delay(800)
-        Drafts.save(sid, input, pendingImgs, pendingFiles, editFor ?: 0L)
+    // The draft key is observed inside a snapshot flow, so keying an effect on the text itself would
+    // read it during composition and recompose the whole screen on every keystroke
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+                DraftsKey(
+                    sid = Agent.sessionId,
+                    ready = draftReady,
+                    text = inputHolder.value,
+                    imgs = pendingImgs,
+                    files = pendingFiles,
+                    edit = editFor,
+                )
+            }
+            .collectLatest { k ->
+                val sid = k.sid ?: return@collectLatest
+                if (!k.ready) return@collectLatest
+                delay(800)
+                // A big draft is megabytes of JSON, saving it on the main thread stalls typing
+                withContext(Dispatchers.IO) {
+                    Drafts.save(sid, k.text, k.imgs, k.files, k.edit ?: 0L)
+                }
+            }
     }
     val listState = glassLazyListState()
     val scope = rememberCoroutineScope()
@@ -1176,7 +1211,7 @@ fun ChatScreen(
                         RunStatusLine()
                     }
                     InputBar(
-                        input = input,
+                        inputState = inputHolder,
                         hint = hint,
                         modelLabel = modelLabel,
                         modeLabel = stringResource(Cfg.agentMode.labelRes),
@@ -1304,8 +1339,10 @@ fun ChatScreen(
 
             if (!panelOpen) {
                 val denP = LocalDensity.current
-                val mi = mentionOf(input)
-                val si = slashToken(input)
+                // Reading the draft straight here would recompose the whole screen, chat list
+                // included, on every keystroke. The derived state only invalidates on real changes
+                val mi by remember { derivedStateOf { mentionOf(input) } }
+                val si by remember { derivedStateOf { slashToken(input) } }
                 var lastMention by remember { mutableStateOf<Mention?>(null) }
                 var lastSlash by remember { mutableStateOf<String?>(null) }
                 var lastKind by remember { mutableIntStateOf(0) }

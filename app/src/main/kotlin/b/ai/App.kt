@@ -87,7 +87,9 @@ class App : Application() {
             object : ActivityLifecycleCallbacks {
                 override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
 
-                override fun onActivityStarted(a: android.app.Activity) {}
+                override fun onActivityStarted(a: android.app.Activity) {
+                    activityStarted()
+                }
 
                 override fun onActivityResumed(a: android.app.Activity) {
                     act = a
@@ -98,7 +100,9 @@ class App : Application() {
                     runCatching { Prefs.flushAll() }
                 }
 
-                override fun onActivityStopped(a: android.app.Activity) {}
+                override fun onActivityStopped(a: android.app.Activity) {
+                    activityStopped()
+                }
 
                 override fun onActivitySaveInstanceState(
                     a: android.app.Activity,
@@ -237,6 +241,23 @@ class App : Application() {
             private set
 
         var act: android.app.Activity? = null
+
+        // True while some screen of the app is started, a finished run stays silent then
+        var visible: Boolean = false
+            private set
+
+        // Guarded by the main thread, the lifecycle callbacks always arrive there
+        private var startedCount = 0
+
+        internal fun activityStarted() {
+            startedCount++
+            visible = true
+        }
+
+        internal fun activityStopped() {
+            startedCount = (startedCount - 1).coerceAtLeast(0)
+            visible = startedCount > 0
+        }
     }
 
     private fun applyPredictiveBack() {

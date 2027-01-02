@@ -587,25 +587,22 @@ object Repo {
         w().delete("message", "session_id=?", arrayOf(sessionId))
     }
 
+    // Counted inside SQLite: pulling every body into the cursor window used to overflow it on a
+    // single multi megabyte row and take down whoever asked for the numbers
     fun stats(sessionId: String): Pair<Int, Int> {
         memMsgs[sessionId]?.let { list ->
             return list.size to list.sumOf { it.content.length }
         }
         var count = 0
         var chars = 0
-        r().query(
-                "message",
-                arrayOf("content"),
-                "session_id=?",
+        r().rawQuery(
+                "SELECT COUNT(1),IFNULL(SUM(LENGTH(content)),0) FROM message WHERE session_id=?",
                 arrayOf(sessionId),
-                null,
-                null,
-                null,
             )
             .use { c ->
-                while (c.moveToNext()) {
-                    count++
-                    chars += (c.getString(0) ?: "").length
+                if (c.moveToFirst()) {
+                    count = c.getInt(0)
+                    chars = c.getLong(1).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
                 }
             }
         return count to chars

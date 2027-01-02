@@ -88,6 +88,15 @@ object GlassPerf {
     val heavy: Boolean
         get() = device && !dialog && !drawer
 
+    // Extreme performance mode drops every glass sampling pass but keeps the backdrop blur
+    val flat: Boolean
+        get() = Cfg.seNewPerf
+
+    // Body gate: extreme performance mode still blurs while the drawer animates, only the glass
+    // sampling passes are dropped, so the drawer never lowers the body below the blur
+    val body: Boolean
+        get() = glassBodyOn(device = device, dialog = dialog, drawer = drawer, flat = flat)
+
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val unAnim = Runnable { anim = false }
 
@@ -168,6 +177,12 @@ fun Modifier.glassPageLayer(bd: LayerBackdrop): Modifier {
 
     return if (GlassPerf.dialog) this else layerBackdrop(bd)
 }
+
+// Pure body gate shared by every glass surface. Normal mode keeps the old rule: a dialog or a
+// moving drawer drops the whole body. Extreme performance mode only drops the glass sampling
+// passes, so the blur body stays alive while the drawer animates and the panel never goes flat
+internal fun glassBodyOn(device: Boolean, dialog: Boolean, drawer: Boolean, flat: Boolean): Boolean =
+    device && !dialog && (flat || !drawer)
 
 // An element only upgrades from the flat fill to glass once its smaller side reaches the gate,
 // tiny chips stay flat on purpose so no blur cost is spent on them
@@ -254,7 +269,7 @@ fun LiquidCard(
     val shape = RoundedCornerShape(corner)
     val scope = rememberCoroutineScope()
 
-    val heavy = GlassPerf.heavy && (Cfg.glassBlur > 0 || Cfg.glassLens > 0)
+    val heavy = GlassPerf.body && (Cfg.glassBlur > 0 || Cfg.glassLens > 0)
     val press = remember(scope, onClick) { PressHighlight(scope, onClick) }
     val tap = if (onClick != null) press.modifier.then(press.gesture) else Modifier
 
@@ -281,7 +296,10 @@ fun LiquidCard(
                             blur(Cfg.glassBlur.dp.toPx())
                         }
 
-                        if (size.minDimension >= 140.dp.toPx() && Cfg.glassLens > 0) {
+                        if (!GlassPerf.flat &&
+                            size.minDimension >= 140.dp.toPx() &&
+                            Cfg.glassLens > 0
+                        ) {
                             padding = maxOf(padding, 40.dp.toPx())
                             lens(Cfg.glassLens.dp.toPx(), (Cfg.glassLens * 1.2f).dp.toPx())
                         }
@@ -364,7 +382,7 @@ fun Modifier.liquidBg(
         }
     }
 
-    if (!always && !GlassPerf.heavy) return glassLite(shape, tint, veil)
+    if (!always && !GlassPerf.body) return glassLite(shape, tint, veil)
 
     val overlay =
         if (tint == AccentBlue || tint == AccentBlueSoft) tint.copy(alpha = 0.55f)
@@ -393,7 +411,7 @@ fun Modifier.liquidBg(
             }
 
             val lensBig = size.minDimension >= 160.dp.toPx()
-            if (lensOn && (refract || Cfg.glassBlur <= 0) && (lensBig || gate <= 0.dp)) {
+            if (!GlassPerf.flat && lensOn && (refract || Cfg.glassBlur <= 0) && (lensBig || gate <= 0.dp)) {
                 padding = maxOf(padding, 40.dp.toPx())
                 val r =
                     if (lensBig) Cfg.glassLens.dp.toPx()

@@ -2768,6 +2768,10 @@
     <string name="island_running" formatted="false">正在執行任務…</string>
     <string name="island_bg_keep" formatted="false">任務在背景繼續執行</string>
     <string name="island_done" formatted="false">任務已完成</string>
+    <string name="done_ch_name">任務完成提醒</string>
+    <string name="done_ch_desc">背景任務跑完後的系統通知，點開直接回到那個會話</string>
+    <string name="se_done_notify_t">完成後推送通知</string>
+    <string name="se_done_notify_d">應用不在前景時，任務一跑完就發一條系統通知，點了直接回到該會話</string>
     <string name="ag_err_unknown" formatted="false">傳送失敗，原因不明</string>
     <string name="cs_fail_title" formatted="false">傳送失敗</string>
     <string name="cs_fail_more" formatted="false">仍然傳送</string>
@@ -3301,6 +3305,8 @@
     <string name="se_new_style_t">使用新版的樣式</string>
     <string name="se_new_render_t">使用新版的渲染樣式</string>
     <string name="se_new_render_d">開啟後聊天裡的程式碼區塊、引用區塊、表格與回覆下方的推薦改用輸入框同款的模糊薄玻璃底，不再顯示突兀的白色區塊</string>
+    <string name="se_new_perf_t">極致效能</string>
+    <string name="se_new_perf_d">關閉所有玻璃的折射取樣與邊緣描邊，只保留模糊，玻璃變成平面，同時停掉輸入框光暈與抽屜的逐幀動畫</string>
     <string name="se_new_charge_t">使用新版的思考充能滑桿</string>
     <string name="se_new_charge_d">開啟後思考強度滑桿改用 Codex 風格：藍到紫的連續漸層軌道、高檔位星塵粒子與最高檔迸發星光，放手才套用檔位</string>
     <string name="se_new_glow_t">輸入框打字光效</string>
@@ -4640,4 +4646,7 @@
     <string name="m3dr_vulkan">Vulkan</string>
     <string name="m3dr_vulkan_d">Vulkan 原生管線直出，不經 WebView</string>
     <string name="glb_gone_t">無法開啟模型</string>
+    <string name="cs_think_done_fmt">思考完成耗時 %1$s s</string>
+    <string name="se_tool_capsule_t">執行時顯示懸浮膠囊</string>
+    <string name="se_tool_capsule_d">關閉後執行命令不再彈出正在執行的懸浮膠囊，進度只在聊天介面顯示</string>
 </resources>

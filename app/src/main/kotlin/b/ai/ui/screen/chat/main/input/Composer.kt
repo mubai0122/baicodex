@@ -517,6 +517,48 @@ internal fun RunningCard(rt: RunningTool, onOpen: () -> Unit) {
                 color = AccentBlue,
             )
         }
+        // Long running tools publish a percentage, the bar and the speed sit under the card
+        if (rt.percent >= 0) {
+            ToolProgressBar(rt.percent, rt.speed)
+        }
+    }
+}
+
+// Live progress strip under a running tool card, only shown while the tool reports progress
+@Composable
+internal fun ToolProgressBar(percent: Int, speed: Long) {
+    val pct = percent.coerceIn(0, 100)
+    val flow = remember { Animatable(0f) }
+    LaunchedEffect(pct) { flow.animateTo(pct / 100f, tween(180)) }
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, start = 2.dp, end = 2.dp)) {
+        Box(
+            Modifier.fillMaxWidth()
+                .height(3.dp)
+                .liquidBg(RoundedCornerShape(2.dp), tint = SurfaceMuted),
+        ) {
+            Box(
+                Modifier.fillMaxWidth(flow.value.coerceIn(0f, 1f))
+                    .height(3.dp)
+                    .liquidBg(RoundedCornerShape(2.dp), tint = AccentBlue),
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            Text(
+                pct.toString() + "%",
+                fontSize = 9.sp,
+                color = TextSecondary,
+                maxLines = 1,
+            )
+            Spacer(Modifier.weight(1f))
+            if (speed > 0L) {
+                Text(
+                    b.ai.net.dl.Downloader.speedText(speed),
+                    fontSize = 9.sp,
+                    color = TextSecondary,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 

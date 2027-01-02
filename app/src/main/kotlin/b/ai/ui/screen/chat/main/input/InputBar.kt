@@ -100,6 +100,7 @@ import b.ai.ui.app.TopLayerState
 import b.ai.ui.app.rememberInputBarPopupLayout
 import b.ai.ui.glass.fx.GlassPerf
 import b.ai.ui.glass.fx.liquidBg
+import b.ai.ui.glass.panel.glassFlatBlur
 import b.ai.ui.input.CfgPanelBody
 import b.ai.ui.input.chargePaletteOf
 import b.ai.ui.input.composerGlow
@@ -204,15 +205,26 @@ internal fun inputEndReserve(
     return (overhang - InputTextInset + InputOverlayGap).coerceAtLeast(0.dp)
 }
 
+// Corner radius of the flat blurred composer in extreme performance mode. It keeps the rounded
+// rectangle corner of the glass body instead of the pill the flat fallback uses, so the card
+// never turns into a capsule once its glass sampling passes are dropped
+internal fun inputFlatRadius(minimal: Boolean): Dp = inputCornerRadius(minimal)
+
+// Hairline outline of the flat blurred composer, it replaces the rim and edge stroke the glass
+// body painted before the sampling passes were dropped
+internal fun inputFlatBorder(minimal: Boolean): Dp = if (minimal) 0.dp else 1.dp
+
 // Outline of the composer card, the typing light is clipped by the very same outline so it never
 // leaks past the corners of the glass or the flat surface
 @Composable
 private fun inputCardShape(glassBackdrop: Backdrop?): Shape {
     val minimal = Cfg.uiMinimalInput
     val radius = inputCornerRadius(minimal)
-    val glassOn = glassBackdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy
+    val glassOn =
+        glassBackdrop != null && isRuntimeShaderSupported() && GlassPerf.body && !GlassPerf.flat
     return when {
         glassOn -> remember(radius) { GlassShape(radius) }
+        GlassPerf.flat -> remember(radius) { RoundedCornerShape(inputFlatRadius(minimal)) }
         minimal -> RoundedCornerShape(50)
         else -> RoundedCornerShape(14.dp)
     }
@@ -223,8 +235,14 @@ internal fun inputSurface(glassBackdrop: Backdrop?): Modifier {
     val minimal = Cfg.uiMinimalInput
     val radius = inputCornerRadius(minimal)
     val flatShape = if (minimal) RoundedCornerShape(50) else RoundedCornerShape(14.dp)
-    val glassOn = glassBackdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy
-    return if (glassOn) {
+    val glassOn = glassBackdrop != null && isRuntimeShaderSupported() && GlassPerf.body
+    return if (glassOn && GlassPerf.flat) {
+        // Extreme performance mode keeps the composer blur, drops the refraction and rim passes,
+        // and paints the hairline outline on the rounded rectangle corner of the glass body
+        val shape = remember(radius) { RoundedCornerShape(radius) }
+        Modifier.glassFlatBlur(glassBackdrop!!, shape)
+            .border(inputFlatBorder(minimal), BorderGray, shape)
+    } else if (glassOn) {
         Modifier.glassPanel(
             backdrop = glassBackdrop!!,
             shape = remember(radius) { GlassShape(radius) },
@@ -249,7 +267,9 @@ internal fun inputSurface(glassBackdrop: Backdrop?): Modifier {
 
 @Composable
 internal fun InputBar(
-    input: String,
+    // The draft is taken as a State and read here, so typing recomposes this card alone instead of
+    // the whole chat screen, its message list included
+    inputState: androidx.compose.runtime.State<String>,
     hint: String,
     modelLabel: String,
     modeLabel: String,
@@ -284,6 +304,8 @@ internal fun InputBar(
     onSend: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    // Reading the draft here scopes its invalidation to this card
+    val input by inputState
     var rModel by remember { mutableStateOf(Rect.Zero) }
     var rMode by remember { mutableStateOf(Rect.Zero) }
     var rCfg by remember { mutableStateOf(Rect.Zero) }
@@ -296,8 +318,11 @@ internal fun InputBar(
             val table = Effort.table(Cfg.providerId, Cfg.model, Cfg.profThinkLevels, Cfg.profThinkLevelsJson)
             glowEffortAtMax(Cfg.think, table.labels, Cfg.thinkEffort)
         }
+    // Extreme performance mode parks the typing halo: its per frame loop would keep the composer
+    // re-drawing while the glass sampling it drives is off
     val glowOn =
-        glowArmed(Cfg.seNewCharge, Cfg.seNewGlow, atMaxEffort, Cfg.seGlowAlways, Cfg.think)
+        glowArmed(Cfg.seNewCharge, Cfg.seNewGlow, atMaxEffort, Cfg.seGlowAlways, Cfg.think) &&
+            !Cfg.seNewPerf
     val glow = rememberComposerGlow(glowOn)
     val glowPalette = chargePaletteOf(Cfg.chargePalette)
     val latestInput by rememberUpdatedState(input)
@@ -332,9 +357,11 @@ internal fun InputBar(
         val at = i.coerceIn(0, field.text.length)
         field = field.copy(selection = TextRange(at))
     }
-    var layoutRes by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    // The layout result is only read from key handlers, keeping it out of state stops every
+    // keystroke from invalidating and recomposing the whole composer card
+    val layoutRef = remember { arrayOfNulls<androidx.compose.ui.text.TextLayoutResult>(1) }
     fun caretLine(dy: Int) {
-        val lr = layoutRes ?: return
+        val lr = layoutRef[0] ?: return
         val at = field.selection.start.coerceIn(0, field.text.length)
         val line = lr.getLineForOffset(at)
         val target = line + dy
@@ -367,13 +394,13 @@ internal fun InputBar(
                 true
             }
             e.key == Key.DirectionUp && !e.isShiftPressed -> {
-                if (layoutRes != null) {
+                if (layoutRef[0] != null) {
                     caretLine(-1)
                     true
                 } else false
             }
             e.key == Key.DirectionDown && !e.isShiftPressed -> {
-                if (layoutRes != null) {
+                if (layoutRef[0] != null) {
                     caretLine(1)
                     true
                 } else false
@@ -687,7 +714,7 @@ internal fun InputBar(
                                     androidx.compose.foundation.text.KeyboardActions(
                                         onSend = { if (Cfg.enterSend) onSend() },
                                     ),
-                                onTextLayout = { layoutRes = it },
+                                onTextLayout = { layoutRef[0] = it },
                                 visualTransformation = mentionVisual(),
                                 cursorBrush = SolidColor(AccentBlue),
                                 modifier =

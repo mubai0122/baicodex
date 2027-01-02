@@ -119,7 +119,7 @@ class LlmClient(
     }
 
     private fun conn(path: String): HttpURLConnection {
-        val c = URL(base + path).openConnection() as HttpURLConnection
+        val c = URL(VendorAuth.urlFor(base, path)).openConnection() as HttpURLConnection
         c.connectTimeout = 20_000
         c.readTimeout = 300_000
         c.requestMethod = "POST"

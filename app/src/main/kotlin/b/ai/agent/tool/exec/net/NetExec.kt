@@ -352,40 +352,6 @@ internal fun genSpeech(args: JSONObject): ToolOutcome {
     }
 }
 
-internal fun downloadTo(args: JSONObject): ToolOutcome {
-    val url = args.optString("url").trim()
-    if (!url.startsWith("http"))
-        return ToolOutcome(false, "download 需要 url：http(s) 地址", Route.SANDBOX)
-    val name =
-        url.substringAfterLast('/').substringBefore('?').substringBefore('#').ifBlank {
-            "download-${System.currentTimeMillis()}"
-        }
-    val raw =
-        args.optString("out").trim().ifBlank {
-            val base = runCatching {
-                Workspace.path()
-            }
-                .getOrDefault("")
-                .ifBlank { "/sdcard/Download" }
-            "$base/downloads/$name"
-        }
-    val f = java.io.File(Workspace.resolve(raw))
-    val msg = runCatching {
-        f.parentFile?.mkdirs()
-        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-        c.connectTimeout = 15_000
-        c.readTimeout = 60_000
-        c.instanceFollowRedirects = true
-        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) Baicodex")
-        val code = c.responseCode
-        if (code !in 200..299) return@runCatching "下载失败：HTTP $code $url"
-        c.inputStream.use { ins -> f.outputStream().use { outs -> ins.copyTo(outs) } }
-        "已下载：$url\n保存到：${f.absolutePath}\n体积：${f.length()} 字节"
-    }
-        .getOrElse { "下载失败：${it.message}" }
-    return ToolOutcome(!msg.startsWith("下载失败"), msg, routeNow())
-}
-
 internal fun rail(a: JSONObject): ToolOutcome {
     val text = runCatching {
         Rail.run(

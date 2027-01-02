@@ -2000,6 +2000,10 @@
     <string name="island_running">正在执行任务…</string>
     <string name="island_bg_keep">任务在后台继续运行</string>
     <string name="island_done">任务已完成</string>
+    <string name="done_ch_name">任务完成提醒</string>
+    <string name="done_ch_desc">后台任务跑完后的系统通知，点开直接回到那个会话</string>
+    <string name="se_done_notify_t">完成后推送通知</string>
+    <string name="se_done_notify_d">应用不在前台时，任务一跑完就发一条系统通知，点了直接回到该会话</string>
     <string name="ag_err_unknown">发送失败，原因未知</string>
     <string name="cs_fail_title">发送失败</string>
     <string name="cs_fail_more">仍然发送</string>
@@ -5054,6 +5058,8 @@
     <string name="se_new_style_t">使用新版的样式</string>
     <string name="se_new_render_t">使用新版的渲染样式</string>
     <string name="se_new_render_d">开启后聊天里的代码块、引用块、表格与回复下方的推荐改用输入框同款的模糊薄玻璃底，不再显示突兀的白色块</string>
+    <string name="se_new_perf_t">极致性能</string>
+    <string name="se_new_perf_d">关闭所有玻璃的折射取样与边缘描边，只保留模糊，玻璃变成平面，同时停掉输入框光晕与抽屉的逐帧动画</string>
     <string name="se_new_charge_t">使用新版的思考充能滑块</string>
     <string name="se_new_charge_d">开启后思考强度滑块改用 Codex 风格：蓝到紫的连续渐变轨道、高档位星尘粒子与最高档迸发星光，松手才应用档位</string>
     <string name="se_new_glow_t">输入框打字光效</string>
@@ -6188,4 +6194,7 @@
     <string name="m3dr_vulkan">Vulkan</string>
     <string name="m3dr_vulkan_d">Vulkan 原生管线直出，不经 WebView</string>
     <string name="glb_gone_t">打不开模型</string>
+    <string name="cs_think_done_fmt">思考完成耗时 %1$s s</string>
+    <string name="se_tool_capsule_t">执行时显示悬浮胶囊</string>
+    <string name="se_tool_capsule_d">关闭后执行命令不再弹出正在运行的悬浮胶囊，进度只在聊天界面里显示</string>
 </resources>

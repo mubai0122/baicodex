@@ -154,10 +154,14 @@ internal fun screen(a: JSONObject): ToolOutcome {
             b.ai.App.self.getString(b.ai.R.string.ag_capsule_fmt, Tools.label(Tools.SCREEN))
         }
         b.ai.device.sys.a11y.A11y.quietReset()
-        b.ai.device.sys.host.Capsule.begin(t)
+        // The pinned capsule follows the same preference as the transient running capsule
+        if (Cfg.toolCapsule) {
+            b.ai.device.sys.host.Capsule.begin(t)
+        }
         return ToolOutcome(
             true,
-            "胶囊已常驻：「$t」。接着一步步操作，全部做完再调 screen action=quiet 收起。",
+            if (Cfg.toolCapsule) "胶囊已常驻：「$t」。接着一步步操作，全部做完再调 screen action=quiet 收起。"
+            else "悬浮胶囊已在设置里关闭，本次不常驻显示。接着一步步操作，全部做完再调 screen action=quiet 收尾。",
             Route.SANDBOX,
         )
     }

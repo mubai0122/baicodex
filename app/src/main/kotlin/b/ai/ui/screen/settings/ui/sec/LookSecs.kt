@@ -174,6 +174,14 @@ internal fun LazyListScope.uiLookSec() {
             }
             SeDivider()
             CapSwitch(
+                stringResource(R.string.se_new_perf_t),
+                stringResource(R.string.se_new_perf_d),
+                Cfg.seNewPerf,
+            ) {
+                Cfg.seNewPerf = it
+            }
+            SeDivider()
+            CapSwitch(
                 stringResource(R.string.se_new_btn_t),
                 stringResource(R.string.se_new_btn_d),
                 Cfg.seNewBtn,
@@ -280,6 +288,14 @@ internal fun LazyListScope.uiLookSec() {
                 Cfg.seNewDrawer,
             ) {
                 Cfg.seNewDrawer = it
+            }
+            SeDivider()
+            CapSwitch(
+                stringResource(R.string.se_tool_capsule_t),
+                stringResource(R.string.se_tool_capsule_d),
+                Cfg.toolCapsule,
+            ) {
+                Cfg.toolCapsule = it
             }
             SeDivider()
             CapSwitch(

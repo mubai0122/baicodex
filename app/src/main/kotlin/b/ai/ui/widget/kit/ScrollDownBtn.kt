@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import b.ai.core.cfg.app.Cfg
 import b.ai.ui.glass.fx.GlassPerf
 import b.ai.ui.glass.fx.baiCardBg
+import b.ai.ui.glass.panel.glassFlatBlur
 import b.ai.ui.glass.fx.liquidBg
 import b.ai.ui.theme.AccentBlue
 import b.ai.ui.theme.AccentBlueSoft
@@ -198,7 +199,11 @@ private fun ScrollKey(
 private fun keySurface(bg: Color, backdrop: Backdrop?): Modifier {
     val radius = BTN / 2
     val shape = remember(radius) { GlassShape(radius) }
-    val glassOn = backdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy
+    val glassOn = backdrop != null && isRuntimeShaderSupported() && GlassPerf.body
+    if (glassOn && GlassPerf.flat) {
+        // Extreme performance mode keeps the blur only, the circular button turns into a flat disc
+        return Modifier.glassFlatBlur(backdrop!!, CircleShape)
+    }
     if (glassOn) {
         return Modifier.glassPanel(
             backdrop = backdrop!!,

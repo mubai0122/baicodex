@@ -46,6 +46,8 @@ import b.ai.agent.tool.exec.device.sshTool
 import b.ai.agent.tool.exec.device.termSend
 import b.ai.agent.tool.exec.device.termView
 import b.ai.agent.tool.exec.device.zipOp
+import b.ai.agent.tool.exec.net.netSpeed
+import b.ai.agent.tool.exec.archive.archiveOp
 import b.ai.agent.tool.exec.flow.Choreo
 import b.ai.agent.tool.exec.flow.a2a
 import b.ai.agent.tool.exec.flow.chatContext
@@ -97,6 +99,7 @@ import b.ai.agent.tool.exec.screen
 import b.ai.agent.tool.exec.skillExec
 import b.ai.agent.tool.exec.skillRead
 import b.ai.agent.tool.exec.toolHelp
+import b.ai.agent.tool.exec.view.viewTool
 import b.ai.agent.tool.schema.device.appSettingSchema
 import b.ai.agent.tool.schema.device.fsSchema
 import b.ai.agent.tool.schema.device.modSchema
@@ -112,10 +115,12 @@ import b.ai.agent.tool.schema.mediaCtlSchema
 import b.ai.agent.tool.schema.mediaSchema
 import b.ai.agent.tool.schema.model3dSchema
 import b.ai.agent.tool.schema.net.ioTSchema
+import b.ai.agent.tool.schema.archive.archiveSchema
 import b.ai.agent.tool.schema.net.lookupSchema
 import b.ai.agent.tool.schema.net.netSchema
 import b.ai.agent.tool.schema.net.qqSchema
 import b.ai.agent.tool.schema.str
+import b.ai.agent.tool.schema.view.viewSchema
 
 object Tools {
     const val READ = "read_file"
@@ -149,6 +154,7 @@ object Tools {
     const val INFO = "file_info"
     const val MOVE = "move_path"
     const val ZIP = "zip_op"
+    const val ARCHIVE = "archive_op"
     const val GREP = "grep_files"
     const val REF_SCAN = "refactor_scan"
     const val REF_REFS = "refactor_refs"
@@ -166,6 +172,7 @@ object Tools {
     const val QQ_BOT = "qq_bot"
     const val MODEL3D = "model3d"
     const val PLC_DRAW = "plc_draw"
+    const val VIEW = "svg_view"
     const val CRON = "cron"
     const val DIFF = "diff"
     const val BACKUP = "backup"
@@ -177,6 +184,7 @@ object Tools {
     const val NOTI = "notification"
     const val HTTP = "http_fetch"
     const val PING = "net_ping"
+    const val SPEED = "net_speed"
     const val CURL = "net_curl"
     const val PAGE = "net_page"
     const val APKTOOL = "apk"
@@ -237,6 +245,7 @@ object Tools {
                     INFO,
                     MOVE,
                     ZIP,
+                    ARCHIVE,
                     GREP,
                     CLIP,
                     DEVICE,
@@ -245,6 +254,7 @@ object Tools {
                     NOTI,
                     HTTP,
                     PING,
+                    SPEED,
                     CURL,
                     PAGE,
                     APKTOOL,
@@ -288,6 +298,7 @@ object Tools {
                     QQ_BOT,
                     MODEL3D,
                     PLC_DRAW,
+                    VIEW,
                     HELP,
                     SETTING,
                     FEEDBACK,
@@ -323,6 +334,7 @@ object Tools {
             SCREEN,
             MOVE,
             ZIP,
+            ARCHIVE,
             CLIP,
             OPEN,
             NOTI,
@@ -354,6 +366,7 @@ object Tools {
             QQ_BOT,
             MODEL3D,
             PLC_DRAW,
+            VIEW,
             RENDER_MEDIA,
             SETTING,
             FEEDBACK,
@@ -421,7 +434,8 @@ object Tools {
             LIST -> "列目录"
             INFO -> "看文件信息"
             MOVE -> "移动/复制"
-            ZIP -> "压缩/解压"
+            ZIP -> "压缩/解压 zip"
+            ARCHIVE -> "压缩/解压"
             GREP -> "搜文件内容"
             CLIP -> "剪贴板"
             DEVICE -> "设备控制"
@@ -430,6 +444,7 @@ object Tools {
             NOTI -> "通知"
             HTTP -> "发 HTTP 请求"
             PING -> "测网络延迟"
+            SPEED -> "网络测速"
             CURL -> "发 curl 请求"
             PAGE -> "抓网页正文"
             APKTOOL -> "看安装包"
@@ -467,6 +482,7 @@ object Tools {
             QQ_BOT -> "QQ 机器人"
             MODEL3D -> "3D 建模"
             PLC_DRAW -> "PLC 图纸绘制"
+            VIEW -> "渲染并查看"
             CRON -> "定时任务"
             DIFF -> "文本对比"
             BACKUP -> "备份快照"
@@ -574,6 +590,7 @@ object Tools {
     private fun definitions(inject: Boolean): JSONArray {
         val arr = JSONArray()
         fsSchema(arr)
+        archiveSchema(arr)
         shellSchema(arr)
         netSchema(arr)
         dataSchema(arr)
@@ -583,6 +600,7 @@ object Tools {
         qqSchema(arr)
         model3dSchema(arr)
         plcSchema(arr)
+        viewSchema(arr)
         ioTSchema(arr)
         if (b.ai.device.sys.mod.Mod.available()) modSchema(arr)
         mediaSchema(arr)
@@ -786,6 +804,7 @@ object Tools {
                     .toOutcome()
                     .governed()
             ZIP -> zipOp(args).governed()
+            ARCHIVE -> archiveOp(args).governed()
             GREP ->
                 FileOps.grep(
                         args.optString("path"),
@@ -807,6 +826,7 @@ object Tools {
             NOTI -> noti(args).governed()
             HTTP -> httpFetch(args).governed()
             PING -> netPing(args).governed()
+            SPEED -> netSpeed(args).governed()
             CURL -> netCurl(args).governed()
             PAGE -> netPage(args).governed()
             APKTOOL -> apk(args).governed()
@@ -856,6 +876,7 @@ object Tools {
             QQ_BOT -> qqRate(args).governed()
             MODEL3D -> model3d(args).governed()
             PLC_DRAW -> plcDraw(args).governed()
+            VIEW -> viewTool(args).governed()
             BACKUP -> backup(args).governed()
             PROJ -> proj(args).governed()
             CHOREO -> {

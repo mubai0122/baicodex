@@ -138,6 +138,17 @@ class RepoWideRowTest {
         assertTrue(rows[0].msg.content.endsWith("…已截断"))
     }
 
+    // The counters are summed inside SQLite, so no body ever enters the cursor window
+    @Test
+    fun statsSurviveHugeBody() {
+        val sid = Repo.newSession("big").id
+        plant(sid, "assistant", huge, starred = 0)
+        plant(sid, "tool", huge, starred = 0)
+        val st = Repo.stats(sid)
+        assertEquals(2, st.first)
+        assertEquals(2 * huge.length, st.second)
+    }
+
     // The write path clamps a huge message before it reaches the table
     @Test
     fun appendClampsHugeBodyOnWrite() {

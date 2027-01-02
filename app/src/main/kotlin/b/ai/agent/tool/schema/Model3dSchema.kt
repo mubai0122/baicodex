@@ -46,6 +46,13 @@ internal fun model3dSchema(arr: JSONArray) {
             )
             .put("out", str("输出文件绝对路径；留空落到当前工作区 model/ 下自动命名。脚本里可用 out_path 变量拿到它"))
             .put("timeout_sec", num("本次调用最长执行秒数；install 动作会被自动抬到至少 1800 秒"))
+            .put(
+                "path",
+                str(
+                    "仅 run：要导入的源模型文件（stl / obj / glb / step 等），相对路径按当前工作区解析。" +
+                        "blender 与 cadquery 脚本里用变量 in_path 拿到它；openscad 会自动在脚本前加一行 import()",
+                ),
+            )
 
     arr.put(
         fn(

@@ -50,6 +50,7 @@ import b.ai.R
 import b.ai.core.cfg.app.Cfg
 import b.ai.ui.glass.fx.GlassPerf
 import b.ai.ui.glass.panel.drawPageBg
+import b.ai.ui.glass.panel.glassFlatBlur
 import b.ai.ui.theme.BgGray
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -93,7 +94,7 @@ internal fun ChatTopBarBackdrop(
 ) {
 
     val progressive =
-        backdrop != null && isRuntimeShaderSupported() && GlassPerf.heavy && Cfg.gradBlur
+        backdrop != null && isRuntimeShaderSupported() && GlassPerf.body && Cfg.gradBlur
     val background =
         if (progressive) {
             val tint =
@@ -216,20 +217,27 @@ internal fun GlassCircleButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        val fallback =
+            Modifier.clip(androidx.compose.foundation.shape.CircleShape)
+                .squircleSurface(color = fallbackColor, cornerRadius = size / 2)
         Box(
-            Modifier.size(size)
-                .glassPanel(
-                    backdrop = backdrop,
-                    shape = shape,
-                    style = GlassDefaults.style(isDark),
-                    material = GlassTopAppBarDefaults.buttonMaterial(),
-                    stroke = GlassTopAppBarDefaults.buttonStroke(),
-                    shadow = GlassShadows.Regular,
-                    shading = false,
-                    fallback =
-                        Modifier.clip(androidx.compose.foundation.shape.CircleShape)
-                            .squircleSurface(color = fallbackColor, cornerRadius = size / 2),
-                ),
+            Modifier.size(size).then(
+                if (backdrop != null && isRuntimeShaderSupported() && GlassPerf.flat) {
+                    // Extreme performance mode keeps the blur and drops the glass sampling passes
+                    Modifier.glassFlatBlur(backdrop, androidx.compose.foundation.shape.CircleShape)
+                } else {
+                    Modifier.glassPanel(
+                        backdrop = backdrop,
+                        shape = shape,
+                        style = GlassDefaults.style(isDark),
+                        material = GlassTopAppBarDefaults.buttonMaterial(),
+                        stroke = GlassTopAppBarDefaults.buttonStroke(),
+                        shadow = GlassShadows.Regular,
+                        shading = false,
+                        fallback = fallback,
+                    )
+                },
+            ),
             contentAlignment = Alignment.Center,
         ) {
             content()
