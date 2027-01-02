@@ -73,11 +73,15 @@
 
 **Phone (light)**
 
-<p align="center"><img src="docs/show/pair-light.png" alt="Phone light, two screens"></p>
+<p align="center"><img src="docs/show/trio-light.png" alt="Phone light, three screens"></p>
 
 **Phone (dark)**
 
-<p align="center"><img src="docs/show/pair-dark.png" alt="Phone dark, two screens"></p>
+<p align="center"><img src="docs/show/trio-dark.png" alt="Phone dark, three screens"></p>
+
+**3D modelling**
+
+<p align="center"><img src="docs/show/model3d-show.png" alt="3D modelling, four screens"></p>
 
 ---
 

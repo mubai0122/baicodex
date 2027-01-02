@@ -73,11 +73,15 @@
 
 **スマホ（ライト）**
 
-<p align="center"><img src="docs/show/pair-light.png" alt="スマホ ライト 2画面"></p>
+<p align="center"><img src="docs/show/trio-light.png" alt="スマホ ライト 3画面"></p>
 
 **スマホ（ダーク）**
 
-<p align="center"><img src="docs/show/pair-dark.png" alt="スマホ ダーク 2画面"></p>
+<p align="center"><img src="docs/show/trio-dark.png" alt="スマホ ダーク 3画面"></p>
+
+**3D モデリング**
+
+<p align="center"><img src="docs/show/model3d-show.png" alt="3D モデリング 4画面"></p>
 
 ---
 

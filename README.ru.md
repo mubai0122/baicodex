@@ -73,11 +73,15 @@
 
 **Телефон (светлая тема)**
 
-<p align="center"><img src="docs/show/pair-light.png" alt="Телефон, светлая тема, два экрана"></p>
+<p align="center"><img src="docs/show/trio-light.png" alt="Телефон, светлая тема, три экрана"></p>
 
 **Телефон (тёмная тема)**
 
-<p align="center"><img src="docs/show/pair-dark.png" alt="Телефон, тёмная тема, два экрана"></p>
+<p align="center"><img src="docs/show/trio-dark.png" alt="Телефон, тёмная тема, три экрана"></p>
+
+**3D-моделирование**
+
+<p align="center"><img src="docs/show/model3d-show.png" alt="3D-моделирование, четыре экрана"></p>
 
 ---
 

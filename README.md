@@ -140,11 +140,15 @@
 
 **手机浅色**
 
-<p align="center"><img src="docs/show/pair-light.png" alt="手机 浅色 两张"></p>
+<p align="center"><img src="docs/show/trio-light.png" alt="手机 浅色 三张"></p>
 
 **手机深色**
 
-<p align="center"><img src="docs/show/pair-dark.png" alt="手机 深色 两张"></p>
+<p align="center"><img src="docs/show/trio-dark.png" alt="手机 深色 三张"></p>
+
+**3D 建模**
+
+<p align="center"><img src="docs/show/model3d-show.png" alt="3D 建模 四张"></p>
 
 ---
 
